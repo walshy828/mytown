@@ -1,0 +1,6 @@
+@import "tailwindcss";
+
+:root {
+  --brand: #1f3a5f;   /* from towns/southborough-ma.yaml branding.primary_color */
+  --accent: #c8a23c;
+}

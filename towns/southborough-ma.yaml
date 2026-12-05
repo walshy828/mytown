@@ -1,0 +1,78 @@
+# Town config. A new town = a new file like this (+ any missing source adapters).
+slug: southborough-ma
+name: Southborough
+state: MA
+timezone: America/New_York
+
+branding:
+  site_title: "Southborough Town Dashboard"
+  primary_color: "#1f3a5f"
+  accent_color: "#c8a23c"
+  logo: null            # town seal only with permission; a generic mark is used until then
+  disclaimer: "Unofficial, AI-assisted summaries of public records. Not affiliated with the Town of Southborough. Always check the official record."
+
+schedule:
+  ingest_cron: "17 5 * * *"     # daily, local time
+  digest_cron: "0 8 * * 6"      # Saturday morning weekly roll-up (milestone 4)
+
+http:
+  # The town site rate-limits bursts (TLS resets). Be slow and polite.
+  min_interval_seconds: 3
+  retries: 5
+
+sources:
+  - id: agendacenter
+    type: civicplus_agendacenter
+    base_url: https://southboroughma.gov        # bare domain: www. refuses connections
+    lookback_days: 10
+    lookahead_days: 14
+    minutes_recheck_days: 90                    # minutes are posted weeks later
+    prefer_revised: true
+    fetch_packets: true
+    max_pdf_mb: 60
+
+  - id: vacancies
+    type: pdf_watch
+    kind: vacancies
+    url: https://southboroughma.gov/DocumentCenter/View/2303
+
+  - id: databank
+    type: ma_databank_import
+    # Drop CSV/XLSX exports from https://dlsgateway.dor.state.ma.us/reports (Municipal Databank)
+    # into data/southborough-ma/inbox/databank/. The site blocks automated access.
+    dor_code: 276                               # Southborough's DOR municipality code (verify)
+
+  # Milestone 3+
+  # - id: youtube
+  #   type: youtube_channel
+  #   channel_url: https://www.youtube.com/channel/UCs0DhUSnY9VXN3gfsNEhvuw
+  #   tabs: [streams, videos]
+  #   title_date_regex: '(\d{1,2})/(\d{1,2})/(\d{2,4})'
+  #   skip_title_regex: '^test$'
+  # - id: town-meeting
+  #   type: page_watch
+  #   url: https://southboroughma.gov/884/Town-Meeting-Information
+  # - id: mysouthborough
+  #   type: rss
+  #   url: https://www.mysouthborough.com/feed/
+  #   republish: false
+
+# Aliases unify YouTube titles and Agenda Center names.
+# priority 1 = always on the dashboard; 2 = important; 3 (default) = collected and summarized briefly,
+# promoted only when an item touches money, land, schools or a vote.
+boards:
+  select-board: {name: "Select Board", aliases: ["Select Board Meeting", "Board of Selectmen"], priority: 1}
+  advisory: {name: "Advisory Committee", aliases: ["Advisory"], priority: 1}
+  cipc: {name: "Capital Improvement & Planning Committee", aliases: ["Capital Improvement and Planning Committee", "CIPC", "Capital Improvement Planning Committee"], priority: 1}
+  town-meeting: {name: "Town Meeting", aliases: ["Annual Town Meeting", "Special Town Meeting"], priority: 1}
+  school-committee: {name: "Southborough School Committee", aliases: ["School Committee"], priority: 1}
+  regional-school-committee: {name: "Northborough-Southborough Regional School Committee", aliases: ["Regional School Committee", "N/S Regional School Committee"], priority: 1}
+  planning-board: {name: "Planning Board", priority: 2}
+  conservation: {name: "Conservation Commission", priority: 2}
+  zba: {name: "Zoning Board of Appeals", aliases: ["ZBA"], priority: 2}
+  esbc: {name: "Elementary School Building Committee", aliases: ["ESBC"], priority: 2}
+  board-of-health: {name: "Board of Health", priority: 2}
+  affordable-housing-trust: {name: "Affordable Housing Trust", aliases: ["Affordable Housing Trust (AHT)", "AHT"], priority: 2}
+  governance-study: {name: "Governance Study", aliases: ["Governance Study Committee"], priority: 2}
+
+explainer_pack: massachusetts

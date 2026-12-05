@@ -1,0 +1,66 @@
+import "server-only";
+import { q, TOWN } from "./db";
+
+export type Branding = { site_title: string; primary_color: string; accent_color?: string; disclaimer: string };
+
+export async function getTown() {
+  const rows = await q<{ slug: string; name: string; state: string; config: { branding: Branding } }>(
+    "SELECT slug, name, state, config FROM towns WHERE slug=$1",
+    [TOWN],
+  );
+  return rows[0] ?? null;
+}
+
+export type MeetingRow = {
+  id: number; meeting_date: string; status: string; title: string | null; flags: string[];
+  video_urls: string[]; board: string; priority: number; docs: { kind: string; url: string; title: string }[];
+};
+
+export async function getMeetings(fromDays: number, toDays: number) {
+  return q<MeetingRow>(
+    `SELECT m.id, to_char(m.meeting_date,'YYYY-MM-DD') AS meeting_date, m.status, m.title, m.flags, m.video_urls,
+            b.name AS board, b.priority,
+            coalesce((SELECT json_agg(json_build_object('kind',d.kind,'url',d.url,'title',d.title) ORDER BY d.kind)
+                      FROM documents d WHERE d.meeting_id=m.id), '[]') AS docs
+       FROM meetings m JOIN boards b ON b.id=m.board_id
+      WHERE m.town_slug=$1 AND m.meeting_date BETWEEN current_date + $2::int AND current_date + $3::int
+      ORDER BY m.meeting_date, b.priority, b.name`,
+    [TOWN, fromDays, toDays],
+  );
+}
+
+export async function getVacancies() {
+  const snap = await q<{ id: number; as_of: string | null; total_open: number }>(
+    `SELECT id, to_char(as_of,'YYYY-MM-DD') AS as_of, total_open FROM vacancy_snapshots
+      WHERE town_slug=$1 ORDER BY captured_at DESC LIMIT 1`,
+    [TOWN],
+  );
+  if (!snap[0]) return null;
+  const rows = await q<{ board_name: string; open_seats: number; detail: string }>(
+    "SELECT board_name, open_seats, detail FROM vacancies WHERE snapshot_id=$1 ORDER BY open_seats DESC, board_name",
+    [snap[0].id],
+  );
+  return { ...snap[0], rows };
+}
+
+export async function getFiscalSummary() {
+  return q<{ metric: string; years: number; first_year: number; last_year: number }>(
+    `SELECT metric, count(*)::int AS years, min(fiscal_year) AS first_year, max(fiscal_year) AS last_year
+       FROM fiscal_metrics WHERE town_slug=$1 GROUP BY metric ORDER BY metric`,
+    [TOWN],
+  );
+}
+
+export type RunRow = {
+  id: number; trigger: string; status: string; started_at: string; finished_at: string | null;
+  counts: Record<string, number>; items: { type: string; title: string; url: string }[];
+  errors: { source: string; error: string }[];
+};
+
+export async function getRuns(limit = 20) {
+  return q<RunRow>(
+    `SELECT id, trigger, status, started_at::text, finished_at::text, counts, items, errors
+       FROM runs WHERE town_slug=$1 ORDER BY started_at DESC LIMIT $2`,
+    [TOWN, limit],
+  );
+}

@@ -1,0 +1,107 @@
+"""Run collectors for a town and record the run (the manifest) in Postgres."""
+from __future__ import annotations
+
+import json
+import logging
+import threading
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
+
+from psycopg.types.json import Jsonb
+
+from . import db, notify
+from .adapters import registry
+from .config import Settings, Town
+from .http import FetchError, PoliteClient
+from .runctx import RunContext
+
+log = logging.getLogger(__name__)
+
+# One run per town at a time (scheduler, API and CLI share this process lock).
+_locks: dict[str, threading.Lock] = {}
+
+
+class AlreadyRunning(RuntimeError):
+    pass
+
+
+def run_town(settings: Settings, town: Town, *, trigger: str = "cli", sources: list[str] | None = None,
+             since_days: int | None = None, ahead_days: int | None = None, http=None, today=None) -> dict:
+    lock = _locks.setdefault(town.slug, threading.Lock())
+    if not lock.acquire(blocking=False):
+        raise AlreadyRunning(f"{town.slug}: a run is already in progress")
+    try:
+        return _run(settings, town, trigger, sources, since_days, ahead_days, http, today)
+    finally:
+        lock.release()
+
+
+def _run(settings, town, trigger, sources, since_days, ahead_days, http_override, today) -> dict:
+    today = today or datetime.now(ZoneInfo(town.timezone)).date()
+    agenda_opts = next((s.options for s in town.sources if s.type == "civicplus_agendacenter"), {})
+    since = today - timedelta(days=since_days if since_days is not None else int(agenda_opts.get("lookback_days", 10)))
+    until = today + timedelta(days=ahead_days if ahead_days is not None else int(agenda_opts.get("lookahead_days", 14)))
+    selected = [s for s in town.sources if s.enabled and (not sources or s.id in sources)]
+    adapters = registry()
+
+    http_cm = http_override or PoliteClient(min_interval=town.http.min_interval_seconds, retries=town.http.retries)
+    with db.connect(settings.database_url) as conn, http_cm as http:
+        db.sync_town(conn, town)
+        run_id = conn.execute(
+            """INSERT INTO runs (town_slug, trigger, sources, window_since, window_until)
+               VALUES (%s,%s,%s,%s,%s) RETURNING id""",
+            (town.slug, trigger, [s.id for s in selected], since, until),
+        ).fetchone()["id"]
+        conn.commit()
+
+        ctx = RunContext(town=town, conn=conn, http=http, data_dir=settings.data_dir,
+                         since=since, until=until, today=today)
+        for src in selected:
+            adapter = adapters.get(src.type)
+            if adapter is None:
+                ctx.error(src.id, f"no adapter for type {src.type!r} yet")
+                continue
+            log.info("[%s] %s (%s) window %s..%s", town.slug, src.id, src.type, since, until)
+            try:
+                adapter.collect(ctx, src)
+                conn.commit()
+            except FetchError as e:
+                conn.rollback()
+                ctx.error(src.id, str(e))
+            except Exception as e:  # noqa: BLE001
+                conn.rollback()
+                log.exception("source %s failed", src.id)
+                ctx.error(src.id, f"{type(e).__name__}: {e}")
+
+        status = "ok" if not ctx.errors else ("partial" if ctx.items or len(ctx.errors) < len(selected) else "failed")
+        conn.execute(
+            """UPDATE runs SET finished_at=now(), status=%s, counts=%s, items=%s, errors=%s WHERE id=%s""",
+            (status, Jsonb(dict(ctx.counts)), Jsonb(ctx.items), Jsonb(ctx.errors), run_id),
+        )
+        conn.commit()
+
+    result = {"run_id": run_id, "town": town.slug, "status": status, "window": [str(since), str(until)],
+              "new_items": len(ctx.items), "counts": dict(ctx.counts), "errors": ctx.errors}
+    _notify(settings, town, result, ctx.items)
+    return result
+
+
+def _notify(settings: Settings, town: Town, result: dict, items: list[dict]) -> None:
+    kinds: dict[str, int] = {}
+    for it in items:
+        kinds[it["type"]] = kinds.get(it["type"], 0) + 1
+    what = ", ".join(f"{n} {k}" for k, n in sorted(kinds.items())) or "nothing new"
+    msg = f"{town.name}: {what}. Errors: {len(result['errors'])}. Run #{result['run_id']}."
+    notify.send(settings, settings.ntfy_topic_logs, msg, title="Town Dashboard collect", tags=["inbox_tray"])
+    if result["errors"]:
+        lines = [f"- {e['source']}: {e['error'][:160]}" for e in result["errors"][:8]]
+        notify.send(settings, settings.ntfy_topic_alerts, "\n".join(lines),
+                    title=f"{town.name} collect: {result['status']}", priority=4, tags=["warning"])
+
+
+def to_json(result: dict) -> str:
+    return json.dumps(result, indent=2, default=str)
+
+
+def date_or_none(s: str | None) -> date | None:
+    return date.fromisoformat(s) if s else None

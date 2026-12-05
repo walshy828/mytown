@@ -1,0 +1,52 @@
+# Town Dashboard stack: Postgres + ingest/AI worker + web app.
+# Local dev: `docker compose up -d db` and run worker/web on the host.
+# Homelab: `docker compose up -d` (all three).
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-towndigest}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-towndigest}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-towndigest}"]
+      interval: 5s
+      retries: 10
+
+  worker:
+    build: ./worker
+    restart: unless-stopped
+    depends_on:
+      db: {condition: service_healthy}
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-towndigest}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-towndigest}
+      DATA_DIR: /data
+      TOWNS_DIR: /app/towns
+      MIGRATIONS_DIR: /app/db/migrations
+    volumes:
+      - ${HOST_DATA_DIR:-./data}:/data
+      - ./towns:/app/towns:ro
+      - ./db/migrations:/app/db/migrations:ro
+    command: ["towndigest", "serve"]     # migrate, then scheduler + run API on :8077
+    expose: ["8077"]
+
+  web:
+    build: ./web
+    restart: unless-stopped
+    depends_on:
+      db: {condition: service_healthy}
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-towndigest}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-towndigest}
+      WORKER_URL: http://worker:8077
+    ports:
+      - "${WEB_BIND:-127.0.0.1}:3000:3000"
+
+volumes:
+  pgdata:

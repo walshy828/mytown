@@ -1,0 +1,87 @@
+"""towndigest CLI.
+
+  towndigest migrate                       apply db/migrations and sync towns/*.yaml
+  towndigest run --town southborough-ma [--sources agendacenter,vacancies] [--since-days 180] [--ahead-days 14]
+  towndigest serve [--port 8077]           migrate, then scheduler + Run-now API (what Docker runs)
+  towndigest towns                         list configured towns and their sources
+"""
+from __future__ import annotations
+
+import argparse
+import logging
+import sys
+import threading
+
+from . import db
+from .config import Settings, load_towns
+from .runner import run_town, to_json
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="towndigest")
+    p.add_argument("-v", "--verbose", action="store_true")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("migrate")
+    sub.add_parser("towns")
+    r = sub.add_parser("run")
+    r.add_argument("--town", required=True)
+    r.add_argument("--sources", default="")
+    r.add_argument("--since-days", type=int)
+    r.add_argument("--ahead-days", type=int)
+    r.add_argument("--backfill", action="store_true", help="mark the run as a backfill")
+    s = sub.add_parser("serve")
+    s.add_argument("--port", type=int, default=8077)
+    s.add_argument("--no-scheduler", action="store_true")
+    a = p.parse_args(argv)
+
+    logging.basicConfig(level=logging.DEBUG if a.verbose else logging.INFO,
+                        format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    settings = Settings.from_env()
+    towns = load_towns(settings.towns_dir)
+
+    if a.cmd == "towns":
+        for t in towns.values():
+            print(f"{t.slug}: {t.name}, {t.state} — ingest '{t.schedule.ingest_cron}' ({t.timezone})")
+            for src in t.sources:
+                print(f"   - {src.id} [{src.type}]{'' if src.enabled else ' (disabled)'}")
+        return 0
+
+    _migrate(settings, towns)
+    if a.cmd == "migrate":
+        return 0
+
+    if a.cmd == "run":
+        town = towns.get(a.town)
+        if town is None:
+            print(f"unknown town {a.town!r}; have {list(towns)}", file=sys.stderr)
+            return 2
+        result = run_town(settings, town, trigger="backfill" if a.backfill else "cli",
+                          sources=[x for x in a.sources.split(",") if x] or None,
+                          since_days=a.since_days, ahead_days=a.ahead_days)
+        print(to_json(result))
+        return 0 if result["status"] == "ok" else 1
+
+    if a.cmd == "serve":
+        from .api import serve
+        from .scheduler import Scheduler
+
+        sched = None if a.no_scheduler else Scheduler(settings, towns)
+        if sched:
+            threading.Thread(target=sched.run_forever, daemon=True, name="scheduler").start()
+        serve(settings, towns, sched, port=a.port)
+        return 0
+    return 2
+
+
+def _migrate(settings: Settings, towns) -> None:
+    with db.connect(settings.database_url) as conn:
+        applied = db.migrate(conn, settings.migrations_dir)
+        if applied:
+            logging.info("applied migrations: %s", ", ".join(applied))
+        for t in towns.values():
+            db.sync_town(conn, t)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

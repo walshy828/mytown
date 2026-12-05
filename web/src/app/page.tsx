@@ -1,0 +1,132 @@
+import { Suspense } from "react";
+import { getFiscalSummary, getMeetings, getVacancies, type MeetingRow } from "@/lib/data";
+
+// Milestone 1–2 overview: shows what the collectors have gathered so far.
+// The real dashboard (Basics / Deep dive, budget charts, topics) is milestone 5.
+export default function Home() {
+  return (
+    <div className="space-y-10">
+      <section>
+        <h1 className="text-2xl font-semibold">What&apos;s happening in Southborough</h1>
+        <p className="mt-1 text-sm text-stone-600">
+          Early preview. This page lists raw collected records; AI summaries and charts come next.
+        </p>
+      </section>
+
+      <Section title="Coming up (next 2 weeks)">
+        <Suspense fallback={<Loading />}>
+          <Meetings from={0} to={14} empty="No upcoming meetings collected yet." />
+        </Suspense>
+      </Section>
+
+      <Section title="Recent meetings (last 10 days)">
+        <Suspense fallback={<Loading />}>
+          <Meetings from={-10} to={-1} empty="No recent meetings collected yet." />
+        </Suspense>
+      </Section>
+
+      <Section title="Volunteer: open board & committee seats">
+        <Suspense fallback={<Loading />}>
+          <Vacancies />
+        </Suspense>
+      </Section>
+
+      <Section title="Budget & tax data imported">
+        <Suspense fallback={<Loading />}>
+          <Fiscal />
+        </Suspense>
+      </Section>
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section>
+      <h2 className="mb-3 border-b border-stone-200 pb-1 text-lg font-semibold text-[var(--brand)]">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Loading() {
+  return <p className="text-sm text-stone-400">Loading…</p>;
+}
+
+const fmtDate = (d: string) =>
+  new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+
+async function Meetings({ from, to, empty }: { from: number; to: number; empty: string }) {
+  const rows = await getMeetings(from, to);
+  if (!rows.length) return <p className="text-sm text-stone-500">{empty}</p>;
+  return (
+    <ul className="divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white">
+      {rows.map((m: MeetingRow) => (
+        <li key={m.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-4 py-3">
+          <span className="w-28 shrink-0 text-sm text-stone-500">{fmtDate(m.meeting_date)}</span>
+          <span className={m.status === "canceled" ? "text-stone-400 line-through" : "font-medium"}>{m.board}</span>
+          {m.status === "canceled" && <Badge>canceled</Badge>}
+          {m.flags.includes("revised") && <Badge>revised</Badge>}
+          <span className="ml-auto flex gap-3 text-sm">
+            {m.docs.map((d) => (
+              <a key={d.kind + d.url} href={d.url} className="text-[var(--brand)] underline-offset-2 hover:underline">
+                {d.kind}
+              </a>
+            ))}
+            {m.video_urls.map((v) => (
+              <a key={v} href={v} className="text-[var(--brand)] underline-offset-2 hover:underline">video</a>
+            ))}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Badge({ children }: { children: React.ReactNode }) {
+  return <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900">{children}</span>;
+}
+
+async function Vacancies() {
+  const v = await getVacancies();
+  if (!v) return <p className="text-sm text-stone-500">The vacancy list hasn&apos;t been collected yet.</p>;
+  return (
+    <div>
+      <p className="mb-3 text-sm text-stone-600">
+        <strong className="text-stone-900">{v.total_open} open seats</strong> on {v.rows.length} boards and committees
+        {v.as_of && <> (Town Clerk list as of {fmtDate(v.as_of)})</>}.
+      </p>
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {v.rows.map((r) => (
+          <li key={r.board_name} className="rounded-lg border border-stone-200 bg-white px-3 py-2">
+            <div className="flex justify-between gap-2">
+              <span className="font-medium">{r.board_name}</span>
+              <span className="text-sm text-stone-500">{r.open_seats}</span>
+            </div>
+            <p className="mt-0.5 text-xs text-stone-500">{r.detail}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+async function Fiscal() {
+  const rows = await getFiscalSummary();
+  if (!rows.length)
+    return (
+      <p className="text-sm text-stone-500">
+        No Databank exports imported yet. Save CSV/XLSX exports from the DLS Municipal Databank to
+        <code className="mx-1 rounded bg-stone-100 px-1">data/southborough-ma/inbox/databank/</code>.
+      </p>
+    );
+  return (
+    <ul className="text-sm">
+      {rows.map((r) => (
+        <li key={r.metric}>
+          <code>{r.metric}</code> — FY{r.first_year}–FY{r.last_year} ({r.years} years)
+        </li>
+      ))}
+    </ul>
+  );
+}
