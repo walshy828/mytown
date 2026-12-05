@@ -34,6 +34,7 @@ from ..runctx import RunContext
 from ..textutil import is_pdf, pdf_to_text, sha256
 
 SOURCE = "town_budget"
+PARSER_VERSION = 2          # bump when parsing changes: stored documents are re-read even if the PDF is unchanged
 SOURCE_PROPOSED = "town_budget_proposed"
 
 DEFAULT_BUDGET_LINK = r"^\s*FY\s*'?\d{2,4}\s+Budget\b"
@@ -54,7 +55,12 @@ _SECTION_AFTER = {"total-levy-limit": "revenue", "total-revenue": "charges", "to
 _NO_SECTION = {"tax-rate", "assessed-value", "levy-balance", "avg-res-tax-bill"}
 # The same recap line is spelled differently from year to year.
 _ALIASES = {"gen-liability-ins": "gen-liability-insurance", "settmnt-nboro": "settlement-nboro",
-            "school-settlement-nboro": "settlement-nboro", "school-settmnt-nboro": "settlement-nboro", "lease-debt-g-fund": "lease-debt"}
+            "school-settlement-nboro": "settlement-nboro", "school-settmnt-nboro": "settlement-nboro",
+            "lease-debt-g-fund": "lease-debt", "total-other": "total-other-revenues",
+            "debt-and-capital-exemption-voted": "debt-cap-exempt", "state-and-county-charges": "state-county-charges",
+            # function subtotals in the department table
+            "total-debt-service-general-fund": "total-debt-service-gen-fund",
+            "total-unclassified-insurance": "total-liability-insurance"}
 _SECTION_LABEL = {"TOWN": "town", "SCHOOL": "school"}
 _RECAP_MARKERS = {"total-levy-limit", "tax-rate", "total-revenue", "total-expenditures"}
 
@@ -169,11 +175,17 @@ def split_tables(text: str) -> list[Table]:
 
 def _kind(t: Table) -> str | None:
     labels = [l for l, v in t.rows if v]
+    # Recap first: some years prefix recap lines with account codes too ("910 EMPLOYEE BENEFITS").
+    if len({slugify(_strip_code(l)) for l in labels} & _RECAP_MARKERS) >= 2:
+        return "recap"
     if sum(1 for l in labels if _DEPT_CODE.match(l)) >= 3:
         return "departments"
-    if len({slugify(l) for l in labels} & _RECAP_MARKERS) >= 2:
-        return "recap"
     return None
+
+
+def _strip_code(label: str) -> str:
+    """'100-299,400-699 TOWN BUDGET' / '420,430,490 DPW' -> 'TOWN BUDGET' / 'DPW'."""
+    return re.sub(r"^[\d][\d,/\-]*\s+", "", label)
 
 
 def parse_budget_text(text: str, doc_year: int) -> list[dict]:
@@ -191,7 +203,7 @@ def parse_budget_text(text: str, doc_year: int) -> list[dict]:
             if not vals:
                 section = _SECTION_LABEL.get(label, section)
                 continue
-            slug = slugify(label)
+            slug = slugify(_strip_code(label))
             slug = _ALIASES.get(slug, slug)
             if kind == "departments":
                 if slug == "grand-total":
@@ -199,7 +211,7 @@ def parse_budget_text(text: str, doc_year: int) -> list[dict]:
                 elif slug.startswith("total-"):
                     metric = f"budget-by-function:{slug[len('total-'):]}"
                 else:
-                    metric = f"department:{slugify(re.sub(r'^[\d,/]+\s+', '', label))}"
+                    metric = f"department:{slug}"
             else:
                 if slug in ("town-budget", "schools-budget"):
                     section = "town" if slug == "town-budget" else "school"
@@ -309,7 +321,7 @@ class BudgetDocumentsAdapter:
                 ctx.error(source.id, f"{link['label']}: not a PDF", link["url"])
                 continue
             h = sha256(pdf.content)
-            if prev.get("hash") == h:
+            if prev.get("hash") == h and prev.get("parser") == PARSER_VERSION:
                 ctx.item(source_id=source.id, kind="budget_doc", status="unchanged", title=link["label"], url=link["url"])
                 continue
             text = pdf_to_text(pdf.content)
@@ -321,7 +333,8 @@ class BudgetDocumentsAdapter:
             if not figures:
                 ctx.error(source.id, f"{link['label']}: no budget tables recognized", link["url"])
             db.set_state(ctx.conn, ctx.town.slug, source.id, key,
-                         {"hash": h, "label": link["label"], "url": link["url"], "doc_year": year, "figures": figures})
+                         {"hash": h, "parser": PARSER_VERSION, "label": link["label"], "url": link["url"],
+                          "doc_year": year, "figures": figures})
             ctx.conn.commit()
             changed = True
             ctx.item(source_id=source.id, kind="budget_doc", status="changed" if prev else "new",

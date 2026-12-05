@@ -28,10 +28,11 @@ const prettyMetric = (m: string) =>
  * town's own budget documents (budget-recap / tax-history), so either source lights them up. */
 const KEY_SERIES: { match: RegExp[]; title: string; subtitle: string; zero?: boolean }[] = [
   { match: [/tax-rate.*:residential$/, /^tax-history:tax-rate$/, /^budget-recap:tax-rate$/], title: "Residential tax rate", subtitle: "Dollars of tax per $1,000 of assessed home value" },
-  { match: [/^levy-limit:levy-limit$/, /levy-limit|:levy-limit$/, /^budget-recap:total-levy-limit$/], title: "Levy limit", subtitle: "The most the town may raise from property taxes under Proposition 2½", zero: true },
+  { match: [/^levy-limit:levy-limit$/, /^budget-recap:total-levy-limit$/, /^levy-limit:/], title: "Levy limit", subtitle: "The most the town may raise from property taxes under Proposition 2½", zero: true },
   { match: [/(^|:)(total-)?(tax-)?levy$/], title: "Property tax levy", subtitle: "Total raised from property taxes", zero: true },
-  { match: [/average-single-family-tax-bill|avg.*tax-bill/, /^tax-history:average-single-family-bill$/], title: "Average single-family tax bill", subtitle: "Typical yearly bill", zero: true },
-  { match: [/free-cash/, /^budget-recap:revenue-certified-free-cash$/], title: "Free cash", subtitle: "Certified leftover money from the prior year", zero: true },
+  { match: [/^average-single-family-tax-bill/, /^tax-history:average-single-family-bill$/, /avg.*tax-bill/], title: "Average single-family tax bill", subtitle: "Typical yearly bill", zero: true },
+  // Databank only: the town recap's "certified free cash" line is the part spent in the budget, not the total certified.
+  { match: [/^free-cash/], title: "Free cash", subtitle: "Certified leftover money from the prior year", zero: true },
   { match: [/^budget-by-function:grand-total$/], title: "Operating budget", subtitle: "Total voted at Town Meeting (town departments, schools, benefits, debt)", zero: true },
   { match: [/new-growth/], title: "New growth", subtitle: "Extra levy capacity from new construction", zero: true },
   { match: [/excess-levy/, /^budget-recap:levy-balance$/], title: "Excess levy capacity", subtitle: "Room left under the levy limit", zero: true },
