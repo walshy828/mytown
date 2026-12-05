@@ -80,6 +80,20 @@ worker/.venv/bin/towndigest summarize --town southborough-ma --since-days 21
 worker/.venv/bin/towndigest digest --town southborough-ma --no-push
 ```
 
+## The web app
+
+| Page | What it shows |
+|---|---|
+| Overview `/` | This week's digest, key numbers, decisions ahead, next 7 days, recent votes, ways to help. **Deep dive** adds risks and opportunities, money items, every recent meeting and local news. |
+| Decisions `/decisions` | Upcoming decisions (who decides, by when), a week-by-week calendar of meetings and deadlines, recent votes |
+| Budget & taxes `/budget` | Plain-English explainer, trend charts and spending breakdown from imported Databank exports, money discussed at meetings, budget topics |
+| Topics `/topics` | Ongoing issues with key numbers, timeline, risks and open questions (from the weekly digest, or built from meeting summaries until one exists) |
+| Meetings `/meetings` | Archive filterable by board; each meeting page has documents, video, AI summary and the timestamped transcript |
+| Get involved `/involved` | Open board seats, how to speak up, board directory with last/next meeting |
+| Learn `/learn` | Massachusetts civics explainers (`web/content/learn/*.md`) |
+
+The Basics / Deep dive switch is remembered in a cookie. Charts are server-rendered SVG with a table view.
+
 ## Adding a town
 
 Copy `towns/southborough-ma.yaml` to `towns/<new-slug>.yaml`, change the sources and boards, restart the worker.

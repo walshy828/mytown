@@ -1,0 +1,73 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { Badge, Empty, fmtDate, Loading, PageHeader } from "@/components/ui";
+import { getBoards, getMeetingList } from "@/lib/dashboard";
+
+export const metadata = { title: "Meetings" };
+
+const PAGE = 60;
+
+export default function MeetingsPage({ searchParams }: PageProps<"/meetings">) {
+  return (
+    <div>
+      <PageHeader title="Meetings" intro="Every meeting we've collected, newest first, with its agenda, minutes, video and AI summary." />
+      <Suspense fallback={<Loading />}>
+        <Archive searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function Archive({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const board = typeof sp.board === "string" ? sp.board : undefined;
+  const page = Math.max(0, Number(sp.page ?? 0) || 0);
+  const [boards, rows] = await Promise.all([getBoards(), getMeetingList({ board, limit: PAGE + 1, offset: page * PAGE })]);
+  const more = rows.length > PAGE;
+  const shown = rows.slice(0, PAGE);
+  const qs = (p: number) => `/meetings?${new URLSearchParams({ ...(board ? { board } : {}), ...(p ? { page: String(p) } : {}) })}`;
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-4">
+      <nav aria-label="Filter by board" className="lg:col-span-1">
+        <h2 className="mb-2 text-sm font-semibold text-stone-500">Board</h2>
+        <ul className="flex flex-wrap gap-1 text-sm lg:block lg:space-y-0.5">
+          <li><Link href="/meetings" className={`block rounded px-2 py-1 ${!board ? "bg-stone-200 font-medium" : "hover:bg-stone-100"}`}>All boards</Link></li>
+          {boards.filter((b) => b.meetings > 0).map((b) => (
+            <li key={b.slug}>
+              <Link href={`/meetings?board=${b.slug}`} className={`flex justify-between gap-2 rounded px-2 py-1 ${board === b.slug ? "bg-stone-200 font-medium" : "hover:bg-stone-100"}`}>
+                <span>{b.name}</span><span className="text-stone-400">{b.meetings}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <div className="lg:col-span-3">
+        {shown.length === 0 ? <Empty>No meetings found.</Empty> : (
+          <ul className="divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white">
+            {shown.map((m) => (
+              <li key={m.id} className="px-4 py-3">
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <span className="w-28 shrink-0 text-sm text-stone-500">{fmtDate(m.meeting_date, { month: "short", day: "numeric", year: "numeric" })}</span>
+                  <Link href={`/meetings/${m.id}`} className={m.status === "canceled" ? "text-stone-400 line-through" : "font-medium hover:underline"}>{m.board}</Link>
+                  {m.status === "canceled" && <Badge tone="amber">canceled</Badge>}
+                  {m.status === "scheduled" && <Badge tone="sky">upcoming</Badge>}
+                  {m.importance === "high" && <Badge tone="red">important</Badge>}
+                  <span className="ml-auto flex gap-2 text-xs text-stone-500">
+                    {m.kinds.map((k) => <span key={k}>{k}</span>)}
+                    {m.headline && <span className="text-emerald-700">summary</span>}
+                  </span>
+                </div>
+                {m.headline && <p className="mt-1 text-sm text-stone-600 sm:pl-[7.75rem]">{m.headline}</p>}
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-4 flex justify-between text-sm">
+          {page > 0 ? <Link href={qs(page - 1)} className="text-[var(--brand)] hover:underline">← Newer</Link> : <span />}
+          {more && <Link href={qs(page + 1)} className="text-[var(--brand)] hover:underline">Older →</Link>}
+        </div>
+      </div>
+    </div>
+  );
+}

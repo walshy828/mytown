@@ -1,0 +1,100 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { DecisionCard, VoteRow } from "@/components/blocks";
+import { ViewToggle } from "@/components/nav";
+import { Badge, Empty, fmtDate, Loading, PageHeader, Section } from "@/components/ui";
+import { getMeetings } from "@/lib/data";
+import { getDeadlines, getOpenDecisions, getRecentVotes } from "@/lib/dashboard";
+import { getView } from "@/lib/view";
+
+export const metadata = { title: "Decisions & calendar" };
+
+export default function DecisionsPage() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <Decisions />
+    </Suspense>
+  );
+}
+
+async function Decisions() {
+  const view = await getView();
+  const deep = view === "deep";
+  return (
+    <div className="space-y-10">
+      <PageHeader title="Decisions & calendar"
+        intro="What's being decided, who decides, and when. Dates come from posted agendas and from what was said at meetings.">
+        <ViewToggle view={view} />
+      </PageHeader>
+      <div className="grid gap-10 lg:grid-cols-5">
+        <Section title="Decisions ahead" className="lg:col-span-3">
+          <Open />
+        </Section>
+        <Section title="Calendar" className="lg:col-span-2">
+          <Calendar deep={deep} />
+        </Section>
+      </div>
+      <Section title={deep ? "Votes in the last 90 days" : "Recent votes"}>
+        <Votes days={deep ? 90 : 30} />
+      </Section>
+    </div>
+  );
+}
+
+async function Open() {
+  const rows = await getOpenDecisions(90);
+  if (!rows.length) return <Empty>No upcoming decisions found in summarized meetings yet.</Empty>;
+  return <ul className="space-y-3">{rows.map((r, i) => <DecisionCard key={i} r={r} />)}</ul>;
+}
+
+type Entry = { date: string; kind: "meeting" | "deadline"; label: string; sub?: string; href?: string; canceled?: boolean; important?: boolean };
+
+function weekOf(date: string) {
+  const d = new Date(date + "T12:00:00");
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); // Monday
+  return d.toISOString().slice(0, 10);
+}
+
+async function Calendar({ deep }: { deep: boolean }) {
+  const [meetings, deadlines] = await Promise.all([getMeetings(0, deep ? 60 : 42), getDeadlines()]);
+  const entries: Entry[] = [
+    ...meetings
+      .filter((m) => deep || (m.status !== "canceled" && m.priority <= 2))
+      .map((m) => ({ date: m.meeting_date, kind: "meeting" as const, label: m.board, href: `/meetings/${m.id}`,
+                     canceled: m.status === "canceled", important: m.priority <= 1 })),
+    ...deadlines.map((d) => ({ date: d.date!, kind: "deadline" as const, label: d.what, sub: d.body ?? undefined,
+                               href: `/meetings/${d.meeting_id}`, important: true })),
+  ].sort((a, b) => a.date.localeCompare(b.date));
+  if (!entries.length) return <Empty>Nothing posted yet for the coming weeks.</Empty>;
+
+  const weeks = new Map<string, Entry[]>();
+  for (const e of entries) weeks.set(weekOf(e.date), [...(weeks.get(weekOf(e.date)) ?? []), e]);
+  return (
+    <div className="space-y-5">
+      {[...weeks.entries()].map(([wk, list]) => (
+        <div key={wk}>
+          <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-stone-500">Week of {fmtDate(wk, { month: "short", day: "numeric" })}</h3>
+          <ul className="divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white">
+            {list.map((e, i) => (
+              <li key={i} className="flex items-baseline gap-3 px-3 py-2 text-sm">
+                <span className="w-20 shrink-0 text-stone-500">{fmtDate(e.date)}</span>
+                <span className="min-w-0">
+                  {e.kind === "deadline" && <Badge tone="sky">deadline</Badge>}{" "}
+                  <Link href={e.href ?? "#"} className={`${e.canceled ? "text-stone-400 line-through" : e.important ? "font-medium" : ""} hover:underline`}>{e.label}</Link>
+                  {e.sub && <span className="text-stone-500"> · {e.sub}</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      {!deep && <p className="text-xs text-stone-500">Showing the main boards. Switch to Deep dive for every board and canceled meetings.</p>}
+    </div>
+  );
+}
+
+async function Votes({ days }: { days: number }) {
+  const rows = await getRecentVotes(days);
+  if (!rows.length) return <Empty>No recorded votes in summarized meetings yet.</Empty>;
+  return <ul className="divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white px-4">{rows.map((r, i) => <VoteRow key={i} r={r} />)}</ul>;
+}

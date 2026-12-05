@@ -1,0 +1,211 @@
+import "server-only";
+import { q, TOWN } from "./db";
+import type { Decision, SummaryItem, TaxImpact } from "./data";
+
+/** A summary item with the meeting it came from. */
+export type ItemRow = { meeting_id: number; meeting_date: string; board: string; priority: number; item: SummaryItem };
+
+const ITEM_SELECT = `
+  SELECT s.meeting_id, to_char(m.meeting_date,'YYYY-MM-DD') AS meeting_date, b.name AS board, b.priority, it AS item
+    FROM meeting_summaries s
+    JOIN meetings m ON m.id = s.meeting_id
+    JOIN boards b ON b.id = m.board_id
+    CROSS JOIN LATERAL jsonb_array_elements(s.summary->'items') it
+   WHERE s.town_slug = $1`;
+
+/** Decisions still ahead: scheduled/discussed items from the last N days, soonest deadline first. */
+export async function getOpenDecisions(days = 60) {
+  return q<ItemRow>(
+    `${ITEM_SELECT}
+       AND m.meeting_date >= current_date - $2::int
+       AND it->'decision'->>'status' IN ('scheduled','discussed')
+       AND (it->'decision'->>'next_step' IS NOT NULL OR it->'decision'->>'decide_by' IS NOT NULL)
+       AND coalesce(nullif(it->'decision'->>'decide_by','')::date, current_date) >= current_date
+     ORDER BY nullif(it->'decision'->>'decide_by','')::date NULLS LAST, b.priority, m.meeting_date DESC`,
+    [TOWN, days],
+  );
+}
+
+export async function getRecentVotes(days = 45) {
+  return q<ItemRow>(
+    `${ITEM_SELECT} AND m.meeting_date >= current_date - $2::int AND it->'decision'->>'status' = 'voted'
+     ORDER BY m.meeting_date DESC, b.priority`,
+    [TOWN, days],
+  );
+}
+
+export async function getMoneyItems(days = 90) {
+  return q<ItemRow>(
+    `${ITEM_SELECT} AND m.meeting_date >= current_date - $2::int
+       AND (jsonb_array_length(it->'amounts') > 0 OR it->>'category' = 'money'
+            OR it->'tax_impact'->>'level' IN ('medium','high'))
+     ORDER BY CASE it->'tax_impact'->>'level' WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, m.meeting_date DESC`,
+    [TOWN, days],
+  );
+}
+
+export type DeadlineRow = { meeting_id: number; board: string; date: string | null; what: string; body: string | null };
+
+export async function getDeadlines() {
+  return q<DeadlineRow>(
+    `SELECT DISTINCT ON (d->>'date', d->>'what') s.meeting_id, b.name AS board, d->>'date' AS date, d->>'what' AS what, d->>'body' AS body
+       FROM meeting_summaries s JOIN meetings m ON m.id = s.meeting_id JOIN boards b ON b.id = m.board_id
+       CROSS JOIN LATERAL jsonb_array_elements(s.summary->'deadlines') d
+      WHERE s.town_slug = $1 AND d->>'date' ~ '^\\d{4}-\\d{2}-\\d{2}$' AND (d->>'date')::date >= current_date
+      ORDER BY d->>'date', d->>'what'`,
+    [TOWN],
+  );
+}
+
+export type RiskRow = { text: string; meeting_id: number; board: string; meeting_date: string; topic: string };
+
+export async function getRisksAndOpportunities(days = 60) {
+  const rows = await q<{ kind: string } & RiskRow>(
+    `SELECT k.kind, x AS text, s.meeting_id, b.name AS board, to_char(m.meeting_date,'YYYY-MM-DD') AS meeting_date, it->>'topic' AS topic
+       FROM meeting_summaries s JOIN meetings m ON m.id = s.meeting_id JOIN boards b ON b.id = m.board_id
+       CROSS JOIN LATERAL jsonb_array_elements(s.summary->'items') it
+       CROSS JOIN LATERAL (VALUES ('risks'), ('opportunities')) k(kind)
+       CROSS JOIN LATERAL jsonb_array_elements_text(it->k.kind) x
+      WHERE s.town_slug = $1 AND m.meeting_date >= current_date - $2::int
+      ORDER BY b.priority, m.meeting_date DESC`,
+    [TOWN, days],
+  );
+  return { risks: rows.filter((r) => r.kind === "risks"), opportunities: rows.filter((r) => r.kind === "opportunities") };
+}
+
+// ---------------- topics ----------------
+
+export type TopicListRow = {
+  topic_id: string; title: string; status: string; what_it_is: string | null;
+  mentions: number; meetings: number; last_date: string | null; from_digest: boolean;
+};
+
+/** Topics from the weekly digest, plus topics that so far appear only in meeting summaries. */
+export async function getTopics() {
+  return q<TopicListRow>(
+    `WITH items AS (
+       SELECT it->>'topic_id' AS topic_id, it->>'topic' AS topic, s.meeting_id, m.meeting_date
+         FROM meeting_summaries s JOIN meetings m ON m.id = s.meeting_id
+         CROSS JOIN LATERAL jsonb_array_elements(s.summary->'items') it
+        WHERE s.town_slug = $1),
+     agg AS (
+       SELECT topic_id, (array_agg(topic ORDER BY meeting_date DESC))[1] AS topic, count(*)::int AS mentions,
+              count(DISTINCT meeting_id)::int AS meetings, max(meeting_date) AS last_date
+         FROM items GROUP BY topic_id)
+     SELECT coalesce(t.topic_id, a.topic_id) AS topic_id, coalesce(t.title, a.topic) AS title,
+            coalesce(t.status, 'open') AS status, t.data->>'what_it_is' AS what_it_is,
+            coalesce(a.mentions, 0) AS mentions, coalesce(a.meetings, 0) AS meetings,
+            to_char(greatest(a.last_date, (SELECT max(event_date) FROM topic_events e WHERE e.town_slug=$1 AND e.topic_id=t.topic_id)),'YYYY-MM-DD') AS last_date,
+            t.topic_id IS NOT NULL AS from_digest
+       FROM (SELECT * FROM topics WHERE town_slug = $1) t
+       FULL OUTER JOIN agg a ON a.topic_id = t.topic_id
+      ORDER BY coalesce(t.status, 'open') = 'closed', last_date DESC NULLS LAST, mentions DESC`,
+    [TOWN],
+  );
+}
+
+export type TopicDetail = {
+  topic_id: string; title: string; status: string;
+  data: {
+    what_it_is?: string; why_it_matters?: string; who_decides?: string | null;
+    next_deadline?: { date: string | null; what: string; body: string | null } | null;
+    key_numbers?: { label: string; value: number; unit: string; as_of: string | null; is_estimate: boolean }[];
+    open_questions?: string[]; risks?: string[]; opportunities?: string[];
+  };
+};
+
+export async function getTopic(topicId: string) {
+  const [t] = await q<TopicDetail>(
+    "SELECT topic_id, title, status, data FROM topics WHERE town_slug=$1 AND topic_id=$2", [TOWN, topicId]);
+  const events = await q<{ event_date: string; body: string | null; entry: string; meeting_id: number | null }>(
+    `SELECT to_char(event_date,'YYYY-MM-DD') AS event_date, body, entry, meeting_id FROM topic_events
+      WHERE town_slug=$1 AND topic_id=$2 ORDER BY event_date DESC, id DESC`, [TOWN, topicId]);
+  const items = await q<ItemRow>(`${ITEM_SELECT} AND it->>'topic_id' = $2 ORDER BY m.meeting_date DESC`, [TOWN, topicId]);
+  if (!t && !items.length) return null;
+  return { topic: t ?? null, events, items };
+}
+
+// ---------------- meetings & boards ----------------
+
+export type MeetingListRow = {
+  id: number; meeting_date: string; status: string; board: string; board_slug: string; priority: number;
+  kinds: string[]; headline: string | null; importance: string | null;
+};
+
+export async function getMeetingList(opts: { board?: string; limit?: number; offset?: number }) {
+  return q<MeetingListRow>(
+    `SELECT m.id, to_char(m.meeting_date,'YYYY-MM-DD') AS meeting_date, m.status, b.name AS board, b.slug AS board_slug, b.priority,
+            coalesce((SELECT array_agg(DISTINCT d.kind) FROM documents d WHERE d.meeting_id=m.id), '{}') AS kinds,
+            s.summary->>'headline' AS headline, s.summary->>'importance' AS importance
+       FROM meetings m JOIN boards b ON b.id = m.board_id LEFT JOIN meeting_summaries s ON s.meeting_id = m.id
+      WHERE m.town_slug = $1 AND ($2::text IS NULL OR b.slug = $2)
+      ORDER BY m.meeting_date DESC, b.priority, b.name
+      LIMIT $3 OFFSET $4`,
+    [TOWN, opts.board ?? null, opts.limit ?? 60, opts.offset ?? 0],
+  );
+}
+
+export type BoardRow = {
+  id: number; slug: string; name: string; priority: number; meetings: number; last_meeting: string | null;
+  next_meeting: string | null; open_seats: number | null;
+};
+
+export async function getBoards() {
+  return q<BoardRow>(
+    `WITH latest AS (SELECT id FROM vacancy_snapshots WHERE town_slug=$1 ORDER BY captured_at DESC LIMIT 1)
+     SELECT b.id, b.slug, b.name, b.priority,
+            count(m.id) FILTER (WHERE m.status <> 'canceled')::int AS meetings,
+            to_char(max(m.meeting_date) FILTER (WHERE m.meeting_date <= current_date AND m.status <> 'canceled'),'YYYY-MM-DD') AS last_meeting,
+            to_char(min(m.meeting_date) FILTER (WHERE m.meeting_date > current_date AND m.status <> 'canceled'),'YYYY-MM-DD') AS next_meeting,
+            (SELECT sum(v.open_seats)::int FROM vacancies v WHERE v.snapshot_id = (SELECT id FROM latest) AND v.board_id = b.id) AS open_seats
+       FROM boards b LEFT JOIN meetings m ON m.board_id = b.id
+      WHERE b.town_slug = $1
+      GROUP BY b.id
+     HAVING count(m.id) > 0 OR b.configured
+      ORDER BY b.priority, b.name`,
+    [TOWN],
+  );
+}
+
+export async function getVolunteerMentions(days = 90) {
+  return q<{ text: string; meeting_id: number; board: string; meeting_date: string }>(
+    `SELECT x AS text, s.meeting_id, b.name AS board, to_char(m.meeting_date,'YYYY-MM-DD') AS meeting_date
+       FROM meeting_summaries s JOIN meetings m ON m.id = s.meeting_id JOIN boards b ON b.id = m.board_id
+       CROSS JOIN LATERAL jsonb_array_elements_text(s.summary->'volunteer_opportunities') x
+      WHERE s.town_slug = $1 AND m.meeting_date >= current_date - $2::int ORDER BY m.meeting_date DESC`,
+    [TOWN, days],
+  );
+}
+
+// ---------------- money ----------------
+
+export type FiscalPoint = { fiscal_year: number; value: number; unit: string; source: string };
+
+export async function getFiscalMetrics() {
+  return q<{ metric: string; fiscal_year: number; value: string; unit: string; source: string }>(
+    `SELECT metric, fiscal_year, value::text, unit, source FROM fiscal_metrics WHERE town_slug=$1 ORDER BY metric, fiscal_year`,
+    [TOWN],
+  ).then((rows) => {
+    const by = new Map<string, FiscalPoint[]>();
+    for (const r of rows) {
+      const list = by.get(r.metric) ?? [];
+      list.push({ fiscal_year: r.fiscal_year, value: Number(r.value), unit: r.unit, source: r.source });
+      by.set(r.metric, list);
+    }
+    return by;
+  });
+}
+
+export async function getCounts() {
+  const [r] = await q<{ meetings_30d: number; summaries: number; transcripts: number; open_seats: number | null; boards_with_vacancies: number | null }>(
+    `SELECT (SELECT count(*)::int FROM meetings WHERE town_slug=$1 AND status='held' AND meeting_date >= current_date - 30) AS meetings_30d,
+            (SELECT count(*)::int FROM meeting_summaries WHERE town_slug=$1) AS summaries,
+            (SELECT count(*)::int FROM documents WHERE town_slug=$1 AND kind='transcript') AS transcripts,
+            (SELECT total_open FROM vacancy_snapshots WHERE town_slug=$1 ORDER BY captured_at DESC LIMIT 1) AS open_seats,
+            (SELECT count(*)::int FROM vacancies WHERE snapshot_id=(SELECT id FROM vacancy_snapshots WHERE town_slug=$1 ORDER BY captured_at DESC LIMIT 1)) AS boards_with_vacancies`,
+    [TOWN],
+  );
+  return r;
+}
+
+export type { Decision, TaxImpact };
