@@ -25,8 +25,10 @@ def registry() -> dict[str, Adapter]:
     from .page_watch import PageWatchAdapter
     from .pdf_watch import PdfWatchAdapter
     from .rss import RssAdapter
+    from .school_budgets import SchoolBudgetBooksAdapter
     from .youtube_channel import YouTubeChannelAdapter
 
     adapters = [AgendaCenterAdapter(), PdfWatchAdapter(), DatabankImportAdapter(), YouTubeChannelAdapter(),
-                PageWatchAdapter(), RssAdapter(), DriveMeetingFoldersAdapter(), BudgetDocumentsAdapter()]
+                PageWatchAdapter(), RssAdapter(), DriveMeetingFoldersAdapter(), BudgetDocumentsAdapter(),
+                SchoolBudgetBooksAdapter()]
     return {a.type: a for a in adapters}

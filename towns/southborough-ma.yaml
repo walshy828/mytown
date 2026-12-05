@@ -121,6 +121,26 @@ sources:
     # The 350-page "Proposed Detail Budgets" books are skipped (skip_link_regex: detail).
     max_pdf_mb: 40
 
+  # Line-item budget books (account level: salaries by school, supplies, tuition...) from the district's budget page.
+  - id: school-budgets
+    type: school_budget_books
+    url: https://www.nsboro.k12.ma.us/150205_3
+    min_year: 2022
+    max_pdf_mb: 40
+    entities:
+      southborough-k8:                      # Southborough PreK-8 (the town's "Southborough Schools" budget line)
+        link: '^Southborough FY \d{4} Budget Booklet'
+        locations: {"11": Woodward School, "12": Finn School, "13": Neary School, "21": Trottier Middle School,
+                    "19": "District-wide (PreK-8)", "00": "District-wide (PreK-8)", "40": "Superintendent's office",
+                    "41": "Assistant superintendent's office", "42": "Human resources", "43": "Business office",
+                    "44": "Technology & curriculum", "52": "Special education office", "53": "Special education office"}
+      regional:                             # Algonquin Regional High School (grades 9-12), shared with Northborough
+        link: '^Regional FY \d{4} Budget Booklet'
+        min_year: 2023                      # the FY22 regional book uses a different layout
+        locations: {"31": Algonquin Regional High School, "32": Algonquin Regional High School, "00": "District-wide (9-12)",
+                    "40": "Superintendent's office", "41": "Assistant superintendent's office", "42": "Human resources",
+                    "43": "Business office", "44": "Technology & curriculum", "51": "Special education"}
+
   - id: mysouthborough
     type: rss
     url: https://www.mysouthborough.com/feed/

@@ -213,3 +213,34 @@ export async function getCounts() {
 }
 
 export type { Decision, TaxImpact };
+
+// ---------------- school line items ----------------
+
+export type SchoolLine = {
+  entity: string; fiscal_year: number; account: string; description: string; function_code: string;
+  function_name: string; location_code: string | null; location: string | null; value: number;
+};
+
+/**
+ * Account-level school budgets (from the district budget books). One basis per entity and year, preferring the
+ * approved figure, then the book's own recommended budget, then actual spending.
+ */
+export async function getSchoolLines() {
+  const rows = await q<Omit<SchoolLine, "value"> & { value: string }>(
+    `WITH pick AS (
+       SELECT entity, fiscal_year, (array_agg(basis ORDER BY CASE basis WHEN 'approved' THEN 0 WHEN 'budget' THEN 1 ELSE 2 END))[1] AS basis
+         FROM budget_lines WHERE town_slug=$1 GROUP BY entity, fiscal_year)
+     SELECT DISTINCT ON (l.entity, l.fiscal_year, l.account)
+            l.entity, l.fiscal_year, l.account, l.description, l.function_code, l.function_name, l.location_code, l.location, l.value::text
+       FROM budget_lines l JOIN pick p ON p.entity=l.entity AND p.fiscal_year=l.fiscal_year AND p.basis=l.basis
+      WHERE l.town_slug=$1
+      ORDER BY l.entity, l.fiscal_year, l.account, l.doc_url DESC`,
+    [TOWN],
+  ).catch(() => []);   // table is created by the worker's migration; absent on an older database
+  const by = new Map<string, SchoolLine[]>();
+  for (const r of rows) {
+    const k = `${r.entity}:${r.fiscal_year}`;
+    by.set(k, [...(by.get(k) ?? []), { ...r, value: Number(r.value) }]);
+  }
+  return by;
+}

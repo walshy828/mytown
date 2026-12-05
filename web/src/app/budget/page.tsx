@@ -1,12 +1,20 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { MoneyRow } from "@/components/blocks";
-import { BarChart, LineChart, type Fmt } from "@/components/charts";
-import { ViewToggle } from "@/components/nav";
+import { BarChart, IndexChart, LineChart, type Fmt, type IndexSeries } from "@/components/charts";
+import { DRILL_HELP, DrillDownChart } from "@/components/drilldown";
+import { HowToRead } from "@/components/help";
+import { WaffleDrill } from "@/components/waffle-drill";
+import { Term } from "@/components/help";
+import { DollarsToggle, ViewToggle } from "@/components/nav";
 import { Card, Empty, Loading, PageHeader, Section, Stat, usd } from "@/components/ui";
-import { getFiscalMetrics, getMoneyItems, getTopics, type FiscalPoint } from "@/lib/dashboard";
+import { buildDrill } from "@/lib/budget-detail";
+import { buildTree } from "@/lib/budget-tree";
+import { genericHelp, SERIES_HELP, type ChartHelp } from "@/lib/budget-help";
+import { getFiscalMetrics, getMoneyItems, getSchoolLines, getTopics, type FiscalPoint } from "@/lib/dashboard";
 import { q, TOWN } from "@/lib/db";
-import { getView } from "@/lib/view";
+import { cpiForFY, isMoney, lastCpiYear, toRealDollars } from "@/lib/inflation";
+import { getDollars, getView } from "@/lib/view";
 
 export const metadata = { title: "Budget & taxes" };
 
@@ -28,9 +36,9 @@ const prettyMetric = (m: string) =>
  * town's own budget documents (budget-recap / tax-history), so either source lights them up. */
 const KEY_SERIES: { match: RegExp[]; title: string; subtitle: string; zero?: boolean }[] = [
   { match: [/tax-rate.*:residential$/, /^tax-history:tax-rate$/, /^budget-recap:tax-rate$/], title: "Residential tax rate", subtitle: "Dollars of tax per $1,000 of assessed home value" },
-  { match: [/^levy-limit:levy-limit$/, /^budget-recap:total-levy-limit$/, /^levy-limit:/], title: "Levy limit", subtitle: "The most the town may raise from property taxes under Proposition 2½", zero: true },
+  { match: [/^levy-limit:maximum-levy-limit$/, /^levy-limit:levy-limit$/, /^budget-recap:total-levy-limit$/, /^levy-limit:/], title: "Levy limit", subtitle: "The most the town may raise from property taxes under Proposition 2½", zero: true },
   { match: [/(^|:)(total-)?(tax-)?levy$/], title: "Property tax levy", subtitle: "Total raised from property taxes", zero: true },
-  { match: [/^average-single-family-tax-bill/, /^tax-history:average-single-family-bill$/, /avg.*tax-bill/], title: "Average single-family tax bill", subtitle: "Typical yearly bill", zero: true },
+  { match: [/^average-single-family-tax-bill:single-family-tax-bill$/, /^average-single-family-tax-bill/, /^tax-history:average-single-family-bill$/, /avg.*tax-bill/], title: "Average single-family tax bill", subtitle: "Typical yearly bill", zero: true },
   // Databank only: the town recap's "certified free cash" line is the part spent in the budget, not the total certified.
   { match: [/^free-cash/], title: "Free cash", subtitle: "Certified leftover money from the prior year", zero: true },
   { match: [/^budget-by-function:grand-total$/], title: "Operating budget", subtitle: "Total voted at Town Meeting (town departments, schools, benefits, debt)", zero: true },
@@ -41,8 +49,52 @@ const KEY_SERIES: { match: RegExp[]; title: string; subtitle: string; zero?: boo
 const sourceLabel = (source: string) =>
   source.startsWith("dls_databank:") ? "Massachusetts DLS Municipal Databank" : source.startsWith("town_budget") ? "Town budget documents" : source;
 
+const fy = (y: number) => `FY${String(y).slice(2)}`;
+const toLabeled = (pts: { fiscal_year: number; value: number }[]) => pts.map((p) => ({ label: fy(p.fiscal_year), value: p.value }));
+
+/** The points to draw for a series: as reported, or in today's dollars with the reported line kept as a ghost. */
+function chartPoints(points: FiscalPoint[], real: boolean) {
+  const adj = real && isMoney(points[0].unit) ? toRealDollars(points) : null;
+  if (!adj) return { points: toLabeled(points) };
+  const kept = points.filter((p) => adj.points.some((a) => a.fiscal_year === p.fiscal_year));
+  return {
+    points: toLabeled(adj.points), compare: toLabeled(kept), compareName: "As reported",
+    suffix: ` · in ${fy(adj.baseFy)} dollars`, trendPrefix: "After inflation: ",
+  };
+}
+
+/** Growth since a shared starting year (=100) for the money series and for prices, over the longest window they share. */
+function growthVsInflation(key: { title: string; points: FiscalPoint[] }[]) {
+  const wanted = ["Average single-family tax bill", "Property tax levy", "Operating budget"];
+  let cands = wanted.flatMap((t) => { const k = key.find((x) => x.title === t); return k ? [k] : []; })
+    .filter((k) => isMoney(k.points[0].unit)).sort((a, b) => b.points.length - a.points.length);
+  const window = (set: typeof cands) => {
+    const years = set.map((k) => new Set(k.points.filter((p) => p.value > 0 && cpiForFY(p.fiscal_year)).map((p) => p.fiscal_year)));
+    return set.length ? [...years[0]].filter((y) => years.every((s) => s.has(y))).sort((a, b) => a - b) : [];
+  };
+  while (cands.length > 1 && window(cands).length < 8) cands = cands.slice(0, -1);
+  const yrs = window(cands);
+  if (!cands.length || yrs.length < 3) return null;
+  const idx = (f: (y: number) => number) => yrs.map((y) => ({ label: fy(y), value: (f(y) / f(yrs[0])) * 100 }));
+  const colors = ["#2a78d6", "#c46a1a", "#1b8a6b"];
+  const series: IndexSeries[] = cands.map((k, i) => ({
+    name: k.title.replace("Average single-family tax bill", "Tax bill").replace("Property tax levy", "Levy").replace("Operating budget", "Budget"),
+    color: colors[i % colors.length], points: idx((y) => k.points.find((p) => p.fiscal_year === y)!.value),
+  }));
+  series.push({ name: "Prices", color: "#52514e", dashed: true, points: idx((y) => cpiForFY(y)!) });
+  return { series, from: yrs[0], to: yrs.at(-1)! };
+}
+
+const GROWTH_HELP: ChartHelp = {
+  what: "Every line starts at 100 in the first year, so you can compare growth rates directly even though the dollar amounts differ. The dashed line is general inflation (the Consumer Price Index).",
+  good: "A line that stays on or below the dashed inflation line is growing no faster than prices: that cost is flat in real terms.",
+  watch: "A line well above the dashed one is growing faster than prices; a gap that keeps widening is where the pressure on household budgets is coming from. A tax bill that outruns the levy usually means home values (and your share of the tax base) rose.",
+  lean: "up-bad",
+};
+
 async function Budget() {
   const view = await getView();
+  const real = (await getDollars()) === "real";
   const deep = view === "deep";
   const fiscal = await getFiscalMetrics();
   const series = [...fiscal.entries()].filter(([, pts]) => pts.length >= 2);
@@ -54,8 +106,11 @@ async function Budget() {
     used.add(hit[0]);
     return [{ ...k, name: hit[0], points: hit[1] }];
   });
-  const others = series.filter(([name]) => !used.has(name));
-  const breakdown = latestBreakdown(fiscal);
+  const others = series.filter(([name]) => !used.has(name) && !name.startsWith("budget-line:"));
+  const drill = buildDrill(fiscal);
+  const tree = drill ? buildTree(drill, await getSchoolLines()) : null;
+  const breakdown = drill ? null : latestBreakdown(fiscal);
+  const growth = growthVsInflation(key);
 
   return (
     <div className="space-y-10">
@@ -67,40 +122,77 @@ async function Budget() {
       <Card className="text-sm leading-relaxed text-stone-700">
         <p>
           Southborough pays for schools, public safety, roads and other services mostly with <strong>property taxes</strong>.
-          State law (<Link href="/learn/prop-2-5" className="text-[var(--brand)] hover:underline">Proposition 2½</Link>) limits
-          how much the property tax total can grow each year: 2.5% plus new construction. To go higher, voters must approve
-          an <strong>override</strong> or a <strong>debt exclusion</strong> at the ballot box.
+          State law (<Link href="/learn/prop-2-5" className="text-[var(--brand)] hover:underline">Proposition 2½</Link>) sets
+          a <Term k="levy-limit">levy limit</Term>: the total property tax can grow by only 2.5% a year plus <Term k="new-growth">new construction</Term>.
+          To go higher, voters must approve an <Term k="override">override</Term> or a <Term k="debt-exclusion">debt exclusion</Term> at the ballot box.
           The budget is proposed in the winter and voted at <Link href="/learn/town-meeting" className="text-[var(--brand)] hover:underline">Town Meeting</Link> in the spring.
         </p>
         <p className="mt-2"><Link href="/learn/budget-cycle" className="text-[var(--brand)] hover:underline">How the budget year works →</Link></p>
       </Card>
 
-      {key.length > 0 || breakdown ? (
+      {key.length > 0 || breakdown || drill ? (
         <>
           <Tiles keySeries={key} />
-          <Section title="Trends">
+          <Section title="Trends" action={<DollarsToggle dollars={real ? "real" : "nominal"} />}>
+            <p className="mb-3 text-sm text-stone-600">
+              {real
+                ? <>Dollar amounts are restated in today&apos;s dollars, so a rising line is growing <em>faster than prices</em>. The dashed line is the amount as originally reported.</>
+                : <>Amounts are as reported each year. Switch to <strong>Inflation-adjusted</strong> to see which costs are growing faster than prices.</>}
+              {" "}<Term k="cpi">Inflation</Term> is measured by the Consumer Price Index through {fy(lastCpiYear)}; later years can&apos;t be adjusted yet.
+            </p>
+            {growth && (
+              <div className="mb-4 max-w-3xl">
+                <IndexChart title={`Growth vs. inflation, ${fy(growth.from)} to ${fy(growth.to)}`}
+                  subtitle={`Each line starts at 100 in ${fy(growth.from)}. A line above the dashed "Prices" line has grown faster than inflation.`}
+                  series={growth.series} help={GROWTH_HELP}
+                  source="Town budget documents, Massachusetts DLS Municipal Databank; U.S. Bureau of Labor Statistics CPI-U" />
+              </div>
+            )}
             <div className="grid gap-4 md:grid-cols-2">
-              {(deep ? key : key.slice(0, 4)).map((k) => (
-                <LineChart key={k.name} title={k.title} subtitle={k.subtitle} zeroBased={k.zero}
-                  points={k.points.map((p) => ({ label: `FY${String(p.fiscal_year).slice(2)}`, value: p.value }))}
-                  fmt={fmtFor(k.points[0].unit)} source={sourceLabel(k.points[0].source)} />
-              ))}
+              {(deep ? key : key.slice(0, 4)).map((k) => {
+                const c = chartPoints(k.points, real);
+                return (
+                  <LineChart key={k.name} title={k.title} subtitle={k.subtitle + (c.suffix ?? "")} zeroBased={k.zero}
+                    points={c.points} compare={c.compare} compareName={c.compareName} trendPrefix={c.trendPrefix}
+                    help={SERIES_HELP[k.title] ?? genericHelp(k.points[0].unit)}
+                    fmt={fmtFor(k.points[0].unit)} source={sourceLabel(k.points[0].source)} />
+                );
+              })}
             </div>
           </Section>
-          {breakdown && (
+          {drill && tree ? (
+            <Section title={`Where the money goes, FY${String(drill.year).slice(2)}`}>
+              <div className="rounded-lg border border-stone-200 bg-white p-4">
+                <p className="mb-4 max-w-3xl text-sm text-stone-600">
+                  The whole budget is 100 squares. Pick a slice to see what&apos;s inside it, and keep going: from a function like Education,
+                  to the school budgets, to a school&apos;s account lines.
+                </p>
+                <WaffleDrill tree={tree} prevLabel={`FY${String(drill.prevYear).slice(2)}`} />
+                <HowToRead help={DRILL_HELP} />
+                <p className="mt-2 text-xs text-stone-400">Source: Town budget documents; Northborough-Southborough school district budget books</p>
+              </div>
+              <details className="mt-3 max-w-3xl text-sm">
+                <summary className="cursor-pointer text-stone-500">Show the top level as a list</summary>
+                <div className="mt-2"><DrillDownChart drill={drill} help={DRILL_HELP} source="Town budget documents" /></div>
+              </details>
+            </Section>
+          ) : breakdown && (
             <Section title={`Where the money goes, FY${breakdown.year}`}>
               <div className="max-w-3xl"><BarChart title={breakdown.title} subtitle="Share of the total for that year" items={breakdown.items} fmt={usd}
-                source={sourceLabel(breakdown.source)} /></div>
+                help={DRILL_HELP} source={sourceLabel(breakdown.source)} /></div>
             </Section>
           )}
           {deep && others.length > 0 && (
             <Section title="All imported figures">
               <div className="grid gap-4 md:grid-cols-2">
-                {others.slice(0, 24).map(([name, pts]) => (
-                  <LineChart key={name} title={prettyMetric(name)}
-                    points={pts.map((p) => ({ label: `FY${String(p.fiscal_year).slice(2)}`, value: p.value }))}
-                    fmt={fmtFor(pts[0].unit)} zeroBased={pts[0].unit === "usd"} source={sourceLabel(pts[0].source)} />
-                ))}
+                {others.slice(0, 24).map(([name, pts]) => {
+                  const c = chartPoints(pts, real);
+                  return (
+                    <LineChart key={name} title={prettyMetric(name)} subtitle={c.suffix?.slice(3)} points={c.points} compare={c.compare}
+                      compareName={c.compareName} trendPrefix={c.trendPrefix} help={genericHelp(pts[0].unit)}
+                      fmt={fmtFor(pts[0].unit)} zeroBased={pts[0].unit === "usd"} source={sourceLabel(pts[0].source)} />
+                  );
+                })}
               </div>
             </Section>
           )}
@@ -126,13 +218,22 @@ function Tiles({ keySeries }: { keySeries: { title: string; points: FiscalPoint[
   if (!keySeries.length) return null;
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-      {keySeries.slice(0, 4).map((k) => {
+      {keySeries.slice(0, 4).map((k, i) => {
         const last = k.points.at(-1)!, prev = k.points.at(-2)!;
         const f = fmtFor(last.unit);
         const ch = last.value - prev.value;
+        // the same change once prices are taken out, when we have price data for both years
+        const c1 = cpiForFY(last.fiscal_year), c0 = cpiForFY(prev.fiscal_year);
+        const realCh = isMoney(last.unit) && c0 && c1 && prev.value ? (last.value / prev.value) / (c1 / c0) - 1 : null;
+        const h = SERIES_HELP[k.title];
         return (
           <Stat key={k.title} label={`${k.title}, FY${last.fiscal_year}`} value={f(last.value)}
-            note={`${ch >= 0 ? "up" : "down"} ${f(Math.abs(ch))} from FY${prev.fiscal_year}`} />
+            helpAlign={i % 2 ? "right" : "left"}
+            help={h && <><strong className="block text-stone-900">{k.title}</strong>{h.what}{h.good ? <span className="mt-1 block">{h.good}</span> : null}</>}
+            note={<>
+              {ch >= 0 ? "up" : "down"} {f(Math.abs(ch))} from FY{prev.fiscal_year}
+              {realCh !== null && <> ({realCh >= 0 ? "+" : "−"}{Math.abs(realCh * 100).toFixed(1)}% after inflation)</>}
+            </>} />
         );
       })}
     </div>

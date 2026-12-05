@@ -53,6 +53,12 @@ def test_parse_fy24_budget():
     assert f[(2023, "department:town-counsel-153-sp-legal")]["value"] == 140_000
     assert f[(2024, "budget-by-function:public-safety")]["value"] == 5_580_869
     assert f[(2024, "budget-by-function:grand-total")]["value"] == 58_259_942
+    # each department is also filed under the function subtotal that closes its block
+    assert f[(2024, "budget-line:public-safety:police-department")]["value"] == 2_818_137
+    assert f[(2022, "budget-line:public-works:dpw")]["value"] == 2_492_467
+    lines = {m: x for (y, m), x in f.items() if y == 2024 and m.startswith("budget-line:public-safety:")}
+    assert sum(x["value"] for x in lines.values()) == f[(2024, "budget-by-function:public-safety")]["value"]
+    assert not any(m.startswith(("budget-line:town:", "budget-line:grand-total:")) for _, m in f)
     assert not any(x["proposed"] for x in f.values())                              # "ATM PASSED": all voted
 
 

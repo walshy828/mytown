@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Decision } from "@/lib/data";
+import { Help } from "@/components/help";
 
 export const fmtDate = (d: string, opts: Intl.DateTimeFormatOptions = { weekday: "short", month: "short", day: "numeric" }) =>
   new Date(d.slice(0, 10) + "T12:00:00").toLocaleDateString("en-US", opts);
@@ -81,10 +82,12 @@ export function DecisionNext({ d }: { d: Decision }) {
   );
 }
 
-export function Stat({ label, value, note, href }: { label: string; value: React.ReactNode; note?: React.ReactNode; href?: string }) {
+export function Stat({ label, value, note, href, help, helpAlign }: {
+  label: string; value: React.ReactNode; note?: React.ReactNode; href?: string; help?: React.ReactNode; helpAlign?: "left" | "right";
+}) {
   const inner = (
     <>
-      <p className="text-sm text-stone-500">{label}</p>
+      <p className="text-sm text-stone-500">{label}{help && <Help label={`About ${label}`} align={helpAlign}>{help}</Help>}</p>
       <p className="mt-1 text-2xl font-semibold text-stone-900">{value}</p>
       {note && <p className="mt-0.5 text-xs text-stone-500">{note}</p>}
     </>

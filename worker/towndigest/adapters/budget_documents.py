@@ -10,6 +10,8 @@ Each budget document holds, in layout text:
 Metrics written (source `town_budget`, or `town_budget_proposed` for requested figures not yet voted):
   department:<slug>              one department's appropriation
   budget-by-function:<slug>      function subtotals (general-government, public-safety, education, ...)
+  budget-line:<function>:<slug>  the same department appropriations, filed under the function subtotal they roll
+                                 up into (the "TOTAL EDUCATION" row closes the departments listed above it)
   budget-recap:[<section>-]<slug> recap lines (section = revenue | charges | town | school)
   tax-history:tax-rate / tax-history:average-single-family-bill
 
@@ -34,7 +36,7 @@ from ..runctx import RunContext
 from ..textutil import is_pdf, pdf_to_text, sha256
 
 SOURCE = "town_budget"
-PARSER_VERSION = 2          # bump when parsing changes: stored documents are re-read even if the PDF is unchanged
+PARSER_VERSION = 3          # bump when parsing changes: stored documents are re-read even if the PDF is unchanged
 SOURCE_PROPOSED = "town_budget_proposed"
 
 DEFAULT_BUDGET_LINK = r"^\s*FY\s*'?\d{2,4}\s+Budget\b"
@@ -199,6 +201,7 @@ def parse_budget_text(text: str, doc_year: int) -> list[dict]:
         projection = max(years) > doc_year
         section = ""
         seen: dict[str, int] = {}
+        pending: list[tuple[str, list[dict]]] = []   # departments waiting for their function subtotal row
         for label, vals in t.rows:
             if not vals:
                 section = _SECTION_LABEL.get(label, section)
@@ -224,6 +227,7 @@ def parse_budget_text(text: str, doc_year: int) -> list[dict]:
                 metric = f"budget-recap:{base}"
                 section = _SECTION_AFTER.get(slug, section)
             unit = "usd_per_1000" if metric.endswith(":tax-rate") else "usd"
+            figs: list[dict] = []
             for y, st, v in zip(years, status, vals):
                 if y > doc_year:
                     continue   # forecast
@@ -232,7 +236,16 @@ def parse_budget_text(text: str, doc_year: int) -> list[dict]:
                     v, unit_ = v * 1000, "usd"   # reported in thousands
                 else:
                     unit_ = unit
-                out.append({"fiscal_year": y, "metric": metric, "value": v, "unit": unit_, "proposed": proposed})
+                figs.append({"fiscal_year": y, "metric": metric, "value": v, "unit": unit_, "proposed": proposed})
+            out.extend(figs)
+            if kind == "departments":
+                if metric.startswith("department:") and slug != "sub-total":
+                    pending.append((slug, figs))
+                elif metric.startswith("budget-by-function:"):
+                    fn = metric.split(":", 1)[1]
+                    if fn not in ("grand-total", "town"):
+                        out.extend({**f, "metric": f"budget-line:{fn}:{d}"} for d, fs in pending for f in fs)
+                    pending = []
     return out
 
 
