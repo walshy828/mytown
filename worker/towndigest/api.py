@@ -3,7 +3,11 @@
   GET  /health                         -> {"ok": true, "next_runs": {...}}
   POST /run?town=<slug>&since_days=&ahead_days=&sources=a,b&trigger=manual|backfill
   POST /ai?town=<slug>&task=summarize|digest
+  POST /upload?town=<slug>&kind=databank&name=<report>&ext=csv|xlsx   body: the file
        header x-api-token: WORKER_API_TOKEN      -> 202 {"started": true}
+
+/upload saves a Municipal Databank export into the town inbox (the web container has no data volume)
+and starts a run of the town's ma_databank_import source so it is imported right away.
 
 Runs happen in a background thread; results land in the `runs` table.
 """
@@ -12,12 +16,17 @@ from __future__ import annotations
 import hmac
 import json
 import logging
+import re
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 from .config import Settings, Town
 from .runner import AlreadyRunning, _locks, run_town
+
+MAX_UPLOAD = 25 * 1024 * 1024
+_UPLOAD_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,80}$")
+_UPLOAD_EXT = {"csv", "xlsx", "xlsm"}
 from .scheduler import Scheduler
 
 log = logging.getLogger(__name__)
@@ -46,7 +55,7 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
 
         def do_POST(self):
             u = urlsplit(self.path)
-            if u.path not in ("/run", "/ai"):
+            if u.path not in ("/run", "/ai", "/upload"):
                 return self._json(404, {"error": "not found"})
             token = self.headers.get("x-api-token", "")
             if not settings.worker_api_token or not hmac.compare_digest(token, settings.worker_api_token):
@@ -57,6 +66,8 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
                 return self._json(400, {"error": f"unknown town; one of {list(towns)}"})
             if u.path == "/ai":
                 return self._ai(town, q.get("task", "summarize"))
+            if u.path == "/upload":
+                return self._upload(town, q)
             lock = _locks.get(town.slug)
             if lock and lock.locked():
                 return self._json(409, {"error": "a run is already in progress"})
@@ -77,6 +88,41 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
 
             threading.Thread(target=go, daemon=True, name=f"manual-{town.slug}").start()
             self._json(202, {"started": True, "town": town.slug, **kwargs})
+
+        def _upload(self, town, q):
+            name, ext = q.get("name", ""), q.get("ext", "").lower().lstrip(".")
+            if q.get("kind", "databank") != "databank":
+                return self._json(400, {"error": "kind must be databank"})
+            if not _UPLOAD_NAME.match(name) or ext not in _UPLOAD_EXT:
+                return self._json(400, {"error": "name must be a lowercase report slug and ext one of csv, xlsx, xlsm"})
+            size = int(self.headers.get("content-length") or 0)
+            if not 0 < size <= MAX_UPLOAD:
+                return self._json(413 if size else 400, {"error": f"file must be 1 byte to {MAX_UPLOAD // 1024 // 1024} MB"})
+            data = self.rfile.read(size)
+            src = next((s for s in town.sources if s.type == "ma_databank_import" and s.enabled), None)
+            if src is None:
+                return self._json(400, {"error": "this town has no enabled ma_databank_import source"})
+            inbox = settings.data_dir / town.slug / "inbox" / "databank"
+            inbox.mkdir(parents=True, exist_ok=True)
+            for old in inbox.glob(f"{name}.*"):   # a re-upload replaces a waiting file of the same report
+                if old.is_file():
+                    old.unlink()
+            (inbox / f"{name}.{ext}").write_bytes(data)
+            lock = _locks.get(town.slug)
+            if lock and lock.locked():
+                return self._json(202, {"saved": True, "started": False,
+                                        "note": "a run is in progress; the file is imported on the next run"})
+
+            def go():
+                try:
+                    run_town(settings, town, trigger="manual", sources=[src.id])
+                except AlreadyRunning:
+                    pass
+                except Exception:  # noqa: BLE001
+                    log.exception("databank import after upload failed")
+
+            threading.Thread(target=go, daemon=True, name=f"upload-{town.slug}").start()
+            self._json(202, {"saved": True, "started": True, "file": f"{name}.{ext}"})
 
         def _ai(self, town, task):
             from .ai.pipeline import digest_step, summarize_step

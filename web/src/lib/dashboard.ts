@@ -183,7 +183,11 @@ export type FiscalPoint = { fiscal_year: number; value: number; unit: string; so
 
 export async function getFiscalMetrics() {
   return q<{ metric: string; fiscal_year: number; value: string; unit: string; source: string }>(
-    `SELECT metric, fiscal_year, value::text, unit, source FROM fiscal_metrics WHERE town_slug=$1 ORDER BY metric, fiscal_year`,
+    // One point per metric and year. Requested-but-not-voted town figures (town_budget_proposed) stay out of the
+    // trend lines; if both a Databank report and the town documents carry a metric name, the Databank wins.
+    `SELECT DISTINCT ON (metric, fiscal_year) metric, fiscal_year, value::text, unit, source
+       FROM fiscal_metrics WHERE town_slug=$1 AND source <> 'town_budget_proposed'
+      ORDER BY metric, fiscal_year, (source LIKE 'dls_databank:%') DESC, source`,
     [TOWN],
   ).then((rows) => {
     const by = new Map<string, FiscalPoint[]>();

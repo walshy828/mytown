@@ -22,7 +22,8 @@ def extract_page(html: str, base_url: str) -> tuple[str, list[dict]]:
     soup = BeautifulSoup(html, "lxml")
     for t in soup(["script", "style", "noscript", "nav", "header", "footer", "form"]):
         t.decompose()
-    main = (soup.find(id=re.compile(r"^(page|main|content|moduleContent)", re.I))
+    # Exact ids: CivicPlus pages also have hidden inputs like id="pageIsFrontEnd" that a prefix match picks first.
+    main = (next((m for i in ("page", "main", "content", "moduleContent") if (m := soup.find(id=i))), None)
             or soup.find("main") or soup.body or soup)
     lines = [ln.strip() for ln in main.get_text("\n").splitlines()]
     text = "\n".join(ln for ln in lines if ln and not _BOILERPLATE.match(ln))

@@ -38,7 +38,7 @@ sources:
 
   - id: databank
     type: ma_databank_import
-    # Drop CSV/XLSX exports from https://dlsgateway.dor.state.ma.us/reports (Municipal Databank)
+    # Drop CSV/XLSX exports of Municipal Databank reports (index: https://www.mass.gov/collections/DLS-databank-reports)
     # into data/southborough-ma/inbox/databank/. The site blocks automated access.
     dor_code: 276                               # Southborough's DOR municipality code (verify)
 
@@ -113,6 +113,13 @@ sources:
     type: page_watch
     title: Town Meeting Information
     url: https://southboroughma.gov/884/Town-Meeting-Information
+
+  - id: annual-budgets
+    type: budget_documents
+    url: https://southboroughma.gov/588/Annual-Budgets
+    # Imports each "FY.. Budget" PDF (recap + department budgets) and the tax rate history PDF.
+    # The 350-page "Proposed Detail Budgets" books are skipped (skip_link_regex: detail).
+    max_pdf_mb: 40
 
   - id: mysouthborough
     type: rss

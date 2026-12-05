@@ -18,6 +18,7 @@ class Adapter(Protocol):
 
 
 def registry() -> dict[str, Adapter]:
+    from .budget_documents import BudgetDocumentsAdapter
     from .civicplus_agendacenter import AgendaCenterAdapter
     from .drive_meeting_folders import DriveMeetingFoldersAdapter
     from .ma_databank_import import DatabankImportAdapter
@@ -27,5 +28,5 @@ def registry() -> dict[str, Adapter]:
     from .youtube_channel import YouTubeChannelAdapter
 
     adapters = [AgendaCenterAdapter(), PdfWatchAdapter(), DatabankImportAdapter(), YouTubeChannelAdapter(),
-                PageWatchAdapter(), RssAdapter(), DriveMeetingFoldersAdapter()]
+                PageWatchAdapter(), RssAdapter(), DriveMeetingFoldersAdapter(), BudgetDocumentsAdapter()]
     return {a.type: a for a in adapters}

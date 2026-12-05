@@ -24,16 +24,21 @@ const fmtFor = (unit: string): Fmt =>
 const prettyMetric = (m: string) =>
   m.split(":").map((p) => p.replace(/-/g, " ")).map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(" — ");
 
-/** Well-known series, matched by name so any Databank export that contains them lights up. */
-const KEY_SERIES: { match: RegExp; title: string; subtitle: string; zero?: boolean }[] = [
-  { match: /tax-rate.*:residential$/, title: "Residential tax rate", subtitle: "Dollars of tax per $1,000 of assessed home value" },
-  { match: /levy-limit|:levy-limit$/, title: "Levy limit", subtitle: "The most the town may raise from property taxes under Proposition 2½", zero: true },
-  { match: /(^|:)(total-)?(tax-)?levy$/, title: "Property tax levy", subtitle: "Total raised from property taxes", zero: true },
-  { match: /free-cash/, title: "Free cash", subtitle: "Certified leftover money from the prior year", zero: true },
-  { match: /new-growth/, title: "New growth", subtitle: "Extra levy capacity from new construction", zero: true },
-  { match: /excess-levy/, title: "Excess levy capacity", subtitle: "Room left under the levy limit", zero: true },
-  { match: /average-single-family-tax-bill|avg.*tax-bill/, title: "Average single-family tax bill", subtitle: "Typical yearly bill", zero: true },
+/** Well-known series, matched by name. Patterns are tried in order: state Databank exports first, then the
+ * town's own budget documents (budget-recap / tax-history), so either source lights them up. */
+const KEY_SERIES: { match: RegExp[]; title: string; subtitle: string; zero?: boolean }[] = [
+  { match: [/tax-rate.*:residential$/, /^tax-history:tax-rate$/, /^budget-recap:tax-rate$/], title: "Residential tax rate", subtitle: "Dollars of tax per $1,000 of assessed home value" },
+  { match: [/^levy-limit:levy-limit$/, /levy-limit|:levy-limit$/, /^budget-recap:total-levy-limit$/], title: "Levy limit", subtitle: "The most the town may raise from property taxes under Proposition 2½", zero: true },
+  { match: [/(^|:)(total-)?(tax-)?levy$/], title: "Property tax levy", subtitle: "Total raised from property taxes", zero: true },
+  { match: [/average-single-family-tax-bill|avg.*tax-bill/, /^tax-history:average-single-family-bill$/], title: "Average single-family tax bill", subtitle: "Typical yearly bill", zero: true },
+  { match: [/free-cash/, /^budget-recap:revenue-certified-free-cash$/], title: "Free cash", subtitle: "Certified leftover money from the prior year", zero: true },
+  { match: [/^budget-by-function:grand-total$/], title: "Operating budget", subtitle: "Total voted at Town Meeting (town departments, schools, benefits, debt)", zero: true },
+  { match: [/new-growth/], title: "New growth", subtitle: "Extra levy capacity from new construction", zero: true },
+  { match: [/excess-levy/, /^budget-recap:levy-balance$/], title: "Excess levy capacity", subtitle: "Room left under the levy limit", zero: true },
 ];
+
+const sourceLabel = (source: string) =>
+  source.startsWith("dls_databank:") ? "Massachusetts DLS Municipal Databank" : source.startsWith("town_budget") ? "Town budget documents" : source;
 
 async function Budget() {
   const view = await getView();
@@ -42,7 +47,8 @@ async function Budget() {
   const series = [...fiscal.entries()].filter(([, pts]) => pts.length >= 2);
   const used = new Set<string>();
   const key = KEY_SERIES.flatMap((k) => {
-    const hit = series.find(([name]) => k.match.test(name) && !used.has(name));
+    let hit: (typeof series)[number] | undefined;
+    for (const re of k.match) if ((hit = series.find(([name]) => re.test(name) && !used.has(name)))) break;
     if (!hit) return [];
     used.add(hit[0]);
     return [{ ...k, name: hit[0], points: hit[1] }];
@@ -76,14 +82,14 @@ async function Budget() {
               {(deep ? key : key.slice(0, 4)).map((k) => (
                 <LineChart key={k.name} title={k.title} subtitle={k.subtitle} zeroBased={k.zero}
                   points={k.points.map((p) => ({ label: `FY${String(p.fiscal_year).slice(2)}`, value: p.value }))}
-                  fmt={fmtFor(k.points[0].unit)} source="Massachusetts DLS Municipal Databank" />
+                  fmt={fmtFor(k.points[0].unit)} source={sourceLabel(k.points[0].source)} />
               ))}
             </div>
           </Section>
           {breakdown && (
             <Section title={`Where the money goes, FY${breakdown.year}`}>
               <div className="max-w-3xl"><BarChart title={breakdown.title} subtitle="Share of the total for that year" items={breakdown.items} fmt={usd}
-                source="Massachusetts DLS Municipal Databank" /></div>
+                source={sourceLabel(breakdown.source)} /></div>
             </Section>
           )}
           {deep && others.length > 0 && (
@@ -92,7 +98,7 @@ async function Budget() {
                 {others.slice(0, 24).map(([name, pts]) => (
                   <LineChart key={name} title={prettyMetric(name)}
                     points={pts.map((p) => ({ label: `FY${String(p.fiscal_year).slice(2)}`, value: p.value }))}
-                    fmt={fmtFor(pts[0].unit)} zeroBased={pts[0].unit === "usd"} source={pts[0].source.replace("dls_databank:", "DLS Databank: ")} />
+                    fmt={fmtFor(pts[0].unit)} zeroBased={pts[0].unit === "usd"} source={sourceLabel(pts[0].source)} />
                 ))}
               </div>
             </Section>
@@ -137,7 +143,9 @@ function latestBreakdown(fiscal: Map<string, FiscalPoint[]>) {
   const groups = new Map<string, { cat: string; pts: FiscalPoint[] }[]>();
   for (const [name, pts] of fiscal) {
     const [report, cat] = name.split(":");
-    if (!cat || !/expend|spending|budget|by-function/.test(report) || pts[0].unit !== "usd" || /total/.test(cat)) continue;
+    // "town" is the town-departments subtotal in budget-by-function: skip it so nothing is counted twice.
+    if (!cat || !/expend|spending|budget|by-function/.test(report) || /recap/.test(report) || pts[0].unit !== "usd"
+        || /total/.test(cat) || cat === "town") continue;
     groups.set(report, [...(groups.get(report) ?? []), { cat, pts }]);
   }
   const [report, cats] = [...groups.entries()].find(([, c]) => c.length >= 3) ?? [];
@@ -147,8 +155,10 @@ function latestBreakdown(fiscal: Map<string, FiscalPoint[]>) {
     const p = c.pts.find((x) => x.fiscal_year === year);
     return p && p.value > 0 ? [{ label: c.cat.replace(/-/g, " ").replace(/^\w/, (s) => s.toUpperCase()), value: p.value }] : [];
   });
-  return items.length >= 3 ? { report, year, title: prettyMetric(report), items } : null;
+  const source = cats[0].pts[0].source;
+  return items.length >= 3 ? { report, year, title: prettyMetric(report), items, source } : null;
 }
+
 
 async function ImportHelp() {
   const [{ n }] = await q<{ n: number }>("SELECT count(*)::int AS n FROM fiscal_metrics WHERE town_slug=$1", [TOWN]);
@@ -156,19 +166,10 @@ async function ImportHelp() {
     <Card className="text-sm text-stone-700">
       <p className="font-medium text-stone-900">No budget history imported yet{n ? " (only single-year figures so far)" : ""}.</p>
       <p className="mt-2">
-        Ten-year trends come from the state&apos;s Municipal Databank, which blocks automated downloads. To add them, open the{" "}
-        <a href="https://dlsgateway.dor.state.ma.us/reports" className="text-[var(--brand)] hover:underline">DLS Gateway reports</a>,
-        choose Southborough, export each report below as Excel or CSV, and save it to{" "}
-        <code className="rounded bg-stone-100 px-1">data/southborough-ma/inbox/databank/</code>. The file name becomes the
-        report name; the next collection run imports it.
+        Trends come from the town&apos;s budget documents and the state&apos;s Municipal Databank. An admin can check for
+        new documents and upload Databank reports on the{" "}
+        <Link href="/admin#budget-data" className="text-[var(--brand)] hover:underline">Admin page</Link>.
       </p>
-      <ul className="mt-2 list-disc pl-5">
-        <li><code>tax-rates-by-class</code> — tax rates over time</li>
-        <li><code>levy-limit</code> — levy, levy limit, new growth, excess capacity</li>
-        <li><code>free-cash</code> — certified free cash by year</li>
-        <li><code>expenditures-by-function</code> — general fund spending by category (Schedule A)</li>
-        <li><code>average-single-family-tax-bill</code> — typical tax bill</li>
-      </ul>
     </Card>
   );
 }

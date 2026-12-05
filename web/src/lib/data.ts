@@ -144,3 +144,41 @@ export async function getMeetingHeadlines(ids: number[]) {
   );
   return new Map(rows.map((r) => [r.meeting_id, r.headline]));
 }
+
+export type DatabankStatus = { file: string; first_year: number; last_year: number; metrics: number; imported_at: string };
+
+/** Per Databank report (by file name): years covered and when it was last imported. */
+export async function getDatabankStatus() {
+  const rows = await q<DatabankStatus & { source: string }>(
+    `SELECT source, min(fiscal_year) AS first_year, max(fiscal_year) AS last_year,
+            count(DISTINCT metric)::int AS metrics, max(imported_at)::text AS imported_at
+       FROM fiscal_metrics WHERE town_slug=$1 AND source LIKE 'dls_databank:%' GROUP BY source`,
+    [TOWN],
+  );
+  return new Map(rows.map((r) => [r.source.slice("dls_databank:".length), { ...r, file: r.source.slice("dls_databank:".length) }]));
+}
+
+/** Databank problems from the most recent run that touched the Databank inbox (e.g. "no rows for Southborough"). */
+export async function getDatabankErrors() {
+  const [r] = await q<{ started_at: string; errors: { source: string; error: string }[] }>(
+    `SELECT started_at::text, errors FROM runs
+      WHERE town_slug=$1 AND (EXISTS (SELECT 1 FROM jsonb_array_elements(items) i WHERE i->>'type'='databank')
+                           OR EXISTS (SELECT 1 FROM jsonb_array_elements(errors) e WHERE e->>'source' LIKE '%databank%'))
+      ORDER BY started_at DESC LIMIT 1`,
+    [TOWN],
+  );
+  return r ? { at: r.started_at, errors: r.errors.filter((e) => e.source.includes("databank")) } : null;
+}
+
+export type BudgetDoc = { source_id: string; label: string; url: string; doc_year: number | null; figures: number; updated_at: string };
+
+/** Town budget PDFs imported by the budget_documents adapter. */
+export async function getBudgetDocs() {
+  return q<BudgetDoc>(
+    `SELECT source_id, value->>'label' AS label, value->>'url' AS url, (value->>'doc_year')::int AS doc_year,
+            jsonb_array_length(value->'figures')::int AS figures, updated_at::text
+       FROM source_state WHERE town_slug=$1 AND key LIKE 'doc:%' AND value ? 'figures'
+      ORDER BY (value->>'doc_year')::int NULLS LAST, value->>'label'`,
+    [TOWN],
+  );
+}
