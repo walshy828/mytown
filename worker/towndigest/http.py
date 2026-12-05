@@ -99,6 +99,8 @@ class PoliteClient:
             except (httpx.TransportError, httpx.TimeoutException) as e:
                 self._last[host] = time.monotonic()
                 last_err = e
+                if "UNEXPECTED_EOF" in str(e) and attempt >= 1:
+                    break   # handshake dropped twice: the site is refusing us; don't keep knocking
             if attempt < self.retries:
                 backoff = min(120.0, 5.0 * (2 ** attempt))
                 log.warning("GET %s failed (%s); retry %d in %.0fs", url, last_err, attempt + 1, backoff)

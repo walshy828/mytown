@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import logging
 import threading
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from psycopg.types.json import Jsonb
@@ -23,6 +23,19 @@ _locks: dict[str, threading.Lock] = {}
 
 class AlreadyRunning(RuntimeError):
     pass
+
+
+PAUSE_HOURS = 12
+_REFUSED = ("UNEXPECTED_EOF", "SSL_ERROR_SYSCALL", "Connection reset", "ConnectError", "handshake")
+
+
+def is_refused(e: Exception) -> bool:
+    """Connection dropped during the TLS handshake: a block, not a broken page."""
+    return any(s in str(e) for s in _REFUSED)
+
+
+def _local(iso: str, town: Town) -> str:
+    return datetime.fromisoformat(iso).astimezone(ZoneInfo(town.timezone)).strftime("%a %b %-d, %-I:%M %p")
 
 
 def run_town(settings: Settings, town: Town, *, trigger: str = "cli", sources: list[str] | None = None,
@@ -61,13 +74,32 @@ def _run(settings, town, trigger, sources, since_days, ahead_days, http_override
             if adapter is None:
                 ctx.error(src.id, f"no adapter for type {src.type!r} yet")
                 continue
+            paused = db.get_state(conn, town.slug, src.id, "paused_until")
+            if paused and datetime.fromisoformat(paused["until"]) > datetime.now(timezone.utc):
+                ctx.counts[f"{src.id}:paused"] += 1
+                ctx.error(src.id, f"Paused until {_local(paused['until'], town)}: {paused['reason']}")
+                continue
             log.info("[%s] %s (%s) window %s..%s", town.slug, src.id, src.type, since, until)
             try:
                 adapter.collect(ctx, src)
                 conn.commit()
+                if paused:
+                    conn.execute("DELETE FROM source_state WHERE town_slug=%s AND source_id=%s AND key='paused_until'",
+                                 (town.slug, src.id))
+                    conn.commit()
             except FetchError as e:
                 conn.rollback()
-                ctx.error(src.id, str(e))
+                if is_refused(e):
+                    # The site is dropping our connections (likely a firewall block). Retrying every run makes a
+                    # block last longer, so pause this source and say so instead of hammering it.
+                    until_ts = datetime.now(timezone.utc) + timedelta(hours=PAUSE_HOURS)
+                    db.set_state(conn, town.slug, src.id, "paused_until",
+                                 {"until": until_ts.isoformat(), "reason": "the site is refusing connections from this network"})
+                    conn.commit()
+                    ctx.error(src.id, f"The site is refusing connections from this network (likely a temporary firewall block). "
+                                      f"Paused until {_local(until_ts.isoformat(), town)} so retries don't extend the block.")
+                else:
+                    ctx.error(src.id, str(e))
             except Exception as e:  # noqa: BLE001
                 conn.rollback()
                 log.exception("source %s failed", src.id)

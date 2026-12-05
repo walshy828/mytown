@@ -125,3 +125,26 @@ def test_collect_agendas_vacancies_databank(settings):
     with db.connect(settings.database_url) as conn:
         assert conn.execute("SELECT count(*) AS n FROM vacancy_snapshots").fetchone()["n"] == 1
         assert conn.execute("SELECT count(*) AS n FROM runs").fetchone()["n"] == 2
+
+
+def test_refused_connections_pause_source(settings):
+    """A dropped TLS handshake pauses the source instead of retrying on every run."""
+    town = load_town(ROOT / "towns" / "southborough-ma.yaml")
+
+    class Refusing(FakeHttp):
+        def get(self, url, *, max_bytes=None):
+            self.calls.append(url)
+            raise FetchError(f"GET {url} failed: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol")
+
+    fake = Refusing({})
+    r1 = run_town(settings, town, sources=["agendacenter"], http=fake, today=date(2026, 12, 5))
+    assert "refusing connections" in r1["errors"][0]["error"] and "Paused until" in r1["errors"][0]["error"]
+    fake.calls.clear()
+    r2 = run_town(settings, town, sources=["agendacenter"], http=fake, today=date(2026, 12, 5))
+    assert fake.calls == [] and r2["errors"][0]["error"].startswith("Paused until")
+    with db.connect(settings.database_url) as conn:
+        conn.execute("DELETE FROM source_state WHERE key='paused_until'")
+        conn.commit()
+    ok = FakeHttp({f"{BASE}/AgendaCenter": ("text/html", b"<html><body>no rows</body></html>")})
+    r3 = run_town(settings, town, sources=["agendacenter"], http=ok, today=date(2026, 12, 5))
+    assert ok.calls == [f"{BASE}/AgendaCenter"]   # resumes after the pause is cleared

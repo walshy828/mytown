@@ -4,6 +4,7 @@
   towndigest run --town southborough-ma [--sources agendacenter,vacancies] [--since-days 180] [--ahead-days 14]
   towndigest serve [--port 8077]           migrate, then scheduler + Run-now API (what Docker runs)
   towndigest towns                         list configured towns and their sources
+  towndigest unpause --town X --source agendacenter   resume a source paused after connection refusals
   towndigest summarize --town X [--since-days 21]   AI summaries for changed meetings (+ Claude Desktop import/export)
   towndigest digest --town X [--end 2026-12-05] [--no-push]   weekly digest + topic updates (+ ntfy push)
 """
@@ -31,6 +32,9 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--since-days", type=int)
     r.add_argument("--ahead-days", type=int)
     r.add_argument("--backfill", action="store_true", help="mark the run as a backfill")
+    up = sub.add_parser("unpause", help="clear a source paused after the site refused connections")
+    up.add_argument("--town", required=True)
+    up.add_argument("--source", required=True)
     sm = sub.add_parser("summarize")
     sm.add_argument("--town", required=True)
     sm.add_argument("--since-days", type=int, default=21)
@@ -70,6 +74,13 @@ def main(argv: list[str] | None = None) -> int:
                           since_days=a.since_days, ahead_days=a.ahead_days)
         print(to_json(result))
         return 0 if result["status"] == "ok" else 1
+
+    if a.cmd == "unpause":
+        with db.connect(settings.database_url) as conn:
+            n = conn.execute("DELETE FROM source_state WHERE town_slug=%s AND source_id=%s AND key='paused_until'",
+                             (a.town, a.source)).rowcount
+        print(f"{a.source}: {'unpaused' if n else 'was not paused'}")
+        return 0
 
     if a.cmd in ("summarize", "digest"):
         from datetime import date as _date
