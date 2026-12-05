@@ -30,3 +30,16 @@ def resolve_board(index: dict[str, int], raw: str) -> int | None:
         if bid:
             return bid
     return None
+
+
+def board_from_rules(rules: list[dict] | None, title: str, index: dict[str, int]) -> int | None:
+    """First rule whose `match` regex hits the title wins; `board` is a configured board slug.
+
+    rules: [{"match": "Regional|Combined", "board": "regional-school-committee"}, ...]
+    """
+    for r in rules or []:
+        if re.search(r["match"], title, re.I):
+            bid = index.get(slugify(r["board"]))
+            if bid:
+                return bid
+    return None

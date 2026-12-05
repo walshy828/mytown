@@ -7,6 +7,14 @@ from datetime import date
 
 FILLER_RE = re.compile(r"(?<![\w'])(?:um+|uh+|erm|hmm+)(?![\w'])[,.]?\s*", re.I)
 DATE_RE = re.compile(r"(\d{1,2})/(\d{1,2})/(\d{2,4})")
+MONTHS = {m: i for i, m in enumerate(
+    ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
+# "May 20, 2026", "Sept. 9 2026", "November 9, 2026"
+MONTH_DATE_RE = re.compile(
+    r"\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|"
+    r"oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(\d{1,2}),?\s+(\d{4})\b", re.I)
+# "2026_12_09", "2026-12-09"
+ISO_DATE_RE = re.compile(r"\b(20\d{2})[_-](\d{2})[_-](\d{2})\b")
 
 
 @dataclass
@@ -15,23 +23,31 @@ class TitleInfo:
     meeting_date: date | None
 
 
-def parse_title(title: str, town_name: str, date_regex: str | None = None) -> TitleInfo:
-    rx = re.compile(date_regex) if date_regex else DATE_RE
-    m = rx.search(title)
-    d = None
-    rest = title
+def find_date(text: str, date_regex: str | None = None) -> tuple[date | None, re.Match | None]:
+    """Find a meeting date written as M/D/YY, 'Month D, YYYY' or YYYY_MM_DD."""
+    m = (re.compile(date_regex) if date_regex else DATE_RE).search(text)
     if m:
         mm, dd, yy = (int(x) for x in m.groups()[:3])
-        if yy < 100:
-            yy += 2000
-        try:
-            d = date(yy, mm, dd)
-        except ValueError:
-            d = None
-        rest = (title[: m.start()] + " " + title[m.end():])
+        yy += 2000 if yy < 100 else 0
+    elif (m := MONTH_DATE_RE.search(text)):
+        mm, dd, yy = MONTHS[m.group(1)[:3].lower()], int(m.group(2)), int(m.group(3))
+    elif (m := ISO_DATE_RE.search(text)):
+        yy, mm, dd = (int(x) for x in m.groups())
+    else:
+        return None, None
+    try:
+        return date(yy, mm, dd), m
+    except ValueError:
+        return None, m
+
+
+def parse_title(title: str, town_name: str, date_regex: str | None = None) -> TitleInfo:
+    d, m = find_date(title, date_regex)
+    rest = title if not m else title[: m.start()] + " " + title[m.end():]
     rest = re.sub(rf"^\s*(town of\s+)?{re.escape(town_name)}\s+", "", rest.strip(), flags=re.I)
-    rest = re.sub(r"\s*[-–—|:]\s*$", "", rest).strip()
-    return TitleInfo(board_raw=re.sub(r"\s+", " ", rest), meeting_date=d)
+    rest = re.sub(r"\s*[-–—|:/,]\s*$", "", rest).strip()
+    rest = re.sub(r"\s*[/|]\s*", " ", rest)
+    return TitleInfo(board_raw=re.sub(r"\s+", " ", rest).strip(" ,-"), meeting_date=d)
 
 
 def fmt_ts(ms: int) -> str:

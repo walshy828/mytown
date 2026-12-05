@@ -17,7 +17,7 @@ from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from .. import db
-from ..boards import clean_board_name, resolve_board, slugify
+from ..boards import board_from_rules, clean_board_name, resolve_board, slugify
 from ..config import Source
 from ..runctx import RunContext
 from ..textutil import sha256, write_raw
@@ -48,6 +48,10 @@ class YouTubeChannelAdapter:
         channel = o["channel_url"]
         tabs = o.get("tabs", ["streams", "videos"])
         skip_rx = re.compile(o.get("skip_title_regex", r"^test$"), re.I)
+        # Shared channels (local cable access) post more than meetings: keep only matching titles.
+        include_rx = re.compile(o["include_title_regex"], re.I) if o.get("include_title_regex") else None
+        exclude_rx = re.compile(o["exclude_title_regex"], re.I) if o.get("exclude_title_regex") else None
+        self._rules = o.get("board_rules") or []
         lookback = int(o.get("lookback_days", 45))      # uploads can lag the meeting by weeks
         since = min(ctx.since, ctx.today - timedelta(days=lookback))
         limit = max(int(o.get("list_limit", 60)), (ctx.today - since).days * 2)
@@ -67,6 +71,8 @@ class YouTubeChannelAdapter:
             todo = []
             for v in listed.values():
                 if skip_rx.search(v.title.strip()):
+                    continue
+                if (include_rx and not include_rx.search(v.title)) or (exclude_rx and exclude_rx.search(v.title)):
                     continue
                 st = db.get_state(ctx.conn, ctx.town.slug, source.id, f"yt:{v.id}")
                 if st and st.get("status") in ("ok", "no_captions"):
@@ -155,7 +161,7 @@ class YouTubeChannelAdapter:
 
     def _attach_meeting(self, ctx, t, meeting_date, v):
         boards = db.board_index(ctx.conn, ctx.town.slug)
-        board_id = resolve_board(boards, t.board_raw)
+        board_id = board_from_rules(getattr(self, "_rules", None), v.title, boards) or resolve_board(boards, t.board_raw)
         if board_id is None:
             name = clean_board_name(t.board_raw) or t.board_raw or "Unknown"
             board_id = db.ensure_board(ctx.conn, ctx.town.slug, slugify(name), name)
