@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { getFiscalSummary, getMeetings, getNews, getVacancies, type MeetingRow } from "@/lib/data";
+import { getFiscalSummary, getLatestDigest, getMeetingHeadlines, getMeetings, getNews, getVacancies, type MeetingRow } from "@/lib/data";
 
 // Milestone 1–2 overview: shows what the collectors have gathered so far.
 // The real dashboard (Basics / Deep dive, budget charts, topics) is milestone 5.
@@ -10,9 +10,13 @@ export default function Home() {
       <section>
         <h1 className="text-2xl font-semibold">What&apos;s happening in Southborough</h1>
         <p className="mt-1 text-sm text-stone-600">
-          Early preview. This page lists raw collected records; AI summaries and charts come next.
+          Early preview. The full dashboard (budget charts, topics, simple and detailed views) comes next.
         </p>
       </section>
+
+      <Suspense fallback={<Loading />}>
+        <ThisWeek />
+      </Suspense>
 
       <Section title="Coming up (next 2 weeks)">
         <Suspense fallback={<Loading />}>
@@ -63,9 +67,48 @@ function Loading() {
 const fmtDate = (d: string) =>
   new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 
+async function ThisWeek() {
+  const d = await getLatestDigest();
+  if (!d)
+    return (
+      <p className="rounded-lg border border-dashed border-stone-300 p-4 text-sm text-stone-500">
+        No weekly digest yet. It&apos;s written on Saturdays once meetings have AI summaries.
+      </p>
+    );
+  const g = d.digest;
+  return (
+    <Section title={`This week (${fmtDate(g.range.start)} – ${fmtDate(g.range.end)})`}>
+      <ol className="list-decimal space-y-1 pl-5 font-medium">
+        {g.headlines.map((h, i) => <li key={i}>{h}</li>)}
+      </ol>
+      <p className="mt-3 text-stone-700">{g.basics}</p>
+      {g.coming_up.length > 0 && (
+        <div className="mt-4">
+          <h3 className="font-semibold">Coming up</h3>
+          <ul className="mt-1 text-sm">
+            {g.coming_up.map((c, i) => (
+              <li key={i}><span className="inline-block w-28 text-stone-500">{fmtDate(c.date)}</span>{c.body}: {c.what}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {(g.risks.length > 0 || g.opportunities.length > 0) && (
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 text-sm">
+          {g.risks.length > 0 && <div><h3 className="font-semibold">Risks</h3><ul className="list-disc pl-5">{g.risks.map((r, i) => <li key={i}>{r}</li>)}</ul></div>}
+          {g.opportunities.length > 0 && <div><h3 className="font-semibold">Opportunities</h3><ul className="list-disc pl-5">{g.opportunities.map((r, i) => <li key={i}>{r}</li>)}</ul></div>}
+        </div>
+      )}
+      <p className="mt-3 text-xs text-stone-400">
+        AI-written from {g.coverage.read.length} meeting summaries{g.coverage.not_read.length ? `; not yet summarized: ${g.coverage.not_read.join(", ")}` : ""}.
+      </p>
+    </Section>
+  );
+}
+
 async function Meetings({ from, to, empty }: { from: number; to: number; empty: string }) {
   const rows = await getMeetings(from, to);
   if (!rows.length) return <p className="text-sm text-stone-500">{empty}</p>;
+  const headlines = await getMeetingHeadlines(rows.map((r) => r.id));
   return (
     <ul className="divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white">
       {rows.map((m: MeetingRow) => (
@@ -90,6 +133,7 @@ async function Meetings({ from, to, empty }: { from: number; to: number; empty: 
               <a key={v} href={v} className="text-[var(--brand)] underline-offset-2 hover:underline">video</a>
             ))}
           </span>
+          {headlines.get(m.id) && <p className="w-full pl-32 text-sm text-stone-600">{headlines.get(m.id)}</p>}
         </li>
       ))}
     </ul>

@@ -93,3 +93,54 @@ export async function getMeeting(id: number) {
   );
   return rows[0] ?? null;
 }
+
+// ---------------- AI layer ----------------
+
+export type Decision = { status: string; outcome: string | null; vote: string | null; next_step: string | null; decide_by: string | null; decided_by_body: string | null };
+export type TaxImpact = { level: string; note: string | null };
+export type SummaryItem = {
+  title: string; summary: string; category: string; topic: string; topic_id: string; kind: string;
+  amounts: { label: string; amount_usd: number; is_estimate: boolean }[];
+  tax_impact: TaxImpact; decision: Decision; risks: string[]; opportunities: string[]; transcript_times: string[];
+};
+export type MeetingSummary = {
+  headline: string; summary: string; detailed_summary: string; importance: string; items: SummaryItem[];
+  deadlines: { date: string | null; what: string; body: string | null }[];
+  people: { name: string; role: string; name_confidence: string }[];
+  public_comment: { count: number; themes: string[] };
+  volunteer_opportunities: string[]; open_questions: string[]; caveats: string[];
+};
+
+export async function getMeetingSummary(meetingId: number) {
+  const rows = await q<{ summary: MeetingSummary; source: string; provider: string; model: string | null; created_at: string }>(
+    "SELECT summary, source, provider, model, created_at::text FROM meeting_summaries WHERE meeting_id=$1",
+    [meetingId],
+  );
+  return rows[0] ?? null;
+}
+
+export type Digest = {
+  headlines: string[]; basics: string;
+  items: { section: string; topic_id: string; title: string; summary: string; board: string | null; meeting_date: string | null; meeting_ids: number[]; tax_impact: TaxImpact; decision: Decision }[];
+  coming_up: { date: string; body: string; what: string; topic_ids: string[] }[];
+  risks: string[]; opportunities: string[]; volunteer: string | null;
+  range: { start: string; end: string };
+  coverage: { read: string[]; not_read: string[]; no_captions: string[] };
+};
+
+export async function getLatestDigest() {
+  const rows = await q<{ week: string; digest: Digest; source: string; created_at: string }>(
+    "SELECT week, digest, source, created_at::text FROM digests WHERE town_slug=$1 ORDER BY range_end DESC LIMIT 1",
+    [TOWN],
+  );
+  return rows[0] ?? null;
+}
+
+export async function getMeetingHeadlines(ids: number[]) {
+  if (!ids.length) return new Map<number, string>();
+  const rows = await q<{ meeting_id: number; headline: string }>(
+    "SELECT meeting_id, summary->>'headline' AS headline FROM meeting_summaries WHERE meeting_id = ANY($1::int[])",
+    [ids],
+  );
+  return new Map(rows.map((r) => [r.meeting_id, r.headline]));
+}

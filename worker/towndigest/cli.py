@@ -4,6 +4,8 @@
   towndigest run --town southborough-ma [--sources agendacenter,vacancies] [--since-days 180] [--ahead-days 14]
   towndigest serve [--port 8077]           migrate, then scheduler + Run-now API (what Docker runs)
   towndigest towns                         list configured towns and their sources
+  towndigest summarize --town X [--since-days 21]   AI summaries for changed meetings (+ Claude Desktop import/export)
+  towndigest digest --town X [--end 2026-12-05] [--no-push]   weekly digest + topic updates (+ ntfy push)
 """
 from __future__ import annotations
 
@@ -29,6 +31,13 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--since-days", type=int)
     r.add_argument("--ahead-days", type=int)
     r.add_argument("--backfill", action="store_true", help="mark the run as a backfill")
+    sm = sub.add_parser("summarize")
+    sm.add_argument("--town", required=True)
+    sm.add_argument("--since-days", type=int, default=21)
+    dg = sub.add_parser("digest")
+    dg.add_argument("--town", required=True)
+    dg.add_argument("--end", help="last day of the week (YYYY-MM-DD); default today")
+    dg.add_argument("--no-push", action="store_true")
     s = sub.add_parser("serve")
     s.add_argument("--port", type=int, default=8077)
     s.add_argument("--no-scheduler", action="store_true")
@@ -61,6 +70,22 @@ def main(argv: list[str] | None = None) -> int:
                           since_days=a.since_days, ahead_days=a.ahead_days)
         print(to_json(result))
         return 0 if result["status"] == "ok" else 1
+
+    if a.cmd in ("summarize", "digest"):
+        from datetime import date as _date
+
+        from .ai.pipeline import digest_step, summarize_step
+
+        town = towns.get(a.town)
+        if town is None:
+            print(f"unknown town {a.town!r}; have {list(towns)}", file=sys.stderr)
+            return 2
+        if a.cmd == "summarize":
+            out = summarize_step(settings, town, since_days=a.since_days)
+        else:
+            out = digest_step(settings, town, end=_date.fromisoformat(a.end) if a.end else None, notify_push=not a.no_push)
+        print(to_json(out))
+        return 0
 
     if a.cmd == "serve":
         from .api import serve

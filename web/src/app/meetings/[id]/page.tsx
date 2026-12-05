@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getMeeting } from "@/lib/data";
+import { SummaryView } from "@/components/summary";
+import { getMeeting, getMeetingSummary } from "@/lib/data";
 
 export default function MeetingPage({ params }: PageProps<"/meetings/[id]">) {
   return (
@@ -16,7 +17,7 @@ const LINE_RE = /^\[(\d+):(\d{2}):(\d{2})\]\s?(.*)$/;
 async function Meeting({ params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
   if (!Number.isInteger(id)) notFound();
-  const m = await getMeeting(id);
+  const [m, ai] = await Promise.all([getMeeting(id), getMeetingSummary(id)]);
   if (!m) notFound();
   const date = new Date(m.meeting_date + "T12:00:00").toLocaleDateString("en-US", {
     weekday: "long", month: "long", day: "numeric", year: "numeric",
@@ -52,6 +53,16 @@ async function Meeting({ params }: { params: Promise<{ id: string }> }) {
         </p>
       )}
 
+      {ai ? (
+        <SummaryView
+          s={ai.summary}
+          videoId={transcripts[0] ? String(transcripts[0].meta?.video_id ?? "") || null : null}
+          credit={`AI summary (${ai.source === "claude_desktop" ? "Claude Desktop" : `${ai.provider}${ai.model ? ` · ${ai.model}` : ""}`}), ${new Date(ai.created_at).toLocaleDateString()}. May contain errors; check the documents and video.`}
+        />
+      ) : (
+        transcripts.length > 0 && <p className="text-sm text-stone-500">No AI summary yet.</p>
+      )}
+
       {transcripts.length === 0 && (
         <p className="text-sm text-stone-500">No transcript yet. Captions can take a few days to appear after a livestream.</p>
       )}
@@ -60,7 +71,7 @@ async function Meeting({ params }: { params: Promise<{ id: string }> }) {
         const vid = String(t.meta?.video_id ?? "");
         return (
           <section key={t.id}>
-            <h2 className="mb-1 text-lg font-semibold text-[var(--brand)]">Transcript</h2>
+            <h2 className="mb-1 text-lg font-semibold text-[var(--brand)]">Full transcript</h2>
             {t.meta?.caption_kind === "auto" && (
               <p className="mb-3 text-xs text-stone-500">
                 Automatic captions: names and numbers are often wrong. Click a timestamp to check the video.

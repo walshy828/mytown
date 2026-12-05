@@ -55,6 +55,31 @@ Set `HOST_DATA_DIR=/mnt/server/town-digest` in `.env` to put the raw text on the
 | Town Meeting Information page | `page_watch` | New version when the text or document links change; records which links were added. |
 | MySouthborough | `rss` | Full text kept privately for summarizing; the web app shows headline + link only (copyrighted). |
 
+## AI summaries
+
+After each collection run the worker:
+1. imports Claude Desktop files from `data/<town>/inbox/summaries/`,
+2. summarizes new or changed meetings (transcript and/or minutes) with the API provider, if one is configured,
+3. refreshes `data/<town>/for-claude/` (instructions, JSON schemas, and `pending_meetings.json`) for anything still unsummarized.
+
+Every Saturday (`schedule.digest_cron`) it writes the weekly digest, updates the topic pages (timelines only
+grow), saves `data/<town>/digest/weekly/YYYY-Www.{json,md}`, and pushes 3 headlines to ntfy `town_digest`.
+
+| Setting | Meaning |
+|---|---|
+| `AI_PROVIDER` | `gemini` (default), `claude`, `openai`, or `none` |
+| `GEMINI_API_KEY` / `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` | Without the chosen provider's key, only Claude Desktop summaries are used |
+| `AI_MODEL`, `AI_DIGEST_MODEL` | Model overrides. Defaults: `gemini-flash-latest`, `claude-opus-5-5`, `gpt-5` |
+| `AI_MAX_MEETINGS_PER_RUN` | Cost guard (default 30) |
+
+Summaries are cached by a hash of their input documents, so re-runs cost nothing until something changes
+(for example, minutes posted weeks later). Manual runs:
+
+```bash
+worker/.venv/bin/towndigest summarize --town southborough-ma --since-days 21
+worker/.venv/bin/towndigest digest --town southborough-ma --no-push
+```
+
 ## Adding a town
 
 Copy `towns/southborough-ma.yaml` to `towns/<new-slug>.yaml`, change the sources and boards, restart the worker.

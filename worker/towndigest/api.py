@@ -2,6 +2,7 @@
 
   GET  /health                         -> {"ok": true, "next_runs": {...}}
   POST /run?town=<slug>&since_days=&ahead_days=&sources=a,b&trigger=manual|backfill
+  POST /ai?town=<slug>&task=summarize|digest
        header x-api-token: WORKER_API_TOKEN      -> 202 {"started": true}
 
 Runs happen in a background thread; results land in the `runs` table.
@@ -45,7 +46,7 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
 
         def do_POST(self):
             u = urlsplit(self.path)
-            if u.path != "/run":
+            if u.path not in ("/run", "/ai"):
                 return self._json(404, {"error": "not found"})
             token = self.headers.get("x-api-token", "")
             if not settings.worker_api_token or not hmac.compare_digest(token, settings.worker_api_token):
@@ -54,6 +55,8 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
             town = towns.get(q.get("town", ""))
             if town is None:
                 return self._json(400, {"error": f"unknown town; one of {list(towns)}"})
+            if u.path == "/ai":
+                return self._ai(town, q.get("task", "summarize"))
             lock = _locks.get(town.slug)
             if lock and lock.locked():
                 return self._json(409, {"error": "a run is already in progress"})
@@ -74,6 +77,28 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
 
             threading.Thread(target=go, daemon=True, name=f"manual-{town.slug}").start()
             self._json(202, {"started": True, "town": town.slug, **kwargs})
+
+        def _ai(self, town, task):
+            from .ai.pipeline import digest_step, summarize_step
+
+            if task not in ("summarize", "digest"):
+                return self._json(400, {"error": "task must be summarize or digest"})
+            key = f"ai:{task}:{town.slug}"
+            lock = _locks.setdefault(key, threading.Lock())
+            if not lock.acquire(blocking=False):
+                return self._json(409, {"error": f"{task} already running"})
+
+            def go():
+                try:
+                    out = summarize_step(settings, town) if task == "summarize" else digest_step(settings, town)
+                    log.info("%s for %s: %s", task, town.slug, out)
+                except Exception:  # noqa: BLE001
+                    log.exception("%s failed", task)
+                finally:
+                    lock.release()
+
+            threading.Thread(target=go, daemon=True, name=key).start()
+            self._json(202, {"started": True, "task": task, "town": town.slug})
 
     return Handler
 

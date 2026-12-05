@@ -1,0 +1,129 @@
+"""Per-meeting AI summaries: one call per meeting, cached by an input hash so re-runs are free
+until a document changes (e.g. minutes are posted weeks later)."""
+from __future__ import annotations
+
+import json
+import logging
+from datetime import date, timedelta
+
+from psycopg.types.json import Jsonb
+
+from ..textutil import sha256
+from .prompts import BRIEF_NOTE, MEETING_SYSTEM
+from .providers import AIError, AIRateLimited, Provider
+from .schemas import PROMPT_VERSION, MeetingSummary
+
+log = logging.getLogger(__name__)
+
+# Character caps per document kind (~4 chars/token). Transcripts are never cut below 400K chars
+# (~100K tokens, longer than any meeting so far); cuts are disclosed to the model and in caveats.
+CAPS = {"transcript": 400_000, "minutes": 60_000, "agenda": 30_000, "packet": 60_000}
+ORDER = {"agenda": 0, "minutes": 1, "transcript": 2, "packet": 3}
+
+
+def meetings_needing_summary(conn, town_slug: str, since: date, until: date, model_tag: str) -> list[dict]:
+    """Held meetings in the window that have a transcript or minutes, whose inputs changed since the last summary."""
+    rows = conn.execute(
+        """SELECT m.id, m.meeting_date, b.name AS board, b.priority,
+                  (SELECT json_agg(json_build_object('kind', d.kind, 'hash', d.content_hash) ORDER BY d.kind, d.id)
+                     FROM documents d WHERE d.meeting_id = m.id) AS docs,
+                  s.input_hash
+             FROM meetings m JOIN boards b ON b.id = m.board_id
+             LEFT JOIN meeting_summaries s ON s.meeting_id = m.id
+            WHERE m.town_slug = %s AND m.status = 'held' AND m.meeting_date BETWEEN %s AND %s
+              AND EXISTS (SELECT 1 FROM documents d WHERE d.meeting_id = m.id AND d.kind IN ('transcript','minutes'))
+            ORDER BY b.priority, m.meeting_date DESC""",
+        (town_slug, since, until),
+    ).fetchall()
+    out = []
+    for r in rows:
+        h = input_hash(r["docs"] or [])
+        if r["input_hash"] != h:
+            out.append({**r, "new_hash": h})
+    return out
+
+
+def input_hash(docs: list[dict]) -> str:
+    return sha256(PROMPT_VERSION + json.dumps(sorted((d["kind"], d["hash"]) for d in docs)))
+
+
+def known_topics(conn, town_slug: str, limit: int = 60) -> list[dict]:
+    return conn.execute(
+        "SELECT topic_id, title FROM topics WHERE town_slug=%s AND status <> 'closed' ORDER BY updated_at DESC LIMIT %s",
+        (town_slug, limit),
+    ).fetchall()
+
+
+def build_meeting_prompt(conn, meeting_id: int, town_name: str, topics: list[dict]) -> tuple[str, list[str]]:
+    m = conn.execute(
+        """SELECT m.meeting_date, m.title, m.flags, b.name AS board, b.priority FROM meetings m
+           JOIN boards b ON b.id=m.board_id WHERE m.id=%s""", (meeting_id,)).fetchone()
+    docs = conn.execute(
+        "SELECT id, kind, title, url, body, meta FROM documents WHERE meeting_id=%s AND kind IN ('agenda','minutes','transcript','packet')",
+        (meeting_id,)).fetchall()
+    docs.sort(key=lambda d: (ORDER.get(d["kind"], 9), d["id"]))
+    notes: list[str] = []
+    parts = [
+        f"TOWN: {town_name}",
+        f"BOARD: {m['board']}",
+        f"MEETING DATE: {m['meeting_date']:%A, %B %-d, %Y}",
+        f"MEETING ID: {meeting_id}",
+    ]
+    if m["priority"] >= 3:
+        parts.append(BRIEF_NOTE)
+    if "multiple-videos" in (m["flags"] or []):
+        parts.append("NOTE: this meeting was uploaded as more than one video; transcripts may overlap or be parts of one meeting.")
+    parts.append("KNOWN TOPICS: " + (", ".join(f"{t['topic_id']} ({t['title']})" for t in topics) or "none yet"))
+    for d in docs:
+        body = d["body"] or ""
+        cap = CAPS.get(d["kind"], 30_000)
+        if len(body) > cap:
+            notes.append(f"The {d['kind']} was cut to its first {cap:,} of {len(body):,} characters.")
+            body = body[:cap] + f"\n[... cut: {len(body) - cap:,} more characters not shown ...]"
+        label = d["kind"].upper() + (" (automatic captions)" if d["kind"] == "transcript" and (d["meta"] or {}).get("caption_kind") == "auto" else "")
+        parts.append(f"===== {label}: {d['title'] or ''} =====\n{body}")
+    return "\n\n".join(parts), notes
+
+
+def summarize_meeting(conn, provider: Provider, meeting: dict, town_slug: str, town_name: str) -> dict:
+    prompt, notes = build_meeting_prompt(conn, meeting["id"], town_name, known_topics(conn, town_slug))
+    res = provider.generate(MEETING_SYSTEM, prompt, MeetingSummary, max_output_tokens=16000)
+    summary: MeetingSummary = res.data
+    if notes:
+        summary.caveats.extend(notes)
+    store_summary(conn, meeting["id"], town_slug, summary, source="api", provider=res.provider,
+                  model=res.model, input_hash=meeting["new_hash"], usage=res.usage)
+    return {"meeting_id": meeting["id"], "board": meeting["board"], "date": str(meeting["meeting_date"]),
+            "headline": summary.headline, "usage": res.usage}
+
+
+def store_summary(conn, meeting_id: int, town_slug: str, summary: MeetingSummary, *, source: str, provider: str,
+                  model: str | None, input_hash: str, usage: dict | None = None) -> None:
+    conn.execute(
+        """INSERT INTO meeting_summaries (meeting_id, town_slug, source, provider, model, prompt_version, input_hash, summary, usage)
+           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)
+           ON CONFLICT (meeting_id) DO UPDATE SET source=EXCLUDED.source, provider=EXCLUDED.provider, model=EXCLUDED.model,
+             prompt_version=EXCLUDED.prompt_version, input_hash=EXCLUDED.input_hash, summary=EXCLUDED.summary,
+             usage=EXCLUDED.usage, created_at=now()""",
+        (meeting_id, town_slug, source, provider, model, PROMPT_VERSION, input_hash,
+         Jsonb(summary.model_dump(mode="json")), Jsonb(usage or {})),
+    )
+
+
+def summarize_pending(conn, provider: Provider, town_slug: str, town_name: str, *, today: date,
+                      since_days: int = 21, limit: int = 30) -> dict:
+    todo = meetings_needing_summary(conn, town_slug, today - timedelta(days=since_days), today, provider.model)
+    done, errors = [], []
+    for m in todo[:limit]:
+        try:
+            done.append(summarize_meeting(conn, provider, m, town_slug, town_name))
+            conn.commit()
+            log.info("summarized %s %s", m["board"], m["meeting_date"])
+        except AIRateLimited as e:
+            conn.rollback()
+            errors.append({"meeting_id": m["id"], "error": f"rate limited, stopping: {e}"})
+            break
+        except AIError as e:
+            conn.rollback()
+            errors.append({"meeting_id": m["id"], "error": str(e)})
+    return {"summarized": done, "errors": errors, "remaining": max(0, len(todo) - limit)}

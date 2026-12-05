@@ -1,0 +1,151 @@
+import type { MeetingSummary, SummaryItem } from "@/lib/data";
+
+const CATEGORY: Record<string, { label: string; cls: string }> = {
+  must_know: { label: "Must know", cls: "bg-red-50 text-red-800" },
+  money: { label: "Money", cls: "bg-emerald-50 text-emerald-800" },
+  attention: { label: "Getting attention", cls: "bg-amber-50 text-amber-900" },
+  nice: { label: "Good to know", cls: "bg-stone-100 text-stone-700" },
+};
+
+const usd = (n: number) =>
+  n >= 1_000_000 ? `$${(n / 1_000_000).toFixed(n % 1_000_000 ? 2 : 0)}M` : n >= 1000 ? `$${Math.round(n / 1000)}K` : `$${n}`;
+
+function toSeconds(t: string) {
+  const p = t.split(":").map(Number);
+  return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p.length === 2 ? p[0] * 60 + p[1] : 0;
+}
+
+export function Badge({ className = "", children }: { className?: string; children: React.ReactNode }) {
+  return <span className={`rounded px-1.5 py-0.5 text-xs ${className}`}>{children}</span>;
+}
+
+function Paragraphs({ text }: { text: string }) {
+  // detailed_summary is light Markdown; render paragraphs and bullet lines without a Markdown library.
+  return (
+    <>
+      {text.split(/\n{2,}/).map((block, i) => {
+        const lines = block.split("\n");
+        if (lines.every((l) => /^\s*[-*] /.test(l)))
+          return (
+            <ul key={i} className="list-disc pl-5">
+              {lines.map((l, j) => <li key={j}>{l.replace(/^\s*[-*] /, "").replace(/\*\*/g, "")}</li>)}
+            </ul>
+          );
+        return <p key={i}>{block.replace(/\*\*/g, "").replace(/^#+\s*/gm, "")}</p>;
+      })}
+    </>
+  );
+}
+
+function Item({ it, videoId }: { it: SummaryItem; videoId: string | null }) {
+  const cat = CATEGORY[it.category] ?? CATEGORY.nice;
+  const d = it.decision;
+  return (
+    <li className="rounded-lg border border-stone-200 bg-white p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="font-medium">{it.title}</h3>
+        <Badge className={cat.cls}>{cat.label}</Badge>
+        {it.tax_impact.level !== "none" && it.tax_impact.level !== "unknown" && (
+          <Badge className="bg-emerald-50 text-emerald-800">tax impact: {it.tax_impact.level}</Badge>
+        )}
+        {d.status === "voted" && <Badge className="bg-sky-50 text-sky-800">voted</Badge>}
+      </div>
+      <p className="mt-1 text-sm text-stone-700">{it.summary}</p>
+      {it.amounts.length > 0 && (
+        <p className="mt-2 text-sm">
+          {it.amounts.map((a, i) => (
+            <span key={i} className="mr-4">
+              <strong>{a.is_estimate ? "~" : ""}{usd(a.amount_usd)}</strong> {a.label}{a.is_estimate ? " (estimate)" : ""}
+            </span>
+          ))}
+        </p>
+      )}
+      {(d.outcome || d.vote || d.next_step) && (
+        <p className="mt-2 text-sm text-stone-600">
+          {d.outcome && <>Decided: {d.outcome}{d.vote ? ` (${d.vote})` : ""}. </>}
+          {d.next_step && <>Next: {d.next_step}{d.decided_by_body ? ` — ${d.decided_by_body}` : ""}{d.decide_by ? `, by ${d.decide_by}` : ""}.</>}
+        </p>
+      )}
+      {it.tax_impact.note && <p className="mt-1 text-xs text-stone-500">{it.tax_impact.note}</p>}
+      {videoId && it.transcript_times.length > 0 && (
+        <p className="mt-2 flex flex-wrap gap-2 text-xs">
+          <span className="text-stone-500">Watch:</span>
+          {it.transcript_times.slice(0, 5).map((t) => (
+            <a key={t} href={`https://www.youtube.com/watch?v=${videoId}&t=${toSeconds(t)}s`}
+              className="font-mono text-[var(--brand)] hover:underline">{t}</a>
+          ))}
+        </p>
+      )}
+    </li>
+  );
+}
+
+export function SummaryView({ s, videoId, credit }: { s: MeetingSummary; videoId: string | null; credit: string }) {
+  return (
+    <section className="space-y-5">
+      <div className="rounded-lg border-l-4 border-[var(--brand)] bg-white p-4">
+        <p className="text-lg font-medium">{s.headline}</p>
+        <p className="mt-1 text-stone-700">{s.summary}</p>
+        <p className="mt-2 text-xs text-stone-400">{credit}</p>
+      </div>
+
+      {s.items.length > 0 && (
+        <div>
+          <h2 className="mb-2 text-lg font-semibold text-[var(--brand)]">What happened</h2>
+          <ul className="space-y-3">{s.items.map((it, i) => <Item key={i} it={it} videoId={videoId} />)}</ul>
+        </div>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        {s.deadlines.length > 0 && (
+          <div>
+            <h3 className="mb-1 font-semibold">Dates mentioned</h3>
+            <ul className="text-sm">
+              {s.deadlines.map((d, i) => (
+                <li key={i}><strong>{d.date ?? "TBD"}</strong> {d.what}{d.body ? ` (${d.body})` : ""}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <div>
+          <h3 className="mb-1 font-semibold">Public comment</h3>
+          <p className="text-sm">
+            {s.public_comment.count === 0 ? "No one spoke." : `${s.public_comment.count} ${s.public_comment.count === 1 ? "person" : "people"} spoke`}
+            {s.public_comment.themes.length > 0 && `: ${s.public_comment.themes.join("; ")}`}
+          </p>
+        </div>
+        {s.people.length > 0 && (
+          <div>
+            <h3 className="mb-1 font-semibold">Who was involved</h3>
+            <ul className="text-sm">
+              {s.people.map((p, i) => (
+                <li key={i}>{p.name}{p.name_confidence !== "confirmed" && <span className="text-stone-400"> (spelling {p.name_confidence})</span>} — {p.role}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {s.volunteer_opportunities.length > 0 && (
+          <div>
+            <h3 className="mb-1 font-semibold">Ways to help</h3>
+            <ul className="list-disc pl-5 text-sm">{s.volunteer_opportunities.map((v, i) => <li key={i}>{v}</li>)}</ul>
+          </div>
+        )}
+      </div>
+
+      <details className="rounded-lg border border-stone-200 bg-white p-4">
+        <summary className="cursor-pointer font-medium">More detail</summary>
+        <div className="mt-3 space-y-3 text-sm leading-relaxed text-stone-700"><Paragraphs text={s.detailed_summary} /></div>
+        {s.open_questions.length > 0 && (
+          <>
+            <h3 className="mt-4 font-semibold">Open questions</h3>
+            <ul className="list-disc pl-5 text-sm">{s.open_questions.map((q, i) => <li key={i}>{q}</li>)}</ul>
+          </>
+        )}
+      </details>
+
+      {s.caveats.length > 0 && (
+        <p className="text-xs text-stone-500">Caveats: {s.caveats.join(" ")}</p>
+      )}
+    </section>
+  );
+}

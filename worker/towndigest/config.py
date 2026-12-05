@@ -75,6 +75,7 @@ class Settings(BaseModel):
     ntfy_topic_logs: str = "lab_logs"
     ntfy_topic_alerts: str = "lab_alerts"
     ntfy_topic_digest: str = "town_digest"
+    web_url: str | None = None
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -98,6 +99,7 @@ class Settings(BaseModel):
             ntfy_topic_logs=env.get("NTFY_TOPIC_LOGS", "lab_logs"),
             ntfy_topic_alerts=env.get("NTFY_TOPIC_ALERTS", "lab_alerts"),
             ntfy_topic_digest=env.get("NTFY_TOPIC_DIGEST", "town_digest"),
+            web_url=env.get("WEB_URL") or None,
         )
 
 
