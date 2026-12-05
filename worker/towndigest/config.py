@@ -81,11 +81,17 @@ class Settings(BaseModel):
         root = Path(__file__).resolve().parents[2]  # repo root when run from source
         _load_dotenv(root / ".env")
         env = os.environ
+
+        def path(var: str, default: Path) -> Path:
+            # Relative paths in .env are relative to the repo root, not the current directory.
+            p = Path(env.get(var) or default)
+            return (p if p.is_absolute() else root / p).resolve()
+
         return cls(
             database_url=env.get("DATABASE_URL", "postgresql://towndigest:change-me@localhost:5433/towndigest"),
-            data_dir=Path(env.get("DATA_DIR", root / "data")).resolve(),
-            towns_dir=Path(env.get("TOWNS_DIR", root / "towns")),
-            migrations_dir=Path(env.get("MIGRATIONS_DIR", root / "db" / "migrations")),
+            data_dir=path("DATA_DIR", Path("data")),
+            towns_dir=path("TOWNS_DIR", Path("towns")),
+            migrations_dir=path("MIGRATIONS_DIR", Path("db/migrations")),
             worker_api_token=env.get("WORKER_API_TOKEN") or None,
             ntfy_url=env.get("NTFY_URL") or None,
             ntfy_token=env.get("NTFY_TOKEN") or None,

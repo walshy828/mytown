@@ -79,7 +79,8 @@ def test_collect_agendas_vacancies_databank(settings):
 
     fake = FakeHttp(routes)
     today = date(2026, 12, 5)
-    r1 = run_town(settings, town, http=fake, today=today)
+    srcs = ["agendacenter", "vacancies", "databank"]
+    r1 = run_town(settings, town, http=fake, today=today, sources=srcs)
     assert r1["errors"] == [], r1["errors"]
     assert r1["status"] == "ok"
 
@@ -118,7 +119,7 @@ def test_collect_agendas_vacancies_databank(settings):
 
     # Second run: idempotent — nothing new, the packet isn't re-downloaded, vacancy PDF unchanged.
     fake.calls.clear()
-    r2 = run_town(settings, town, http=fake, today=today)
+    r2 = run_town(settings, town, http=fake, today=today, sources=srcs)
     assert r2["status"] == "ok" and r2["new_items"] == 0
     assert f"{BASE}/DocumentCenter/View/9011" not in fake.calls
     with db.connect(settings.database_url) as conn:

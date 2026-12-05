@@ -26,17 +26,17 @@ class AlreadyRunning(RuntimeError):
 
 
 def run_town(settings: Settings, town: Town, *, trigger: str = "cli", sources: list[str] | None = None,
-             since_days: int | None = None, ahead_days: int | None = None, http=None, today=None) -> dict:
+             since_days: int | None = None, ahead_days: int | None = None, http=None, today=None, youtube=None) -> dict:
     lock = _locks.setdefault(town.slug, threading.Lock())
     if not lock.acquire(blocking=False):
         raise AlreadyRunning(f"{town.slug}: a run is already in progress")
     try:
-        return _run(settings, town, trigger, sources, since_days, ahead_days, http, today)
+        return _run(settings, town, trigger, sources, since_days, ahead_days, http, today, youtube)
     finally:
         lock.release()
 
 
-def _run(settings, town, trigger, sources, since_days, ahead_days, http_override, today) -> dict:
+def _run(settings, town, trigger, sources, since_days, ahead_days, http_override, today, youtube) -> dict:
     today = today or datetime.now(ZoneInfo(town.timezone)).date()
     agenda_opts = next((s.options for s in town.sources if s.type == "civicplus_agendacenter"), {})
     since = today - timedelta(days=since_days if since_days is not None else int(agenda_opts.get("lookback_days", 10)))
@@ -55,7 +55,7 @@ def _run(settings, town, trigger, sources, since_days, ahead_days, http_override
         conn.commit()
 
         ctx = RunContext(town=town, conn=conn, http=http, data_dir=settings.data_dir,
-                         since=since, until=until, today=today)
+                         since=since, until=until, today=today, youtube=youtube)
         for src in selected:
             adapter = adapters.get(src.type)
             if adapter is None:
@@ -81,7 +81,8 @@ def _run(settings, town, trigger, sources, since_days, ahead_days, http_override
         conn.commit()
 
     result = {"run_id": run_id, "town": town.slug, "status": status, "window": [str(since), str(until)],
-              "new_items": len(ctx.items), "counts": dict(ctx.counts), "errors": ctx.errors}
+              "new_items": len(ctx.items), "counts": dict(ctx.counts), "errors": ctx.errors,
+              "items": ctx.items}
     _notify(settings, town, result, ctx.items)
     return result
 

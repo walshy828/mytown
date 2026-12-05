@@ -33,7 +33,7 @@ services:
       - ${HOST_DATA_DIR:-./data}:/data
       - ./towns:/app/towns:ro
       - ./db/migrations:/app/db/migrations:ro
-    command: ["towndigest", "serve"]     # migrate, then scheduler + run API on :8077
+    # default command (Dockerfile): upgrade yt-dlp, migrate, then scheduler + run API on :8077
     expose: ["8077"]
 
   web:

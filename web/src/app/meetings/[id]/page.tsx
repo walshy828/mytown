@@ -1,0 +1,90 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { getMeeting } from "@/lib/data";
+
+export default function MeetingPage({ params }: PageProps<"/meetings/[id]">) {
+  return (
+    <Suspense fallback={<p className="text-sm text-stone-400">Loading…</p>}>
+      <Meeting params={params} />
+    </Suspense>
+  );
+}
+
+const LINE_RE = /^\[(\d+):(\d{2}):(\d{2})\]\s?(.*)$/;
+
+async function Meeting({ params }: { params: Promise<{ id: string }> }) {
+  const id = Number((await params).id);
+  if (!Number.isInteger(id)) notFound();
+  const m = await getMeeting(id);
+  if (!m) notFound();
+  const date = new Date(m.meeting_date + "T12:00:00").toLocaleDateString("en-US", {
+    weekday: "long", month: "long", day: "numeric", year: "numeric",
+  });
+  const transcripts = m.docs.filter((d) => d.kind === "transcript");
+  const others = m.docs.filter((d) => d.kind !== "transcript");
+
+  return (
+    <article className="space-y-6">
+      <div>
+        <Link href="/" className="text-sm text-stone-500 hover:underline">← Overview</Link>
+        <h1 className="mt-2 text-2xl font-semibold">{m.board}</h1>
+        <p className="text-stone-600">{date}{m.status === "canceled" && " · canceled"}</p>
+      </div>
+
+      <section className="flex flex-wrap gap-3 text-sm">
+        {others.map((d) => (
+          <a key={d.id} href={d.url} className="rounded-md border border-stone-300 bg-white px-3 py-1.5 hover:bg-stone-100">
+            {d.kind === "agenda" ? "Agenda" : d.kind === "packet" ? "Packet" : d.kind === "minutes" ? "Minutes" : d.kind}
+            {d.meta?.revised ? " (revised)" : ""}
+          </a>
+        ))}
+        {m.video_urls.map((v, i) => (
+          <a key={v} href={v} className="rounded-md border border-stone-300 bg-white px-3 py-1.5 hover:bg-stone-100">
+            Video{m.video_urls.length > 1 ? ` ${i + 1}` : ""}
+          </a>
+        ))}
+      </section>
+
+      {m.flags.includes("multiple-videos") && (
+        <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          This meeting was uploaded more than once; both transcripts are shown.
+        </p>
+      )}
+
+      {transcripts.length === 0 && (
+        <p className="text-sm text-stone-500">No transcript yet. Captions can take a few days to appear after a livestream.</p>
+      )}
+
+      {transcripts.map((t) => {
+        const vid = String(t.meta?.video_id ?? "");
+        return (
+          <section key={t.id}>
+            <h2 className="mb-1 text-lg font-semibold text-[var(--brand)]">Transcript</h2>
+            {t.meta?.caption_kind === "auto" && (
+              <p className="mb-3 text-xs text-stone-500">
+                Automatic captions: names and numbers are often wrong. Click a timestamp to check the video.
+              </p>
+            )}
+            <div className="max-h-[70vh] space-y-1 overflow-y-auto rounded-lg border border-stone-200 bg-white p-4 text-sm leading-relaxed">
+              {(t.body ?? "").split("\n").map((line, i) => {
+                const mm = LINE_RE.exec(line);
+                if (!mm) return <p key={i}>{line}</p>;
+                const secs = Number(mm[1]) * 3600 + Number(mm[2]) * 60 + Number(mm[3]);
+                return (
+                  <p key={i} className="flex gap-3">
+                    <a href={`https://www.youtube.com/watch?v=${vid}&t=${secs}s`}
+                      className="shrink-0 font-mono text-xs leading-6 text-[var(--brand)] hover:underline">
+                      {mm[1]}:{mm[2]}:{mm[3]}
+                    </a>
+                    <span>{mm[4]}</span>
+                  </p>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
+    </article>
+  );
+}

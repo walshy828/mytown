@@ -64,3 +64,32 @@ export async function getRuns(limit = 20) {
     [TOWN, limit],
   );
 }
+
+export type NewsRow = { id: number; title: string; url: string; published_at: string | null; tags: string[]; source_id: string };
+
+/** News headlines only: title, date, tags, link. Article text is never shown (copyright). */
+export async function getNews(days = 14, limit = 12) {
+  return q<NewsRow>(
+    `SELECT id, title, url, published_at::text, coalesce(ARRAY(SELECT jsonb_array_elements_text(meta->'tags')), '{}') AS tags, source_id
+       FROM documents WHERE town_slug=$1 AND kind='news' AND published_at >= now() - make_interval(days => $2)
+      ORDER BY published_at DESC LIMIT $3`,
+    [TOWN, days, limit],
+  );
+}
+
+export type MeetingDetail = {
+  id: number; meeting_date: string; status: string; title: string | null; flags: string[]; video_urls: string[];
+  board: string; docs: { id: number; kind: string; url: string; title: string; chars: number; meta: Record<string, unknown>; body: string | null }[];
+};
+
+export async function getMeeting(id: number) {
+  const rows = await q<MeetingDetail>(
+    `SELECT m.id, to_char(m.meeting_date,'YYYY-MM-DD') AS meeting_date, m.status, m.title, m.flags, m.video_urls, b.name AS board,
+            coalesce((SELECT json_agg(json_build_object('id',d.id,'kind',d.kind,'url',d.url,'title',d.title,'chars',d.chars,'meta',d.meta,
+                        'body', CASE WHEN d.kind='transcript' THEN d.body END) ORDER BY d.kind)
+                      FROM documents d WHERE d.meeting_id=m.id), '[]') AS docs
+       FROM meetings m JOIN boards b ON b.id=m.board_id WHERE m.town_slug=$1 AND m.id=$2`,
+    [TOWN, id],
+  );
+  return rows[0] ?? null;
+}

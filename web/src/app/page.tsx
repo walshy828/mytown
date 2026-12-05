@@ -1,5 +1,6 @@
+import Link from "next/link";
 import { Suspense } from "react";
-import { getFiscalSummary, getMeetings, getVacancies, type MeetingRow } from "@/lib/data";
+import { getFiscalSummary, getMeetings, getNews, getVacancies, type MeetingRow } from "@/lib/data";
 
 // Milestone 1–2 overview: shows what the collectors have gathered so far.
 // The real dashboard (Basics / Deep dive, budget charts, topics) is milestone 5.
@@ -22,6 +23,12 @@ export default function Home() {
       <Section title="Recent meetings (last 10 days)">
         <Suspense fallback={<Loading />}>
           <Meetings from={-10} to={-1} empty="No recent meetings collected yet." />
+        </Suspense>
+      </Section>
+
+      <Section title="Local news (headlines link to the source)">
+        <Suspense fallback={<Loading />}>
+          <News />
         </Suspense>
       </Section>
 
@@ -64,11 +71,17 @@ async function Meetings({ from, to, empty }: { from: number; to: number; empty: 
       {rows.map((m: MeetingRow) => (
         <li key={m.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-4 py-3">
           <span className="w-28 shrink-0 text-sm text-stone-500">{fmtDate(m.meeting_date)}</span>
-          <span className={m.status === "canceled" ? "text-stone-400 line-through" : "font-medium"}>{m.board}</span>
+          <Link href={`/meetings/${m.id}`}
+            className={m.status === "canceled" ? "text-stone-400 line-through" : "font-medium hover:underline"}>
+            {m.board}
+          </Link>
           {m.status === "canceled" && <Badge>canceled</Badge>}
           {m.flags.includes("revised") && <Badge>revised</Badge>}
           <span className="ml-auto flex gap-3 text-sm">
-            {m.docs.map((d) => (
+            {m.docs.some((d) => d.kind === "transcript") && (
+              <Link href={`/meetings/${m.id}`} className="text-[var(--brand)] underline-offset-2 hover:underline">transcript</Link>
+            )}
+            {m.docs.filter((d) => d.kind !== "transcript").map((d) => (
               <a key={d.kind + d.url} href={d.url} className="text-[var(--brand)] underline-offset-2 hover:underline">
                 {d.kind}
               </a>
@@ -85,6 +98,22 @@ async function Meetings({ from, to, empty }: { from: number; to: number; empty: 
 
 function Badge({ children }: { children: React.ReactNode }) {
   return <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900">{children}</span>;
+}
+
+async function News() {
+  const rows = await getNews();
+  if (!rows.length) return <p className="text-sm text-stone-500">No news collected in the last two weeks.</p>;
+  return (
+    <ul className="space-y-2">
+      {rows.map((n) => (
+        <li key={n.id} className="flex flex-wrap items-baseline gap-x-3">
+          <span className="w-28 shrink-0 text-sm text-stone-500">{n.published_at ? fmtDate(n.published_at.slice(0, 10)) : ""}</span>
+          <a href={n.url} className="font-medium text-[var(--brand)] hover:underline">{n.title}</a>
+          <span className="text-xs text-stone-500">{n.tags.slice(0, 3).join(" · ")}</span>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 async function Vacancies() {

@@ -51,7 +51,9 @@ Set `HOST_DATA_DIR=/mnt/server/town-digest` in `.env` to put the raw text on the
 | Agenda Center | `civicplus_agendacenter` | Agendas, packets (revised wins), minutes (re-checked for 90 days). Uses `southboroughma.gov` without `www`. The site resets connections on bursts, so requests are spaced ≥3s with backoff. |
 | Vacancy list PDF | `pdf_watch` (kind `vacancies`) | Stored only when the PDF changes; parsed into seats per committee. |
 | MA DLS Municipal Databank | `ma_databank_import` | The DLS site blocks automated access, so export reports in your browser and drop the CSV/XLSX into `data/southborough-ma/inbox/databank/` (file name = report name). Imported on the next run, then moved to `imported/`. |
-| YouTube captions, Town Meeting page, MySouthborough | — | Milestone 3. |
+| YouTube "Southborough Remote Meetings" | `youtube_channel` | Captions only (never video) via yt-dlp, from the Live and Videos tabs. Board + date from the title (stream date for undated titles). Missing captions are retried for 10 days. 20s between videos to avoid YouTube 429s; at most 40 per run. Transcripts are `[h:mm:ss]` lines; the meeting page links each timestamp to the video. |
+| Town Meeting Information page | `page_watch` | New version when the text or document links change; records which links were added. |
+| MySouthborough | `rss` | Full text kept privately for summarizing; the web app shows headline + link only (copyrighted). |
 
 ## Adding a town
 

@@ -24,6 +24,7 @@ class RunContext:
     since: date
     until: date
     today: date
+    youtube: object | None = None      # injected YouTube client (tests); None = real yt-dlp
     counts: Counter = field(default_factory=Counter)
     items: list[dict] = field(default_factory=list)
     errors: list[dict] = field(default_factory=list)

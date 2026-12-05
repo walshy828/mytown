@@ -19,3 +19,7 @@ node_modules/
 out/
 
 .DS_Store
+
+# safety net: data written from a subfolder
+worker/data/
+web/data/

@@ -42,20 +42,27 @@ sources:
     # into data/southborough-ma/inbox/databank/. The site blocks automated access.
     dor_code: 276                               # Southborough's DOR municipality code (verify)
 
-  # Milestone 3+
-  # - id: youtube
-  #   type: youtube_channel
-  #   channel_url: https://www.youtube.com/channel/UCs0DhUSnY9VXN3gfsNEhvuw
-  #   tabs: [streams, videos]
-  #   title_date_regex: '(\d{1,2})/(\d{1,2})/(\d{2,4})'
-  #   skip_title_regex: '^test$'
-  # - id: town-meeting
-  #   type: page_watch
-  #   url: https://southboroughma.gov/884/Town-Meeting-Information
-  # - id: mysouthborough
-  #   type: rss
-  #   url: https://www.mysouthborough.com/feed/
-  #   republish: false
+  - id: youtube
+    type: youtube_channel
+    # "Southborough Remote Meetings". Select Board, Governance Study and Town Meeting are on /streams.
+    channel_url: https://www.youtube.com/channel/UCs0DhUSnY9VXN3gfsNEhvuw
+    tabs: [streams, videos]
+    title_date_regex: '(\d{1,2})/(\d{1,2})/(\d{2,4})'
+    skip_title_regex: '^test\b'           # "Test", "Test Webinar" livestream checks
+    lookback_days: 45              # some uploads land weeks after the meeting
+    caption_retry_days: 10         # captions can appear days after a livestream
+    seconds_between_videos: 20     # YouTube returns 429 on rapid caption fetches
+    max_videos_per_run: 40         # the rest wait for the next run
+
+  - id: town-meeting
+    type: page_watch
+    title: Town Meeting Information
+    url: https://southboroughma.gov/884/Town-Meeting-Information
+
+  - id: mysouthborough
+    type: rss
+    url: https://www.mysouthborough.com/feed/
+    republish: false               # copyrighted: summarize and link only
 
 # Aliases unify YouTube titles and Agenda Center names.
 # priority 1 = always on the dashboard; 2 = important; 3 (default) = collected and summarized briefly,
