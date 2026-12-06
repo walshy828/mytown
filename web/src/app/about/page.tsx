@@ -6,6 +6,8 @@ import { at, getDemographics, getDistrictEnrollment, getPeerRows, share, type De
 import type { ChartHelp } from "@/lib/budget-help";
 import { getFiscalMetrics, getSchoolStats } from "@/lib/dashboard";
 
+import { Spending, type SpendRow } from "./spending";
+
 export const metadata = { title: "About the town" };
 
 export default function AboutPage() {
@@ -62,6 +64,23 @@ async function About() {
   const multi10 = last10.reduce((t, y) => t + permitUnits(y) - (at(demo.get("building-permits:units-1"), y)?.value ?? 0), 0);
   const all10 = last10.reduce((t, y) => t + permitUnits(y), 0);
   const shi = demo.get("affordable-housing:percent"), shiUnits = at(demo.get("affordable-housing:shi-units"));
+  // Where the operating budget goes, by function (voted budgets only): latest year vs. the first year on record.
+  const FUNCS: Record<string, string> = {
+    education: "Schools", "public-safety": "Police, fire & public safety", "unclassified-benefits": "Employee benefits", "general-government": "General government",
+    "public-works": "Public works", "debt-service-gen-fund": "Debt service", "human-services": "Human services (senior, health, veterans)",
+    "culture-and-recreation": "Library, culture & recreation", "liability-insurance": "Liability insurance",
+  };
+  const total = f("budget-by-function:grand-total");
+  const spendYear = total?.at(-1)?.fiscal_year;
+  const spend: SpendRow[] | null = total && spendYear && total.length > 1 ? Object.keys(FUNCS).flatMap((k) => {
+    const pts = f(`budget-by-function:${k}`);
+    const now = pts?.find((p) => p.fiscal_year === spendYear), then = pts?.[0];
+    const t0 = total.find((p) => p.fiscal_year === then?.fiscal_year);
+    if (!now || !then || !t0) return [];
+    const years = now.fiscal_year - then.fiscal_year;
+    return [{ name: FUNCS[k], now: now.value, share: (100 * now.value) / total.at(-1)!.value, share0: (100 * then.value) / t0.value,
+      cagr: years > 0 && then.value > 0 ? (Math.pow(now.value / then.value, 1 / years) - 1) * 100 : null, from: then.fiscal_year, year: spendYear, total: total.at(-1)!.value }];
+  }).sort((a, b) => b.now - a.now) : null;
   const split = ratio.some((r) => Math.abs(r.value - 1) > 0.001);
 
   // K-8 enrollment: the latest year we have, against residents under 18
@@ -168,9 +187,11 @@ async function About() {
       <Section title="Schools">
         <div className="grid gap-4 md:grid-cols-2">
           {schools.length > 0 && <BarChart title="K-8 students by school" subtitle={`FY${k8Now!.fy} enrollment`} items={schools} fmt={num} source="District budget books" help={{ what: "Students enrolled in each of Southborough's K-8 schools.", lean: "neutral" }} />}
-          {k8.length > 1 && <Card><p className="font-medium text-stone-900">K-8 enrollment</p><p className="mt-2 text-2xl font-semibold">{num(k8.at(-1)!.v)}</p><p className="text-sm text-stone-600">{k8.at(-1)!.v >= k8[0].v ? "up" : "down"} {num(Math.abs(k8.at(-1)!.v - k8[0].v))} since FY{k8[0].fy}. A longer history is coming.</p></Card>}
+          {k8.length > 1 && <Card><p className="font-medium text-stone-900">K-8 enrollment</p><p className="mt-2 text-2xl font-semibold">{num(k8.at(-1)!.v)}</p><p className="text-sm text-stone-600">{k8.at(-1)!.v >= k8[0].v ? "up" : "down"} {num(Math.abs(k8.at(-1)!.v - k8[0].v))} since FY{k8[0].fy}. Longer history is below.</p></Card>}
         </div>
       </Section>
+
+      {spend && <Spending spend={spend} pop={popNow} />}
 
       {(enroll.get("Southborough")?.length ?? 0) > 1 && <EnrollmentHistory enroll={enroll} />}
 
