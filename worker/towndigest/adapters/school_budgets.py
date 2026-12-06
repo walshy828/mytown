@@ -24,7 +24,7 @@ from ..config import Source
 from ..runctx import RunContext
 from ..textutil import is_pdf, pdf_to_text, sha256
 
-PARSER_VERSION = 3
+PARSER_VERSION = 4
 
 _AMT = r"\(?-?\$[\d,]+\.\d{2}\)?"
 _PCT = r"\(?-?[\d,]+\.\d+\)?"
@@ -64,6 +64,54 @@ def parse_line_items(text: str) -> tuple[list[Line], list[float] | None]:
                           [_money(m[k]) for k in ("a1", "a2", "a3", "a4")]))
     g = _GRAND.search(text)
     return lines, ([_money(g[k]) for k in ("a1", "a2", "a3", "a4")] if g else None)
+
+
+_SCHOOLS = ("Finn", "Woodward", "Neary", "Trottier")
+_CLASSES = ("K-5 teachers", "Grades 6-8 academic teachers", "Specialists", "Special education staff", "Administration", "Support staff")
+
+
+def plain_pages(data: bytes) -> list[str]:
+    """Plain (reading-order) text per page. Wide tables come out as one row per line here, unlike layout mode."""
+    import io
+
+    from pypdf import PdfReader
+    return [(p.extract_text() or "") for p in PdfReader(io.BytesIO(data)).pages]
+
+
+def parse_stats(pages: list[str]) -> list[dict]:
+    """Enrollment and staffing from a Southborough PreK-8 book: [{fiscal_year, kind, school, category, value}].
+
+    Only layouts that reconcile are kept: the four school enrollments must add up to the printed total, and the
+    four schools' FTE must add up to the printed total for every staff class. Anything else is skipped."""
+    out: list[dict] = []
+    for t in pages:
+        m = re.search(r"October 1, ?(\d{4}) Enrollments\*?\s*\n\s*Finn Woodward Neary Trottier\s*\n\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+Total\s+([\d,]+)", t)
+        if m:
+            counts = [int(m[i]) for i in range(2, 6)]
+            if sum(counts) == int(m[6].replace(",", "")):
+                fy = int(m[1]) + 1
+                out += [{"fiscal_year": fy, "kind": "enrollment", "school": s, "category": "", "value": c} for s, c in zip(_SCHOOLS, counts)]
+                out.append({"fiscal_year": fy, "kind": "enrollment", "school": "All K-8", "category": "", "value": sum(counts)})
+        m = re.search(r"ENROLLMENTS, OCTOBER 1, (\d{4})", t)
+        if m:
+            a = re.search(r"ALGONQUIN\s*\nNORTHBORO\s+[()\d,\s]*?\(([\d,]+)\)\s*\nSOUTHBORO\s+[()\d,\s]*?\(([\d,]+)\)\s*\n(?:OTHER[^\n]*\n)?TOTAL\s*\nALGONQUIN\s+[()\d,\s]*?\(([\d,]+)\)[ \t]*\n", t)
+            if a:
+                n, so, tot = (int(a[i].replace(",", "")) for i in (1, 2, 3))
+                fy = int(m[1]) + 1
+                if so <= tot and n <= tot:
+                    out += [{"fiscal_year": fy, "kind": "enrollment", "school": "Algonquin (Southborough students)", "category": "", "value": so},
+                            {"fiscal_year": fy, "kind": "enrollment", "school": "Algonquin (all students)", "category": "", "value": tot}]
+        m = re.search(r"STAFF BY SUBJECT AREA,? (\d{4})-(\d{4})", t)
+        if m and "TOTALS" in t:
+            rows = [[float(x) for x in ln.split()] for ln in t.splitlines() if re.fullmatch(r"(?:\d+\.\d\d\s+){13}\d+\.\d\d", ln.strip())][:6]
+            if len(rows) == 6:
+                # pairs of (persons, FTE): Finn, Woodward, Woodward alternate-funded, Neary, Trottier, specialized, totals
+                fte = [[r[1], r[3], r[7], r[9]] for r in rows]
+                if all(abs(sum(f) - r[13]) < 0.06 for f, r in zip(fte, rows) if r[13]):
+                    fy = int(m[2])
+                    for cls, f in zip(_CLASSES, fte):
+                        out += [{"fiscal_year": fy, "kind": "fte", "school": s, "category": cls, "value": v} for s, v in zip(_SCHOOLS, f)]
+    return out
 
 
 def find_books(html: str, base_url: str, entities: dict[str, dict]) -> list[dict]:
@@ -121,6 +169,8 @@ class SchoolBudgetBooksAdapter:
                 ctx.item(source_id=source.id, kind="school_budget", status="unchanged", title=b["label"], url=b["url"])
                 continue
             n = self.load(ctx, b, pdf_to_text(pdf.content), entities[b["entity"]].get("locations", {}), source)
+            if entities[b["entity"]].get("stats"):
+                self.load_stats(ctx, b, pdf.content)
             db.set_state(ctx.conn, ctx.town.slug, source.id, key, {"hash": h, "parser": PARSER_VERSION, "lines": n})
             ctx.conn.commit()
             ctx.item(source_id=source.id, kind="school_budget", status="changed" if prev else "new",
@@ -149,3 +199,15 @@ class SchoolBudgetBooksAdapter:
                 (ctx.town.slug, b["entity"], fy, basis, ln.account, b["url"], ln.description, ln.function_code,
                  ln.function_name, ln.location_code, locations.get(ln.location_code), ln.program_code, v))
         return len(lines)
+
+    @staticmethod
+    def load_stats(ctx: RunContext, b: dict, data: bytes) -> int:
+        stats = parse_stats(plain_pages(data))
+        for st in stats:
+            ctx.conn.execute(
+                """INSERT INTO school_stats (town_slug, fiscal_year, kind, school, category, value, doc_url)
+                   VALUES (%s,%s,%s,%s,%s,%s,%s)
+                   ON CONFLICT (town_slug, fiscal_year, kind, school, category)
+                   DO UPDATE SET value=EXCLUDED.value, doc_url=EXCLUDED.doc_url, imported_at=now()""",
+                (ctx.town.slug, st["fiscal_year"], st["kind"], st["school"], st["category"], st["value"], b["url"]))
+        return len(stats)

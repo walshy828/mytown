@@ -118,8 +118,8 @@ def test_collect_budget_documents(settings):  # noqa: F811
     }
     fake = FakeHttp(routes)
     r = run_town(settings, town, http=fake, today=date(2026, 12, 5), sources=["annual-budgets"])
-    # the other five PDFs aren't in the fake site: reported, the rest still imports
-    assert len(r["errors"]) == 5 and all("404" in e["error"] for e in r["errors"])
+    # the other PDFs (five on the page, plus the configured FY26 request) aren't in the fake site: reported, the rest still imports
+    assert len(r["errors"]) == 6 and all("404" in e["error"] for e in r["errors"])
     with db.connect(settings.database_url) as conn:
         def val(year, metric):
             row = conn.execute("SELECT value, source FROM fiscal_metrics WHERE fiscal_year=%s AND metric=%s",

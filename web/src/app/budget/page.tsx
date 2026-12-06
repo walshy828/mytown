@@ -10,8 +10,9 @@ import { DollarsToggle, ViewToggle } from "@/components/nav";
 import { Card, Empty, Loading, PageHeader, Section, Stat, usd } from "@/components/ui";
 import { buildDrill } from "@/lib/budget-detail";
 import { buildTree } from "@/lib/budget-tree";
+import { drillYears } from "@/lib/budget-detail";
 import { genericHelp, SERIES_HELP, type ChartHelp } from "@/lib/budget-help";
-import { getFiscalMetrics, getMoneyItems, getSchoolLines, getTopics, type FiscalPoint } from "@/lib/dashboard";
+import { getFiscalMetrics, getProposedFiscal, getMoneyItems, getSchoolLines, getSchoolStats, getTopics, type FiscalPoint } from "@/lib/dashboard";
 import { q, TOWN } from "@/lib/db";
 import { cpiForFY, isMoney, lastCpiYear, toRealDollars } from "@/lib/inflation";
 import { getDollars, getView } from "@/lib/view";
@@ -107,8 +108,20 @@ async function Budget() {
     return [{ ...k, name: hit[0], points: hit[1] }];
   });
   const others = series.filter(([name]) => !used.has(name) && !name.startsWith("budget-line:"));
-  const drill = buildDrill(fiscal);
-  const tree = drill ? buildTree(drill, await getSchoolLines()) : null;
+  // The waffle uses voted town figures, plus the Town Meeting request for years that have no voted document yet.
+  const withRequests: typeof fiscal = new Map([...fiscal].map(([m, pts]) => [m, [...pts]]));
+  const requestedYears = new Set<number>();
+  for (const [m, pts] of await getProposedFiscal()) {
+    const have = new Set((withRequests.get(m) ?? []).map((p) => p.fiscal_year));
+    for (const p of pts) if (!have.has(p.fiscal_year)) { withRequests.set(m, [...(withRequests.get(m) ?? []), p]); if (m.startsWith("budget-by-function:")) requestedYears.add(p.fiscal_year); }
+  }
+  const treeYears = drillYears(withRequests).filter((y) => y >= 2022 && y <= 2026);
+  const [schoolLines, schoolStats] = [await getSchoolLines(), await getSchoolStats()];
+  const trees: Record<number, ReturnType<typeof buildTree>> = {};
+  for (const y of treeYears) { const d = buildDrill(withRequests, y); if (d) trees[y] = buildTree(d, schoolLines, schoolStats); }
+  const waffleYears = Object.keys(trees).map(Number).sort((a, b) => a - b);
+  const drill = buildDrill(fiscal);   // newest voted year, for the plain list below the waffle
+  const tree = waffleYears.length ? trees[waffleYears[waffleYears.length - 1]] : null;
   const breakdown = drill ? null : latestBreakdown(fiscal);
   const growth = growthVsInflation(key);
 
@@ -161,13 +174,14 @@ async function Budget() {
             </div>
           </Section>
           {drill && tree ? (
-            <Section title={`Where the money goes, FY${String(drill.year).slice(2)}`}>
+            <Section title="Where the money goes">
               <div className="rounded-lg border border-stone-200 bg-white p-4">
                 <p className="mb-4 max-w-3xl text-sm text-stone-600">
                   The whole budget is 100 squares. Pick a slice to see what&apos;s inside it, and keep going: from a function like Education,
                   to the school budgets, to a school&apos;s account lines.
                 </p>
-                <WaffleDrill tree={tree} prevLabel={`FY${String(drill.prevYear).slice(2)}`} />
+                <WaffleDrill trees={trees} years={waffleYears} initialYear={waffleYears.includes(2026) ? 2026 : waffleYears[waffleYears.length - 1]}
+                  requestedYears={[...requestedYears]} />
                 <HowToRead help={DRILL_HELP} />
                 <p className="mt-2 text-xs text-stone-400">Source: Town budget documents; Northborough-Southborough school district budget books</p>
               </div>

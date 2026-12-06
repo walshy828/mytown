@@ -120,6 +120,9 @@ sources:
     # Imports each "FY.. Budget" PDF (recap + department budgets) and the tax rate history PDF.
     # The 350-page "Proposed Detail Budgets" books are skipped (skip_link_regex: detail).
     max_pdf_mb: 40
+    extra_documents:
+      # The Annual Budgets page stops at FY25; the FY26 request is posted with the Town Meeting warrant materials.
+      - {label: "FY26 ATM Proposed Budget Detail by Department", url: "https://southboroughma.gov/DocumentCenter/View/4603/FY26-ATM-Proposed-Budget-Detail-by-Department-Final", year: 2026, proposed: true}
 
   # Line-item budget books (account level: salaries by school, supplies, tuition...) from the district's budget page.
   - id: school-budgets
@@ -130,6 +133,7 @@ sources:
     entities:
       southborough-k8:                      # Southborough PreK-8 (the town's "Southborough Schools" budget line)
         link: '^Southborough FY \d{4} Budget Booklet'
+        stats: true                         # enrollment by school and staff FTE from the same book
         locations: {"11": Woodward School, "12": Finn School, "13": Neary School, "21": Trottier Middle School,
                     "19": "District-wide (PreK-8)", "00": "District-wide (PreK-8)", "40": "Superintendent's office",
                     "41": "Assistant superintendent's office", "42": "Human resources", "43": "Business office",

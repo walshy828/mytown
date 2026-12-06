@@ -43,11 +43,20 @@ const SCHOOL_PARTS: { label: string; metric: string }[] = [
 ];
 
 /** The newest year of the operating budget by function, with what's inside each function. Null if there is none. */
-export function buildDrill(fiscal: Fiscal): Drill | null {
+export function drillYears(fiscal: Fiscal): number[] {
+  const ys = new Set<number>();
+  for (const [m, pts] of fiscal) {
+    if (!m.startsWith("budget-by-function:") || m.endsWith(":grand-total") || m.endsWith(":town")) continue;
+    for (const p of pts) if (p.value > 0) ys.add(p.fiscal_year);
+  }
+  return [...ys].sort((a, b) => a - b);
+}
+
+export function buildDrill(fiscal: Fiscal, wantYear?: number): Drill | null {
   const fnSlugs = [...fiscal.keys()].filter((m) => m.startsWith("budget-by-function:"))
     .map((m) => m.slice("budget-by-function:".length)).filter((s) => s !== "grand-total" && s !== "town");
   if (fnSlugs.length < 3) return null;
-  const year = Math.max(...fnSlugs.flatMap((s) => (fiscal.get(`budget-by-function:${s}`) ?? []).filter((p) => p.value > 0).map((p) => p.fiscal_year)));
+  const year = wantYear ?? Math.max(...fnSlugs.flatMap((s) => (fiscal.get(`budget-by-function:${s}`) ?? []).filter((p) => p.value > 0).map((p) => p.fiscal_year)));
   const prevYear = year - 1;
 
   const functions: DrillFunction[] = [];

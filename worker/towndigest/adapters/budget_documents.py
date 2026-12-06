@@ -46,11 +46,11 @@ DEFAULT_TAX_HISTORY_LINK = r"tax\s*rate.*history"
 _FY_TOKEN = re.compile(r"\bFY\s?'?(\d{4}|\d{2})\b", re.I)
 _YEAR_STATUS = re.compile(r"\b(20\d{2})\s+(RECAP|APPROVED|REQUESTED|PROPOSED|RECOMMENDED|ACTUAL|BUDGET)\b", re.I)
 _BARE_YEARS = re.compile(r"^\s*(?:20\d{2}\s+){1,}20\d{2}\s*$")
-_STATUS_WORD = re.compile(r"\b(RECAP|APPROVED|REQUESTED|PROPOSED|RECOMMENDED|ACTUAL|ESTIMATED?|PROJECTED)\b", re.I)
+_STATUS_WORD = re.compile(r"\b(RECAP|APPROVED|REQUESTED?|PROPOSED|RECOMMENDED|ACTUAL|ESTIMATED?|PROJECTED)\b", re.I)
 _NUM = re.compile(r"^\(?-?\$?\d[\d,]*(?:\.\d+)?\)?$")
 _PCT = re.compile(r"^-?\d[\d,]*(?:\.\d+)?%$")
 _DEPT_CODE = re.compile(r"^\d{3}(?:[,/]\d{3})*\s+\S")
-_PROPOSED = {"REQUESTED", "PROPOSED", "RECOMMENDED", "ESTIMATE", "ESTIMATED", "PROJECTED"}
+_PROPOSED = {"REQUEST", "REQUESTED", "PROPOSED", "RECOMMENDED", "ESTIMATE", "ESTIMATED", "PROJECTED"}
 
 # Recap labels that start a new section (they carry no numbers themselves, or end the previous one).
 _SECTION_AFTER = {"total-levy-limit": "revenue", "total-revenue": "charges", "total-town": "", "total-school": ""}
@@ -318,6 +318,10 @@ class BudgetDocumentsAdapter:
         f = ctx.http.get(page, max_bytes=10 * 1024 * 1024)
         links = find_links(f.text, page, o.get("budget_link_regex", DEFAULT_BUDGET_LINK),
                            o.get("skip_link_regex", DEFAULT_SKIP_LINK), o.get("tax_history_link_regex", DEFAULT_TAX_HISTORY_LINK))
+        # Documents the town posts elsewhere (e.g. the Town Meeting warrant packet) can be listed in the config.
+        seen_urls = {l["url"] for l in links}
+        links += [{"label": d["label"], "url": d["url"], "kind": "budget", "year": d.get("year"), "proposed": d.get("proposed", False)}
+                  for d in o.get("extra_documents", []) if d["url"] not in seen_urls]
         if not links:
             ctx.error(source.id, "no budget documents found on the page (link labels changed?)", page)
             return
@@ -341,8 +345,12 @@ class BudgetDocumentsAdapter:
             if link["kind"] == "tax_history":
                 figures, year = parse_tax_history(text), None
             else:
-                year = doc_year_from(link["label"], text)
+                year = link.get("year") or doc_year_from(link["label"], text)
                 figures = parse_budget_text(text, year) + parse_tax_history(text) if year else []
+                if link.get("proposed"):   # the document is a request not yet voted: its own year is "requested"
+                    for fig in figures:
+                        if fig["fiscal_year"] == year and fig["metric"].startswith(("budget-by-function:", "budget-line:", "department:", "budget-recap:")):
+                            fig["proposed"] = True
             if not figures:
                 ctx.error(source.id, f"{link['label']}: no budget tables recognized", link["url"])
             db.set_state(ctx.conn, ctx.town.slug, source.id, key,

@@ -8,7 +8,13 @@ const COLORS = ["#2a78d6", "#e07b1a", "#1b9e77", "#b5459c", "#c9a000", "#3b8fb5"
 const OTHER = "#a8a6a0";
 const MAX_SLICES = 9;
 
-type Slice = { node: Node; color: string; cells: number; share: number; path: number | "rest" };
+type Slice = { node: Node; color: string; cells: number; share: number; path: string };
+
+/** A stable name for each child (its label, numbered if two siblings share one) so a path can be followed in other years. */
+function keysOf(kids: Node[]): string[] {
+  const n = new Map<string, number>();
+  return kids.map((k) => { const i = n.get(k.l) ?? 0; n.set(k.l, i + 1); return i ? `${k.l}#${i}` : k.l; });
+}
 
 /** Largest-remainder allocation of 100 squares, giving every slice at least one. */
 function allocate(shares: number[]): number[] {
@@ -30,7 +36,8 @@ function slicesFor(children: Node[]): { slices: Slice[]; rest: Node[] } {
   let shown = idx.filter((x, k) => k < MAX_SLICES && x.c.v / total >= 0.015);
   let tail = idx.filter((x) => !shown.includes(x));
   if (tail.length === 1) { shown = [...shown, tail[0]]; tail = []; }
-  const items: { node: Node; path: number | "rest"; v: number }[] = shown.map((x) => ({ node: x.c, path: x.i, v: x.c.v }));
+  const keys = keysOf(children);
+  const items: { node: Node; path: string; v: number }[] = shown.map((x) => ({ node: x.c, path: keys[x.i], v: x.c.v }));
   if (tail.length) {
     const tv = tail.reduce((a, x) => a + x.c.v, 0);
     const prevs = tail.map((x) => x.c.p);
@@ -46,7 +53,7 @@ function slicesFor(children: Node[]): { slices: Slice[]; rest: Node[] } {
   };
 }
 
-type Step = { view: number; child: number | "rest" };
+type Step = { view: number; child: string; vn?: string };
 
 /** Walk the path from the root; "rest" steps go into the synthetic smaller-items node. */
 function resolve(root: Node, path: Step[]) {
@@ -73,29 +80,155 @@ function Change({ now, prev }: { now: number; prev?: number }) {
   return <span className={ch > 0 ? "text-amber-800" : "text-emerald-700"}>{ch > 0 ? "▲" : "▼"} {Math.abs(ch * 100).toFixed(1)}%</span>;
 }
 
+/** The node at the end of a path in one year's tree, using the same ways of splitting. Null if that year lacks it. */
+function nodeAt(root: Node, path: Step[]): Node | null {
+  let node = root;
+  for (let i = 0; i < path.length; i++) {
+    const kids = node.w ? (node.w.find((w) => w.name === path[i].vn) ?? node.w[0]).c : node.c;
+    if (!kids) return null;
+    const hit = slicesFor(kids).slices.find((s) => s.path === path[i].child);
+    if (!hit) return null;
+    node = hit.node;
+  }
+  return node;
+}
+
+type Trend = { years: number[]; buckets: { label: string; color: string; vals: (number | null)[] }[]; totals: number[] };
+
+const fy = (y: number) => `FY${String(y).slice(2)}`;
+const usdShort = (n: number) => n >= 1e6 ? `$${(n / 1e6).toFixed(n >= 1e7 ? 1 : 2)}M` : n >= 1e3 ? `$${Math.round(n / 1e3).toLocaleString("en-US")}K` : `$${Math.round(n)}`;
+
+/** The shown node's buckets across every year that has them. Buckets are matched by name; the long tail is summed. */
+function trendFor(trees: Record<number, Node>, years: number[], path: Step[], viewName: string | undefined, slices: Slice[]): Trend | null {
+  const bucketKeys = slices.map((s) => s.path);
+  const out: Trend = { years: [], buckets: slices.map((s) => ({ label: s.node.l, color: s.color, vals: [] })), totals: [] };
+  for (const y of years) {
+    const t = trees[y];
+    const n = t ? nodeAt(t, path) : null;
+    const kids = n ? (n.w ? (n.w.find((w) => w.name === viewName) ?? n.w[0]).c : n.c) : null;
+    if (!kids) continue;
+    const keys = keysOf(kids);
+    const vals = slices.map((s) => {
+      if (s.path === "rest") return kids.reduce((a, k, j) => a + (bucketKeys.includes(keys[j]) ? 0 : k.v), 0) || null;
+      const j = keys.indexOf(s.path);
+      return j >= 0 && kids[j].v > 0 ? kids[j].v : null;
+    });
+    if (vals.every((v) => v === null)) continue;
+    out.years.push(y);
+    vals.forEach((v, i) => out.buckets[i].vals.push(v));
+    out.totals.push(vals.reduce<number>((a, v) => a + (v ?? 0), 0));
+  }
+  return out.years.length >= 2 ? out : null;
+}
+
+function pctChange(vals: (number | null)[]): number | null {
+  const present = vals.filter((v): v is number => v !== null);
+  return present.length >= 2 && present[0] > 0 ? present[present.length - 1] / present[0] - 1 : null;
+}
+
+function TrendView({ trend, selected }: { trend: Trend; selected: number }) {
+  const W = 420, H = 150, pad = 8, n = trend.years.length;
+  const max = Math.max(...trend.totals);
+  const bw = Math.min(46, (W - pad * 2) / n - 10);
+  return (
+    <div className="mt-5 border-t border-stone-100 pt-4">
+      <h3 className="text-sm font-semibold text-stone-900">How this changed by year</h3>
+      <p className="mb-2 max-w-2xl text-xs text-stone-500">Each bar is everything you are looking at, split into the same colors as the waffle. Only years with this level of detail are shown.</p>
+      <svg viewBox={`0 0 ${W} ${H + 18}`} role="img" className="w-full max-w-md"
+        aria-label={`Totals by year: ${trend.years.map((y, i) => `${fy(y)} ${usd(trend.totals[i])}`).join(", ")}`}>
+        {trend.years.map((y, i) => {
+          const x = pad + (i + 0.5) * ((W - pad * 2) / n) - bw / 2;
+          let top = H;
+          return (
+            <g key={y} opacity={y === selected ? 1 : 0.8}>
+              {trend.buckets.map((b) => {
+                const v = b.vals[i]; if (!v) return null;
+                const h = (v / max) * (H - 14); top -= h;
+                return <rect key={b.label} x={x} y={top} width={bw} height={Math.max(h, 0.5)} fill={b.color}><title>{`${fy(y)} ${b.label}: ${usd(v)}`}</title></rect>;
+              })}
+              <text x={x + bw / 2} y={H + 13} textAnchor="middle" fontSize="10" fill="#57534e" fontWeight={y === selected ? 700 : 400}>{fy(y)}</text>
+              <text x={x + bw / 2} y={top - 3} textAnchor="middle" fontSize="9" fill="#44403c">{usdShort(trend.totals[i])}</text>
+            </g>
+          );
+        })}
+      </svg>
+      <div className="mt-2 overflow-x-auto">
+        <table className="w-full min-w-[28rem] text-xs tabular-nums">
+          <thead><tr className="text-stone-500">
+            <th className="py-1 pr-2 text-left font-normal"><span className="sr-only">Bucket</span></th>
+            {trend.years.map((y) => <th key={y} className={`px-2 py-1 text-right font-medium ${y === selected ? "text-stone-900" : ""}`}>{fy(y)}</th>)}
+            <th className="px-2 py-1 text-right font-normal">Change</th>
+          </tr></thead>
+          <tbody>
+            {trend.buckets.map((b) => {
+              const ch = pctChange(b.vals);
+              return (
+                <tr key={b.label} className="border-t border-stone-100">
+                  <td className="py-1 pr-2 text-left text-stone-800"><span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-sm align-middle" style={{ background: b.color }} aria-hidden />{b.label}</td>
+                  {b.vals.map((v, i) => <td key={i} className="px-2 py-1 text-right text-stone-700">{v === null ? "–" : usdShort(v)}</td>)}
+                  <td className="px-2 py-1 text-right">{ch === null ? "" : <span className={ch > 0.0005 ? "text-amber-800" : ch < -0.0005 ? "text-emerald-700" : "text-stone-500"}>{ch > 0 ? "+" : ""}{(ch * 100).toFixed(0)}%</span>}</td>
+                </tr>
+              );
+            })}
+            <tr className="border-t border-stone-300 font-medium">
+              <td className="py-1 pr-2 text-left text-stone-900">Total</td>
+              {trend.totals.map((v, i) => <td key={i} className="px-2 py-1 text-right text-stone-900">{usdShort(v)}</td>)}
+              <td className="px-2 py-1 text-right text-stone-500">{(() => { const c = pctChange(trend.totals); return c === null ? "" : `${c > 0 ? "+" : ""}${(c * 100).toFixed(0)}%`; })()}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-1 text-xs text-stone-500">Change is from {fy(trend.years[0])} to {fy(trend.years[n - 1])}; a dash means that year has no figure for the item. Dollars are not adjusted for inflation.</p>
+    </div>
+  );
+}
+
 /**
  * A 10 × 10 waffle: each square is 1% of whatever you are looking at. Pick a slice to see it as its own waffle,
  * and keep going down to individual accounts.
  */
-export function WaffleDrill({ tree, prevLabel }: { tree: Node; prevLabel: string }) {
+export function WaffleDrill({ trees, years, initialYear, requestedYears = [] }: {
+  trees: Record<number, Node>; years: number[]; initialYear: number; requestedYears?: number[];
+}) {
+  const [year, setYear] = useState(initialYear);
+  const tree = trees[year];
+  const prevLabel = fy(year - 1);
   const [path, setPath] = useState<Step[]>([]);
   const [hover, setHover] = useState<number | null>(null);
   const trail = useMemo(() => resolve(tree, path), [tree, path]);
   const node = trail[trail.length - 1].node;
   const [viewOf, setViewOf] = useState<Record<string, number>>({});
-  const key = path.map((p) => `${p.view}.${p.child}`).join("/");
+  const key = `${year}/` + path.map((p) => `${p.view}.${p.child}`).join("/");
   const view = Math.min(viewOf[key] ?? 0, (node.w?.length ?? 1) - 1);
   const kids = node.w ? node.w[view].c : node.c ?? [];
   const { slices } = useMemo(() => slicesFor(kids), [kids]);
   const grid: number[] = slices.flatMap((s, i) => Array(s.cells).fill(i));
   const unit = node.v / 100;
+  const trend = useMemo(() => trendFor(trees, years, path.slice(0, trail.length - 1), node.w?.[view]?.name, slices), [trees, years, path, trail.length, node, view, slices]);
 
-  const go = (s: Slice) => { if (s.node.c || s.node.w) { setPath([...path, { view, child: s.path }]); setHover(null); } };
+  const go = (s: Slice) => { if (s.node.c || s.node.w) { setPath([...path, { view, child: s.path, vn: node.w?.[view]?.name }]); setHover(null); } };
   const up = (to: number) => { setPath(path.slice(0, to)); setHover(null); };
   const parent = trail.length > 1 ? trail[trail.length - 2].node : null;
 
+  const pickYear = (y: number) => { setPath(path.slice(0, resolve(trees[y], path).length - 1)); setYear(y); setHover(null); };
+
   return (
     <div>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <span className="text-sm font-medium text-stone-700" id="waffle-year-label">Fiscal year</span>
+        <div role="group" aria-labelledby="waffle-year-label" className="inline-flex flex-wrap rounded-md border border-stone-300 bg-white p-0.5 text-sm">
+          {years.map((y) => (
+            <button key={y} type="button" aria-pressed={y === year} onClick={() => pickYear(y)}
+              className={`rounded px-3 py-1 ${y === year ? "bg-[var(--brand)] text-white" : "text-stone-600 hover:text-stone-900"}`}>{fy(y)}</button>
+          ))}
+        </div>
+        <span className="text-xs text-stone-500">July {year - 1} to June {year}</span>
+      </div>
+      {requestedYears.includes(year) && (
+        <p className="mb-3 max-w-2xl rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          Town department figures for {fy(year)} are the amounts requested in the Town Meeting warrant book; the final vote may differ. School figures are from the district&apos;s approved budget books.
+        </p>
+      )}
       <nav aria-label="Where you are in the budget" className="mb-3 flex flex-wrap items-center gap-1 text-sm">
         {trail.map((t, i) => (
           <span key={i} className="flex items-center gap-1">
@@ -114,6 +247,16 @@ export function WaffleDrill({ tree, prevLabel }: { tree: Node; prevLabel: string
           {node.p ? <span className="ml-2 text-sm font-normal">{<Change now={node.v} prev={node.p} />} <span className="text-stone-400">vs {prevLabel}</span></span> : null}
         </p>
         {node.n && <p className="mt-1 max-w-2xl text-sm text-stone-600">{node.n}</p>}
+        {node.k && (
+          <dl className="mt-2 flex flex-wrap gap-2">
+            {node.k.map((x) => (
+              <div key={x.label} className="rounded-md border border-stone-200 bg-stone-50 px-3 py-1.5">
+                <dt className="text-xs text-stone-500">{x.label}</dt>
+                <dd className="text-sm font-semibold tabular-nums text-stone-900">{x.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
       </div>
 
       {node.w && node.w.length > 1 && (
@@ -176,6 +319,8 @@ export function WaffleDrill({ tree, prevLabel }: { tree: Node; prevLabel: string
           </ul>
         </div>
       )}
+
+      {trend && <TrendView trend={trend} selected={year} />}
 
       {node.f?.map((t) => <p key={t} className="mt-3 max-w-2xl border-t border-stone-100 pt-2 text-xs leading-relaxed text-stone-600">{t}</p>)}
     </div>

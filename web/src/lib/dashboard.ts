@@ -200,6 +200,19 @@ export async function getFiscalMetrics() {
   });
 }
 
+/** Town figures that were requested at Town Meeting but not found in a voted document (kept out of the trend lines). */
+export async function getProposedFiscal() {
+  const rows = await q<{ metric: string; fiscal_year: number; value: string; unit: string; source: string }>(
+    `SELECT metric, fiscal_year, value::text, unit, source FROM fiscal_metrics
+      WHERE town_slug=$1 AND source = 'town_budget_proposed'
+        AND (metric LIKE 'budget-by-function:%' OR metric LIKE 'budget-line:%' OR metric LIKE 'budget-recap:%')`,
+    [TOWN],
+  );
+  const by = new Map<string, FiscalPoint[]>();
+  for (const r of rows) by.set(r.metric, [...(by.get(r.metric) ?? []), { fiscal_year: r.fiscal_year, value: Number(r.value), unit: r.unit, source: r.source }]);
+  return by;
+}
+
 export async function getCounts() {
   const [r] = await q<{ meetings_30d: number; summaries: number; transcripts: number; open_seats: number | null; boards_with_vacancies: number | null }>(
     `SELECT (SELECT count(*)::int FROM meetings WHERE town_slug=$1 AND status='held' AND meeting_date >= current_date - 30) AS meetings_30d,
@@ -243,4 +256,14 @@ export async function getSchoolLines() {
     by.set(k, [...(by.get(k) ?? []), { ...r, value: Number(r.value) }]);
   }
   return by;
+}
+
+export type SchoolStats = Map<string, number>;
+
+/** Enrollment and staff FTE from the district budget books, keyed `kind|fiscalYear|school|category`. */
+export async function getSchoolStats(): Promise<SchoolStats> {
+  const rows = await q<{ fiscal_year: number; kind: string; school: string; category: string; value: string }>(
+    "SELECT fiscal_year, kind, school, category, value::text FROM school_stats WHERE town_slug=$1", [TOWN],
+  ).catch(() => []);
+  return new Map(rows.map((r) => [`${r.kind}|${r.fiscal_year}|${r.school}|${r.category}`, Number(r.value)]));
 }

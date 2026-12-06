@@ -44,3 +44,15 @@ def test_find_books():
             '<a href="/x/c.pdf">Northborough FY 2027 Budget Booklet</a><a href="/x/d.pdf">Southborough FY 2026 Public Hearing Documents</a>')
     books = find_books(html, "https://example.org/budget", ENTITIES)
     assert [(b["entity"], b["year"]) for b in books] == [("southborough-k8", 2027), ("regional", 2026)]
+
+
+def test_parse_stats_enrollment_and_staff():
+    from towndigest.adapters.school_budgets import parse_stats
+    pages = (FX / "school_stats_pages.txt").read_text().split("\f")
+    st = parse_stats(pages)
+    get = lambda kind, school, cat="": next(x["value"] for x in st if (x["kind"], x["school"], x["category"]) == (kind, school, cat))
+    assert {x["fiscal_year"] for x in st} == {2026}
+    assert get("enrollment", "Trottier") == 430 and get("enrollment", "All K-8") == 1279
+    assert get("enrollment", "Algonquin (Southborough students)") == 466 and get("enrollment", "Algonquin (all students)") == 1205
+    assert get("fte", "Finn", "K-5 teachers") == 14.0 and get("fte", "Trottier", "Support staff") == 26.25
+    assert get("fte", "Woodward", "Special education staff") == 7.15
