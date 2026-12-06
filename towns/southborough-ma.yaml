@@ -145,6 +145,13 @@ sources:
                     "40": "Superintendent's office", "41": "Assistant superintendent's office", "42": "Human resources",
                     "43": "Business office", "44": "Technology & curriculum", "51": "Special education"}
 
+  # How many students receive special education (the district budget books don't say), from the state's school profiles.
+  - id: dese-profiles
+    type: dese_profiles
+    years: [2023, 2024, 2025, 2026]
+    district_codes: {"02760000": District}
+    school_codes: {"02760050": Woodward, "02760008": Finn, "02760020": Neary, "02760305": Trottier, "07300505": Algonquin (all students)}
+
   - id: mysouthborough
     type: rss
     url: https://www.mysouthborough.com/feed/

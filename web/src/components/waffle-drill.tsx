@@ -102,7 +102,7 @@ const UNITS: { id: Unit; label: string; per: string }[] = [
 ];
 const dollars = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 
-type Trend = { years: number[]; buckets: { label: string; color: string; vals: (number | null)[] }[]; totals: number[] };
+type Trend = { mixed?: boolean; years: number[]; buckets: { label: string; color: string; vals: (number | null)[] }[]; totals: number[] };
 
 const fy = (y: number) => `FY${String(y).slice(2)}`;
 const usdShortTotal = (n: number) => n >= 1e6 ? `$${(n / 1e6).toFixed(n >= 1e7 ? 1 : 2)}M` : n >= 1e3 ? `$${Math.round(n / 1e3).toLocaleString("en-US")}K` : `$${Math.round(n)}`;
@@ -110,7 +110,7 @@ const usdShortTotal = (n: number) => n >= 1e6 ? `$${(n / 1e6).toFixed(n >= 1e7 ?
 /** The shown node's buckets across every year that has them. Buckets are matched by name; the long tail is summed. */
 function trendFor(trees: Record<number, Node>, years: number[], path: Step[], viewName: string | undefined, slices: Slice[], unit: Unit): Trend | null {
   const bucketKeys = slices.map((s) => s.path);
-  const out: Trend = { years: [], buckets: slices.map((s) => ({ label: s.node.l, color: s.color, vals: [] })), totals: [] };
+  const out: Trend = { mixed: unit !== "total" && slices.some((s) => s.node.d?.[unit]), years: [], buckets: slices.map((s) => ({ label: s.node.l, color: s.color, vals: [] })), totals: [] };
   for (const y of years) {
     const t = trees[y];
     const n = t ? nodeAt(t, path) : null;
@@ -120,9 +120,9 @@ function trendFor(trees: Record<number, Node>, years: number[], path: Step[], vi
     if (!div) continue;
     const keys = keysOf(kids);
     const vals = slices.map((s) => {
-      if (s.path === "rest") { const r = kids.reduce((a, k, j) => a + (bucketKeys.includes(keys[j]) ? 0 : k.v), 0); return r ? r / div : null; }
+      if (s.path === "rest") { const r = kids.reduce((a, k, j) => a + (bucketKeys.includes(keys[j]) ? 0 : k.v / ((unit !== "total" && k.d?.[unit]) || div)), 0); return r || null; }
       const j = keys.indexOf(s.path);
-      return j >= 0 && kids[j].v > 0 ? kids[j].v / div : null;
+      return j >= 0 && kids[j].v > 0 ? kids[j].v / ((unit !== "total" && kids[j].d?.[unit]) || div) : null;
     });
     if (vals.every((v) => v === null)) continue;
     out.years.push(y);
@@ -194,7 +194,7 @@ function TrendView({ trend, selected, unit }: { trend: Trend; selected: number; 
     <div className="mt-5 border-t border-stone-100 pt-4">
       <h3 className="text-sm font-semibold text-stone-900">How this changed by year</h3>
       <p className="mb-2 max-w-2xl text-xs text-stone-500">{unit !== "total" && <strong>Shown {UNITS.find((u) => u.id === unit)?.per}, using each year&apos;s own count. </strong>}Each bar is everything you are looking at, split into the same colors as the waffle. Only years with this level of detail are shown.</p>
-      <svg viewBox={`0 0 ${W} ${H + 18}`} role="img" className="w-full max-w-md"
+      {!trend.mixed && <svg viewBox={`0 0 ${W} ${H + 18}`} role="img" className="w-full max-w-md"
         aria-label={`Totals by year: ${trend.years.map((y, i) => `${fy(y)} ${usd(trend.totals[i])}`).join(", ")}`}>
         {trend.years.map((y, i) => {
           const x = pad + (i + 0.5) * ((W - pad * 2) / n) - bw / 2;
@@ -211,7 +211,8 @@ function TrendView({ trend, selected, unit }: { trend: Trend; selected: number; 
             </g>
           );
         })}
-      </svg>
+      </svg>}
+      {trend.mixed && <p className="mb-2 max-w-2xl text-xs text-stone-500">Each row uses its own count of students, so the rows are not added together.</p>}
       <div className="mt-2 overflow-x-auto">
         <table className="w-full min-w-[28rem] text-xs tabular-nums">
           <thead><tr className="text-stone-500">
@@ -230,11 +231,11 @@ function TrendView({ trend, selected, unit }: { trend: Trend; selected: number; 
                 </tr>
               );
             })}
-            <tr className="border-t border-stone-300 font-medium">
+            {!trend.mixed && <tr className="border-t border-stone-300 font-medium">
               <td className="py-1 pr-2 text-left text-stone-900">Total</td>
               {trend.totals.map((v, i) => <td key={i} className="px-2 py-1 text-right text-stone-900">{usdShort(v)}</td>)}
               <td className="px-2 py-1 text-right text-stone-500">{(() => { const c = pctChange(trend.totals); return c === null ? "" : `${c > 0 ? "+" : ""}${(c * 100).toFixed(0)}%`; })()}</td>
-            </tr>
+            </tr>}
           </tbody>
         </table>
       </div>
@@ -267,7 +268,7 @@ export function WaffleDrill({ trees, years, initialYear, requestedYears = [] }: 
   const [wantUnit, setUnit] = useState<Unit>("total");
   const mode: Unit = wantUnit !== "total" && den?.[wantUnit] ? wantUnit : "total";
   const div = mode === "total" ? 1 : den![mode]!;
-  const fmt = (v: number) => mode === "total" ? usdFull(v) : dollars(v / div);
+  const fmt = (v: number, n?: Node) => mode === "total" ? usdFull(v) : dollars(v / ((n?.d?.[mode]) || div));
   const unit = node.v / 100;
   const trend = useMemo(() => trendFor(trees, years, path.slice(0, trail.length - 1), node.w?.[view]?.name, slices, mode), [trees, years, path, trail.length, node, view, slices, mode]);
 
@@ -362,7 +363,7 @@ export function WaffleDrill({ trees, years, initialYear, requestedYears = [] }: 
                   <rect key={n} x={col * 11} y={row * 11} width={10} height={10} rx={1.5} fill={s.color}
                     opacity={hover === null || hover === si ? 1 : 0.25} className={drill ? "cursor-pointer" : ""}
                     onMouseEnter={() => setHover(si)} onMouseLeave={() => setHover(null)} onClick={() => go(s)}>
-                    <title>{`${s.node.l}: ${fmt(s.node.v)} (${pct(s.share)})${drill ? ". Click to see what's inside." : ""}`}</title>
+                    <title>{`${s.node.l}: ${fmt(s.node.v, s.node)} (${pct(s.share)})${drill ? ". Click to see what's inside." : ""}`}</title>
                   </rect>
                 );
               })}
@@ -381,7 +382,7 @@ export function WaffleDrill({ trees, years, initialYear, requestedYears = [] }: 
                     {s.node.n && <span className="block text-xs text-stone-500">{s.node.n}</span>}
                   </span>
                   <span className="text-right tabular-nums text-stone-700">
-                    {fmt(s.node.v)} <span className="text-stone-400">· {pct(s.share)}</span>
+                    {fmt(s.node.v, s.node)} <span className="text-stone-400">· {pct(s.share)}</span>
                     {mode === "total" && <span className="block text-xs"><Change now={s.node.v} prev={s.node.p} /></span>}
                   </span>
                 </span>

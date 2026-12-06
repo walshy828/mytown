@@ -121,6 +121,17 @@ function addK8Stats(node: Node, school: Map<string, SchoolLine[]>, stats: School
     out.k!.push({ label: `Students, ${tag}`, value: total.toLocaleString("en-US") }, { label: `Budget per student, ${tag}`, value: money(budget / total) });
     out.f = [...(out.f ?? []), `Per-student cost is the ${tag} budget (${fmtM(budget)}) divided by ${total.toLocaleString("en-US")} PreK–8 students enrolled on October 1. It includes special education tuition and district-wide costs, so it is higher than what any one classroom costs.`];
   }
+  // Students receiving special education (state school profiles). The district figure counts students placed in other districts, whose tuition is in this budget.
+  const swdDistrict = stats.get(`swd|${fy}|District|`);
+  const swdSchools = allSchools.reduce<number | undefined>((t, sch) => { const v = stats.get(`swd|${fy}|${sch}|`); return v === undefined ? t : (t ?? 0) + v; }, undefined);
+  if (swdDistrict && total) {
+    out.k!.push({ label: `Students with disabilities, ${tag}`, value: swdDistrict.toLocaleString("en-US") });
+    out.f = [...(out.f ?? []), `${swdDistrict.toLocaleString("en-US")} students were counted as students with disabilities (state school profiles, ${tag}); that count includes students placed in other districts, whose tuition is part of this budget. In the “Regular vs. special ed” view, switching to “Per student” divides special education by that count and regular education by the other enrolled students (${total.toLocaleString("en-US")} enrolled minus ${(swdSchools ?? swdDistrict).toLocaleString("en-US")} counted in the four school buildings). Both are rough: shared costs like the central office and some therapies serve both groups, and the district books don't say which students each dollar served.`];
+  }
+  out.w = out.w?.map((w) => w.name !== "Regular vs. special ed" || !swdDistrict || !total ? w : {
+    ...w, c: w.c.map((x) => x.l === "Special education" ? { ...x, d: { s: swdDistrict, who: "students with disabilities, state count" } }
+      : x.l === "Regular education" ? { ...x, d: { s: Math.max(1, total - (swdSchools ?? swdDistrict)), who: "enrolled students not counted as having a disability" } } : x),
+  });
   out.w = out.w?.map((w) => w.name !== "By school or office" ? w : {
     ...w, c: w.c.map((site) => {
       const sch = SCHOOL_KEY[site.l];
