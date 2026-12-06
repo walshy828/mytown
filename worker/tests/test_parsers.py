@@ -74,3 +74,12 @@ def test_databank_wide_format():
     m = parse_databank(rows, "free-cash", "Southborough", None)
     assert [(x["fiscal_year"], x["value"]) for x in m] == [(2023, 4120000), (2024, 3880500), (2025, -12)]
     assert m[0]["unit"] == "usd"
+
+
+def test_databank_parse_all_keeps_other_municipalities_and_the_town_filter_still_works():
+    from towndigest.adapters.ma_databank_import import is_town, parse_all
+    rows = parse_all(read_table(FX / "databank_free_cash_wide.csv"), "free-cash")
+    assert {r["municipality"] for r in rows} == {"Southborough", "Sudbury"}
+    sud = [r for r in rows if r["municipality"] == "Sudbury" and r["fiscal_year"] == 2025]
+    assert sud and sud[0]["value"] == 5_200_000
+    assert not any(is_town(r, "Southborough", None) for r in sud)

@@ -56,6 +56,8 @@ Set `HOST_DATA_DIR=/mnt/server/town-digest` in `.env` to put the raw text on the
 | School committee videos | `youtube_channel` | Southborough Access Media (K-8 School Committee) and Northborough Media Connection (Regional and Combined committees). These channels post other programs too, so `include_title_regex` keeps only school committee titles and `board_rules` route each title to its board. Dates like "May 20, 2026" are parsed. |
 | School committee packets & minutes | `drive_meeting_folders` | The district's public Google Drive folders (linked from nsboro.k12.ma.us), listed via Drive's embed view, no key needed. One folder per meeting (`SSC 2026_12_09`), canceled / no-quorum flags from folder names, minutes matched by date. Files are re-downloaded only when Drive's modified date changes. |
 | Town Meeting Information page | `page_watch` | New version when the text or document links change; records which links were added. |
+| State school profiles | `dese_profiles` | Students with disabilities, plus enrollment by grade back to 1995 for the district, the regional high school and the peer districts in the town file. Past years are fetched once. |
+| Census Bureau | `census` | Population, households, age, income and housing mix for the About page. Needs a free `CENSUS_API_KEY`. |
 | MySouthborough | `rss` | Full text kept privately for summarizing; the web app shows headline + link only (copyrighted). |
 
 ## AI summaries

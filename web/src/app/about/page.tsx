@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { BarChart, LineChart, type Fmt } from "@/components/charts";
+import { BarChart, IndexChart, LineChart, type Fmt } from "@/components/charts";
 import { Card, Empty, Loading, PageHeader, Section, Stat, usd } from "@/components/ui";
-import { at, getDemographics, share, type DemoPoint } from "@/lib/about";
+import { at, getDemographics, getDistrictEnrollment, getPeerRows, share, type DemoPoint } from "@/lib/about";
 import type { ChartHelp } from "@/lib/budget-help";
 import { getFiscalMetrics, getSchoolStats } from "@/lib/dashboard";
 
@@ -33,7 +33,14 @@ const HELP: Record<string, ChartHelp> = {
 };
 
 async function About() {
-  const [demo, fiscal, school] = await Promise.all([getDemographics(), getFiscalMetrics(), getSchoolStats()]);
+  const [demo, fiscal, school, enroll] = await Promise.all([getDemographics(), getFiscalMetrics(), getSchoolStats(), getDistrictEnrollment()]);
+  const PEER_METRICS: { metric: string; title: string; fmt: Fmt }[] = [
+    { metric: "average-single-family-tax-bill:single-family-tax-bill", title: "Average single-family tax bill", fmt: fullUsd },
+    { metric: "average-single-family-tax-bill:average-tax-bill-as-a-of-income", title: "Tax bill as a share of income", fmt: pct },
+    { metric: "tax-rates-by-class:residential", title: "Residential tax rate (per $1,000)", fmt: rate },
+    { metric: "average-single-family-tax-bill:dor-income-per-capita", title: "Income per capita", fmt: fullUsd },
+  ];
+  const peerTables = (await Promise.all(PEER_METRICS.map(async (m) => ({ ...m, data: await getPeerRows(m.metric, "Southborough") })))).filter((m) => m.data);
   const f = (name: string) => fiscal.get(name);
   const pop = demo.get("population"), hh = demo.get("households"), units = demo.get("housing-units");
 
@@ -134,10 +141,73 @@ async function About() {
         </div>
       </Section>
 
+      {(enroll.get("Southborough")?.length ?? 0) > 1 && <EnrollmentHistory enroll={enroll} />}
+
+      <Section title="Compared with nearby towns">
+        {peerTables.length === 0 ? (
+          <Empty>
+            To compare with neighbors, export the Municipal Databank reports for <strong>all municipalities</strong> (not just Southborough) and upload them on
+            Admin → Budget data. The peer towns kept are listed under <code>peers</code> in the town file.
+          </Empty>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2">
+            {peerTables.map((m) => <PeerTable key={m.metric} title={m.title} year={m.data!.year} fmt={m.fmt}
+              rows={[...m.data!.rows, ...(f(m.metric)?.filter((p) => p.fiscal_year === m.data!.year).map((p) => ({ municipality: "Southborough", value: p.value })) ?? [])]} />)}
+          </div>
+        )}
+      </Section>
+
       <Card className="text-sm text-stone-600">
         <p className="font-medium text-stone-900">Still to come</p>
-        <p className="mt-1">Comparison with neighboring towns, affordable-housing share against the state&apos;s 10% goal, new homes built each year, a longer school-enrollment history, and commercial property counts.</p>
+        <p className="mt-1">Affordable-housing share against the state&apos;s 10% goal, new homes built each year, and commercial property counts.</p>
       </Card>
     </div>
+  );
+}
+
+const PEER_COLORS = ["#2a78d6", "#d9822b", "#2f9e6e", "#8a5cc2", "#c4423b", "#6b7280", "#b8a02a"];
+
+/** Enrollment over time for the district and nearby districts, each rescaled so the first shared year is 100. */
+function EnrollmentHistory({ enroll }: { enroll: Map<string, DemoPoint[]> }) {
+  const home = enroll.get("Southborough")!;
+  const regional = enroll.get("Northboro-Southboro Regional");
+  const years = home.map((p) => p.year).filter((y) => y >= 2005);
+  const series = [...enroll].filter(([, pts]) => years.every((y) => pts.some((p) => p.year === y)) && years.length > 1).map(([name, pts], i) => {
+    const base = pts.find((p) => p.year === years[0])!.value;
+    return { name: name === "Northboro-Southboro Regional" ? "Algonquin (9-12)" : name, color: name === "Southborough" ? PEER_COLORS[0] : PEER_COLORS[(i % (PEER_COLORS.length - 1)) + 1],
+      points: years.map((y) => ({ label: String(y), value: (100 * pts.find((p) => p.year === y)!.value) / base })) };
+  });
+  return (
+    <Section title="School enrollment over time">
+      <div className="grid gap-4 md:grid-cols-2">
+        <LineChart title="Southborough schools (PreK-8)" subtitle="Students enrolled, October count" points={home.map((p) => ({ label: String(p.year), value: p.value }))} fmt={num}
+          help={{ what: "Students in the Southborough district, preschool through grade 8, from the state's October enrollment count. Years before 2005 are every five years.", lean: "neutral" }} source="Massachusetts DESE" />
+        {regional && regional.length > 1 && <LineChart title="Algonquin Regional High School" subtitle="Grades 9-12, Northborough and Southborough combined" points={regional.map((p) => ({ label: String(p.year), value: p.value }))} fmt={num}
+          help={{ what: "Students at the shared regional high school, from both towns.", lean: "neutral" }} source="Massachusetts DESE" />}
+        {series.length > 1 && <div className="md:col-span-2"><IndexChart title="Enrollment growth compared with nearby districts" subtitle={`Each line starts at 100 in ${years[0]}`} series={series} source="Massachusetts DESE"
+          help={{ what: "Shows how fast each district's enrollment has grown or shrunk since the starting year, whatever its size. Districts with different grades (K-8 vs. K-12) are still comparable as a trend.", lean: "neutral" }} /></div>}
+      </div>
+    </Section>
+  );
+}
+
+/** One metric across the town and its peers, sorted high to low with the town marked. */
+function PeerTable({ title, year, rows, fmt }: { title: string; year: number; rows: { municipality: string; value: number | null }[]; fmt: Fmt }) {
+  const sorted = [...rows].sort((a, b) => (b.value ?? -1) - (a.value ?? -1));
+  const home = sorted.findIndex((r) => r.municipality === "Southborough");
+  return (
+    <Card>
+      <p className="font-medium text-stone-900">{title}</p>
+      <p className="text-xs text-stone-500">FY{year}{home >= 0 ? ` · Southborough is ${home + 1} of ${sorted.length}, highest first` : ""}</p>
+      <table className="mt-2 w-full text-sm tabular-nums">
+        <tbody>
+          {sorted.map((r) => (
+            <tr key={r.municipality} className={`border-t border-stone-100 ${r.municipality === "Southborough" ? "bg-sky-50 font-semibold" : ""}`}>
+              <td className="py-1 pl-1">{r.municipality}</td><td className="py-1 pr-1 text-right">{r.value === null ? "—" : fmt(r.value)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Card>
   );
 }

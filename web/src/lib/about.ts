@@ -23,3 +23,26 @@ export function share(part: DemoPoint[] | undefined, whole: DemoPoint[] | undefi
 }
 
 export const at = (pts: DemoPoint[] | undefined, year?: number) => (year ? pts?.find((p) => p.year === year) : pts?.at(-1));
+
+/** Total enrollment (PK-12 as the district reports it) by district and school year, from the state's enrollment-by-grade report. */
+export async function getDistrictEnrollment(): Promise<Map<string, DemoPoint[]>> {
+  const rows = await q<{ fiscal_year: number; school: string; value: string }>(
+    `SELECT fiscal_year, school, value::text FROM school_stats WHERE town_slug=$1 AND kind='enrollment_grade' AND category='Total' ORDER BY school, fiscal_year`,
+    [TOWN],
+  ).catch(() => []);
+  const by = new Map<string, DemoPoint[]>();
+  for (const r of rows) by.set(r.school, [...(by.get(r.school) ?? []), { year: r.fiscal_year, value: Number(r.value), unit: "count" }]);
+  return by;
+}
+
+export type PeerRow = { municipality: string; value: number | null };
+
+/** For one metric, the town and each peer in the town's latest year. Peers come from all-municipality Databank exports. */
+export async function getPeerRows(metric: string, home: string): Promise<{ year: number; rows: PeerRow[] } | null> {
+  const rows = await q<{ municipality: string; fiscal_year: number; value: string }>(
+    `SELECT municipality, fiscal_year, value::text FROM muni_metrics WHERE metric=$1`, [metric],
+  ).catch(() => []);
+  if (!rows.length) return null;
+  const year = Math.max(...rows.map((r) => r.fiscal_year));
+  return { year, rows: rows.filter((r) => r.fiscal_year === year).map((r) => ({ municipality: r.municipality, value: Number(r.value) })) };
+}

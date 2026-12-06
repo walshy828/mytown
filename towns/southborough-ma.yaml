@@ -40,7 +40,8 @@ sources:
     type: ma_databank_import
     # Drop CSV/XLSX exports of Municipal Databank reports (index: https://www.mass.gov/collections/DLS-databank-reports)
     # into data/southborough-ma/inbox/databank/. The site blocks automated access.
-    dor_code: 276                               # Southborough's DOR municipality code (verify)
+    peers: [Northborough, Westborough, Hopkinton, Sudbury, Wayland, Ashland]   # kept from all-municipality exports, for the About page
+    dor_code: 277                               # Southborough's DOR municipality code (matches the exports)
 
   - id: youtube
     type: youtube_channel
@@ -150,6 +151,10 @@ sources:
     type: dese_profiles
     years: [2023, 2024, 2025, 2026]
     district_codes: {"02760000": District}
+    # Enrollment by grade for the district and its peers (the state page lists every district; years back to 1992 exist).
+    enrollment_years: [1995, 2000, 2005, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]
+    enrollment_districts: {"02760000": Southborough, "07300000": Northboro-Southboro Regional, "02130000": Northborough,
+                           "03210000": Westborough, "01390000": Hopkinton, "02880000": Sudbury, "03150000": Wayland, "00140000": Ashland}
     school_codes: {"02760050": Woodward, "02760008": Finn, "02760020": Neary, "02760305": Trottier, "07300505": Algonquin (all students)}
 
   # Population, households, housing mix, age and income for the About page. Needs CENSUS_API_KEY in .env.
