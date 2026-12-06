@@ -79,6 +79,14 @@ def acs_metrics(raw: dict[str, float | None]) -> list[tuple[str, float, str]]:
     return out
 
 
+PEER_METRICS = {"population", "households", "median-age", "median-household-income", "median-home-value"}
+
+
+def _short(name: str) -> str:
+    """'Northborough town' -> 'Northborough'."""
+    return name.removesuffix(" town").removesuffix(" city")
+
+
 class CensusAdapter:
     type = "census"
 
@@ -89,14 +97,16 @@ class CensusAdapter:
             ctx.error(source.id, "CENSUS_API_KEY is not set (free key: https://api.census.gov/data/key_signup.html)")
             return
         state, county, name = str(o.get("state", "25")), str(o["county"]), str(o["name"])
-        geo = {"for": "county subdivision:*", "in": f"state:{state} county:{county}", "key": key}
+        def geo(cty: str) -> dict[str, str]:
+            return {"for": "county subdivision:*", "in": f"state:{state} county:{cty}", "key": key}
+
         have = {(r["year"], r["source"]) for r in ctx.conn.execute(
             "SELECT DISTINCT year, source FROM demographics WHERE town_slug=%s", (ctx.town.slug,))}
         total = 0
 
-        def fetch(url: str, get: list[str]) -> list[list[str]] | None:
+        def fetch(url: str, get: list[str], cty: str = county) -> list[list[str]] | None:
             try:
-                r = httpx.get(url, params={"get": ",".join(["NAME", *get]), **geo}, timeout=60, follow_redirects=False)
+                r = httpx.get(url, params={"get": ",".join(["NAME", *get]), **geo(cty)}, timeout=60, follow_redirects=False)
                 r.raise_for_status()
                 return r.json()
             except Exception as e:  # noqa: BLE001 - one bad release must not stop the rest
@@ -133,5 +143,42 @@ class CensusAdapter:
                 ctx.error(source.id, f"Census {y}: no row starting with {name!r}", url)
                 continue
             save(y, [("population", raw[var], "count")], "census_decennial", url)
+        total += self._peers(ctx, source, fetch)
         ctx.item(source_id=source.id, kind="demographics", status="changed" if total else "unchanged",
                  title=f"Census figures: {total} new", url="https://data.census.gov")
+
+    def _peers(self, ctx: RunContext, source: Source, fetch) -> int:
+        """The same survey figures for the peer towns (muni_metrics, metric 'census:<name>'), one request per county and year."""
+        o = source.options
+        by_county: dict[str, list[str]] = {}
+        for p in o.get("peers") or []:
+            by_county.setdefault(str(p["county"]), []).append(str(p["name"]))
+        have = {(r["municipality"], r["fiscal_year"]) for r in ctx.conn.execute(
+            "SELECT DISTINCT municipality, fiscal_year FROM muni_metrics WHERE source='census_acs5'")}
+        n = 0
+        for y in (int(v) for v in o.get("acs_years", [])):
+            url = ACS_URL.format(year=y)
+            for county, names in by_county.items():
+                todo = [nm for nm in names if (_short(nm), y) not in have]
+                if not todo:
+                    continue
+                payload = fetch(url, ACS_VARIABLES, county)
+                if payload is None:
+                    continue
+                for nm in todo:
+                    raw = parse_rows(payload, nm)
+                    if raw is None:
+                        ctx.error(source.id, f"ACS {y}: no row starting with {nm!r} in county {county}", url)
+                        continue
+                    for metric, value, unit in acs_metrics(raw):
+                        if metric not in PEER_METRICS:
+                            continue
+                        ctx.conn.execute(
+                            """INSERT INTO muni_metrics (municipality, dor_code, fiscal_year, metric, value, unit, source)
+                               VALUES (%s,NULL,%s,%s,%s,%s,'census_acs5')
+                               ON CONFLICT (municipality, fiscal_year, metric, source) DO UPDATE
+                                 SET value=EXCLUDED.value, imported_at=now()""",
+                            (_short(nm), y, f"census:{metric}", value, unit))
+                        n += 1
+                ctx.conn.commit()
+        return n

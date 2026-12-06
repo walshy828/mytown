@@ -32,3 +32,9 @@ def test_acs_metrics_groups_housing_and_computes_shares():
     assert got["population-65-plus"] == (120, "count")
     assert got["bachelors-degree-or-higher"] == (50.0, "pct")
     assert "renter-occupied-homes" not in got                          # suppressed, so left out
+
+
+def test_short_name_drops_the_census_suffix():
+    from towndigest.adapters.census import PEER_METRICS, _short
+    assert _short("Northborough town") == "Northborough" and _short("Framingham city") == "Framingham"
+    assert "population" in PEER_METRICS and "housing-units:single-family" not in PEER_METRICS

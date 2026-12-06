@@ -37,12 +37,17 @@ const HELP: Record<string, ChartHelp> = {
 
 async function About() {
   const [demo, fiscal, school, enroll] = await Promise.all([getDemographics(), getFiscalMetrics(), getSchoolStats(), getDistrictEnrollment()]);
-  const PEER_METRICS: { metric: string; title: string; fmt: Fmt }[] = [
+  // `home` = the town's own metric name when it differs from the peer one; `calendar` = a calendar year, not a fiscal year.
+  const PEER_METRICS: { metric: string; title: string; fmt: Fmt; home?: string; calendar?: boolean }[] = [
+    { metric: "census:population", title: "Population", fmt: num, home: "population", calendar: true },
+    { metric: "census:median-household-income", title: "Median household income", fmt: fullUsd, home: "median-household-income", calendar: true },
+    { metric: "census:median-home-value", title: "Median home value", fmt: fullUsd, home: "median-home-value", calendar: true },
+    { metric: "census:median-age", title: "Median age", fmt: (n) => n.toFixed(1), home: "median-age", calendar: true },
     { metric: "average-single-family-tax-bill:single-family-tax-bill", title: "Average single-family tax bill", fmt: fullUsd },
     { metric: "average-single-family-tax-bill:average-tax-bill-as-a-of-income", title: "Tax bill as a share of income", fmt: pct },
     { metric: "tax-rates-by-class:residential", title: "Residential tax rate (per $1,000)", fmt: rate },
     { metric: "average-single-family-tax-bill:dor-income-per-capita", title: "Income per capita", fmt: fullUsd },
-    { metric: "affordable-housing:percent", title: "Affordable housing (share of homes, 10% goal)", fmt: pct },
+    { metric: "affordable-housing:percent", title: "Affordable housing (share of homes, 10% goal)", fmt: pct, calendar: true },
   ];
   const peerTables = (await Promise.all(PEER_METRICS.map(async (m) => ({ ...m, data: await getPeerRows(m.metric, "Southborough") })))).filter((m) => m.data);
   const f = (name: string) => fiscal.get(name);
@@ -240,8 +245,8 @@ async function About() {
           </Empty>
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
-            {peerTables.map((m) => <PeerTable key={m.metric} title={m.title} year={m.data!.year} fmt={m.fmt}
-              rows={[...m.data!.rows, ...((f(m.metric) ?? (demo.get(m.metric) ?? []).map((p) => ({ fiscal_year: p.year, value: p.value })))?.filter((p) => p.fiscal_year === m.data!.year).map((p) => ({ municipality: "Southborough", value: p.value })) ?? [])]} />)}
+            {peerTables.map((m) => <PeerTable key={m.metric} title={m.title} year={m.data!.year} fmt={m.fmt} calendar={m.calendar}
+              rows={[...m.data!.rows, ...((f(m.metric) ?? (demo.get(m.home ?? m.metric) ?? []).map((p) => ({ fiscal_year: p.year, value: p.value })))?.filter((p) => p.fiscal_year === m.data!.year).map((p) => ({ municipality: "Southborough", value: p.value })) ?? [])]} />)}
           </div>
         )}
       </Section>
@@ -281,13 +286,13 @@ function EnrollmentHistory({ enroll }: { enroll: Map<string, DemoPoint[]> }) {
 }
 
 /** One metric across the town and its peers, sorted high to low with the town marked. */
-function PeerTable({ title, year, rows, fmt }: { title: string; year: number; rows: { municipality: string; value: number | null }[]; fmt: Fmt }) {
+function PeerTable({ title, year, rows, fmt, calendar }: { title: string; year: number; rows: { municipality: string; value: number | null }[]; fmt: Fmt; calendar?: boolean }) {
   const sorted = [...rows].sort((a, b) => (b.value ?? -1) - (a.value ?? -1));
   const home = sorted.findIndex((r) => r.municipality === "Southborough");
   return (
     <Card>
       <p className="font-medium text-stone-900">{title}</p>
-      <p className="text-xs text-stone-500">FY{year}{home >= 0 ? ` · Southborough is ${home + 1} of ${sorted.length}, highest first` : ""}</p>
+      <p className="text-xs text-stone-500">{calendar ? year : `FY${year}`}{home >= 0 ? ` · Southborough is ${home + 1} of ${sorted.length}, highest first` : ""}</p>
       <table className="mt-2 w-full text-sm tabular-nums">
         <tbody>
           {sorted.map((r) => (

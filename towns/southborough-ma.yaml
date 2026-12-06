@@ -166,6 +166,14 @@ sources:
     name: Southborough town
     acs_years: [2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024]
     decennial_years: [2000, 2010, 2020]
+    # Nearby towns, for the About page's comparisons (name as the Census lists it, and its county code).
+    peers:
+      - {name: Northborough town, county: "027"}
+      - {name: Westborough town, county: "027"}
+      - {name: Hopkinton town, county: "017"}
+      - {name: Sudbury town, county: "017"}
+      - {name: Wayland town, county: "017"}
+      - {name: Ashland town, county: "017"}
 
   # New homes authorized each year by size of building (no key needed). Recent years are re-read as late reports arrive.
   - id: permits
