@@ -3,11 +3,11 @@ import { q, TOWN } from "./db";
 
 export type DemoPoint = { year: number; value: number; unit: string };
 
-/** Census figures by metric (calendar years). If the 5-year survey and the 10-year census both have a year, the census count wins. */
+/** Census figures by metric (calendar years). If the 5-year survey and the 10-year census both have a year, the survey wins so trend lines stay on one basis. */
 export async function getDemographics(): Promise<Map<string, DemoPoint[]>> {
   const rows = await q<{ year: number; metric: string; value: string; unit: string }>(
     `SELECT DISTINCT ON (metric, year) year, metric, value::text, unit FROM demographics WHERE town_slug=$1
-      ORDER BY metric, year, (source = 'census_decennial') DESC`,
+      ORDER BY metric, year, (source = 'census_acs5') DESC`,
     [TOWN],
   ).catch(() => []); // table not migrated yet
   const by = new Map<string, DemoPoint[]>();

@@ -27,7 +27,7 @@ const label = (p: DemoPoint) => ({ label: String(p.year), value: p.value });
 const fyLabel = (p: { fiscal_year: number; value: number }) => ({ label: `FY${String(p.fiscal_year).slice(2)}`, value: p.value });
 
 const HELP: Record<string, ChartHelp> = {
-  population: { what: "People living in town. Counts for 2000, 2010 and 2020 are the full census; the years between are survey estimates (5-year averages), so they move smoothly and can lag real change.", lean: "neutral" },
+  population: { what: "People living in town, from the Census Bureau's American Community Survey. These are 5-year averages, so they move smoothly, lag real change, and differ a little from the full 10-year counts (2000: 8,781, 2010: 9,767, 2020: 10,450).", lean: "neutral" },
   age: { what: "Share of residents under 18 and 65 or older. Together they show how much of the town is school-age or retired, which shapes both school and senior-services demand.", lean: "neutral" },
   bill: { what: "The typical yearly property tax bill on a single-family home, as reported to the state.", good: "Flat or slow growth.", watch: "Compare with income: a bill can rise while still taking the same share of what households earn.", lean: "up-bad" },
   income: { what: "The tax bill as a percentage of the town's per-capita income. It shows whether taxes are growing faster than what residents earn.", lean: "up-bad" },
@@ -102,6 +102,10 @@ async function About() {
 
   // Plain-language highlights, computed from the same numbers as the charts below (no AI, so they can't drift from the data).
   const glance: string[] = [];
+  if (popNow && hhNow) {
+    const p0 = pop?.find((p) => p.year === 2000), old = at(share(demo.get("population-65-plus"), pop)), young = at(share(demo.get("population-under-18"), pop)), inc = at(demo.get("median-household-income"));
+    glance.push(`${num(popNow.value)} people live in ${num(hhNow.value)} households (${popNow.year})${p0 ? `, up ${Math.round((popNow.value / p0.value - 1) * 100)}% since the 2000 census` : ""}.${old && young ? ` ${old.value.toFixed(0)}% of residents are 65 or older and ${young.value.toFixed(0)}% are under 18.` : ""}${inc ? ` Median household income is ${fullUsd(inc.value)}.` : ""}`);
+  }
   if (bill && bill.length > 10) {
     const now = bill.at(-1)!, then = bill.at(-11)!;
     const real = toRealDollars(bill);
@@ -154,7 +158,7 @@ async function About() {
 
       {hasDemo && <Section title="People">
         <div className="grid gap-4 md:grid-cols-2">
-          {line("Population", "Residents in town", (pop ?? []).map(label), num, HELP.population, CENSUS)}
+          {line("Population", "Residents in town", (pop ?? []).filter((p) => p.year >= 2012).map(label), num, HELP.population, CENSUS)}
           {line("Households", "Occupied homes", (hh ?? []).map(label), num, { what: "Occupied homes. The count can grow faster than population when household size shrinks.", lean: "neutral" }, CENSUS)}
           {line("Residents 65 and older", "Share of the population", share(demo.get("population-65-plus"), pop).map(label), pct, HELP.age, CENSUS)}
           {line("Residents under 18", "Share of the population", share(demo.get("population-under-18"), pop).map(label), pct, HELP.age, CENSUS)}
