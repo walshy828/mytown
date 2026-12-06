@@ -1,0 +1,143 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { BarChart, LineChart, type Fmt } from "@/components/charts";
+import { Card, Empty, Loading, PageHeader, Section, Stat, usd } from "@/components/ui";
+import { at, getDemographics, share, type DemoPoint } from "@/lib/about";
+import type { ChartHelp } from "@/lib/budget-help";
+import { getFiscalMetrics, getSchoolStats } from "@/lib/dashboard";
+
+export const metadata = { title: "About the town" };
+
+export default function AboutPage() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <About />
+    </Suspense>
+  );
+}
+
+const num: Fmt = (n) => Math.round(n).toLocaleString("en-US");
+const pct: Fmt = (n) => `${n.toFixed(1)}%`;
+const fullUsd: Fmt = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
+const rate: Fmt = (n) => `$${n.toFixed(2)}`;
+const label = (p: DemoPoint) => ({ label: String(p.year), value: p.value });
+const fyLabel = (p: { fiscal_year: number; value: number }) => ({ label: `FY${String(p.fiscal_year).slice(2)}`, value: p.value });
+
+const HELP: Record<string, ChartHelp> = {
+  population: { what: "People living in town. Counts for 2000, 2010 and 2020 are the full census; the years between are survey estimates (5-year averages), so they move smoothly and can lag real change.", lean: "neutral" },
+  age: { what: "Share of residents under 18 and 65 or older. Together they show how much of the town is school-age or retired, which shapes both school and senior-services demand.", lean: "neutral" },
+  bill: { what: "The typical yearly property tax bill on a single-family home, as reported to the state.", good: "Flat or slow growth.", watch: "Compare with income: a bill can rise while still taking the same share of what households earn.", lean: "up-bad" },
+  income: { what: "The tax bill as a percentage of the town's per-capita income. It shows whether taxes are growing faster than what residents earn.", lean: "up-bad" },
+  ratio: { what: "Commercial dollars of tax per $1,000 of value divided by the residential rate. A higher ratio means businesses carry more of the load per dollar of value.", lean: "neutral" },
+  parcels: { what: "Count of taxable single-family properties. A rough measure of how fast the town has added houses.", lean: "neutral" },
+};
+
+async function About() {
+  const [demo, fiscal, school] = await Promise.all([getDemographics(), getFiscalMetrics(), getSchoolStats()]);
+  const f = (name: string) => fiscal.get(name);
+  const pop = demo.get("population"), hh = demo.get("households"), units = demo.get("housing-units");
+
+  const bill = f("average-single-family-tax-bill:single-family-tax-bill");
+  const billPct = f("average-single-family-tax-bill:average-tax-bill-as-a-of-income");
+  const parcels = f("average-single-family-tax-bill:single-family-parcels");
+  const resRate = f("tax-rates-by-class:residential"), comRate = f("tax-rates-by-class:commercial");
+  const ratio = resRate && comRate ? comRate.flatMap((c) => { const r = resRate.find((x) => x.fiscal_year === c.fiscal_year); return r ? [{ fiscal_year: c.fiscal_year, value: c.value / r.value, unit: "ratio" }] : []; }) : [];
+
+  const split = ratio.some((r) => Math.abs(r.value - 1) > 0.001);
+
+  // K-8 enrollment: the latest year we have, against residents under 18
+  const k8 = [...school].filter(([k]) => k.startsWith("enrollment|") && k.endsWith("|All K-8|")).map(([k, v]) => ({ fy: Number(k.split("|")[1]), v })).sort((a, b) => a.fy - b.fy);
+  const k8Now = k8.at(-1);
+  const kids = at(demo.get("population-under-18"));
+  const schools = k8Now ? ["Woodward", "Finn", "Neary", "Trottier"].flatMap((s) => { const v = school.get(`enrollment|${k8Now.fy}|${s}|`); return v ? [{ label: s, value: v }] : []; }) : [];
+
+  const unitMix = [...demo.keys()].filter((k) => k.startsWith("housing-units:")).flatMap((k) => { const p = at(demo.get(k)); return p ? [{ label: k.split(":")[1], value: p.value, year: p.year }] : []; });
+  const owner = at(demo.get("owner-occupied-homes")), renter = at(demo.get("renter-occupied-homes"));
+  const hasDemo = demo.size > 0;
+  const popNow = at(pop), hhNow = at(hh);
+
+  const line = (title: string, subtitle: string, pts: { label: string; value: number }[], fmt: Fmt, help: ChartHelp, source: string, zero = false) =>
+    pts.length >= 2 ? <LineChart title={title} subtitle={subtitle} points={pts} fmt={fmt} zeroBased={zero} help={help} source={source} /> : null;
+  const CENSUS = "U.S. Census Bureau (decennial census and American Community Survey 5-year estimates)";
+  const DLS = "Massachusetts DLS Municipal Databank";
+
+  return (
+    <div className="space-y-10">
+      <PageHeader title="About Southborough" intro="Who lives here, what the housing looks like, what taxes cost, and how each has changed over time." />
+
+      {!hasDemo && (
+        <Empty>
+          Population and housing figures come from the Census Bureau and haven&apos;t been collected yet. Add a free <code>CENSUS_API_KEY</code> to <code>.env</code>,
+          then run <code>towndigest run --town southborough-ma --sources census</code>. Tax and school figures below are already available.
+        </Empty>
+      )}
+
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+        {popNow && <Stat label={`Residents, ${popNow.year}`} value={num(popNow.value)} />}
+        {hhNow && <Stat label={`Households, ${hhNow.year}`} value={num(hhNow.value)} note={popNow ? `${(popNow.value / hhNow.value).toFixed(2)} people each` : undefined} />}
+        {at(demo.get("median-age")) && <Stat label="Median age" value={at(demo.get("median-age"))!.value.toFixed(1)} />}
+        {at(demo.get("median-household-income")) && <Stat label="Median household income" value={fullUsd(at(demo.get("median-household-income"))!.value)} />}
+        {bill && <Stat label={`Average single-family tax bill, FY${bill.at(-1)!.fiscal_year}`} value={fullUsd(bill.at(-1)!.value)} href="/budget" />}
+        {k8Now && <Stat label={`K-8 students, FY${k8Now.fy}`} value={num(k8Now.v)} note={kids ? `${((100 * k8Now.v) / kids.value).toFixed(0)} per 100 residents under 18` : undefined} />}
+      </div>
+
+      {hasDemo && <Section title="People">
+        <div className="grid gap-4 md:grid-cols-2">
+          {line("Population", "Residents in town", (pop ?? []).map(label), num, HELP.population, CENSUS)}
+          {line("Households", "Occupied homes", (hh ?? []).map(label), num, { what: "Occupied homes. The count can grow faster than population when household size shrinks.", lean: "neutral" }, CENSUS)}
+          {line("Residents 65 and older", "Share of the population", share(demo.get("population-65-plus"), pop).map(label), pct, HELP.age, CENSUS)}
+          {line("Residents under 18", "Share of the population", share(demo.get("population-under-18"), pop).map(label), pct, HELP.age, CENSUS)}
+          {line("Median household income", "Survey estimate, not adjusted for inflation", (demo.get("median-household-income") ?? []).map(label), fullUsd, { what: "The middle household income in town. Half of households earn more, half less.", lean: "neutral" }, CENSUS)}
+          {line("Adults with a bachelor's degree or higher", "Share of residents 25 and older", (demo.get("bachelors-degree-or-higher") ?? []).map(label), pct, { what: "A common marker of the town's education level.", lean: "neutral" }, CENSUS)}
+        </div>
+      </Section>}
+
+      <Section title="Homes">
+        <div className="grid gap-4 md:grid-cols-2">
+          {unitMix.length > 0 && <BarChart title="Homes by building type" subtitle={`Housing units, ${unitMix[0].year} estimate`} items={unitMix} fmt={num} source={CENSUS} help={{ what: "How many homes are in single-family houses versus buildings with 2–4, 5–19 or 20+ units. A town with few multi-unit buildings has fewer rental and starter-home options.", lean: "neutral" }} />}
+          {(owner || renter) && (
+            <Card>
+              <p className="font-medium text-stone-900">Own or rent</p>
+              <p className="text-xs text-stone-500">Occupied homes, {(owner ?? renter)!.year} estimate</p>
+              <p className="mt-3 text-2xl font-semibold">{owner && renter ? `${Math.round((100 * owner.value) / (owner.value + renter.value))}% own` : owner ? num(owner.value) + " owner-occupied" : num(renter!.value) + " renter-occupied"}</p>
+              {owner && renter && <p className="text-sm text-stone-600">{num(owner.value)} owner-occupied · {num(renter.value)} renter-occupied</p>}
+            </Card>
+          )}
+          {line("Housing units", "All homes, occupied or not", (units ?? []).map(label), num, { what: "Total homes built in town.", lean: "neutral" }, CENSUS)}
+          {line("Single-family properties", "Taxable parcels", (parcels ?? []).map(fyLabel), num, HELP.parcels, DLS)}
+          {line("Median home value", "Owner-reported survey estimate", (demo.get("median-home-value") ?? []).map(label), fullUsd, { what: "What owners say their home is worth (survey), the middle value in town.", lean: "neutral" }, CENSUS)}
+          {line("Median rent", "Gross rent, survey estimate", (demo.get("median-gross-rent") ?? []).map(label), fullUsd, { what: "Middle monthly rent including utilities.", lean: "up-bad" }, CENSUS)}
+        </div>
+      </Section>
+
+      <Section title="Taxes" action={<Link href="/budget" className="text-sm text-[var(--brand)] hover:underline">Full budget &amp; taxes →</Link>}>
+        <div className="grid gap-4 md:grid-cols-2">
+          {line("Average single-family tax bill", "Typical yearly bill", (bill ?? []).map(fyLabel), fullUsd, HELP.bill, DLS, true)}
+          {line("Tax bill as a share of income", "Bill ÷ per-capita income", (billPct ?? []).map(fyLabel), pct, HELP.income, DLS)}
+          {line("Residential tax rate", "Dollars per $1,000 of value", (resRate ?? []).map(fyLabel), rate, { what: "Dollars of tax per $1,000 of assessed home value.", lean: "up-bad" }, DLS)}
+          {split ? <>
+            {line("Commercial tax rate", "Dollars per $1,000 of value", (comRate ?? []).map(fyLabel), rate, { what: "Same measure for business property.", lean: "neutral" }, DLS)}
+            {line("Commercial rate vs. residential", "How many times the residential rate", ratio.map(fyLabel), (n) => `${n.toFixed(2)}×`, HELP.ratio, DLS)}
+          </> : ratio.length > 0 && (
+            <Card>
+              <p className="font-medium text-stone-900">One tax rate for homes and businesses</p>
+              <p className="mt-1 text-sm text-stone-600">In every year on record here (FY{String(ratio[0].fiscal_year).slice(2)} on) the town has charged commercial, industrial and residential property the same rate, so businesses pay the same per $1,000 of value as homeowners.</p>
+            </Card>
+          )}
+        </div>
+      </Section>
+
+      <Section title="Schools">
+        <div className="grid gap-4 md:grid-cols-2">
+          {schools.length > 0 && <BarChart title="K-8 students by school" subtitle={`FY${k8Now!.fy} enrollment`} items={schools} fmt={num} source="District budget books" help={{ what: "Students enrolled in each of Southborough's K-8 schools.", lean: "neutral" }} />}
+          {k8.length > 1 && <Card><p className="font-medium text-stone-900">K-8 enrollment</p><p className="mt-2 text-2xl font-semibold">{num(k8.at(-1)!.v)}</p><p className="text-sm text-stone-600">{k8.at(-1)!.v >= k8[0].v ? "up" : "down"} {num(Math.abs(k8.at(-1)!.v - k8[0].v))} since FY{k8[0].fy}. A longer history is coming.</p></Card>}
+        </div>
+      </Section>
+
+      <Card className="text-sm text-stone-600">
+        <p className="font-medium text-stone-900">Still to come</p>
+        <p className="mt-1">Comparison with neighboring towns, affordable-housing share against the state&apos;s 10% goal, new homes built each year, a longer school-enrollment history, and commercial property counts.</p>
+      </Card>
+    </div>
+  );
+}

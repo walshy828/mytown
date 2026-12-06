@@ -9,6 +9,7 @@ const LINKS = [
   { href: "/", label: "Overview" },
   { href: "/decisions", label: "Decisions" },
   { href: "/budget", label: "Budget & taxes" },
+  { href: "/about", label: "About" },
   { href: "/topics", label: "Topics" },
   { href: "/meetings", label: "Meetings" },
   { href: "/involved", label: "Get involved" },

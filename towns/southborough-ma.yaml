@@ -152,6 +152,16 @@ sources:
     district_codes: {"02760000": District}
     school_codes: {"02760050": Woodward, "02760008": Finn, "02760020": Neary, "02760305": Trottier, "07300505": Algonquin (all students)}
 
+  # Population, households, housing mix, age and income for the About page. Needs CENSUS_API_KEY in .env.
+  # Southborough is the "Southborough town" county subdivision in Worcester County (FIPS 027) - verify on first run.
+  - id: census
+    type: census
+    state: "25"
+    county: "027"
+    name: Southborough town
+    acs_years: [2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024]
+    decennial_years: [2000, 2010, 2020]
+
   - id: mysouthborough
     type: rss
     url: https://www.mysouthborough.com/feed/
