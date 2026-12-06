@@ -46,3 +46,13 @@ export async function getPeerRows(metric: string, home: string): Promise<{ year:
   const year = Math.max(...rows.map((r) => r.fiscal_year));
   return { year, rows: rows.filter((r) => r.fiscal_year === year).map((r) => ({ municipality: r.municipality, value: Number(r.value) })) };
 }
+
+/** One metric across the peer towns: municipality -> points by year (calendar or fiscal, as stored). */
+export async function getPeerSeries(metric: string): Promise<Map<string, DemoPoint[]>> {
+  const rows = await q<{ municipality: string; fiscal_year: number; value: string; unit: string }>(
+    `SELECT municipality, fiscal_year, value::text, unit FROM muni_metrics WHERE metric=$1 ORDER BY municipality, fiscal_year`, [metric],
+  ).catch(() => []);
+  const by = new Map<string, DemoPoint[]>();
+  for (const r of rows) by.set(r.municipality, [...(by.get(r.municipality) ?? []), { year: r.fiscal_year, value: Number(r.value), unit: r.unit }]);
+  return by;
+}

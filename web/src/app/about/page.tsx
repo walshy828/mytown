@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { BarChart, IndexChart, LineChart, type Fmt } from "@/components/charts";
 import { Card, Empty, Loading, PageHeader, Section, Stat, usd } from "@/components/ui";
-import { at, getDemographics, getDistrictEnrollment, getPeerRows, share, type DemoPoint } from "@/lib/about";
+import { at, getDemographics, getDistrictEnrollment, getPeerRows, getPeerSeries, share, type DemoPoint } from "@/lib/about";
 import type { ChartHelp } from "@/lib/budget-help";
 import { getFiscalMetrics, getSchoolStats } from "@/lib/dashboard";
 import { toRealDollars } from "@/lib/inflation";
@@ -36,7 +36,8 @@ const HELP: Record<string, ChartHelp> = {
 };
 
 async function About() {
-  const [demo, fiscal, school, enroll] = await Promise.all([getDemographics(), getFiscalMetrics(), getSchoolStats(), getDistrictEnrollment()]);
+  const [demo, fiscal, school, enroll, peerUnits, peerPop] = await Promise.all([
+    getDemographics(), getFiscalMetrics(), getSchoolStats(), getDistrictEnrollment(), getPeerSeries("building-permits:units"), getPeerSeries("census:population")]);
   // `home` = the town's own metric name when it differs from the peer one; `calendar` = a calendar year, not a fiscal year.
   const PEER_METRICS: { metric: string; title: string; fmt: Fmt; home?: string; calendar?: boolean }[] = [
     { metric: "census:population", title: "Population", fmt: num, home: "population", calendar: true },
@@ -69,6 +70,13 @@ async function About() {
   const last10 = permitYears.filter((y) => lastFull !== undefined && y <= lastFull).slice(-10);
   const multi10 = last10.reduce((t, y) => t + permitUnits(y) - (at(demo.get("building-permits:units-1"), y)?.value ?? 0), 0);
   const all10 = last10.reduce((t, y) => t + permitUnits(y), 0);
+  // New homes a year per 1,000 residents over the same ten years, town and peers (population from the last year of the window).
+  const endY = last10.at(-1), startY = last10[0];
+  const perK = (units: number, popValue?: number) => (popValue && last10.length ? units / last10.length / (popValue / 1000) : null);
+  const permitRows = endY ? [
+    { municipality: "Southborough", value: perK(all10, at(pop, endY)?.value) },
+    ...[...peerUnits].map(([name, pts]) => ({ municipality: name, value: perK(pts.filter((p) => p.year >= startY && p.year <= endY).reduce((t, p) => t + p.value, 0), peerPop.get(name)?.find((p) => p.year === endY)?.value) })),
+  ].filter((r) => r.value !== null) : [];
   const shi = demo.get("affordable-housing:percent"), shiUnits = at(demo.get("affordable-housing:shi-units"));
   // Where the operating budget goes, by function (voted budgets only): latest year vs. the first year on record.
   const FUNCS: Record<string, string> = {
@@ -238,13 +246,15 @@ async function About() {
       {(enroll.get("Southborough")?.length ?? 0) > 1 && <EnrollmentHistory enroll={enroll} />}
 
       <Section title="Compared with nearby towns">
-        {peerTables.length === 0 ? (
+        {!peerTables.some((m) => m.metric.startsWith("average-single") || m.metric.startsWith("tax-rates")) && (
           <Empty>
-            To compare with neighbors, export the Municipal Databank reports for <strong>all municipalities</strong> (not just Southborough) and upload them on
+            Tax comparisons need the Municipal Databank reports exported for <strong>all municipalities</strong> (not just Southborough), uploaded on
             Admin → Budget data. The peer towns kept are listed under <code>peers</code> in the town file.
           </Empty>
-        ) : (
-          <div className="grid gap-4 md:grid-cols-2">
+        )}
+        {(peerTables.length > 0 || permitRows.length > 2) && (
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            {permitRows.length > 2 && <PeerTable title="New homes a year per 1,000 residents" year={endY!} fmt={(n) => n.toFixed(1)} calendar rows={permitRows as { municipality: string; value: number }[]} note={`Average over ${startY}–${endY}. Census permit counts; towns that skip months are estimated.`} />}
             {peerTables.map((m) => <PeerTable key={m.metric} title={m.title} year={m.data!.year} fmt={m.fmt} calendar={m.calendar}
               rows={[...m.data!.rows, ...((f(m.metric) ?? (demo.get(m.home ?? m.metric) ?? []).map((p) => ({ fiscal_year: p.year, value: p.value })))?.filter((p) => p.fiscal_year === m.data!.year).map((p) => ({ municipality: "Southborough", value: p.value })) ?? [])]} />)}
           </div>
@@ -286,13 +296,14 @@ function EnrollmentHistory({ enroll }: { enroll: Map<string, DemoPoint[]> }) {
 }
 
 /** One metric across the town and its peers, sorted high to low with the town marked. */
-function PeerTable({ title, year, rows, fmt, calendar }: { title: string; year: number; rows: { municipality: string; value: number | null }[]; fmt: Fmt; calendar?: boolean }) {
+function PeerTable({ title, year, rows, fmt, calendar, note }: { title: string; year: number; rows: { municipality: string; value: number | null }[]; fmt: Fmt; calendar?: boolean; note?: string }) {
   const sorted = [...rows].sort((a, b) => (b.value ?? -1) - (a.value ?? -1));
   const home = sorted.findIndex((r) => r.municipality === "Southborough");
   return (
     <Card>
       <p className="font-medium text-stone-900">{title}</p>
       <p className="text-xs text-stone-500">{calendar ? year : `FY${year}`}{home >= 0 ? ` · Southborough is ${home + 1} of ${sorted.length}, highest first` : ""}</p>
+      {note && <p className="text-xs text-stone-400">{note}</p>}
       <table className="mt-2 w-full text-sm tabular-nums">
         <tbody>
           {sorted.map((r) => (
