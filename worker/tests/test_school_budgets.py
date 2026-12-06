@@ -56,3 +56,5 @@ def test_parse_stats_enrollment_and_staff():
     assert get("enrollment", "Algonquin (Southborough students)") == 466 and get("enrollment", "Algonquin (all students)") == 1205
     assert get("fte", "Finn", "K-5 teachers") == 14.0 and get("fte", "Trottier", "Support staff") == 26.25
     assert get("fte", "Woodward", "Special education staff") == 7.15
+    assert get("persons", "Finn", "K-5 teachers") == 14.0 and get("persons", "Finn", "Special education staff") == 11.0
+

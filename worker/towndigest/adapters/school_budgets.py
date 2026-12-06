@@ -24,7 +24,7 @@ from ..config import Source
 from ..runctx import RunContext
 from ..textutil import is_pdf, pdf_to_text, sha256
 
-PARSER_VERSION = 4
+PARSER_VERSION = 5
 
 _AMT = r"\(?-?\$[\d,]+\.\d{2}\)?"
 _PCT = r"\(?-?[\d,]+\.\d+\)?"
@@ -109,8 +109,11 @@ def parse_stats(pages: list[str]) -> list[dict]:
                 fte = [[r[1], r[3], r[7], r[9]] for r in rows]
                 if all(abs(sum(f) - r[13]) < 0.06 for f, r in zip(fte, rows) if r[13]):
                     fy = int(m[2])
-                    for cls, f in zip(_CLASSES, fte):
+                    for cls, f, r in zip(_CLASSES, fte, rows):
                         out += [{"fiscal_year": fy, "kind": "fte", "school": s, "category": cls, "value": v} for s, v in zip(_SCHOOLS, f)]
+                        # headcount (people on the payroll, part-timers count as one) sits just left of each FTE column
+                        out += [{"fiscal_year": fy, "kind": "persons", "school": s, "category": cls, "value": v}
+                                for s, v in zip(_SCHOOLS, [r[0], r[2], r[6], r[8]])]
     return out
 
 

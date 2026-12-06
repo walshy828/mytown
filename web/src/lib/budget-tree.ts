@@ -5,7 +5,11 @@ import type { SchoolLine, SchoolStats } from "./dashboard";
  * One node of the drill-down. Keys are short because the tree is sent to the browser whole:
  * k key figures, l label, v dollars, p dollars a year earlier, n note, f facts, c children, w alternative ways of splitting it.
  */
-export type Node = { k?: { label: string; value: string }[]; l: string; v: number; p?: number; n?: string; f?: string[]; c?: Node[]; w?: { name: string; c: Node[] }[] };
+/** What to divide a node's dollars by for per-student and per-staff views (inherited by everything below it). */
+export type Den = { s?: number; f?: number; h?: number; who: string };
+/** Staff by role and year: full-time equivalents and people on the payroll. */
+export type StaffTable = { who: string; years: number[]; rows: { role: string; fte: (number | null)[]; heads: (number | null)[] }[]; students: (number | null)[] };
+export type Node = { d?: Den; t?: StaffTable; k?: { label: string; value: string }[]; l: string; v: number; p?: number; n?: string; f?: string[]; c?: Node[]; w?: { name: string; c: Node[] }[] };
 
 const KEEP_UPPER = new Set(["SPED", "ESL", "ELL", "HR", "IT", "ADA", "DESE", "PL", "MCAS", "ELA", "PE", "K-8", "II", "III", "IV", "AV", "RTI", "SEL", "BOCES", "OT", "PT", "SLP", "ELD", "EL", "ESP", "TA"]);
 const SMALL = new Set(["and", "of", "for", "to", "in", "the", "a", "on", "at", "by", "w/", "or", "vs"]);
@@ -110,7 +114,8 @@ function addK8Stats(node: Node, school: Map<string, SchoolLine[]>, stats: School
   const lines = school.get(`southborough-k8:${fy}`);
   const total = stats.get(`enrollment|${fy}|All K-8|`);
   const fteOf = (sch: string) => [...stats.entries()].filter(([k]) => k.startsWith(`fte|${fy}|${sch}|`));
-  const out: Node = { ...node, k: [...(node.k ?? [])] };
+  const allSchools = Object.values(SCHOOL_KEY);
+  const out: Node = { ...node, k: [...(node.k ?? [])], d: { s: total, f: sumKind(stats, "fte", fy, allSchools), h: sumKind(stats, "persons", fy, allSchools), who: "all four PreK–8 schools" }, t: staffTable(stats, allSchools, "All four schools") };
   if (total && lines?.length) {
     const budget = lines.reduce((a, r) => a + r.value, 0);
     out.k!.push({ label: `Students, ${tag}`, value: total.toLocaleString("en-US") }, { label: `Budget per student, ${tag}`, value: money(budget / total) });
@@ -128,13 +133,33 @@ function addK8Stats(node: Node, school: Map<string, SchoolLine[]>, stats: School
       if (direct) k.push({ label: `Spent at this school per student, ${tag}`, value: money(direct / n) });
       if (fteTotal) k.push({ label: `Staff, ${tag}`, value: `${fteTotal.toFixed(1)} FTE` });
       const parts = fte.map(([key, v]) => `${key.split("|")[3]} ${v.toFixed(1)}`).filter((x) => !x.endsWith(" 0.0"));
-      return { ...site, k, f: [...(site.f ?? []),
+      return { ...site, d: { s: n, f: sumKind(stats, "fte", fy, [sch]), h: sumKind(stats, "persons", fy, [sch]), who: site.l }, t: staffTable(stats, [sch], site.l), k, f: [...(site.f ?? []),
         ...(parts.length ? [`Staff paid by Southborough, ${tag} (full-time equivalents): ${parts.join("; ")}. Specialists and some staff are shared across schools.`] : []),
         "Cost per student counts only the accounts charged to this school, not district-wide costs such as special education tuition, busing or the central office."] };
     }),
   });
   return out;
 }
+
+const ROLES = ["K-5 teachers", "Grades 6-8 academic teachers", "Specialists", "Special education staff", "Administration", "Support staff"];
+
+/** Staff by role for one school (or all four), for every year that has the staffing table. */
+function staffTable(stats: SchoolStats, schools: string[], who: string): StaffTable | undefined {
+  const years = [...new Set([...stats.keys()].filter((k) => k.startsWith("fte|")).map((k) => Number(k.split("|")[1])))].sort((a, b) => a - b);
+  if (!years.length) return undefined;
+  const pick = (kind: string, y: number, role: string) => {
+    const vals = schools.map((s) => stats.get(`${kind}|${y}|${s}|${role}`));
+    return vals.every((v) => v === undefined) ? null : vals.reduce<number>((a, v) => a + (v ?? 0), 0);
+  };
+  const enr = (y: number) => schools.length > 1 ? stats.get(`enrollment|${y}|All K-8|`) ?? null : stats.get(`enrollment|${y}|${schools[0]}|`) ?? null;
+  return { who, years, rows: ROLES.map((role) => ({ role, fte: years.map((y) => pick("fte", y, role)), heads: years.map((y) => pick("persons", y, role)) })), students: years.map(enr) };
+}
+
+const sumKind = (stats: SchoolStats, kind: string, y: number, schools: string[]) => {
+  let t = 0, any = false;
+  for (const s of schools) for (const r of ROLES) { const v = stats.get(`${kind}|${y}|${s}|${r}`); if (v !== undefined) { t += v; any = true; } }
+  return any ? t : undefined;
+};
 
 function scale(n: Node, k: number): Node {
   return {
@@ -176,7 +201,7 @@ export function buildTree(drill: Drill, school: Map<string, SchoolLine[]>, stats
             const node = scale(budgetNode(n.l, toLs(reg, regp)), share);
             const ay = y;
             const mine = stats.get(`enrollment|${ay}|Algonquin (Southborough students)|`), all = stats.get(`enrollment|${ay}|Algonquin (all students)|`);
-            return { ...node, v: n.v, p: n.p, n: n.n, k: mine && all ? [
+            return { ...node, d: mine ? { s: mine, who: "Southborough student at Algonquin" } : undefined, v: n.v, p: n.p, n: n.n, k: mine && all ? [
               { label: `Southborough students, FY${String(ay).slice(2)}`, value: mine.toLocaleString("en-US") },
               { label: "Share of Algonquin's students", value: `${Math.round(mine / all * 100)}%` },
             ] : undefined, f: [
