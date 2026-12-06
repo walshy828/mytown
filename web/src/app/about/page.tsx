@@ -5,6 +5,7 @@ import { Card, Empty, Loading, PageHeader, Section, Stat, usd } from "@/componen
 import { at, getDemographics, getDistrictEnrollment, getPeerRows, share, type DemoPoint } from "@/lib/about";
 import type { ChartHelp } from "@/lib/budget-help";
 import { getFiscalMetrics, getSchoolStats } from "@/lib/dashboard";
+import { toRealDollars } from "@/lib/inflation";
 
 import { Spending, type SpendRow } from "./spending";
 
@@ -99,6 +100,31 @@ async function About() {
   const CENSUS = "U.S. Census Bureau (decennial census and American Community Survey 5-year estimates)";
   const DLS = "Massachusetts DLS Municipal Databank";
 
+  // Plain-language highlights, computed from the same numbers as the charts below (no AI, so they can't drift from the data).
+  const glance: string[] = [];
+  if (bill && bill.length > 10) {
+    const now = bill.at(-1)!, then = bill.at(-11)!;
+    const real = toRealDollars(bill);
+    // the newest year may not have price data yet, so the inflation-adjusted change runs to the latest year that does
+    const rNow = real?.points.at(-1), rThen = real?.points.find((p) => p.fiscal_year === then.fiscal_year);
+    const adj = rNow && rThen && rNow.fiscal_year > rThen.fiscal_year ? Math.round((rNow.value / rThen.value - 1) * 100) : null;
+    // same window for both figures: through the latest priced year when there is one
+    const endPt = (adj !== null && bill.find((p) => p.fiscal_year === rNow!.fiscal_year)) || now;
+    const nominal = Math.round((endPt.value / then.value - 1) * 100);
+    glance.push(`The average single-family tax bill is ${fullUsd(now.value)} (FY${now.fiscal_year}). From FY${then.fiscal_year} to FY${endPt.fiscal_year} it rose ${nominal}%${adj !== null ? `, or ${adj >= 0 ? "+" : "−"}${Math.abs(adj)}% after inflation` : ""}.${billPct?.at(-1) ? ` That is ${billPct.at(-1)!.value.toFixed(1)}% of per-capita income.` : ""}`);
+  }
+  if (resRate?.at(-1)) glance.push(`The residential tax rate is ${rate(resRate.at(-1)!.value)} per $1,000${!split && ratio.length ? ", and businesses are taxed at the same rate" : ""}.`);
+  const sb = enroll.get("Southborough")?.filter((p) => p.year >= 2005);
+  if (sb && sb.length > 1) {
+    const chg = (pts: DemoPoint[]) => pts.at(-1)!.value / pts.find((p) => p.year === sb[0].year)!.value - 1;
+    const peers = [...enroll].filter(([n, pts]) => n !== "Southborough" && n !== "Northboro-Southboro Regional" && pts.some((p) => p.year === sb[0].year));
+    const shrank = peers.filter(([, pts]) => chg(pts) < 0).length;
+    glance.push(`PreK-8 enrollment is ${num(sb.at(-1)!.value)}, ${chg(sb) < 0 ? "down" : "up"} ${Math.abs(Math.round(chg(sb) * 100))}% since ${sb[0].year}${peers.length ? `; ${shrank} of ${peers.length} nearby districts shrank over the same period` : ""}.`);
+  }
+  if (all10 > 0) glance.push(`About ${Math.round(all10 / last10.length)} new homes a year were permitted in ${last10[0]}–${last10.at(-1)}, ${multi10 === 0 ? "all single-family" : `${Math.round((100 * (all10 - multi10)) / all10)}% single-family`}.`);
+  if (shi?.length) glance.push(`${shi.at(-1)!.value.toFixed(1)}% of homes count as affordable under Chapter 40B (goal: 10%).`);
+  if (spend?.length) glance.push(`${spend[0].name} take ${spend[0].share.toFixed(0)}% of the FY${spend[0].year} operating budget; the fastest-growing slice since FY${spend[0].from} is ${[...spend].filter((r) => r.cagr !== null).sort((a, b) => b.cagr! - a.cagr!)[0]?.name.toLowerCase()}.`);
+
   return (
     <div className="space-y-10">
       <PageHeader title="About Southborough" intro="Who lives here, what the housing looks like, what taxes cost, and how each has changed over time." />
@@ -118,6 +144,13 @@ async function About() {
         {bill && <Stat label={`Average single-family tax bill, FY${bill.at(-1)!.fiscal_year}`} value={fullUsd(bill.at(-1)!.value)} href="/budget" />}
         {k8Now && <Stat label={`K-8 students, FY${k8Now.fy}`} value={num(k8Now.v)} note={kids ? `${((100 * k8Now.v) / kids.value).toFixed(0)} per 100 residents under 18` : undefined} />}
       </div>
+
+      {glance.length > 0 && (
+        <Card>
+          <p className="font-medium text-stone-900">At a glance</p>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-stone-700">{glance.map((g) => <li key={g}>{g}</li>)}</ul>
+        </Card>
+      )}
 
       {hasDemo && <Section title="People">
         <div className="grid gap-4 md:grid-cols-2">
