@@ -58,6 +58,8 @@ Set `HOST_DATA_DIR=/mnt/server/town-digest` in `.env` to put the raw text on the
 | Town Meeting Information page | `page_watch` | New version when the text or document links change; records which links were added. |
 | State school profiles | `dese_profiles` | Students with disabilities, plus enrollment by grade back to 1995 for the district, the regional high school and the peer districts in the town file. Past years are fetched once. |
 | Census Bureau | `census` | Population, households, age, income and housing mix for the About page. Needs a free `CENSUS_API_KEY`. |
+| Building permits | `census_permits` | New homes authorized each year by building size (Census Building Permits Survey place files, no key). Years the town only partly reported are estimates; the About page leaves off the latest partial years. |
+| Affordable housing | `shi_import` | The state's Chapter 40B Subsidized Housing Inventory summary. mass.gov blocks downloads, so save the spreadsheet in `data/<town>/inbox/shi/` (put the year in the file name, e.g. `shi-2025.xlsx`). Column names are matched by wording, not position: check the first import. |
 | MySouthborough | `rss` | Full text kept privately for summarizing; the web app shows headline + link only (copyrighted). |
 
 ## AI summaries

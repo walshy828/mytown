@@ -20,6 +20,7 @@ class Adapter(Protocol):
 def registry() -> dict[str, Adapter]:
     from .budget_documents import BudgetDocumentsAdapter
     from .census import CensusAdapter
+    from .census_permits import CensusPermitsAdapter
     from .civicplus_agendacenter import AgendaCenterAdapter
     from .dese_profiles import DeseProfilesAdapter
     from .drive_meeting_folders import DriveMeetingFoldersAdapter
@@ -27,10 +28,11 @@ def registry() -> dict[str, Adapter]:
     from .page_watch import PageWatchAdapter
     from .pdf_watch import PdfWatchAdapter
     from .rss import RssAdapter
+    from .shi_import import ShiImportAdapter
     from .school_budgets import SchoolBudgetBooksAdapter
     from .youtube_channel import YouTubeChannelAdapter
 
     adapters = [AgendaCenterAdapter(), PdfWatchAdapter(), DatabankImportAdapter(), YouTubeChannelAdapter(),
                 PageWatchAdapter(), RssAdapter(), DriveMeetingFoldersAdapter(), BudgetDocumentsAdapter(),
-                SchoolBudgetBooksAdapter(), DeseProfilesAdapter(), CensusAdapter()]
+                SchoolBudgetBooksAdapter(), DeseProfilesAdapter(), CensusAdapter(), CensusPermitsAdapter(), ShiImportAdapter()]
     return {a.type: a for a in adapters}

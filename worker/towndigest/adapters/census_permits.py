@@ -1,0 +1,80 @@
+"""Census Bureau Building Permits Survey: new homes authorized each year, by size of building.
+
+Annual place-level files (no API key) at https://www2.census.gov/econ/bps/Place/<Region>/<prefix><year>a.txt.
+Each row is one town: for 1-unit, 2-unit, 3-4 unit and 5+ unit buildings, the buildings, units and value authorized.
+Towns that don't report every month are filled in by the Census with estimates, so `months-reported` is stored
+beside the counts; the web page treats trailing years with a partial report as preliminary.
+Stored in `demographics` as building-permits:units-1 | units-2 | units-3-4 | units-5-plus | months-reported.
+"""
+from __future__ import annotations
+
+import httpx
+
+from ..config import Source
+from ..runctx import RunContext
+
+BASE = "https://www2.census.gov/econ/bps/Place/{region}/{prefix}{year}a.txt"
+SIZES = ["units-1", "units-2", "units-3-4", "units-5-plus"]
+USER_AGENT = "Mozilla/5.0 (compatible; TownDashboard/0.1; personal civic news reader)"
+
+
+def parse_bps(text: str, name: str) -> dict[str, float] | None:
+    """Find the town's row by its place name. Columns are located relative to the name, so the
+    different file layouts over the years all parse: months reported sits just before the name, then
+    (buildings, units, value) for each of the four building sizes."""
+    for line in text.splitlines():
+        cells = [c.strip() for c in line.rstrip("\r").split(",")]
+        for i, c in enumerate(cells):
+            if c.lower() != name.lower():
+                continue
+            nums = cells[i + 1:i + 13]
+            if len(nums) < 12:
+                return None
+            try:
+                units = [int(nums[3 * k + 1]) for k in range(4)]
+            except ValueError:
+                return None
+            out = {f"building-permits:{s}": float(u) for s, u in zip(SIZES, units)}
+            if i and cells[i - 1].isdigit():
+                out["building-permits:months-reported"] = float(cells[i - 1])
+            return out
+    return None
+
+
+class CensusPermitsAdapter:
+    type = "census_permits"
+
+    def collect(self, ctx: RunContext, source: Source) -> None:
+        o = source.options
+        name, region, prefix = str(o["name"]), str(o.get("region", "Northeast Region")), str(o.get("prefix", "ne"))
+        years = sorted(int(y) for y in o.get("years", []))
+        have = {r["year"] for r in ctx.conn.execute(
+            "SELECT DISTINCT year FROM demographics WHERE town_slug=%s AND source='census_bps'", (ctx.town.slug,))}
+        recent = set(years[-3:])    # the latest releases get revised as late reports come in
+        n = 0
+        with httpx.Client(timeout=90, follow_redirects=True, headers={"User-Agent": USER_AGENT}) as client:
+            for y in (y for y in years if y not in have or y in recent):
+                url = BASE.format(region=region.replace(" ", "%20"), prefix=prefix, year=y)
+                try:
+                    r = client.get(url)
+                    if r.status_code == 404:
+                        continue    # not published yet
+                    r.raise_for_status()
+                    row = parse_bps(r.text, name)
+                except Exception as e:  # noqa: BLE001
+                    ctx.error(source.id, f"Permits {y}: {e}", url)
+                    continue
+                if row is None:
+                    ctx.error(source.id, f"Permits {y}: no row for {name!r}", url)
+                    continue
+                for metric, value in row.items():
+                    ctx.conn.execute(
+                        """INSERT INTO demographics (town_slug, year, metric, value, unit, source, source_url)
+                           VALUES (%s,%s,%s,%s,'count','census_bps',%s)
+                           ON CONFLICT (town_slug, year, metric, source) DO UPDATE
+                             SET value=EXCLUDED.value, imported_at=now()""",
+                        (ctx.town.slug, y, metric, value, url))
+                ctx.conn.commit()
+                n += len(row)
+        ctx.item(source_id=source.id, kind="demographics", status="changed" if n else "unchanged",
+                 title=f"Building permits: {n} figures", url="https://www.census.gov/construction/bps/")

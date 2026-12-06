@@ -39,6 +39,7 @@ async function About() {
     { metric: "average-single-family-tax-bill:average-tax-bill-as-a-of-income", title: "Tax bill as a share of income", fmt: pct },
     { metric: "tax-rates-by-class:residential", title: "Residential tax rate (per $1,000)", fmt: rate },
     { metric: "average-single-family-tax-bill:dor-income-per-capita", title: "Income per capita", fmt: fullUsd },
+    { metric: "affordable-housing:percent", title: "Affordable housing (share of homes, 10% goal)", fmt: pct },
   ];
   const peerTables = (await Promise.all(PEER_METRICS.map(async (m) => ({ ...m, data: await getPeerRows(m.metric, "Southborough") })))).filter((m) => m.data);
   const f = (name: string) => fiscal.get(name);
@@ -50,6 +51,17 @@ async function About() {
   const resRate = f("tax-rates-by-class:residential"), comRate = f("tax-rates-by-class:commercial");
   const ratio = resRate && comRate ? comRate.flatMap((c) => { const r = resRate.find((x) => x.fiscal_year === c.fiscal_year); return r ? [{ fiscal_year: c.fiscal_year, value: c.value / r.value, unit: "ratio" }] : []; }) : [];
 
+  // New homes authorized per year (Census permits survey). Trailing years the town only partly reported are preliminary, so they are left off.
+  const permitUnits = (y: number) => ["units-1", "units-2", "units-3-4", "units-5-plus"].reduce((t, k) => t + (at(demo.get(`building-permits:${k}`), y)?.value ?? 0), 0);
+  const permitMonths = demo.get("building-permits:months-reported") ?? [];
+  const permitYears = (demo.get("building-permits:units-1") ?? []).map((p) => p.year);
+  let lastFull = permitYears.at(-1);
+  while (lastFull !== undefined && lastFull > (permitYears[0] ?? 0) && (permitMonths.find((m) => m.year === lastFull)?.value ?? 12) < 12 && lastFull >= new Date().getFullYear() - 3) lastFull--;
+  const permitPts = permitYears.filter((y) => lastFull !== undefined && y <= lastFull).map((y) => ({ label: String(y), value: permitUnits(y) }));
+  const last10 = permitYears.filter((y) => lastFull !== undefined && y <= lastFull).slice(-10);
+  const multi10 = last10.reduce((t, y) => t + permitUnits(y) - (at(demo.get("building-permits:units-1"), y)?.value ?? 0), 0);
+  const all10 = last10.reduce((t, y) => t + permitUnits(y), 0);
+  const shi = demo.get("affordable-housing:percent"), shiUnits = at(demo.get("affordable-housing:shi-units"));
   const split = ratio.some((r) => Math.abs(r.value - 1) > 0.001);
 
   // K-8 enrollment: the latest year we have, against residents under 18
@@ -60,7 +72,7 @@ async function About() {
 
   const unitMix = [...demo.keys()].filter((k) => k.startsWith("housing-units:")).flatMap((k) => { const p = at(demo.get(k)); return p ? [{ label: k.split(":")[1], value: p.value, year: p.year }] : []; });
   const owner = at(demo.get("owner-occupied-homes")), renter = at(demo.get("renter-occupied-homes"));
-  const hasDemo = demo.size > 0;
+  const hasDemo = demo.has("population");
   const popNow = at(pop), hhNow = at(hh);
 
   const line = (title: string, subtitle: string, pts: { label: string; value: number }[], fmt: Fmt, help: ChartHelp, source: string, zero = false) =>
@@ -101,6 +113,25 @@ async function About() {
 
       <Section title="Homes">
         <div className="grid gap-4 md:grid-cols-2">
+          {line("New homes permitted each year", `Housing units authorized, ${permitPts[0]?.label}–${permitPts.at(-1)?.label}`, permitPts, num,
+            { what: "New housing units the town authorized by building permit each year (houses, two-families, apartments). Census estimates years when the town didn't report every month. It counts new units only, not teardowns or additions.", lean: "neutral" }, "U.S. Census Bureau, Building Permits Survey", true)}
+          {all10 > 0 && (
+            <Card>
+              <p className="font-medium text-stone-900">New homes, last 10 years</p>
+              <p className="text-xs text-stone-500">{last10[0]}–{last10.at(-1)}</p>
+              <p className="mt-3 text-2xl font-semibold">{num(all10)} <span className="text-base font-normal text-stone-600">homes, about {Math.round(all10 / last10.length)} a year</span></p>
+              <p className="text-sm text-stone-600">{multi10 === 0 ? "All were single-family houses." : `${Math.round((100 * (all10 - multi10)) / all10)}% single-family; ${num(multi10)} in two-family or larger buildings.`}</p>
+            </Card>
+          )}
+          {shi && shi.length > 0 && (
+            <Card>
+              <p className="font-medium text-stone-900">Affordable housing</p>
+              <p className="text-xs text-stone-500">Share of year-round homes on the state&apos;s Subsidized Housing Inventory, {shi.at(-1)!.year}</p>
+              <p className="mt-3 text-2xl font-semibold">{shi.at(-1)!.value.toFixed(1)}% <span className="text-base font-normal text-stone-600">of the 10% state goal{shiUnits ? ` · ${num(shiUnits.value)} units` : ""}</span></p>
+              <div className="mt-2 h-2 rounded bg-stone-100"><div className="h-2 rounded bg-[var(--brand)]" style={{ width: `${Math.min(100, shi.at(-1)!.value * 10)}%` }} /></div>
+              <p className="mt-1 text-xs text-stone-500">{shi.at(-1)!.value >= 10 ? "At or above the goal." : "Below the goal, which can leave the town open to Chapter 40B comprehensive permits."}</p>
+            </Card>
+          )}
           {unitMix.length > 0 && <BarChart title="Homes by building type" subtitle={`Housing units, ${unitMix[0].year} estimate`} items={unitMix} fmt={num} source={CENSUS} help={{ what: "How many homes are in single-family houses versus buildings with 2–4, 5–19 or 20+ units. A town with few multi-unit buildings has fewer rental and starter-home options.", lean: "neutral" }} />}
           {(owner || renter) && (
             <Card>
@@ -152,14 +183,14 @@ async function About() {
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
             {peerTables.map((m) => <PeerTable key={m.metric} title={m.title} year={m.data!.year} fmt={m.fmt}
-              rows={[...m.data!.rows, ...(f(m.metric)?.filter((p) => p.fiscal_year === m.data!.year).map((p) => ({ municipality: "Southborough", value: p.value })) ?? [])]} />)}
+              rows={[...m.data!.rows, ...((f(m.metric) ?? (demo.get(m.metric) ?? []).map((p) => ({ fiscal_year: p.year, value: p.value })))?.filter((p) => p.fiscal_year === m.data!.year).map((p) => ({ municipality: "Southborough", value: p.value })) ?? [])]} />)}
           </div>
         )}
       </Section>
 
       <Card className="text-sm text-stone-600">
         <p className="font-medium text-stone-900">Still to come</p>
-        <p className="mt-1">Affordable-housing share against the state&apos;s 10% goal, new homes built each year, and commercial property counts.</p>
+        <p className="mt-1">Commercial property counts.</p>
       </Card>
     </div>
   );

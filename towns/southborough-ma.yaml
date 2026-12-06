@@ -167,6 +167,19 @@ sources:
     acs_years: [2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024]
     decennial_years: [2000, 2010, 2020]
 
+  # New homes authorized each year by size of building (no key needed). Recent years are re-read as late reports arrive.
+  - id: permits
+    type: census_permits
+    name: Southborough town
+    years: [1990, 1991, 1992, 1993, 1994, 1995, 1996, 1997, 1998, 1999, 2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010,
+            2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]
+
+  # Affordable housing (Chapter 40B inventory). mass.gov blocks downloads: save the state's SHI summary spreadsheet
+  # into data/southborough-ma/inbox/shi/ (name it with the year, e.g. shi-2025.xlsx) and run this source.
+  - id: shi
+    type: shi_import
+    peers: [Northborough, Westborough, Hopkinton, Sudbury, Wayland, Ashland]
+
   - id: mysouthborough
     type: rss
     url: https://www.mysouthborough.com/feed/
