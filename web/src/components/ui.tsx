@@ -7,12 +7,7 @@ export const fmtDate = (d: string, opts: Intl.DateTimeFormatOptions = { weekday:
 
 export const fmtLong = (d: string) => fmtDate(d, { weekday: "long", month: "long", day: "numeric" });
 
-export const usd = (n: number) => {
-  const a = Math.abs(n);
-  const s = a >= 1e9 ? `$${(a / 1e9).toFixed(1)}B` : a >= 1e6 ? `$${(a / 1e6).toFixed(a >= 1e7 ? 1 : 2).replace(/\.?0+$/, "")}M`
-    : a >= 1e4 ? `$${Math.round(a / 1e3)}K` : `$${a.toLocaleString("en-US")}`;
-  return n < 0 ? `−${s}` : s;
-};
+export { usd } from "@/lib/fmt";
 
 export const daysUntil = (d: string) => Math.round((new Date(d + "T12:00:00").getTime() - Date.now()) / 86_400_000);
 

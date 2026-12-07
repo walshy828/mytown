@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { BarChart, IndexChart, LineChart, type Fmt } from "@/components/charts";
+import { RangeToggle } from "@/components/range";
+import { FORMATS, type FmtName } from "@/lib/fmt";
 import { Card, Empty, Loading, PageHeader, Section, Stat, usd } from "@/components/ui";
 import { at, getDemographics, getDistrictEnrollment, getPeerRows, getPeerSeries, share, type DemoPoint } from "@/lib/about";
 import type { ChartHelp } from "@/lib/budget-help";
@@ -19,20 +21,19 @@ export default function AboutPage() {
   );
 }
 
-const num: Fmt = (n) => Math.round(n).toLocaleString("en-US");
-const pct: Fmt = (n) => `${n.toFixed(1)}%`;
-const fullUsd: Fmt = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
-const rate: Fmt = (n) => `$${n.toFixed(2)}`;
+const { num, pct, fullUsd, rate } = FORMATS;
+/** Charts take a format by name (functions can't be passed to client components), so map a known formatter back to its name. */
+const fmtName = (f: Fmt): FmtName => (Object.entries(FORMATS).find(([, v]) => v === f)?.[0] ?? "num") as FmtName;
 const label = (p: DemoPoint) => ({ label: String(p.year), value: p.value });
 const fyLabel = (p: { fiscal_year: number; value: number }) => ({ label: `FY${String(p.fiscal_year).slice(2)}`, value: p.value });
 
 const HELP: Record<string, ChartHelp> = {
-  population: { what: "People living in town, from the Census Bureau's American Community Survey. These are 5-year averages, so they move smoothly, lag real change, and differ a little from the full 10-year counts (2000: 8,781, 2010: 9,767, 2020: 10,450).", lean: "neutral" },
-  age: { what: "Share of residents under 18 and 65 or older. Together they show how much of the town is school-age or retired, which shapes both school and senior-services demand.", lean: "neutral" },
-  bill: { what: "The typical yearly property tax bill on a single-family home, as reported to the state.", good: "Flat or slow growth.", watch: "Compare with income: a bill can rise while still taking the same share of what households earn.", lean: "up-bad" },
-  income: { what: "The tax bill as a percentage of the town's per-capita income. It shows whether taxes are growing faster than what residents earn.", lean: "up-bad" },
-  ratio: { what: "Commercial dollars of tax per $1,000 of value divided by the residential rate. A higher ratio means businesses carry more of the load per dollar of value.", lean: "neutral" },
-  parcels: { what: "Count of taxable single-family properties. A rough measure of how fast the town has added houses.", lean: "neutral" },
+  population: { what: "People living in town, from the Census Bureau's American Community Survey. These are 5-year averages, so they move smoothly, lag real change, and differ a little from the full 10-year counts (2000: 8,781, 2010: 9,767, 2020: 10,450).", why: "More people means more demand for schools, roads and services, and also more households sharing the tax bill.", lean: "neutral" },
+  age: { what: "Share of residents under 18 and 65 or older. Together they show how much of the town is school-age or retired, which shapes both school and senior-services demand.", why: "An older town leans on senior services and fixed incomes feel tax increases more; a younger one drives school costs.", lean: "neutral" },
+  bill: { what: "The typical yearly property tax bill on a single-family home, as reported to the state.", why: "This is what a typical household actually pays, so it is the most direct measure of the cost of living here.", good: "Flat or slow growth.", watch: "Compare with income: a bill can rise while still taking the same share of what households earn.", lean: "up-bad" },
+  income: { what: "The tax bill as a percentage of the town's per-capita income. It shows whether taxes are growing faster than what residents earn.", why: "Whether taxes are affordable depends on income, not just dollars. A rising share means taxes are taking a bigger bite.", lean: "up-bad" },
+  ratio: { what: "Commercial dollars of tax per $1,000 of value divided by the residential rate. A higher ratio means businesses carry more of the load per dollar of value.", why: "It shows who carries the tax load. A higher ratio shifts cost from homeowners to businesses.", lean: "neutral" },
+  parcels: { what: "Count of taxable single-family properties. A rough measure of how fast the town has added houses.", why: "More homes widen the tax base, which can slow the growth of each bill, but also adds students and service demand.", lean: "neutral" },
 };
 
 async function About() {
@@ -109,7 +110,7 @@ async function About() {
   const popNow = at(pop), hhNow = at(hh);
 
   const line = (title: string, subtitle: string, pts: { label: string; value: number }[], fmt: Fmt, help: ChartHelp, source: string, zero = false) =>
-    pts.length >= 2 ? <LineChart title={title} subtitle={subtitle} points={pts} fmt={fmt} zeroBased={zero} help={help} source={source} /> : null;
+    pts.length >= 2 ? <LineChart title={title} subtitle={subtitle} points={pts} fmt={fmtName(fmt)} zeroBased={zero} help={help} source={source} /> : null;
   const CENSUS = "U.S. Census Bureau (decennial census and American Community Survey 5-year estimates)";
   const DLS = "Massachusetts DLS Municipal Databank";
 
@@ -144,7 +145,9 @@ async function About() {
 
   return (
     <div className="space-y-10">
-      <PageHeader title="About Southborough" intro="Who lives here, what the housing looks like, what taxes cost, and how each has changed over time." />
+      <PageHeader title="About Southborough" intro="Who lives here, what the housing looks like, what taxes cost, and how each has changed over time.">
+        <RangeToggle />
+      </PageHeader>
 
       {!hasDemo && (
         <Empty>
@@ -172,11 +175,11 @@ async function About() {
       {hasDemo && <Section title="People">
         <div className="grid gap-4 md:grid-cols-2">
           {line("Population", "Residents in town", (pop ?? []).filter((p) => p.year >= 2012).map(label), num, HELP.population, CENSUS)}
-          {line("Households", "Occupied homes", (hh ?? []).map(label), num, { what: "Occupied homes. The count can grow faster than population when household size shrinks.", lean: "neutral" }, CENSUS)}
+          {line("Households", "Occupied homes", (hh ?? []).map(label), num, { what: "Occupied homes. The count can grow faster than population when household size shrinks.", why: "Households, not people, are what pay property tax and demand housing, so this tracks housing need more closely than population.", lean: "neutral" }, CENSUS)}
           {line("Residents 65 and older", "Share of the population", share(demo.get("population-65-plus"), pop).map(label), pct, HELP.age, CENSUS)}
           {line("Residents under 18", "Share of the population", share(demo.get("population-under-18"), pop).map(label), pct, HELP.age, CENSUS)}
-          {line("Median household income", "Survey estimate, not adjusted for inflation", (demo.get("median-household-income") ?? []).map(label), fullUsd, { what: "The middle household income in town. Half of households earn more, half less.", lean: "neutral" }, CENSUS)}
-          {line("Adults with a bachelor's degree or higher", "Share of residents 25 and older", (demo.get("bachelors-degree-or-higher") ?? []).map(label), pct, { what: "A common marker of the town's education level.", lean: "neutral" }, CENSUS)}
+          {line("Median household income", "Survey estimate, not adjusted for inflation", (demo.get("median-household-income") ?? []).map(label), fullUsd, { what: "The middle household income in town. Half of households earn more, half less.", why: "Income is how well residents can afford the tax bill and housing costs.", lean: "neutral" }, CENSUS)}
+          {line("Adults with a bachelor's degree or higher", "Share of residents 25 and older", (demo.get("bachelors-degree-or-higher") ?? []).map(label), pct, { what: "A common marker of the town's education level.", why: "Education level is linked to income and to how much residents value school quality.", lean: "neutral" }, CENSUS)}
         </div>
       </Section>}
 
@@ -201,7 +204,7 @@ async function About() {
               <p className="mt-1 text-xs text-stone-500">{shi.at(-1)!.value >= 10 ? "At or above the goal." : "Below the goal, which can leave the town open to Chapter 40B comprehensive permits."}</p>
             </Card>
           )}
-          {unitMix.length > 0 && <BarChart title="Homes by building type" subtitle={`Housing units, ${unitMix[0].year} estimate`} items={unitMix} fmt={num} source={CENSUS} help={{ what: "How many homes are in single-family houses versus buildings with 2–4, 5–19 or 20+ units. A town with few multi-unit buildings has fewer rental and starter-home options.", lean: "neutral" }} />}
+          {unitMix.length > 0 && <BarChart title="Homes by building type" subtitle={`Housing units, ${unitMix[0].year} estimate`} items={unitMix} fmt={num} source={CENSUS} help={{ what: "How many homes are in single-family houses versus buildings with 2–4, 5–19 or 20+ units. A town with few multi-unit buildings has fewer rental and starter-home options.", why: "The mix of homes decides who can afford to live here and how much the tax base can grow.", lean: "neutral" }} />}
           {(owner || renter) && (
             <Card>
               <p className="font-medium text-stone-900">Own or rent</p>
@@ -210,10 +213,10 @@ async function About() {
               {owner && renter && <p className="text-sm text-stone-600">{num(owner.value)} owner-occupied · {num(renter.value)} renter-occupied</p>}
             </Card>
           )}
-          {line("Housing units", "All homes, occupied or not", (units ?? []).map(label), num, { what: "Total homes built in town.", lean: "neutral" }, CENSUS)}
+          {line("Housing units", "All homes, occupied or not", (units ?? []).map(label), num, { what: "Total homes built in town.", why: "The housing stock limits who can live here and how big the tax base can grow.", lean: "neutral" }, CENSUS)}
           {line("Single-family properties", "Taxable parcels", (parcels ?? []).map(fyLabel), num, HELP.parcels, DLS)}
-          {line("Median home value", "Owner-reported survey estimate", (demo.get("median-home-value") ?? []).map(label), fullUsd, { what: "What owners say their home is worth (survey), the middle value in town.", lean: "neutral" }, CENSUS)}
-          {line("Median rent", "Gross rent, survey estimate", (demo.get("median-gross-rent") ?? []).map(label), fullUsd, { what: "Middle monthly rent including utilities.", lean: "up-bad" }, CENSUS)}
+          {line("Median home value", "Owner-reported survey estimate", (demo.get("median-home-value") ?? []).map(label), fullUsd, { what: "What owners say their home is worth (survey), the middle value in town.", why: "Home values drive your assessed value and tax bill, and are the biggest part of most households' wealth.", lean: "neutral" }, CENSUS)}
+          {line("Median rent", "Gross rent, survey estimate", (demo.get("median-gross-rent") ?? []).map(label), fullUsd, { what: "Middle monthly rent including utilities.", why: "Rent shows how affordable it is for people who don't own to live in town.", lean: "up-bad" }, CENSUS)}
         </div>
       </Section>
 
@@ -221,10 +224,10 @@ async function About() {
         <div className="grid gap-4 md:grid-cols-2">
           {line("Average single-family tax bill", "Typical yearly bill", (bill ?? []).map(fyLabel), fullUsd, HELP.bill, DLS, true)}
           {line("Tax bill as a share of income", "Bill ÷ per-capita income", (billPct ?? []).map(fyLabel), pct, HELP.income, DLS)}
-          {line("Residential tax rate", "Dollars per $1,000 of value", (resRate ?? []).map(fyLabel), rate, { what: "Dollars of tax per $1,000 of assessed home value.", lean: "up-bad" }, DLS)}
+          {line("Residential tax rate", "Dollars per $1,000 of value", (resRate ?? []).map(fyLabel), rate, { what: "Dollars of tax per $1,000 of assessed home value.", why: "It is the multiplier that turns your home's value into your bill.", lean: "up-bad" }, DLS)}
           {split ? <>
-            {line("Commercial tax rate", "Dollars per $1,000 of value", (comRate ?? []).map(fyLabel), rate, { what: "Same measure for business property.", lean: "neutral" }, DLS)}
-            {line("Commercial rate vs. residential", "How many times the residential rate", ratio.map(fyLabel), (n) => `${n.toFixed(2)}×`, HELP.ratio, DLS)}
+            {line("Commercial tax rate", "Dollars per $1,000 of value", (comRate ?? []).map(fyLabel), rate, { what: "Same measure for business property.", why: "Business tax revenue lowers what homeowners need to pay.", lean: "neutral" }, DLS)}
+            {line("Commercial rate vs. residential", "How many times the residential rate", ratio.map(fyLabel), FORMATS.times, HELP.ratio, DLS)}
           </> : ratio.length > 0 && (
             <Card>
               <p className="font-medium text-stone-900">One tax rate for homes and businesses</p>
@@ -236,7 +239,7 @@ async function About() {
 
       <Section title="Schools">
         <div className="grid gap-4 md:grid-cols-2">
-          {schools.length > 0 && <BarChart title="K-8 students by school" subtitle={`FY${k8Now!.fy} enrollment`} items={schools} fmt={num} source="District budget books" help={{ what: "Students enrolled in each of Southborough's K-8 schools.", lean: "neutral" }} />}
+          {schools.length > 0 && <BarChart title="K-8 students by school" subtitle={`FY${k8Now!.fy} enrollment`} items={schools} fmt={num} source="District budget books" help={{ what: "Students enrolled in each of Southborough's K-8 schools.", why: "Each school's size affects staffing, class sizes and whether buildings are crowded or underused.", lean: "neutral" }} />}
           {k8.length > 1 && <Card><p className="font-medium text-stone-900">K-8 enrollment</p><p className="mt-2 text-2xl font-semibold">{num(k8.at(-1)!.v)}</p><p className="text-sm text-stone-600">{k8.at(-1)!.v >= k8[0].v ? "up" : "down"} {num(Math.abs(k8.at(-1)!.v - k8[0].v))} since FY{k8[0].fy}. Longer history is below.</p></Card>}
         </div>
       </Section>
@@ -284,12 +287,12 @@ function EnrollmentHistory({ enroll }: { enroll: Map<string, DemoPoint[]> }) {
   return (
     <Section title="School enrollment over time">
       <div className="grid gap-4 md:grid-cols-2">
-        <LineChart title="Southborough schools (PreK-8)" subtitle="Students enrolled, October count" points={home.map((p) => ({ label: String(p.year), value: p.value }))} fmt={num}
-          help={{ what: "Students in the Southborough district, preschool through grade 8, from the state's October enrollment count. Years before 2005 are every five years.", lean: "neutral" }} source="Massachusetts DESE" />
-        {regional && regional.length > 1 && <LineChart title="Algonquin Regional High School" subtitle="Grades 9-12, Northborough and Southborough combined" points={regional.map((p) => ({ label: String(p.year), value: p.value }))} fmt={num}
-          help={{ what: "Students at the shared regional high school, from both towns.", lean: "neutral" }} source="Massachusetts DESE" />}
+        <LineChart title="Southborough schools (PreK-8)" subtitle="Students enrolled, October count" points={home.map((p) => ({ label: String(p.year), value: p.value }))} fmt="num"
+          help={{ what: "Students in the Southborough district, preschool through grade 8, from the state's October enrollment count. Years before 2005 are every five years.", why: "Enrollment drives the biggest part of the budget: staffing, buildings and busing.", lean: "neutral" }} source="Massachusetts DESE" />
+        {regional && regional.length > 1 && <LineChart title="Algonquin Regional High School" subtitle="Grades 9-12, Northborough and Southborough combined" points={regional.map((p) => ({ label: String(p.year), value: p.value }))} fmt="num"
+          help={{ what: "Students at the shared regional high school, from both towns.", why: "High school enrollment sets the assessment each town pays for Algonquin.", lean: "neutral" }} source="Massachusetts DESE" />}
         {series.length > 1 && <div className="md:col-span-2"><IndexChart title="Enrollment growth compared with nearby districts" subtitle={`Each line starts at 100 in ${years[0]}`} series={series} source="Massachusetts DESE"
-          help={{ what: "Shows how fast each district's enrollment has grown or shrunk since the starting year, whatever its size. Districts with different grades (K-8 vs. K-12) are still comparable as a trend.", lean: "neutral" }} /></div>}
+          help={{ what: "Shows how fast each district's enrollment has grown or shrunk since the starting year, whatever its size. Districts with different grades (K-8 vs. K-12) are still comparable as a trend.", why: "Falling enrollment can mean fewer classrooms to fund, while fast growth means more spending on space and staff.", lean: "neutral" }} /></div>}
       </div>
     </Section>
   );

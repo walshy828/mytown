@@ -52,6 +52,8 @@ export type Lean = "up-bad" | "up-good" | "neutral";
 export type ChartHelp = {
   /** What the number is, in one sentence. */
   what: string;
+  /** Why a resident should care. */
+  why?: string;
   /** Which direction is good for a resident, and why. */
   good?: string;
   /** What to watch out for. */
@@ -70,48 +72,63 @@ export const LEAN_NOTE: Record<Lean, string> = {
 export const SERIES_HELP: Record<string, ChartHelp> = {
   "Residential tax rate": {
     what: "Dollars of property tax per $1,000 of assessed home value. Multiply by your home's value ÷ 1,000 for your bill.",
+    why: "It is the multiplier on your home's assessed value, so it directly sets your bill. It also tells you how the town balances its budget against the total value of property.",
     good: "Flat or falling means a given home value is being taxed less. But the rate falls on its own when home values jump, so it can drop while bills still rise.",
     watch: "Compare with the average tax bill: if the bill keeps rising while the rate falls, rising home values are doing the work.",
     lean: "up-bad",
   },
   "Levy limit": {
     what: "The most the town may raise in property taxes under Proposition 2½.",
+    why: "It is the town's spending ceiling from property taxes. When the budget needs more than the limit allows, the town must cut or ask voters for an override.",
     good: "Steady growth of about 2.5–3.5% a year is normal: 2.5% plus new construction. Faster growth usually means voters approved an override or debt exclusion.",
     watch: "A jump above that pattern means voters approved more spending. A flat line can mean the town is not capturing new growth.",
     lean: "neutral",
   },
   "Property tax levy": {
     what: "What the town actually collected from property taxes.",
+    why: "This is the money your tax bill pays into. Your bill is your share of it, so a bigger levy means bigger bills unless the tax base grows too.",
     good: "Growing slower than the budget means other revenue (state aid, fees, new construction) is covering more of the cost.",
     watch: "Growth well above 2.5% a year points to overrides or debt exclusions, or a levy that is catching up to the limit.",
     lean: "up-bad",
   },
+  "Property tax levy vs. levy limit": {
+    what: "The solid line is what the town actually collected from property taxes; the gray line is the most it was allowed to collect under Proposition 2½. The small panel underneath shows the levy as a percentage of the limit.",
+    why: "The gap between the two is the town's financial room. A town at 100% of its limit has nothing left to absorb a bad year without an override vote, so the ratio is an early warning of an override or cuts.",
+    good: "Staying below the limit leaves some cushion. A ratio in the high 90s is normal for a town that budgets carefully; 100% means the town is taxing at its ceiling.",
+    watch: "A ratio that creeps up toward 100% year after year, or the two lines running together. If the limit jumps while the levy does not, voters approved more room than the town has used.",
+    lean: "up-bad",
+  },
   "Average single-family tax bill": {
     what: "The typical yearly property tax bill for a single-family home in town.",
+    why: "It is the figure that lands in your mailbox: what a typical household pays each year for town and school services.",
     good: "A bill that grows no faster than inflation and local incomes is holding steady in real terms.",
     watch: "Bills growing faster than inflation squeeze household budgets. Turn on inflation-adjusted dollars to see the real change.",
     lean: "up-bad",
   },
   "Free cash": {
     what: "Certified leftover money from the prior year that the town can spend or save.",
+    why: "It is the town's savings account for one-time needs. It affects how well the town can cover surprises without raising taxes or borrowing.",
     good: "A healthy, stable balance gives the town a cushion for emergencies and one-time projects.",
     watch: "Swings are normal. A town that uses free cash to balance its regular budget is spending one-time money on recurring costs. A shrinking balance leaves less cushion.",
     lean: "up-good",
   },
   "Operating budget": {
     what: "Total spending voted at Town Meeting: town departments, schools, benefits and debt.",
+    why: "It is the cost of running the town and schools every year. Most of it is paid from your property taxes, so growth here becomes growth in your bill.",
     good: "Growth near inflation (about 2–4%) means services are being maintained at the same real cost.",
     watch: "Growth faster than the 2.5% levy limit has to be covered by new growth, other revenue, or an override. Health insurance and school costs usually drive it.",
     lean: "up-bad",
   },
   "New growth": {
     what: "Extra tax capacity from new construction and improvements added during the year.",
+    why: "New construction adds taxes without raising anyone's rate, so more of it eases the pressure on existing homeowners.",
     good: "More is better: new buildings add to the tax base, spreading the cost over more properties.",
     watch: "It varies with building activity from year to year. A long dry spell means budgets must live on the 2.5% alone.",
     lean: "up-good",
   },
   "Excess levy capacity": {
     what: "Dollars of taxing room left unused under the levy limit.",
+    why: "It shows how much the town could still raise without a vote, which is a measure of how much financial slack the town has left.",
     good: "Some cushion means the town can absorb a tough year without an override.",
     watch: "Near zero means the town is taxing at its limit. Any new need then requires cuts or a ballot vote.",
     lean: "up-good",
@@ -120,11 +137,12 @@ export const SERIES_HELP: Record<string, ChartHelp> = {
 
 /** Fallback for charts that have no hand-written help, based on the unit. */
 export function genericHelp(unit: string): ChartHelp {
-  if (unit === "usd_per_1000") return { what: "A tax rate: dollars of tax per $1,000 of assessed value.", lean: "up-bad", good: "Lower means a lower tax for the same property value." };
-  if (unit === "pct") return { what: "A percentage figure from the town or the state.", lean: "neutral", watch: "Look at the direction over several years rather than any one year." };
-  if (unit === "count") return { what: "A count (such as parcels or households).", lean: "neutral" };
+  if (unit === "usd_per_1000") return { what: "A tax rate: dollars of tax per $1,000 of assessed value.", why: "It sets your bill: multiply it by your home's value in thousands.", lean: "up-bad", good: "Lower means a lower tax for the same property value." };
+  if (unit === "pct") return { what: "A percentage figure from the town or the state.", why: "Percentages let you compare years and towns of different sizes on equal terms.", lean: "neutral", watch: "Look at the direction over several years rather than any one year." };
+  if (unit === "count") return { what: "A count (such as parcels or households).", why: "Counts show how the town is growing, which shapes the tax base and the demand for services.", lean: "neutral" };
   return {
     what: "A dollar figure reported by the town or the state, by fiscal year.",
+    why: "It is one of the building blocks of the town's finances: how much comes in, goes out, or is set aside.",
     lean: "neutral",
     watch: "Compare the line with inflation: a rise of about 2–4% a year only keeps pace with prices. Turn on inflation-adjusted dollars to see.",
   };

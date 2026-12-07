@@ -4,6 +4,7 @@ import { MoneyRow } from "@/components/blocks";
 import { BarChart, IndexChart, LineChart, type Fmt, type IndexSeries } from "@/components/charts";
 import { DRILL_HELP, DrillDownChart } from "@/components/drilldown";
 import { HowToRead } from "@/components/help";
+import { RangeToggle } from "@/components/range";
 import { WaffleDrill } from "@/components/waffle-drill";
 import { Term } from "@/components/help";
 import { DollarsToggle, ViewToggle } from "@/components/nav";
@@ -11,6 +12,7 @@ import { Card, Empty, Loading, PageHeader, Section, Stat, usd } from "@/componen
 import { buildDrill } from "@/lib/budget-detail";
 import { buildTree } from "@/lib/budget-tree";
 import { drillYears } from "@/lib/budget-detail";
+import { FORMATS, type FmtName } from "@/lib/fmt";
 import { genericHelp, SERIES_HELP, type ChartHelp } from "@/lib/budget-help";
 import { getFiscalMetrics, getProposedFiscal, getMoneyItems, getSchoolLines, getSchoolStats, getTopics, type FiscalPoint } from "@/lib/dashboard";
 import { q, TOWN } from "@/lib/db";
@@ -27,8 +29,8 @@ export default function BudgetPage() {
   );
 }
 
-const fmtFor = (unit: string): Fmt =>
-  unit === "usd_per_1000" ? (n) => `$${n.toFixed(2)}` : unit === "pct" ? (n) => `${n.toFixed(1)}%` : unit === "count" ? (n) => n.toLocaleString("en-US") : usd;
+const fmtNameFor = (unit: string): FmtName => (unit === "usd_per_1000" ? "rate" : unit === "pct" ? "pct" : unit === "count" ? "num" : "usd");
+const fmtFor = (unit: string): Fmt => FORMATS[fmtNameFor(unit)];
 
 const prettyMetric = (m: string) =>
   m.split(":").map((p) => p.replace(/-/g, " ")).map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(" — ");
@@ -64,6 +66,22 @@ function chartPoints(points: FiscalPoint[], real: boolean) {
   };
 }
 
+/** The levy and the limit over the years both have, plus the levy as a share of the limit and the room left each year. */
+function levyVsLimit(levy: FiscalPoint[], limit: FiscalPoint[], real: boolean) {
+  const lim = new Map(limit.map((p) => [p.fiscal_year, p.value]));
+  const both = levy.filter((p) => (lim.get(p.fiscal_year) ?? 0) > 0);
+  if (both.length < 2) return null;
+  const limPts = both.map((p) => ({ ...p, value: lim.get(p.fiscal_year)! }));
+  const l = chartPoints(both, real), m = chartPoints(limPts, real);
+  const ratio = both.map((p) => ({ label: fy(p.fiscal_year), value: (100 * p.value) / lim.get(p.fiscal_year)! }));
+  const details: Record<string, { k: string; v: string }[]> = {};
+  for (const p of l.points) {
+    const cap = m.points.find((q) => q.label === p.label);
+    if (cap) details[p.label] = [{ k: "Room under limit", v: usd(cap.value - p.value) }];
+  }
+  return { levy: l, limit: m.points, ratio, details };
+}
+
 /** Growth since a shared starting year (=100) for the money series and for prices, over the longest window they share. */
 function growthVsInflation(key: { title: string; points: FiscalPoint[] }[]) {
   const wanted = ["Average single-family tax bill", "Property tax levy", "Operating budget"];
@@ -88,6 +106,7 @@ function growthVsInflation(key: { title: string; points: FiscalPoint[] }[]) {
 
 const GROWTH_HELP: ChartHelp = {
   what: "Every line starts at 100 in the first year, so you can compare growth rates directly even though the dollar amounts differ. The dashed line is general inflation (the Consumer Price Index).",
+  why: "If the tax bill grows faster than prices year after year, it takes a bigger share of household budgets even before any new spending is approved.",
   good: "A line that stays on or below the dashed inflation line is growing no faster than prices: that cost is flat in real terms.",
   watch: "A line well above the dashed one is growing faster than prices; a gap that keeps widening is where the pressure on household budgets is coming from. A tax bill that outruns the levy usually means home values (and your share of the tax base) rose.",
   lean: "up-bad",
@@ -124,6 +143,10 @@ async function Budget() {
   const tree = waffleYears.length ? trees[waffleYears[waffleYears.length - 1]] : null;
   const breakdown = drill ? null : latestBreakdown(fiscal);
   const growth = growthVsInflation(key);
+  // The levy and the limit tell one story, so they share a chart (with the ratio between them) instead of two.
+  const levy = key.find((k) => k.title === "Property tax levy"), limit = key.find((k) => k.title === "Levy limit");
+  const levyChart = levy && limit ? levyVsLimit(levy.points, limit.points, real) : null;
+  const lineKeys = levyChart ? key.filter((k) => k !== levy && k !== limit) : key;
 
   return (
     <div className="space-y-10">
@@ -146,7 +169,7 @@ async function Budget() {
       {key.length > 0 || breakdown || drill ? (
         <>
           <Tiles keySeries={key} />
-          <Section title="Trends" action={<DollarsToggle dollars={real ? "real" : "nominal"} />}>
+          <Section title="Trends" action={<div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2"><RangeToggle /><DollarsToggle dollars={real ? "real" : "nominal"} /></div>}>
             <p className="mb-3 text-sm text-stone-600">
               {real
                 ? <>Dollar amounts are restated in today&apos;s dollars, so a rising line is growing <em>faster than prices</em>. The dashed line is the amount as originally reported.</>
@@ -162,13 +185,20 @@ async function Budget() {
               </div>
             )}
             <div className="grid gap-4 md:grid-cols-2">
-              {(deep ? key : key.slice(0, 4)).map((k) => {
+              {levyChart && (
+                <LineChart wide title="Property tax levy vs. levy limit" subtitle={`What the town collected, against the most it may collect${levyChart.levy.suffix ?? ""}`}
+                  points={levyChart.levy.points} trendPrefix={levyChart.levy.trendPrefix}
+                  secondary={{ name: "Limit", points: levyChart.limit }} ratio={{ name: "Levy as % of limit", points: levyChart.ratio, fmt: "pct" }}
+                  details={levyChart.details} help={SERIES_HELP["Property tax levy vs. levy limit"]} fmt="usd"
+                  source={sourceLabel(levy!.points[0].source)} />
+              )}
+              {(deep ? lineKeys : lineKeys.slice(0, levyChart ? 3 : 4)).map((k) => {
                 const c = chartPoints(k.points, real);
                 return (
                   <LineChart key={k.name} title={k.title} subtitle={k.subtitle + (c.suffix ?? "")} zeroBased={k.zero}
                     points={c.points} compare={c.compare} compareName={c.compareName} trendPrefix={c.trendPrefix}
                     help={SERIES_HELP[k.title] ?? genericHelp(k.points[0].unit)}
-                    fmt={fmtFor(k.points[0].unit)} source={sourceLabel(k.points[0].source)} />
+                    fmt={fmtNameFor(k.points[0].unit)} source={sourceLabel(k.points[0].source)} />
                 );
               })}
             </div>
@@ -204,7 +234,7 @@ async function Budget() {
                   return (
                     <LineChart key={name} title={prettyMetric(name)} subtitle={c.suffix?.slice(3)} points={c.points} compare={c.compare}
                       compareName={c.compareName} trendPrefix={c.trendPrefix} help={genericHelp(pts[0].unit)}
-                      fmt={fmtFor(pts[0].unit)} zeroBased={pts[0].unit === "usd"} source={sourceLabel(pts[0].source)} />
+                      fmt={fmtNameFor(pts[0].unit)} zeroBased={pts[0].unit === "usd"} source={sourceLabel(pts[0].source)} />
                   );
                 })}
               </div>

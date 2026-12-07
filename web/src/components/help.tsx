@@ -36,16 +36,38 @@ export function Term({ k, children, align }: { k: keyof typeof GLOSSARY | string
   );
 }
 
-/** The always-available explanation under a chart: what it is, what's good, what to watch. */
+const LEAN_ARROW = { "up-bad": "▲", "up-good": "▲", neutral: "↔" } as const;
+
+/**
+ * The always-available explanation under a chart, as four small cards: what it is, why it matters,
+ * which way is better, and what to watch for. The heading colors make each card scannable at a glance.
+ */
 export function HowToRead({ help }: { help: ChartHelp }) {
+  const lean = help.lean === "up-bad" ? "text-red-700 bg-red-50" : help.lean === "up-good" ? "text-emerald-700 bg-emerald-50" : "text-stone-600 bg-stone-100";
   return (
-    <details className="mt-2 text-xs text-stone-600">
-      <summary className="cursor-pointer text-stone-500">How to read this</summary>
-      <dl className="mt-2 space-y-1.5 leading-relaxed">
-        <div><dt className="inline font-medium text-stone-800">What it is: </dt><dd className="inline">{help.what}</dd></div>
-        <div><dt className="inline font-medium text-stone-800">Which way is better: </dt><dd className="inline">{LEAN_NOTE[help.lean]}.{help.good ? ` ${help.good}` : ""}</dd></div>
-        {help.watch && <div><dt className="inline font-medium text-stone-800">Watch for: </dt><dd className="inline">{help.watch}</dd></div>}
-      </dl>
+    <details className="group/how mt-3 text-xs text-stone-600">
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-full border border-stone-200 px-2.5 py-1 text-stone-600 hover:border-stone-300 hover:text-stone-900 [&::-webkit-details-marker]:hidden">
+        <span aria-hidden className="text-[10px] text-stone-400 transition-transform group-open/how:rotate-90">▶</span>
+        How to read this
+      </summary>
+      <div className="mt-2 grid gap-2 leading-relaxed sm:grid-cols-2">
+        <Tile title="What it is" accent="border-sky-400" heading="text-sky-800">{help.what}</Tile>
+        {help.why && <Tile title="Why it matters" accent="border-violet-400" heading="text-violet-800">{help.why}</Tile>}
+        <Tile title="Which way is better" accent="border-emerald-500" heading="text-emerald-800">
+          <span className={`mb-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium ${lean}`}><span aria-hidden>{LEAN_ARROW[help.lean]}</span>{LEAN_NOTE[help.lean]}</span>
+          {help.good && <span className="block">{help.good}</span>}
+        </Tile>
+        {help.watch && <Tile title="Watch for" accent="border-amber-500" heading="text-amber-800">{help.watch}</Tile>}
+      </div>
     </details>
+  );
+}
+
+function Tile({ title, accent, heading, children }: { title: string; accent: string; heading: string; children: React.ReactNode }) {
+  return (
+    <section className={`rounded-md border-l-4 bg-stone-50 p-2.5 ${accent}`}>
+      <h4 className={`mb-0.5 text-[11px] font-semibold uppercase tracking-wide ${heading}`}>{title}</h4>
+      <div>{children}</div>
+    </section>
   );
 }

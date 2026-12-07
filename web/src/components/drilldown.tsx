@@ -105,6 +105,7 @@ export function DrillDownChart({ drill, source, help }: { drill: Drill; source?:
 
 export const DRILL_HELP: ChartHelp = {
   what: "How the voted operating budget divides among the town's functions. Each row opens to show the departments or accounts inside it.",
+  why: "This is where your tax dollars go. Knowing the split shows which decisions (schools, benefits, debt) have the biggest effect on your bill.",
   good: "Shares that stay steady year to year mean the town's priorities aren't shifting. A function growing faster than the total is taking a bigger bite of the budget.",
   watch: "Employee benefits and debt grow regardless of service levels, so a rising share there can crowd out services. Look at the amber ▲ marks to see which pieces are driving the increase.",
   lean: "neutral",
