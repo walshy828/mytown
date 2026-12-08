@@ -90,7 +90,8 @@ class PdfWatchAdapter:
             ctx.item(source_id=source.id, kind=kind, status="unchanged", title=source.id, url=url)
             return
 
-        pdf = extract_pdf(f.content, image_dir=page_image_dir(ctx.data_dir, ctx.town.slug, h))
+        pdf = extract_pdf(f.content, image_dir=page_image_dir(ctx.data_dir, ctx.town.slug, h),
+                              high_value=bool(source.options.get("high_value")))
         body = pdf.text
         as_of, lines = parse_vacancies(body) if kind == "vacancies" else (None, [])
         stamp = (as_of or ctx.today).isoformat()

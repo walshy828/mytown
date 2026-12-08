@@ -206,7 +206,8 @@ class DriveMeetingFoldersAdapter:
             if not is_pdf(fetched.content_type, fetched.content):
                 # Large files get an HTML "can't scan for viruses" page instead of the file.
                 raise FetchError(f"{f.title}: Drive returned {fetched.content_type or 'HTML'} instead of a PDF (file too large for direct download?)")
-            pdf = extract_pdf(fetched.content, image_dir=page_image_dir(ctx.data_dir, ctx.town.slug, sha256(fetched.content)))
+            pdf = extract_pdf(fetched.content, image_dir=page_image_dir(ctx.data_dir, ctx.town.slug, sha256(fetched.content)),
+                              high_value=bool(source.options.get("high_value")))
             body, text_meta = pdf.text, pdf.meta(ctx.data_dir)
         title = f"{board_name} {d:%-m/%-d/%Y} — {f.title}"
         path = write_raw(ctx.data_dir, ctx.town.slug, f"agendas/{d.isoformat()}_{board_slug}_drive-{f.id[:10]}_{kind}.txt",

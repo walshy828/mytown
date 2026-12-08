@@ -7,6 +7,7 @@
   towndigest unpause --town X --source agendacenter   resume a source paused after connection refusals
   towndigest summarize --town X [--since-days 21]   AI summaries for changed meetings (+ Claude Desktop import/export)
   towndigest digest --town X [--end 2026-12-05] [--no-push]   weekly digest + topic updates (+ ntfy push)
+  towndigest catalog --town X [--export DIR] [--import FILE...]   document catalog counts and model triage hand-off
   towndigest extract <file-or-url>         text of a PDF, OCR'ing scanned pages (JSON)
   towndigest extract --missing --town X [--dry-run]   re-read stored PDFs that came back (nearly) empty
 """
@@ -34,6 +35,16 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--since-days", type=int)
     r.add_argument("--ahead-days", type=int)
     r.add_argument("--backfill", action="store_true", help="mark the run as a backfill")
+    r.add_argument("--set", action="append", default=[], metavar="SOURCE.KEY=VALUE",
+                   help="override a source option for this run, e.g. documents.backfill_per_run=7000")
+    cat = sub.add_parser("catalog", help="document catalog: counts, export untriaged titles, import triage")
+    cat.add_argument("--town", required=True)
+    cat.add_argument("--export", metavar="DIR", help="write untriaged titles as triage-in-NNN.json batches")
+    cat.add_argument("--batch", type=int, default=200)
+    cat.add_argument("--limit", type=int)
+    cat.add_argument("--import", dest="imports", nargs="+", metavar="FILE", help="triage-out JSON files to import")
+    cat.add_argument("--by", default="model:claude-haiku", help="triage_by label for imported rows")
+    cat.add_argument("--retriage", action="store_true", help="re-run the title rules on rule-sorted and unsorted rows")
     up = sub.add_parser("unpause", help="clear a source paused after the site refused connections")
     up.add_argument("--town", required=True)
     up.add_argument("--source", required=True)
@@ -50,6 +61,7 @@ def main(argv: list[str] | None = None) -> int:
     ex.add_argument("--missing", action="store_true", help="re-read stored PDFs whose text looks missing")
     ex.add_argument("--doc", type=int, action="append", default=[], help="re-read this document id (repeatable)")
     ex.add_argument("--dry-run", action="store_true")
+    ex.add_argument("--high-value", action="store_true", help="keep an image of every scanned page (no cap)")
     ex.add_argument("--limit", type=int, default=200)
     ex.add_argument("--no-text", action="store_true", help="with a file/URL: print only the per-page summary")
     s = sub.add_parser("serve")
@@ -89,11 +101,41 @@ def main(argv: list[str] | None = None) -> int:
         if town is None:
             print(f"unknown town {a.town!r}; have {list(towns)}", file=sys.stderr)
             return 2
+        for kv in a.set:
+            key, _, val = kv.partition("=")
+            src_id, _, opt = key.partition(".")
+            src = next((x for x in town.sources if x.id == src_id), None)
+            if src is None or not opt:
+                print(f"--set {kv!r}: expected SOURCE.KEY=VALUE with a source of {a.town}", file=sys.stderr)
+                return 2
+            src.__pydantic_extra__[opt] = int(val) if val.lstrip("-").isdigit() else val
         result = run_town(settings, town, trigger="backfill" if a.backfill else "cli",
                           sources=[x for x in a.sources.split(",") if x] or None,
                           since_days=a.since_days, ahead_days=a.ahead_days)
         print(to_json(result))
         return 0 if result["status"] == "ok" else 1
+
+    if a.cmd == "catalog":
+        from pathlib import Path
+
+        from . import catalog
+
+        with db.connect(settings.database_url) as conn:
+            out: dict = {}
+            if a.retriage:
+                out["retriage"] = catalog.retriage(conn, a.town)
+                conn.commit()
+            if a.export:
+                out["exported"] = [str(p) for p in catalog.export_untriaged(conn, a.town, Path(a.export),
+                                                                            batch_size=a.batch, limit=a.limit)]
+            if a.imports:
+                out["imported"] = [catalog.import_triage(conn, a.town, Path(f), by=a.by) for f in a.imports]
+                conn.commit()
+            out["counts"] = conn.execute(
+                """SELECT source, status, coalesce(doc_type, '(untriaged)') AS doc_type, keep, count(*) AS n
+                     FROM doc_catalog WHERE town_slug=%s GROUP BY 1,2,3,4 ORDER BY 1,2,5 DESC""", (a.town,)).fetchall()
+        print(to_json(out))
+        return 0
 
     if a.cmd == "unpause":
         with db.connect(settings.database_url) as conn:
@@ -134,7 +176,7 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 docs = find_unread(conn, town.slug)[:a.limit]
             with PoliteClient(min_interval=town.http.min_interval_seconds, retries=town.http.retries) as http:
-                results = reextract(conn, http, settings.data_dir, town.slug, docs, dry_run=a.dry_run)
+                results = reextract(conn, http, settings.data_dir, town.slug, docs, dry_run=a.dry_run, high_value=a.high_value)
         print(to_json({"candidates": len(docs), "results": results}))
         return 0 if all(r["status"] != "error" for r in results) else 1
 

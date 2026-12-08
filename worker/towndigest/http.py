@@ -65,6 +65,37 @@ class PoliteClient:
             if delay > 0:
                 self._sleep(delay)
 
+    def peek(self, url: str) -> tuple[int, str | None]:
+        """GET without following redirects and without reading the body: (status, Location header).
+        Lists a CivicPlus Document Center from its redirects (some sites answer HEAD with 404, so GET it is).
+        Same pacing and retries as get(); 4xx is a normal answer here, not an error."""
+        host = urlsplit(url).netloc
+        last_err: Exception | None = None
+        for attempt in range(self.retries + 1):
+            self._wait_turn(host)
+            try:
+                with self._client.stream("GET", url, follow_redirects=False) as r:
+                    self._last[host] = time.monotonic()
+                    if r.status_code in (429, 500, 502, 503, 504):
+                        raise FetchError(f"HTTP {r.status_code}")
+                    if r.status_code == 202 and r.headers.get("x-amzn-waf-action"):
+                        raise FetchError("blocked by a bot-detection challenge")
+                    return r.status_code, r.headers.get("location")
+            except FetchError as e:
+                last_err = e
+                if "bot-detection" in str(e):
+                    break
+            except (httpx.TransportError, httpx.TimeoutException) as e:
+                self._last[host] = time.monotonic()
+                last_err = e
+                if "UNEXPECTED_EOF" in str(e) and attempt >= 1:
+                    break
+            if attempt < self.retries:
+                backoff = min(120.0, 5.0 * (2 ** attempt))
+                log.warning("GET %s failed (%s); retry %d in %.0fs", url, last_err, attempt + 1, backoff)
+                self._sleep(backoff)
+        raise FetchError(f"GET {url} failed: {last_err}")
+
     def get(self, url: str, *, max_bytes: int | None = None) -> Fetched:
         host = urlsplit(url).netloc
         limit = max_bytes or self.max_bytes

@@ -32,6 +32,11 @@ OCR_TIMEOUT = 120  # seconds per page, per tool
 # OCR pages below this mean word confidence are listed in meta.low_confidence_pages (and their images kept),
 # so a person or a vision model can check them.
 OCR_LOW_CONFIDENCE = 80.0
+# Kept page images: smaller than the OCR render (150 dpi JPEG, ~0.15 MB a page) and capped per document,
+# except for high-value documents (annual reports, plans, budgets...), which keep every scanned page.
+IMAGE_DPI = 150
+IMAGE_JPEG_QUALITY = 75
+MAX_PAGE_IMAGES = 20
 
 
 @dataclass
@@ -47,7 +52,9 @@ class PdfText:
     text: str
     pages: list[PageText] = field(default_factory=list)
     ocr_unavailable: bool = False
-    image_dir: str | None = None  # where page images of low-confidence / unreadable pages were kept
+    image_dir: str | None = None  # where kept page images are (page-<n>.jpg)
+    image_pages: list[int] = field(default_factory=list)
+    images_capped: bool = False   # more pages qualified than the cap allowed
 
     @property
     def method(self) -> str:
@@ -81,6 +88,9 @@ class PdfText:
         if self.image_dir:
             d = Path(self.image_dir)
             out["page_images"] = str(d.relative_to(root)) if root and d.is_relative_to(root) else str(d)
+            out["image_pages"] = self.image_pages
+            if self.images_capped:
+                out["images_capped"] = True
         empty = [p.n for p in self.pages if p.method == "none"]
         if empty:
             out["empty_pages"] = empty
@@ -96,13 +106,18 @@ def ocr_available() -> bool:
 
 
 def extract_pdf(data: bytes, *, ocr: bool = True, min_words: int = OCR_MIN_WORDS,
-                max_ocr_pages: int = OCR_MAX_PAGES, image_dir: Path | None = None) -> PdfText:
+                max_ocr_pages: int = OCR_MAX_PAGES, image_dir: Path | None = None,
+                high_value: bool = False) -> PdfText:
     """Text of every page. Uses the PDF's own text layer, and OCRs (poppler + Tesseract) any page whose
     text layer has fewer than `min_words` words, i.e. a scanned page. Decided per page, because typed minutes
     often come with scanned attachments.
 
-    With `image_dir`, the rendered images of OCR pages that came back with low confidence or no text are kept
-    there as page-<n>.png, for a person or a vision model to check."""
+    With `image_dir`, page images are kept there as page-<n>.jpg (150 dpi) for a person or a vision model:
+    - normally only OCR pages with low confidence or no text, at most MAX_PAGE_IMAGES per document;
+    - with `high_value` (annual reports, plans, budgets...), every scanned page, with no cap, and up to
+      3x the usual OCR page limit, so the full document is captured."""
+    if high_value:
+        max_ocr_pages *= 3
     from pypdf import PdfReader
 
     reader = PdfReader(io.BytesIO(data))
@@ -137,13 +152,19 @@ def extract_pdf(data: bytes, *, ocr: bool = True, min_words: int = OCR_MIN_WORDS
                     if len(text.split()) > p.words:
                         texts[p.n - 1] = text
                         p.method, p.words, p.confidence = "ocr", len(text.split()), conf
-                    img = Path(tmp) / f"p{p.n}.png"
-                    if image_dir and img.exists() and (p.method == "none" or (
-                            p.confidence is not None and p.confidence < OCR_LOW_CONFIDENCE)):
-                        image_dir.mkdir(parents=True, exist_ok=True)
-                        shutil.move(str(img), image_dir / f"page-{p.n}.png")
-                        result.image_dir = str(image_dir)
-                    img.unlink(missing_ok=True)
+                    (Path(tmp) / f"p{p.n}.png").unlink(missing_ok=True)   # the 300 dpi OCR render
+                    hard = p.method == "none" or (p.confidence is not None and p.confidence < OCR_LOW_CONFIDENCE)
+                    if image_dir and (high_value or hard):
+                        if not high_value and len(result.image_pages) >= MAX_PAGE_IMAGES:
+                            result.images_capped = True
+                            continue
+                        try:
+                            image_dir.mkdir(parents=True, exist_ok=True)
+                            _render_image(pdf_path, p.n, image_dir / f"page-{p.n}")
+                            result.image_pages.append(p.n)
+                            result.image_dir = str(image_dir)
+                        except (subprocess.SubprocessError, OSError) as e:
+                            log.warning("page image %s failed: %s", p.n, e)
             if len(scans) > max_ocr_pages:
                 log.warning("pdf has %d scanned pages; OCR'd the first %d", len(scans), max_ocr_pages)
 
@@ -163,6 +184,13 @@ def _text_layer(page) -> str:
     except Exception:  # noqa: BLE001
         layout = ""
     return layout if len(layout.split()) >= 0.9 * len(plain.split()) and layout.strip() else plain
+
+
+def _render_image(pdf_path: Path, n: int, stem: Path) -> None:
+    """Save one page as <stem>.jpg at IMAGE_DPI: small enough to keep, sharp enough to read."""
+    subprocess.run(["pdftoppm", "-r", str(IMAGE_DPI), "-f", str(n), "-l", str(n), "-jpeg",
+                    "-jpegopt", f"quality={IMAGE_JPEG_QUALITY}", "-singlefile", str(pdf_path), str(stem)],
+                   check=True, capture_output=True, timeout=OCR_TIMEOUT)
 
 
 def _ocr_page(pdf_path: Path, n: int, tmp: Path) -> tuple[str, float | None]:

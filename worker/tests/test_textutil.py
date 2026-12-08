@@ -74,30 +74,46 @@ def test_tsv_confidence_uses_word_rows_only():
     assert _tsv_confidence(header) is None
 
 
-def test_low_confidence_pages_keep_their_images(monkeypatch, tmp_path):
-    confs = {1: 95.0, 2: 55.0, 3: 91.0, 4: 40.0}
-
+def _fake_ocr(monkeypatch, confs):
     def fake_ocr(pdf_path, n, tmp):
-        (tmp / f"p{n}.png").write_bytes(b"png")
         return "word " * 50, confs[n]
+
+    def fake_render(pdf_path, n, stem):
+        stem.with_suffix(".jpg").write_bytes(b"jpg")
 
     monkeypatch.setattr(textutil, "ocr_available", lambda: True)
     monkeypatch.setattr(textutil, "_ocr_page", fake_ocr)
+    monkeypatch.setattr(textutil, "_render_image", fake_render)
+
+
+def test_low_confidence_pages_keep_their_images(monkeypatch, tmp_path):
+    _fake_ocr(monkeypatch, {1: 95.0, 2: 55.0, 3: 91.0, 4: 40.0})
     img_dir = tmp_path / "southborough-ma" / "raw" / "pages" / "abc"
     r = extract_pdf(SCAN.read_bytes(), image_dir=img_dir)
     meta = r.meta(root=tmp_path)
     assert meta["low_confidence_pages"] == [2, 4]
     assert meta["page_images"] == "southborough-ma/raw/pages/abc"
-    assert sorted(p.name for p in img_dir.iterdir()) == ["page-2.png", "page-4.png"]
+    assert meta["image_pages"] == [2, 4] and "images_capped" not in meta
+    assert sorted(p.name for p in img_dir.iterdir()) == ["page-2.jpg", "page-4.jpg"]
 
 
 def test_confident_ocr_keeps_no_images(monkeypatch, tmp_path):
-    def fake_ocr(pdf_path, n, tmp):
-        (tmp / f"p{n}.png").write_bytes(b"png")
-        return "word " * 50, 96.0
-
-    monkeypatch.setattr(textutil, "ocr_available", lambda: True)
-    monkeypatch.setattr(textutil, "_ocr_page", fake_ocr)
+    _fake_ocr(monkeypatch, {n: 96.0 for n in range(1, 5)})
     r = extract_pdf(SCAN.read_bytes(), image_dir=tmp_path / "imgs")
     assert "page_images" not in r.meta() and "low_confidence_pages" not in r.meta()
     assert not (tmp_path / "imgs").exists()
+
+
+def test_image_cap_for_ordinary_documents(monkeypatch, tmp_path):
+    _fake_ocr(monkeypatch, {n: 50.0 for n in range(1, 5)})
+    monkeypatch.setattr(textutil, "MAX_PAGE_IMAGES", 2)
+    meta = extract_pdf(SCAN.read_bytes(), image_dir=tmp_path / "imgs").meta()
+    assert meta["image_pages"] == [1, 2] and meta["images_capped"] is True
+    assert meta["low_confidence_pages"] == [1, 2, 3, 4]   # all still listed for review
+
+
+def test_high_value_keeps_every_scanned_page(monkeypatch, tmp_path):
+    _fake_ocr(monkeypatch, {1: 95.0, 2: 96.0, 3: 40.0, 4: 97.0})
+    monkeypatch.setattr(textutil, "MAX_PAGE_IMAGES", 1)   # the cap does not apply
+    meta = extract_pdf(SCAN.read_bytes(), image_dir=tmp_path / "imgs", high_value=True).meta()
+    assert meta["image_pages"] == [1, 2, 3, 4] and "images_capped" not in meta

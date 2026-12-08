@@ -239,7 +239,8 @@ class AgendaCenterAdapter:
                *, board, meeting_date) -> None:
         f = ctx.http.get(url, max_bytes=max_bytes)
         if is_pdf(f.content_type, f.content):
-            pdf = extract_pdf(f.content, image_dir=page_image_dir(ctx.data_dir, ctx.town.slug, sha256(f.content)))
+            pdf = extract_pdf(f.content, image_dir=page_image_dir(ctx.data_dir, ctx.town.slug, sha256(f.content)),
+                              high_value=bool(source.options.get("high_value")))
             body = pdf.text
             meta = {**meta, **pdf.meta(ctx.data_dir)}
         else:

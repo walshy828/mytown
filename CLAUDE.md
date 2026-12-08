@@ -21,6 +21,17 @@ instead of doing it on the main model or spawning subagents that inherit it:
 - Check what the agents return (validate the files, spot-check content) on the main model before importing anything.
 - Run OCR with `towndigest extract` first. Have an agent look at page images only where OCR confidence is low.
 
+## Document catalog triage (Phase 1)
+
+Titles that the rules in `worker/towndigest/catalog.py` can't sort wait in `doc_catalog` with no `doc_type`. To sort them here:
+
+1. `towndigest catalog --town southborough-ma --export <dir>` writes `triage-in-NNN.json` batches (200 titles each,
+   with the instructions and output format inside).
+2. Run one `town-triage` (Haiku) agent per few batches, in parallel. Each writes `triage-out-NNN.json` next to its input.
+3. Spot-check a sample on the main model, then `towndigest catalog --town southborough-ma --import <dir>/triage-out-*.json`.
+
+Rows set by hand (`triage_by = 'human'`) are never overwritten.
+
 ## Working notes
 
 - The town site needs a 3-second request pace (`PoliteClient`). Don't burst it.

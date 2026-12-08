@@ -67,14 +67,15 @@ def find_unread(conn, town_slug: str) -> list[dict]:
 
 
 def reextract_document(conn, http: PoliteClient, data_dir: Path, town_slug: str, doc: dict,
-                       *, dry_run: bool = False) -> dict:
+                       *, dry_run: bool = False, high_value: bool = False) -> dict:
     """Download a stored document's PDF again, extract (with OCR), and update its body and meta when that
     gives more text. The content hash stays the PDF's hash; the summary input hash picks up the change
     through meta.text_method (see ai.summarize.DOCS_JSON)."""
     f = http.get(doc["url"])
     if not is_pdf(f.content_type, f.content):
         return {"id": doc["id"], "status": "error", "error": f"not a PDF ({f.content_type})"}
-    r: PdfText = extract_pdf(f.content, image_dir=None if dry_run else page_image_dir(data_dir, town_slug, sha256(f.content)))
+    r: PdfText = extract_pdf(f.content, image_dir=None if dry_run else page_image_dir(data_dir, town_slug, sha256(f.content)),
+                             high_value=high_value)
     before, after = word_count(doc["body"]), word_count(r.text)
     res = {"id": doc["id"], "title": doc["title"], "meeting_id": doc["meeting_id"], "words_before": before,
            "words_after": after, **r.meta(data_dir)}
@@ -96,11 +97,11 @@ def reextract_document(conn, http: PoliteClient, data_dir: Path, town_slug: str,
 
 
 def reextract(conn, http: PoliteClient, data_dir: Path, town_slug: str, docs: list[dict],
-              *, dry_run: bool = False) -> list[dict]:
+              *, dry_run: bool = False, high_value: bool = False) -> list[dict]:
     out = []
     for d in docs:
         try:
-            out.append(reextract_document(conn, http, data_dir, town_slug, d, dry_run=dry_run))
+            out.append(reextract_document(conn, http, data_dir, town_slug, d, dry_run=dry_run, high_value=high_value))
             conn.commit()
         except Exception as e:  # noqa: BLE001 - keep going; report per document
             conn.rollback()

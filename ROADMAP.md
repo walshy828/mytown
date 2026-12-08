@@ -296,8 +296,8 @@ Check current pricing before the backfill run and set a token budget in config.
 
 | Phase | Build | You get |
 |---|---|---|
-| **0. Use what we have** | Run Pass B on the 108 unsummarised meetings; let topics start to fill | Topics and digests that actually work, before adding more sources |
-| **1. Catalog** | `civicplus_document_center` adapter (list + triage only) + an Archive Center lister + a `/documents` page to browse and search the catalog | A complete, searchable index of everything the town has posted, with types, bodies and years |
+| **0. Use what we have** · `done` | Run Pass B on the 108 unsummarised meetings; let topics start to fill | Topics and digests that actually work, before adding more sources |
+| **1. Catalog** · `building` | `civicplus_documents` adapter (list + triage only) + an Archive Center lister + a `/documents` page to browse and search the catalog | A complete, searchable index of everything the town has posted, with types, bodies and years |
 | **2. Annual reports** | Download + OCR 2013–2025; Pass A per department section; pull out metrics and commitments | Department profiles ("how the government works"), 13-year trends, a promises-kept list |
 | **3. Plans → goals** | Read the plans and studies; the AI drafts entries in `goals.yaml` for you to approve | A strategy frame wider than one Select Board year |
 | **4. Graph + dossiers** | `entities`/`mentions`/`edges`, Pass C review queue, Pass D dossiers on topic pages | "Catch me up", "why it matters", "what if it doesn't happen", with sources |
@@ -313,8 +313,11 @@ Check current pricing before the backfill run and set a token budget in config.
 
 ### Next steps
 
-1. Phase 0: run the summary backlog and look at what comes out.
-2. Phase 1: catalog adapter, then run the full listing once overnight and look at the triage results together before downloading anything.
+1. ✅ Phase 0 (2026-12-08): 81 meetings summarized (Haiku/Opus agents), 52 topic pages built from them.
+2. Phase 1 (building, 2026-12-08): `doc_catalog` table ([0008](db/migrations/0008_doc_catalog.sql)), `civicplus_documents` adapter
+   ([civicplus_documents.py](worker/towndigest/adapters/civicplus_documents.py)), rules + Haiku triage hand-off
+   ([catalog.py](worker/towndigest/catalog.py), `towndigest catalog --export/--import`), and `/documents`.
+   Left: the full listing (~6,600 IDs: 600 a night, or one ~5½-hour run), Haiku triage of what the rules leave, and a look at the results together before downloading anything.
 3. Write the Pass A `DocumentCard` schema next to `MeetingSummary` in [schemas.py](worker/towndigest/ai/schemas.py), and try it on the 3 annual reports already collected.
 
 ---
@@ -394,6 +397,12 @@ Shipped:
 4. ✅ Tier 3, the Claude Desktop way: images of pages below 80% confidence (or with no text) are kept under
    `data/<town>/raw/pages/<hash>/`, and `meta.page_images` points to them. The `town-reader` agent (Haiku,
    [.claude/agents/town-reader.md](.claude/agents/town-reader.md)) checks just those pages.
+
+Storage policy (2026-12-08): only text is kept from downloaded PDFs (the originals stay on the town's site).
+Page images are 150 dpi JPEGs (~170 KB a page). Ordinary documents keep images of hard-to-read pages only, at most 20.
+Must-read documents keep every scanned page with no cap: `high_value: true` on a source (annual reports, Town Meeting),
+or `doc_catalog.high_value` (set by rules for annual reports, plans, budgets, audits and warrants, by Haiku triage, or by hand).
+Estimate: text under 0.5 GB for ~1,500 files; images ~50 MB per fully scanned 300-page annual report.
 
 Parked until Phase 2 shows the need: tier 3 through an API vision model in the worker (open question 1), and `ocrmypdf` searchable PDFs (question 3).
 Known gap: `--missing` finds documents that are short or flagged. A long typed PDF with a scanned attachment needs `--doc ID` until the Phase 1 catalog re-checks every PDF.

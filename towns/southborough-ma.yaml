@@ -114,6 +114,7 @@ sources:
     type: page_watch
     title: Town Meeting Information
     url: https://southboroughma.gov/884/Town-Meeting-Information
+    high_value: true     # keep an image of every scanned page (no cap)
     # Also download the linked warrants, minutes (results) and article presentations.
     fetch_documents: true
     extra_documents:
@@ -124,15 +125,29 @@ sources:
     type: page_watch
     title: Warrant – Special Town Meeting, Saturday October 17, 2026
     url: https://southboroughma.gov/1052/Warrant-Special-Town-Meeting-Saturday-Oc
+    high_value: true     # keep an image of every scanned page (no cap)
     fetch_documents: true
     extra_documents:
       # In the page's side navigation, which the page text extraction leaves out.
       - {label: "IMA – Regional Dispatch (MetroWest RECC district agreement)", url: "https://southboroughma.gov/DocumentCenter/View/1506/IMA---Regional-Dispatch-PDF"}
 
+  - id: documents
+    type: civicplus_documents
+    # Catalog of every file in the Document Center and Archive Center, listed from titles (no downloads).
+    # One request per ID at the 3-second pace: the first full listing (~6,600 IDs) takes ~5.5 hours, so it is
+    # spread over nights (backfill_per_run), or run once with: towndigest run --sources documents --set documents.backfill_per_run=7000
+    base_url: https://southboroughma.gov
+    highest_known_id: 6580      # seen 2026-12-08; only used on the first run
+    new_gap: 30                 # stop looking for new IDs after 30 missing in a row
+    backfill_per_run: 600       # ~30 minutes a night until ID 1 is reached
+    recheck_per_run: 50
+    archive: true
+
   - id: annual-reports
     type: page_watch
     title: Annual Town Reports
     url: https://southboroughma.gov/611/Annual-Town-Reports
+    high_value: true     # keep an image of every scanned page (no cap)
     # Every board's and department's yearly report. Large PDFs: a few per run.
     fetch_documents: true
     max_documents_per_run: 3

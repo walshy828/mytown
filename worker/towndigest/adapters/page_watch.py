@@ -112,7 +112,8 @@ class PageWatchAdapter:
                 ctx.conn.commit()
                 continue
             h = sha256(f.content)
-            pdf = extract_pdf(f.content, image_dir=page_image_dir(ctx.data_dir, ctx.town.slug, h))
+            pdf = extract_pdf(f.content, image_dir=page_image_dir(ctx.data_dir, ctx.town.slug, h),
+                              high_value=bool(source.options.get("high_value")))
             body = pdf.text
             pages = len(pdf.pages) or 1
             words = len(_PAGE_RE.sub("", body).split())
