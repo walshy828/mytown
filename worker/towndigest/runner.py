@@ -39,8 +39,11 @@ def _local(iso: str, town: Town) -> str:
 
 
 def run_town(settings: Settings, town: Town, *, trigger: str = "cli", sources: list[str] | None = None,
-             since_days: int | None = None, ahead_days: int | None = None, http=None, today=None, youtube=None) -> dict:
-    lock = _locks.setdefault(town.slug, threading.Lock())
+             since_days: int | None = None, ahead_days: int | None = None, http=None, today=None, youtube=None,
+             lock_key: str | None = None) -> dict:
+    """`lock_key` lets a long run (the document catalog) hold its own lock instead of the town's, so the
+    nightly collection still runs beside it."""
+    lock = _locks.setdefault(lock_key or town.slug, threading.Lock())
     if not lock.acquire(blocking=False):
         raise AlreadyRunning(f"{town.slug}: a run is already in progress")
     try:

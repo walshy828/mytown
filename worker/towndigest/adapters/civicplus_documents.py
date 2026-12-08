@@ -31,10 +31,43 @@ from ..textutil import extract_pdf, is_pdf, page_image_dir, sha256, write_raw
 MAX_FETCH_TRIES = 3
 
 
+class Stopped(Exception):
+    """Someone asked this source to stop (admin page Stop button: source_state stop_requested)."""
+
+
+def stop_requested(conn, slug: str, source_id: str) -> bool:
+    return bool(db.get_state(conn, slug, source_id, "stop_requested"))
+
+
+def _lock_key(slug: str, source_id: str) -> str:
+    return f"catalog:{slug}:{source_id}"
+
+
 class CivicPlusDocumentsAdapter:
     type = "civicplus_documents"
 
     def collect(self, ctx: RunContext, source: Source) -> None:
+        conn, slug = ctx.conn, ctx.town.slug
+        # One run of this source at a time, across processes (worker, API thread, `docker compose exec`).
+        got = conn.execute("SELECT pg_try_advisory_lock(hashtext(%s)) AS ok", (_lock_key(slug, source.id),)).fetchone()["ok"]
+        conn.commit()
+        if not got:
+            ctx.counts[f"{source.id}:busy"] += 1   # another run is working on the catalog; this one leaves it alone
+            return
+        db.set_state(conn, slug, source.id, "stop_requested", False)   # an old Stop must not end this run
+        conn.commit()
+        try:
+            self._collect(ctx, source)
+        except Stopped:
+            conn.rollback()
+            db.set_state(conn, slug, source.id, "stop_requested", False)
+            _stage(conn, slug, source.id, "stopped")
+            ctx.counts[f"{source.id}:stopped"] += 1
+        finally:
+            conn.execute("SELECT pg_advisory_unlock(hashtext(%s))", (_lock_key(slug, source.id),))
+            conn.commit()
+
+    def _collect(self, ctx: RunContext, source: Source) -> None:
         o = source.options
         base = o.get("base_url", "https://southboroughma.gov").rstrip("/")
         slug = ctx.town.slug
@@ -42,6 +75,8 @@ class CivicPlusDocumentsAdapter:
         stats = {"new": 0, "renamed": 0, "seen": 0, "gone": 0, "missing": 0}
 
         def check(item_id: int) -> str:
+            if stop_requested(conn, slug, source.id):
+                raise Stopped
             url = f"{base}/DocumentCenter/View/{item_id}"
             status, loc = ctx.http.peek(url)
             hit = catalog.parse_view_location(loc) if status in (301, 302) else None
@@ -81,7 +116,11 @@ class CivicPlusDocumentsAdapter:
             for _ in range(int(o.get("backfill_per_run", 300))):
                 if nxt < floor:
                     break
-                check(nxt)
+                try:
+                    check(nxt)
+                except (FetchError, Stopped):
+                    db.set_state(conn, slug, source.id, "backfill_next", nxt)   # resume at this ID
+                    raise
                 nxt -= 1
                 if nxt % 25 == 0:
                     db.set_state(conn, slug, source.id, "backfill_next", nxt)
@@ -97,8 +136,8 @@ class CivicPlusDocumentsAdapter:
                     (slug, int(o.get("recheck_per_run", 50)))).fetchall():
                 check(r["item_id"])
             conn.commit()
-        except FetchError:
-            conn.commit()   # keep what was listed before the site stopped answering
+        except (FetchError, Stopped):
+            conn.commit()   # keep what was listed before the site stopped answering, or before Stop
             raise           # the runner reports it, and pauses the source if the site is refusing connections
 
         if o.get("archive", True):
@@ -123,6 +162,8 @@ class CivicPlusDocumentsAdapter:
                 ORDER BY high_value IS TRUE DESC, year DESC NULLS LAST, item_id DESC LIMIT %s""",
             (slug, MAX_FETCH_TRIES, limit)).fetchall()
         for r in rows:
+            if stop_requested(conn, slug, source.id):
+                raise Stopped
             try:
                 status = self._fetch_one(ctx, source, base, r, max_bytes)
             except FetchError as e:

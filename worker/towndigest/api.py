@@ -3,6 +3,8 @@
   GET  /health                         -> {"ok": true, "next_runs": {...}}
   POST /run?town=<slug>&since_days=&ahead_days=&sources=a,b&trigger=manual|backfill
   POST /ai?town=<slug>&task=summarize|digest
+  POST /catalog?town=<slug>&list=<IDs to list>&read=<files to read>   run the document catalog source alone
+  POST /catalog/stop?town=<slug>                                      ask a catalog run to stop (any process)
   POST /upload?town=<slug>&kind=databank&name=<report>&ext=csv|xlsx   body: the file
        header x-api-token: WORKER_API_TOKEN      -> 202 {"started": true}
 
@@ -55,7 +57,7 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
 
         def do_POST(self):
             u = urlsplit(self.path)
-            if u.path not in ("/run", "/ai", "/upload"):
+            if u.path not in ("/run", "/ai", "/upload", "/catalog", "/catalog/stop"):
                 return self._json(404, {"error": "not found"})
             token = self.headers.get("x-api-token", "")
             if not settings.worker_api_token or not hmac.compare_digest(token, settings.worker_api_token):
@@ -68,6 +70,10 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
                 return self._ai(town, q.get("task", "summarize"))
             if u.path == "/upload":
                 return self._upload(town, q)
+            if u.path == "/catalog":
+                return self._catalog(town, q)
+            if u.path == "/catalog/stop":
+                return self._catalog_stop(town)
             lock = _locks.get(town.slug)
             if lock and lock.locked():
                 return self._json(409, {"error": "a run is already in progress"})
@@ -123,6 +129,51 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
 
             threading.Thread(target=go, daemon=True, name=f"upload-{town.slug}").start()
             self._json(202, {"saved": True, "started": True, "file": f"{name}.{ext}"})
+
+        def _catalog_source(self, town):
+            return next((s for s in town.sources if s.type == "civicplus_documents" and s.enabled), None)
+
+        def _catalog(self, town, q):
+            src = self._catalog_source(town)
+            if src is None:
+                return self._json(400, {"error": "this town has no enabled document catalog source"})
+            try:
+                listing, reading = int(q.get("list", 0)), int(q.get("read", 0))
+            except ValueError:
+                return self._json(400, {"error": "list and read must be whole numbers"})
+            if not (0 <= listing <= 20000 and 0 <= reading <= 5000) or listing + reading == 0:
+                return self._json(400, {"error": "list 0-20000 IDs and read 0-5000 files, not both 0"})
+            key = f"{town.slug}:catalog"
+            lock = _locks.get(key)
+            if lock and lock.locked():
+                return self._json(409, {"error": "a catalog run is already in progress"})
+            run_cfg = town.model_copy(deep=True)
+            s = next(x for x in run_cfg.sources if x.id == src.id)
+            s.__pydantic_extra__.update({"backfill_per_run": listing, "fetch_per_run": reading})
+            if listing == 0:   # reading only: skip the scan for new IDs and the archive lists too
+                s.__pydantic_extra__.update({"new_gap": 0, "recheck_per_run": 0, "archive": False})
+
+            def go():
+                try:
+                    run_town(settings, run_cfg, trigger="manual", sources=[src.id], lock_key=key)
+                except AlreadyRunning:
+                    pass
+                except Exception:  # noqa: BLE001
+                    log.exception("catalog run failed")
+
+            threading.Thread(target=go, daemon=True, name=f"catalog-{town.slug}").start()
+            self._json(202, {"started": True, "list": listing, "read": reading})
+
+        def _catalog_stop(self, town):
+            from . import db
+
+            src = self._catalog_source(town)
+            if src is None:
+                return self._json(400, {"error": "this town has no enabled document catalog source"})
+            with db.connect(settings.database_url) as conn:
+                db.set_state(conn, town.slug, src.id, "stop_requested", True)
+                conn.commit()
+            self._json(202, {"stopping": True})
 
         def _ai(self, town, task):
             from .ai.pipeline import digest_step, summarize_step

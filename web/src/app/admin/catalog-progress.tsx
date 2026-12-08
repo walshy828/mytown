@@ -1,5 +1,6 @@
 import { getCatalogProgress } from "@/lib/catalog";
 import { AutoRefresh } from "./auto-refresh";
+import { CatalogControls } from "./catalog-controls";
 
 const PACE_SECONDS = 3;          // the town site's request pace
 const READ_SECONDS = 8;          // rough time to download and read one file, OCR included
@@ -47,9 +48,11 @@ export async function CatalogProgress() {
             {p.running.length > 1 ? ` · ${p.running.length} runs at once` : ""}
           </span>
         ) : (
-          <span className="text-sm text-stone-500">idle · last activity {ago(p.last_activity)}</span>
+          <span className="text-sm text-stone-500">{p.stage === "stopped" ? "stopped" : "idle"} · last activity {ago(p.last_activity)}</span>
         )}
       </div>
+
+      <CatalogControls running={active && !stalled} listLeft={listingDone ? 0 : left ?? 0} toRead={p.to_read} />
 
       <div className="mt-3 grid gap-4 md:grid-cols-3">
         <div className="rounded-lg border border-stone-200 bg-white p-4">

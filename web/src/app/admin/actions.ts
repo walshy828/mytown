@@ -56,3 +56,34 @@ export async function uploadDatabank(_prev: RunState, form: FormData): Promise<R
     return UNREACHABLE;
   }
 }
+
+/** Start a document catalog run: list up to `list` IDs (walking down to min_id) and read up to `read` kept files. */
+export async function startCatalog(_prev: RunState, form: FormData): Promise<RunState> {
+  const list = Math.max(0, Math.floor(Number(form.get("list") ?? 0)) || 0);
+  const read = Math.max(0, Math.floor(Number(form.get("read") ?? 0)) || 0);
+  if (list + read === 0) return { ok: false, message: "Set how many IDs to list or files to read." };
+  const params = new URLSearchParams({ town: TOWN, list: String(list), read: String(read) });
+  try {
+    const res = await fetch(`${WORKER()}/catalog?${params}`, { method: "POST", headers: HEADERS(), cache: "no-store" });
+    const body = await res.json().catch(() => ({}));
+    refresh();
+    if (res.status === 202) return { ok: true, message: "Started. Progress shows above within a few seconds." };
+    return { ok: false, message: body.error ?? `Worker returned HTTP ${res.status}` };
+  } catch {
+    return UNREACHABLE;
+  }
+}
+
+/** Ask the running catalog run to stop. It stops before its next request and keeps its place. */
+export async function stopCatalog(_prev: RunState): Promise<RunState> {
+  try {
+    const res = await fetch(`${WORKER()}/catalog/stop?${new URLSearchParams({ town: TOWN })}`,
+      { method: "POST", headers: HEADERS(), cache: "no-store" });
+    refresh();
+    if (res.status === 202) return { ok: true, message: "Stopping. It finishes the current request (a few seconds; longer while reading a big file)." };
+    const body = await res.json().catch(() => ({}));
+    return { ok: false, message: body.error ?? `Worker returned HTTP ${res.status}` };
+  } catch {
+    return UNREACHABLE;
+  }
+}

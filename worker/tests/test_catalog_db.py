@@ -147,3 +147,47 @@ def test_close_interrupted_runs(settings):  # noqa: F811
         assert db.close_interrupted_runs(conn) == 1
         row = conn.execute("SELECT status, errors FROM runs ORDER BY id DESC LIMIT 1").fetchone()
         assert row["status"] == "failed" and "interrupted" in row["errors"][0]["error"]
+
+
+def _documents(town, **opts):
+    src = next(s for s in town.sources if s.id == "documents")
+    src.__pydantic_extra__.update({"highest_known_id": 8, "new_gap": 2, "backfill_per_run": 10, "min_id": 1,
+                                   "archive": False, "fetch_per_run": 0, **opts})
+    return src
+
+
+def test_stop_ends_a_catalog_run_and_keeps_its_place(settings):  # noqa: F811
+    town = load_town(ROOT / "towns" / "southborough-ma.yaml")
+    _documents(town)
+
+    class StopAfter(FakeSite):
+        def peek(self, url):
+            if len(self.peeks) == 4:   # someone presses Stop on the admin page
+                with db.connect(settings.database_url) as c:
+                    db.set_state(c, town.slug, "documents", "stop_requested", True)
+                    c.commit()
+            return super().peek(url)
+
+    site = StopAfter(dict(TITLES))
+    r = run_town(settings, town, http=site, today=date(2026, 12, 8), sources=["documents"])
+    assert r["errors"] == [] and r["counts"]["documents:stopped"] == 1
+    assert site.peeks == [9, 10, 8, 7, 6]       # new scan, then backfill 8, 7, 6; Stop pressed during the 5th request
+    with db.connect(settings.database_url) as conn:
+        assert db.get_state(conn, town.slug, "documents", "stage") == "stopped"
+        assert db.get_state(conn, town.slug, "documents", "stop_requested") is False
+        assert db.get_state(conn, town.slug, "documents", "backfill_next") == 5   # resumes at 5
+
+    site2 = FakeSite(dict(TITLES))
+    run_town(settings, town, http=site2, today=date(2026, 12, 9), sources=["documents"])
+    assert site2.peeks[2:] == [5, 4, 3, 2, 1]
+
+
+def test_second_catalog_run_leaves_it_alone(settings):  # noqa: F811
+    town = load_town(ROOT / "towns" / "southborough-ma.yaml")
+    _documents(town)
+    with db.connect(settings.database_url) as other:   # another process holds the catalog
+        db.sync_town(other, town, settings.towns_dir)
+        other.execute("SELECT pg_advisory_lock(hashtext(%s))", (f"catalog:{town.slug}:documents",))
+        site = FakeSite(dict(TITLES))
+        r = run_town(settings, town, http=site, today=date(2026, 12, 8), sources=["documents"])
+        assert site.peeks == [] and r["counts"]["documents:busy"] == 1 and r["errors"] == []
