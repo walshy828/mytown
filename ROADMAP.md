@@ -317,7 +317,11 @@ Check current pricing before the backfill run and set a token budget in config.
 2. Phase 1 (building, 2026-12-08): `doc_catalog` table ([0008](db/migrations/0008_doc_catalog.sql)), `civicplus_documents` adapter
    ([civicplus_documents.py](worker/towndigest/adapters/civicplus_documents.py)), rules + Haiku triage hand-off
    ([catalog.py](worker/towndigest/catalog.py), `towndigest catalog --export/--import`), and `/documents`.
-   Left: the full listing (~6,600 IDs: 600 a night, or one ~5½-hour run), Haiku triage of what the rules leave, and a look at the results together before downloading anything.
+   Listing is limited to the last ~5 years (`min_id: 1500`, ~5,100 IDs, ~4,000 live files); lower `min_id` later to go further back.
+   Reading is built: `fetch_per_run` downloads rows marked keep (must-read first), stores them as `catalog_doc` documents
+   (text, page images, and the original PDF for must-read), links a file another source already stored instead of copying it,
+   and skips non-PDFs (`doc_catalog.fetch_status` / `fetch_note`). It is off (0) until the catalog is reviewed.
+   Left: the full listing, Haiku triage of what the rules leave, a look at the results together, then turn reading on.
 3. Write the Pass A `DocumentCard` schema next to `MeetingSummary` in [schemas.py](worker/towndigest/ai/schemas.py), and try it on the 3 annual reports already collected.
 
 ---

@@ -8,11 +8,17 @@ Each run:
   3. recheck: re-ask `recheck_per_run` of the longest-unchecked live IDs, to notice deletions and renames.
 Archive Center: the list picker on /Archive.aspx gives the lists; each list page gives (ADID, title).
 
-Nothing is downloaded. Rules triage the titles on insert (catalog.triage_title); the rest wait for a model.
+Listing downloads nothing. Rules triage the titles on insert (catalog.triage_title); the rest wait for a model.
+
+Then, read: download up to `fetch_per_run` rows marked keep (must-read first, newest first), read the text
+(OCR for scans), and store each as a document (kind `catalog_doc`), linked from doc_catalog.document_id.
+Must-read rows keep every scanned page image and the original PDF. A file another source already stored
+(same URL or same bytes) is linked, not stored twice. Non-PDF files are skipped for now.
 
 Options (towns/<slug>.yaml):
   base_url, highest_known_id (where to start the first time), new_gap (30), backfill_per_run (300),
-  recheck_per_run (50), archive (true), min_id (1: lowest ID to backfill to; lower it later to go further back)
+  recheck_per_run (50), archive (true), min_id (1: lowest ID to backfill to; lower it later to go further back),
+  fetch_per_run (0: how many keep rows to download and read a run), max_file_mb (80)
 """
 from __future__ import annotations
 
@@ -20,6 +26,9 @@ from .. import catalog, db
 from ..config import Source
 from ..http import FetchError
 from ..runctx import RunContext
+from ..textutil import extract_pdf, is_pdf, page_image_dir, sha256, write_raw
+
+MAX_FETCH_TRIES = 3
 
 
 class CivicPlusDocumentsAdapter:
@@ -91,8 +100,83 @@ class CivicPlusDocumentsAdapter:
         if o.get("archive", True):
             self._archive(ctx, source, base, stats)
         conn.commit()
+        if int(o.get("fetch_per_run", 0)) > 0:
+            self._fetch(ctx, source, base, int(o["fetch_per_run"]), stats)
         db.set_state(conn, slug, source.id, "last_stats", stats)
         conn.commit()
+
+    def _fetch(self, ctx: RunContext, source: Source, base: str, limit: int, stats: dict) -> None:
+        """Download and read catalog rows marked keep that have no document yet."""
+        conn, slug = ctx.conn, ctx.town.slug
+        max_bytes = int(source.options.get("max_file_mb", 80)) * 1024 * 1024
+        rows = conn.execute(
+            """SELECT source, item_id, url, title, doc_type, board, year, collection, high_value
+                 FROM doc_catalog
+                WHERE town_slug=%s AND keep AND status='live' AND document_id IS NULL
+                  AND (fetch_status IS NULL OR (fetch_status='error' AND fetch_tries < %s))
+                ORDER BY high_value IS TRUE DESC, year DESC NULLS LAST, item_id DESC LIMIT %s""",
+            (slug, MAX_FETCH_TRIES, limit)).fetchall()
+        for r in rows:
+            try:
+                status = self._fetch_one(ctx, source, base, r, max_bytes)
+            except FetchError as e:
+                msg = str(e)
+                if "HTTP 404" in msg or "HTTP 410" in msg:
+                    catalog.mark_gone(conn, slug, r["source"], r["item_id"])
+                    status = "gone"
+                elif "too large" in msg or "HTTP 4" in msg:
+                    _set_fetch(conn, slug, r, "skipped", msg)
+                    status = "skipped"
+                else:
+                    _set_fetch(conn, slug, r, "error", msg)
+                    conn.commit()
+                    raise   # the site may be refusing: let the runner report it and pause the source
+            except Exception as e:  # noqa: BLE001 - a broken file must not stop the rest
+                conn.rollback()
+                _set_fetch(conn, slug, r, "error", f"{type(e).__name__}: {e}"[:500])
+                ctx.error(source.id, f"could not read {r['title']}: {e}", r["url"])
+                status = "error"
+            conn.commit()
+            stats[f"fetch:{status}"] = stats.get(f"fetch:{status}", 0) + 1
+
+    def _fetch_one(self, ctx: RunContext, source: Source, base: str, r: dict, max_bytes: int) -> str:
+        conn, slug = ctx.conn, ctx.town.slug
+        view = f"{base}/DocumentCenter/View/{r['item_id']}"
+        if r["source"] == "documentcenter":
+            prev = conn.execute(
+                "SELECT id FROM documents WHERE town_slug=%s AND (url=%s OR url LIKE %s) ORDER BY id LIMIT 1",
+                (slug, view, view + "/%")).fetchone()
+            if prev:
+                return _link(conn, slug, r, prev["id"], "already stored from the same URL")
+        f = ctx.http.get(r["url"], max_bytes=max_bytes)
+        if not is_pdf(f.content_type, f.content):
+            _set_fetch(conn, slug, r, "skipped", f"not a PDF ({f.content_type or 'unknown type'})")
+            ctx.item(source_id=source.id, kind="catalog_doc", status="skipped", title=r["title"], url=r["url"])
+            return "skipped"
+        h = sha256(f.content)
+        prev = conn.execute("SELECT id FROM documents WHERE town_slug=%s AND content_hash=%s ORDER BY id LIMIT 1",
+                            (slug, h)).fetchone()
+        if prev:
+            return _link(conn, slug, r, prev["id"], "same file already stored by another source")
+
+        high = bool(r["high_value"])
+        pdf = extract_pdf(f.content, image_dir=page_image_dir(ctx.data_dir, slug, h), high_value=high)
+        title = r["title"]
+        path = write_raw(ctx.data_dir, slug, f"catalog/{r['source']}/{r['item_id']}_{h[:8]}.txt", pdf.text,
+                         {"title": title, "source_url": r["url"], "doc_type": r["doc_type"], "board": r["board"],
+                          "year": r["year"], "collection": r["collection"]})
+        catalog_meta = {k: r[k] for k in ("doc_type", "board", "year", "collection") if r[k] is not None}
+        doc_id, status = db.upsert_document(
+            conn, slug, source_id=source.id, kind="catalog_doc", external_key=f"catalog:{r['source']}:{r['item_id']}",
+            url=f.url or r["url"], content_hash=h, body=pdf.text, title=title, content_type=f.content_type,
+            bytes_=len(f.content), text_path=path,
+            meta={"catalog": catalog_meta, "high_value": high, **pdf.meta(ctx.data_dir)})
+        conn.execute("""UPDATE doc_catalog SET document_id=%s, fetch_status='read', fetch_note=NULL,
+                               fetch_tries=fetch_tries+1, fetched_at=now()
+                         WHERE town_slug=%s AND source=%s AND item_id=%s""", (doc_id, slug, r["source"], r["item_id"]))
+        ctx.item(source_id=source.id, kind="catalog_doc", status=status, title=title, url=r["url"], path=path,
+                 chars=len(pdf.text))
+        return "read"
 
     def _archive(self, ctx: RunContext, source: Source, base: str, stats: dict) -> None:
         try:
@@ -109,3 +193,14 @@ class CivicPlusDocumentsAdapter:
                                  url=f"{base}/Archive.aspx?ADID={adid}")
         except FetchError as e:
             ctx.error(source.id, f"archive listing failed: {e}")
+
+
+def _set_fetch(conn, slug: str, r: dict, status: str, note: str | None) -> None:
+    conn.execute("""UPDATE doc_catalog SET fetch_status=%s, fetch_note=%s, fetch_tries=fetch_tries+1, fetched_at=now()
+                     WHERE town_slug=%s AND source=%s AND item_id=%s""", (status, note, slug, r["source"], r["item_id"]))
+
+
+def _link(conn, slug: str, r: dict, doc_id: int, note: str) -> str:
+    conn.execute("""UPDATE doc_catalog SET document_id=%s, fetch_status='linked', fetch_note=%s, fetched_at=now()
+                     WHERE town_slug=%s AND source=%s AND item_id=%s""", (doc_id, note, slug, r["source"], r["item_id"]))
+    return "linked"

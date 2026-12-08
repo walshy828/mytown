@@ -94,3 +94,46 @@ def test_backfill_stops_at_min_id(settings):  # noqa: F811
     site = FakeSite(dict(TITLES))
     run_town(settings, town, http=site, today=date(2026, 12, 8), sources=["documents"])
     assert site.peeks == [7, 8, 9, 10, 11, 6, 5, 4]
+
+
+def test_fetch_reads_kept_rows_and_links_duplicates(settings):  # noqa: F811
+    town = load_town(ROOT / "towns" / "southborough-ma.yaml")
+    src = next(s for s in town.sources if s.id == "documents")
+    src.__pydantic_extra__.update({"highest_known_id": 8, "new_gap": 2, "backfill_per_run": 10, "min_id": 1,
+                                   "archive": False, "fetch_per_run": 0})
+    site = FakeSite(dict(TITLES))
+    run_town(settings, town, http=site, today=date(2026, 12, 8), sources=["documents"])
+    budget = (FX / "southborough_fy24_budget.pdf").read_bytes()
+    with db.connect(settings.database_url) as conn:
+        # 4: plan (must-read by rule), 8: plan, 2: marked keep by hand, 1: kept but now deleted on the site
+        conn.execute("UPDATE doc_catalog SET keep=true WHERE item_id IN (1, 2) AND source='documentcenter'")
+        # 2 is the same file another source already stored
+        db.upsert_document(conn, town.slug, source_id="annual-reports", kind="town_doc", external_key="towndoc:x",
+                           url="https://example.org/other.pdf", content_hash=__import__("hashlib").sha256(budget).hexdigest(),
+                           body="budget", title="Budget")
+        conn.commit()
+
+    src.__pydantic_extra__.update({"fetch_per_run": 10})
+    site2 = FakeSite(dict(TITLES))
+    site2.routes.update({
+        f"{BASE}/DocumentCenter/View/4/{TITLES[4]}": ("application/pdf", (FX / "southborough_tax_rate_history.pdf").read_bytes()),
+        f"{BASE}/DocumentCenter/View/8/{TITLES[8]}": ("text/html", b"<html>not a pdf</html>"),
+        f"{BASE}/DocumentCenter/View/2/{TITLES[2]}": ("application/pdf", budget),
+    })
+    r = run_town(settings, town, http=site2, today=date(2026, 12, 9), sources=["documents"])
+    assert r["errors"] == [], r["errors"]
+    with db.connect(settings.database_url) as conn:
+        rows = {x["item_id"]: x for x in conn.execute(
+            "SELECT item_id, status, document_id, fetch_status, fetch_note FROM doc_catalog WHERE source='documentcenter'")}
+        assert rows[4]["fetch_status"] == "read" and rows[4]["document_id"]
+        doc = conn.execute("SELECT kind, source_id, meta, chars FROM documents WHERE id=%s", (rows[4]["document_id"],)).fetchone()
+        assert doc["kind"] == "catalog_doc" and doc["chars"] > 100
+        assert doc["meta"]["high_value"] is True and doc["meta"]["catalog"]["doc_type"] == "plan"
+        assert (settings.data_dir / doc["meta"]["original_pdf"]).exists()      # must-read keeps the original
+        assert rows[8]["fetch_status"] == "skipped" and "not a PDF" in rows[8]["fetch_note"]
+        assert rows[2]["fetch_status"] == "linked"
+        assert rows[1]["status"] == "gone" and rows[1]["fetch_status"] is None
+        # Nothing left to fetch: a third run downloads nothing.
+    site3 = FakeSite(dict(TITLES))
+    run_town(settings, town, http=site3, today=date(2026, 12, 10), sources=["documents"])
+    assert not [c for c in site3.calls if "/View/" in c]

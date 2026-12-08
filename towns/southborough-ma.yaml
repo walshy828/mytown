@@ -141,6 +141,10 @@ sources:
     new_gap: 30                 # stop looking for new IDs after 30 missing in a row
     backfill_per_run: 600       # ~30 minutes a night until min_id is reached
     min_id: 1500                # about mid-2020: covers the last 5 years with margin. Lower it to list older files.
+    # Reading: download and read rows marked "worth reading" (must-read first, newest first). Off until the
+    # sorted catalog has been reviewed; then ~100 a night, or all at once with --set documents.fetch_per_run=2000
+    fetch_per_run: 0
+    max_file_mb: 80
     recheck_per_run: 50
     archive: true
 
