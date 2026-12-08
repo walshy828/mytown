@@ -1,0 +1,74 @@
+from pathlib import Path
+
+import pytest
+
+from towndigest import textutil
+from towndigest.textutil import PageText, PdfText, _tsv_confidence, extract_pdf, ocr_available
+
+FX = Path(__file__).parent / "fixtures"
+SCAN = FX / "scanned_minutes_cemetery_2026-09-24.pdf"  # 4 page images, no text layer
+TYPED = FX / "southborough_vacancies_2026-08-06.pdf"     # ordinary text PDF
+
+needs_ocr = pytest.mark.skipif(not ocr_available(), reason="pdftoppm/tesseract not installed")
+
+
+def test_text_pdf_is_not_ocrd(monkeypatch):
+    def boom(*a, **k):
+        raise AssertionError("OCR should not run on a text PDF")
+    monkeypatch.setattr(textutil, "_ocr_page", boom)
+    r = extract_pdf(TYPED.read_bytes())
+    assert r.method == "text"
+    assert r.meta()["text_method"] == "text"
+    assert "ocr_pages" not in r.meta()
+    assert r.text.startswith("--- page 1 ---")
+
+
+def test_scan_without_ocr_is_flagged_unreadable():
+    r = extract_pdf(SCAN.read_bytes(), ocr=False)
+    meta = r.meta()
+    assert r.method == "none"
+    assert meta["unreadable"] is True
+    assert meta["empty_pages"] == [1, 2, 3, 4]
+
+
+def test_scan_when_ocr_tools_missing(monkeypatch):
+    monkeypatch.setattr(textutil.shutil, "which", lambda name: None)
+    meta = extract_pdf(SCAN.read_bytes()).meta()
+    assert meta["ocr_unavailable"] is True
+    assert meta["unreadable"] is True
+
+
+@needs_ocr
+def test_scan_is_read_by_ocr():
+    r = extract_pdf(SCAN.read_bytes())
+    meta = r.meta()
+    assert meta["text_method"] == "ocr"
+    assert meta["ocr_pages"] == [1, 2, 3, 4]
+    assert meta["ocr_confidence"] > 70
+    assert "unreadable" not in meta
+    assert "--- page 1 (scanned; text read by OCR) ---" in r.text
+    for phrase in ("Cemetery Expansion Committee", "Bob Bezokas", "Marguerite Landry",
+                   "cremation rate", "Ease of Acquisition"):
+        assert phrase in r.text, phrase
+    # Page 3 is a table scanned sideways: orientation detection should still read it.
+    page3 = r.text.split("--- page 3")[1].split("--- page 4")[0]
+    assert "Wetlands Constraints" in page3
+
+
+def test_meta_mixed_pages():
+    r = PdfText("", [PageText(1, "text", 300), PageText(2, "ocr", 120, 90.0), PageText(3, "ocr", 80, 80.0),
+                     PageText(4, "none", 0)])
+    assert r.meta() == {"text_method": "mixed", "page_count": 4, "ocr_pages": [2, 3],
+                        "ocr_confidence": 85.0, "empty_pages": [4]}
+
+
+def test_tsv_confidence_uses_word_rows_only():
+    header = "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext"
+    rows = [
+        "1\t1\t0\t0\t0\t0\t0\t0\t100\t100\t-1\t",
+        "5\t1\t1\t1\t1\t1\t0\t0\t10\t10\t90\tTown",
+        "5\t1\t1\t1\t1\t2\t0\t0\t10\t10\t70\tMeeting",
+        "5\t1\t1\t1\t1\t3\t0\t0\t10\t10\t95\t ",
+    ]
+    assert _tsv_confidence("\n".join([header, *rows])) == 80.0
+    assert _tsv_confidence(header) is None

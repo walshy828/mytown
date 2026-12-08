@@ -5,6 +5,10 @@ import hashlib
 import io
 import logging
 import re
+import shutil
+import subprocess
+import tempfile
+from dataclasses import dataclass, field
 from pathlib import Path
 
 log = logging.getLogger(__name__)
@@ -17,20 +21,158 @@ def sha256(data: bytes | str) -> str:
 
 
 def pdf_to_text(data: bytes) -> str:
+    return extract_pdf(data).text
+
+
+# A page with fewer words than this in its text layer is treated as a scan and OCR'd.
+OCR_MIN_WORDS = 20
+OCR_MAX_PAGES = 300
+OCR_DPI = 300
+OCR_TIMEOUT = 120  # seconds per page, per tool
+
+
+@dataclass
+class PageText:
+    n: int
+    method: str  # text | ocr | none
+    words: int
+    confidence: float | None = None  # mean Tesseract word confidence, 0-100 (OCR pages only)
+
+
+@dataclass
+class PdfText:
+    text: str
+    pages: list[PageText] = field(default_factory=list)
+    ocr_unavailable: bool = False
+
+    @property
+    def method(self) -> str:
+        """text / ocr / mixed / none, over the pages that gave back any text."""
+        used = {p.method for p in self.pages if p.method != "none"}
+        if not used:
+            return "none"
+        return used.pop() if len(used) == 1 else "mixed"
+
+    @property
+    def ocr_pages(self) -> list[int]:
+        return [p.n for p in self.pages if p.method == "ocr"]
+
+    def meta(self) -> dict:
+        """Fields to merge into documents.meta, so later steps know how the text was got."""
+        out: dict = {"text_method": self.method, "page_count": len(self.pages)}
+        if self.ocr_pages:
+            confs = [p.confidence for p in self.pages if p.method == "ocr" and p.confidence is not None]
+            out["ocr_pages"] = self.ocr_pages
+            if confs:
+                out["ocr_confidence"] = round(sum(confs) / len(confs), 1)
+        empty = [p.n for p in self.pages if p.method == "none"]
+        if empty:
+            out["empty_pages"] = empty
+        if self.ocr_unavailable:
+            out["ocr_unavailable"] = True
+        if self.method == "none":
+            out["unreadable"] = True
+        return out
+
+
+def ocr_available() -> bool:
+    return bool(shutil.which("pdftoppm") and shutil.which("tesseract"))
+
+
+def extract_pdf(data: bytes, *, ocr: bool = True, min_words: int = OCR_MIN_WORDS,
+                max_ocr_pages: int = OCR_MAX_PAGES) -> PdfText:
+    """Text of every page. Uses the PDF's own text layer, and OCRs (poppler + Tesseract) any page whose
+    text layer has fewer than `min_words` words, i.e. a scanned page. Decided per page, because typed minutes
+    often come with scanned attachments."""
     from pypdf import PdfReader
 
     reader = PdfReader(io.BytesIO(data))
-    pages = []
+    texts: list[str] = []
+    pages: list[PageText] = []
     for i, page in enumerate(reader.pages, 1):
-        plain = page.extract_text() or ""
         try:
-            # Layout mode keeps table columns aligned but returns nothing for rotated pages.
-            layout = page.extract_text(extraction_mode="layout") or ""
-        except Exception:  # noqa: BLE001
-            layout = ""
-        t = layout if len(layout.split()) >= 0.9 * len(plain.split()) and layout.strip() else plain
-        pages.append(f"--- page {i} ---\n{_tidy(t)}")
-    return "\n\n".join(pages).strip()
+            t = _text_layer(page)
+        except Exception as e:  # noqa: BLE001 - one broken page must not lose the rest
+            log.warning("pdf page %s: text layer failed: %s", i, e)
+            t = ""
+        texts.append(t)
+        pages.append(PageText(i, "text" if t.split() else "none", len(t.split())))
+
+    result = PdfText("", pages)
+    scans = [p for p in pages if p.words < min_words]
+    if ocr and scans:
+        if not ocr_available():
+            log.warning("pdf has %d page(s) with no text layer, but pdftoppm/tesseract are not installed", len(scans))
+            result.ocr_unavailable = True
+        else:
+            with tempfile.TemporaryDirectory(prefix="towndigest-ocr-") as tmp:
+                pdf_path = Path(tmp) / "in.pdf"
+                pdf_path.write_bytes(data)
+                for p in scans[:max_ocr_pages]:
+                    try:
+                        text, conf = _ocr_page(pdf_path, p.n, Path(tmp))
+                    except (subprocess.SubprocessError, OSError) as e:
+                        log.warning("ocr page %s failed: %s", p.n, e)
+                        continue
+                    # Keep the OCR only when it beats the (thin) text layer.
+                    if len(text.split()) > p.words:
+                        texts[p.n - 1] = text
+                        p.method, p.words, p.confidence = "ocr", len(text.split()), conf
+            if len(scans) > max_ocr_pages:
+                log.warning("pdf has %d scanned pages; OCR'd the first %d", len(scans), max_ocr_pages)
+
+    parts = []
+    for p, t in zip(pages, texts):
+        label = f"--- page {p.n} (scanned; text read by OCR) ---" if p.method == "ocr" else f"--- page {p.n} ---"
+        parts.append(f"{label}\n{_tidy(t)}")
+    result.text = "\n\n".join(parts).strip()
+    return result
+
+
+def _text_layer(page) -> str:
+    plain = page.extract_text() or ""
+    try:
+        # Layout mode keeps table columns aligned but returns nothing for rotated pages.
+        layout = page.extract_text(extraction_mode="layout") or ""
+    except Exception:  # noqa: BLE001
+        layout = ""
+    return layout if len(layout.split()) >= 0.9 * len(plain.split()) and layout.strip() else plain
+
+
+def _ocr_page(pdf_path: Path, n: int, tmp: Path) -> tuple[str, float | None]:
+    """Render one page with pdftoppm and read it with Tesseract. Returns (text, mean word confidence)."""
+    stem = tmp / f"p{n}"
+    subprocess.run(["pdftoppm", "-r", str(OCR_DPI), "-f", str(n), "-l", str(n), "-png", "-singlefile",
+                    str(pdf_path), str(stem)], check=True, capture_output=True, timeout=OCR_TIMEOUT)
+    img = stem.with_suffix(".png")
+    out = tmp / f"o{n}"
+    # --psm 1: detect page orientation (scans are often rotated), then segment automatically.
+    # Falls back to the default mode when the orientation model (osd) is not installed.
+    for psm in ("1", "3"):
+        r = subprocess.run(["tesseract", str(img), str(out), "--psm", psm, "txt", "tsv"],
+                           capture_output=True, timeout=OCR_TIMEOUT)
+        if r.returncode == 0:
+            break
+    else:
+        raise subprocess.CalledProcessError(r.returncode, "tesseract", stderr=r.stderr)
+    img.unlink(missing_ok=True)
+    text = out.with_suffix(".txt").read_text(errors="replace")
+    return text, _tsv_confidence(out.with_suffix(".tsv").read_text(errors="replace"))
+
+
+def _tsv_confidence(tsv: str) -> float | None:
+    """Mean confidence of recognized words in Tesseract's TSV output (level 5 rows with text)."""
+    confs = []
+    for line in tsv.splitlines()[1:]:
+        cols = line.split("\t")
+        if len(cols) >= 12 and cols[0] == "5" and cols[11].strip():
+            try:
+                c = float(cols[10])
+            except ValueError:
+                continue
+            if c >= 0:
+                confs.append(c)
+    return round(sum(confs) / len(confs), 1) if confs else None
 
 
 def _tidy(t: str) -> str:

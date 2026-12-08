@@ -13,7 +13,7 @@ from .. import db
 from ..boards import resolve_board
 from ..config import Source
 from ..runctx import RunContext
-from ..textutil import is_pdf, pdf_to_text, sha256, write_raw
+from ..textutil import extract_pdf, is_pdf, sha256, write_raw
 
 
 @dataclass
@@ -90,7 +90,8 @@ class PdfWatchAdapter:
             ctx.item(source_id=source.id, kind=kind, status="unchanged", title=source.id, url=url)
             return
 
-        body = pdf_to_text(f.content)
+        pdf = extract_pdf(f.content)
+        body = pdf.text
         as_of, lines = parse_vacancies(body) if kind == "vacancies" else (None, [])
         stamp = (as_of or ctx.today).isoformat()
         title = f"Board and Committee Vacancies (as of {stamp})" if kind == "vacancies" else f"{source.id} ({stamp})"
@@ -99,7 +100,7 @@ class PdfWatchAdapter:
         doc_id, status = db.upsert_document(
             ctx.conn, ctx.town.slug, source_id=source.id, kind=kind, external_key=f"watch:{source.id}:{h[:16]}",
             url=url, content_hash=h, body=body, title=title, content_type=f.content_type,
-            bytes_=len(f.content), text_path=path, meta={"as_of": as_of.isoformat() if as_of else None},
+            bytes_=len(f.content), text_path=path, meta={"as_of": as_of.isoformat() if as_of else None, **pdf.meta()},
         )
         if kind == "vacancies":
             self._store_vacancies(ctx, doc_id, as_of, lines)

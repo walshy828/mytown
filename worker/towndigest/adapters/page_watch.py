@@ -24,11 +24,11 @@ from bs4 import BeautifulSoup
 from .. import db
 from ..config import Source
 from ..runctx import RunContext
-from ..textutil import is_pdf, pdf_to_text, sha256, write_raw
+from ..textutil import extract_pdf, is_pdf, sha256, write_raw
 
 DOC_LINK_RE = r"/DocumentCenter/View/\d+"
 _DOC_ID_RE = re.compile(r"/DocumentCenter/View/(\d+)")
-_PAGE_RE = re.compile(r"^--- page \d+ ---$", re.M)
+_PAGE_RE = re.compile(r"^--- page \d+(?: \([^)]*\))? ---$", re.M)
 _BOILERPLATE = re.compile(r"^(skip to main content|search|home|create a website account|.*©.*)$", re.I)
 
 
@@ -112,9 +112,11 @@ class PageWatchAdapter:
                 ctx.conn.commit()
                 continue
             h = sha256(f.content)
-            body = pdf_to_text(f.content)
-            pages = len(_PAGE_RE.findall(body)) or 1
+            pdf = extract_pdf(f.content)
+            body = pdf.text
+            pages = len(pdf.pages) or 1
             words = len(_PAGE_RE.sub("", body).split())
+            # Still too little text after OCR (or OCR not installed): keep it out of the AI inputs.
             scanned = words < 40 * pages
             path = write_raw(ctx.data_dir, ctx.town.slug, f"docs/{source.id}/{d['key']}_{h[:8]}.txt", body,
                              {"title": d["label"], "source_url": d["url"], "scanned": scanned})
@@ -122,7 +124,8 @@ class PageWatchAdapter:
                 ctx.conn, ctx.town.slug, source_id=source.id, kind="town_doc", external_key=f"towndoc:{d['key']}:{h[:16]}",
                 url=d["url"], content_hash=h, body="" if scanned else body, title=d["label"], content_type=f.content_type,
                 bytes_=len(f.content), text_path=path,
-                meta={"from_page": source.options["url"], "pages": pages, "scanned": scanned, "doc_id": d["key"]},
+                meta={"from_page": source.options["url"], "pages": pages, "scanned": scanned, "doc_id": d["key"],
+                      **pdf.meta()},
             )
             db.set_state(ctx.conn, ctx.town.slug, source.id, key, {"hash": h, "url": d["url"], "scanned": scanned})
             ctx.conn.commit()

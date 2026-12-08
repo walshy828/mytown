@@ -23,7 +23,7 @@ from ..boards import clean_board_name, resolve_board, slugify
 from ..config import Source
 from ..http import FetchError
 from ..runctx import RunContext
-from ..textutil import is_pdf, pdf_to_text, sha256, write_raw
+from ..textutil import extract_pdf, is_pdf, sha256, write_raw
 
 log = logging.getLogger(__name__)
 
@@ -239,11 +239,13 @@ class AgendaCenterAdapter:
                *, board, meeting_date) -> None:
         f = ctx.http.get(url, max_bytes=max_bytes)
         if is_pdf(f.content_type, f.content):
-            body = pdf_to_text(f.content)
+            pdf = extract_pdf(f.content)
+            body = pdf.text
+            meta = {**meta, **pdf.meta()}
         else:
             body = html_body_text(f.text)
         if len(body.strip()) < 40:
-            meta = {**meta, "warning": "little or no text extracted (scanned PDF?)"}
+            meta = {**meta, "warning": "little or no text extracted (scanned PDF that OCR could not read?)"}
         h = sha256(f.content)
         prev = db.get_document(ctx.conn, ctx.town.slug, key)
         if prev and prev["content_hash"] == h:

@@ -27,7 +27,7 @@ from ..boards import board_from_rules, clean_board_name, resolve_board, slugify
 from ..config import Source
 from ..http import FetchError
 from ..runctx import RunContext
-from ..textutil import is_pdf, pdf_to_text, sha256, write_raw
+from ..textutil import extract_pdf, is_pdf, sha256, write_raw
 from ..transcripts import find_date
 
 log = logging.getLogger(__name__)
@@ -197,6 +197,7 @@ class DriveMeetingFoldersAdapter:
         if prev and (prev["meta"] or {}).get("modified") == f.modified:
             ctx.counts[f"{kind}:unchanged"] += 1
             return
+        text_meta: dict = {}
         if f.is_gdoc:
             fetched = ctx.http.get(DOC_EXPORT.format(id=f.id), max_bytes=max_bytes)
             body = fetched.text
@@ -205,7 +206,8 @@ class DriveMeetingFoldersAdapter:
             if not is_pdf(fetched.content_type, fetched.content):
                 # Large files get an HTML "can't scan for viruses" page instead of the file.
                 raise FetchError(f"{f.title}: Drive returned {fetched.content_type or 'HTML'} instead of a PDF (file too large for direct download?)")
-            body = pdf_to_text(fetched.content)
+            pdf = extract_pdf(fetched.content)
+            body, text_meta = pdf.text, pdf.meta()
         title = f"{board_name} {d:%-m/%-d/%Y} — {f.title}"
         path = write_raw(ctx.data_dir, ctx.town.slug, f"agendas/{d.isoformat()}_{board_slug}_drive-{f.id[:10]}_{kind}.txt",
                          body, {"title": title, "board": board_name, "meeting_date": d, "kind": kind, "source_url": f.url})
@@ -213,7 +215,7 @@ class DriveMeetingFoldersAdapter:
             ctx.conn, ctx.town.slug, source_id=source.id, kind=kind, external_key=key, url=f.url,
             content_hash=sha256(fetched.content), body=body, title=title, meeting_id=meeting_id,
             content_type=fetched.content_type, bytes_=len(fetched.content), text_path=path,
-            meta={"modified": f.modified, "drive_title": f.title},
+            meta={"modified": f.modified, "drive_title": f.title, **text_meta},
         )
         ctx.item(source_id=source.id, kind=kind, status=status, title=title, url=f.url, meeting_date=d,
                  board=board_name, path=path, chars=len(body))

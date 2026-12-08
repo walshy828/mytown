@@ -11,6 +11,8 @@ A place to get ideas out and work out how they fit. Not a commitment list.
 |---|---|---|
 | 1 | [Audiences: one site, several ways in](#1-audiences-one-site-several-ways-in) | `shaping` |
 | 2 | [Town knowledge base: ingest everything, connect the dots](#2-town-knowledge-base-ingest-everything-connect-the-dots) | `shaping` |
+| 3 | [Text from scanned documents, as a service](#3-text-from-scanned-documents-as-a-service) | `shaping` |
+| 4 | [MCP server: let Claude work on the town data directly](#4-mcp-server-let-claude-work-on-the-town-data-directly) | `idea` |
 
 ---
 
@@ -206,7 +208,7 @@ DLS Databank, DESE, Census, SHI. Worth adding later: MassDOT project pages, MEPA
   Skip forms, flyers and logs (police logs could become a separate statistics feed later).
 - **Dedupe against the Agenda Center.** Lots of agendas and minutes are posted in both places (e.g. `20261209-SB-School-Committee-Agenda`).
   Match on content hash and attach to the existing meeting, rather than making a second copy.
-- **OCR fallback.** Older annual reports and plans are often scans. If a page gives back almost no text, OCR it (`ocrmypdf`/Tesseract in the worker image).
+- **OCR fallback.** Older annual reports and plans are often scans. If a page gives back almost no text, OCR it. See [section 3](#3-text-from-scanned-documents-as-a-service).
 - **Web pages** become one `board_profile` / `department_profile` document per body, and feed the existing `boards` table (what it does, members, staff liaison).
 
 **Priority order for reading** (most value per page):
@@ -314,6 +316,118 @@ Check current pricing before the backfill run and set a token budget in config.
 1. Phase 0: run the summary backlog and look at what comes out.
 2. Phase 1: catalog adapter, then run the full listing once overnight and look at the triage results together before downloading anything.
 3. Write the Pass A `DocumentCard` schema next to `MeetingSummary` in [schemas.py](worker/towndigest/ai/schemas.py), and try it on the 3 annual reports already collected.
+
+---
+
+## 3. Text from scanned documents, as a service
+
+### Idea
+
+Some PDFs the town posts are scans: page images with no text layer. Today `pdf_to_text` ([textutil.py](worker/towndigest/textutil.py))
+uses `pypdf`, which returns nothing for those pages, and the meeting is quietly summarized as "no readable text".
+Make "get the text out of any PDF" one capability of the app, so that the same code can be used by:
+
+- the adapters, automatically, while ingesting;
+- you and Claude Desktop, when processing summaries on this Mac;
+- later, an MCP server ([section 4](#4-mcp-server-let-claude-work-on-the-town-data-directly)).
+
+### Why
+
+- **It already happened.** In Phase 0 (2026-12-08), both Cemetery Expansion Committee minutes (Sep 24 and Oct 8) were scans.
+  They were read only because a Haiku agent turned the pages into images and read them by eye. That worked well. It even
+  caught a 3.02 vs 3.20 acre mismatch between the minutes and the attached map. But it was a one-off script in a temp folder.
+- **Phase 2 depends on it.** The older annual reports (2013 onward) are likely to be mostly scans.
+- **It fails silently today.** A scan looks like a normal document with an empty body.
+
+### Proposal: three tiers, cheapest first, per page
+
+| Tier | How | When | Cost |
+|---|---|---|---|
+| 1. Text layer | `pypdf` (as now) | always first | free |
+| 2. OCR | `pdftoppm` (poppler) → Tesseract, or `ocrmypdf` | a page gives back fewer than ~20 words | free, ~1–3 s/page on CPU |
+| 3. Vision model | page image → a small vision model (Haiku / Gemini Flash) through `providers.py` | OCR confidence is low, or the page is handwritten, rotated, or a table/map | ~cents per page |
+
+- **One function, per page.** `extract_pdf(data) -> ExtractResult(text, pages=[{n, method, words, confidence}])`.
+  Mixed documents are common (typed minutes + a scanned attachment), so decide per page, not per file.
+- **Record how the text was got.** Put `text_method` (`text`/`ocr`/`vision`/`mixed`), the OCR page numbers and the mean confidence in `documents.meta`.
+  The meeting-summary prompt then adds a caveat automatically ("read from a scan; names and numbers may contain errors"),
+  and the web app can show a small "scanned" badge next to the source.
+- **Keep the images.** Save page PNGs under `data/<town>/raw/pages/<doc_hash>/` only for tier-2/3 pages, so that a human or Claude can check a reading against the page.
+- **Never fail silently.** If all three tiers give back nothing, set `meta.unreadable = true` and skip summarizing,
+  instead of writing a "no readable text" summary.
+
+### In the worker container
+
+- `apt-get install poppler-utils tesseract-ocr tesseract-ocr-eng` (+ `ocrmypdf ghostscript` if we use it) in [worker/Dockerfile](worker/Dockerfile).
+  That adds roughly 100–150 MB to the image.
+- PDFs from the town are untrusted input. Run OCR in a subprocess with a timeout and a page cap (e.g. 300 pages), and with no shell.
+- **Backfill command:** `towndigest extract --missing` re-reads every document whose body is near-empty (now 2 known) and every PDF with
+  pages under the word threshold. If the text changes, the document's hash changes, and the meeting is re-summarized on the next run.
+
+### Ways in (so Claude Desktop and others can use it)
+
+1. **CLI, now:** `docker compose exec worker towndigest extract <file-or-url>` prints the text and per-page methods as JSON.
+   This works from Claude Desktop today, with no new ports.
+2. **HTTP on the worker API (:8077):** `POST /extract` (PDF upload or URL; returns JSON) and `POST /documents/<id>/reextract`.
+   The API only listens on the Docker network today. To call it from the Mac, publish it on `127.0.0.1:8077` only,
+   and require the same shared token the web app uses before it goes beyond localhost.
+3. **MCP tool:** `extract_pdf_text`, in section 4.
+
+### Open questions
+
+1. Tier 3 provider: Haiku via the Claude API, or Gemini Flash (already configured)? Or should tier 3 be "hand it to Claude Desktop" only, with no API cost?
+2. `ocrmypdf` (more robust: deskews, rotates, writes a searchable PDF) or plain `pdftoppm` + `tesseract` (smaller image)?
+   Plain is enough to start with. Switch if the annual reports come out poorly.
+3. Store the searchable PDF that `ocrmypdf` produces, so the site can link to a text-selectable copy?
+
+### Next steps
+
+1. `extract_pdf()` with tiers 1–2 + `meta.text_method`, and tests on the two cemetery PDFs (expected: the key phrases from the Haiku reading).
+2. Dockerfile packages + `towndigest extract` CLI + `--missing` backfill.
+3. Summary prompt caveat for scanned pages; "scanned" badge on the meeting page.
+4. Tier 3, once the annual-report OCR shows how much it's needed.
+
+---
+
+## 4. MCP server: let Claude work on the town data directly
+
+### Idea
+
+The Claude Desktop hand-off is file-based today. The app writes prompts to `for-claude/`, Claude writes JSON to `inbox/`,
+and an import step loads it. In Phase 0 that meant ad-hoc scripts (build prompts → validate → copy → import).
+An MCP server in the worker would make these steps tools that Claude Desktop (or any MCP client) can call directly.
+It would also be the base for later public uses ("ask the town data", [section 2](#2-town-knowledge-base-ingest-everything-connect-the-dots) Pass F).
+
+### First tool set (local, for you)
+
+| Tool | Does |
+|---|---|
+| `list_meetings_needing_summary(since, until)` | what `meetings_needing_summary` returns |
+| `get_meeting_prompt(meeting_id)` | the exact prompt the app would send (system + context + goals + known topics + documents) |
+| `submit_meeting_summary(meeting_id, summary)` | validates against `MeetingSummary` and stores it (same path as `import_from_claude`); returns errors to fix |
+| `extract_pdf_text(url or document_id)` | section 3's extractor; returns text + per-page method, and page images for low-confidence pages |
+| `search_documents(query, board?, since?)` | full-text search over documents and summaries |
+| `get_goals()` / `get_topics()` | the goals and topics, for tagging |
+
+This would have made Phase 0 a loop of three tool calls per meeting, with no scratch scripts.
+It also lets subagents (Haiku for bulk summarizing) do the same work through tools.
+
+### How
+
+- Python MCP SDK, inside the worker package (`towndigest mcp`), so it reuses `db`, `schemas` and `summarize` directly.
+- **Local first:** run over stdio from Claude Desktop with `docker compose exec -i worker towndigest mcp`. Nothing is exposed on the network.
+- **Later, remote:** streamable HTTP behind the web app's auth, with read-only tools only (search, get, goals), for other people's clients.
+  The write tools (`submit_*`) stay local.
+
+### Open questions
+
+1. Read-write for local use (submit summaries, re-extract) and read-only for anything remote: is that the right split?
+2. Should the remote version be public (residents asking their own Claude about the town) or just for you?
+
+### Next steps
+
+1. Build after section 3's extractor, since `extract_pdf_text` is one of the tools.
+2. Start with `get_meeting_prompt` + `submit_meeting_summary` + `extract_pdf_text` over stdio, and use it for the next batch of summaries.
 
 ---
 
