@@ -118,6 +118,17 @@ def upsert_document(conn, town_slug: str, *, source_id: str, kind: str, external
     return row["id"], ("changed" if prev else "new")
 
 
+def close_interrupted_runs(conn) -> int:
+    """At worker start, no run of its own can still be going: mark leftover 'running' rows as failed.
+    A CLI run still going elsewhere sets its real status when it finishes, so this is safe for it too."""
+    n = conn.execute(
+        """UPDATE runs SET status='failed', finished_at=now(),
+                  errors = errors || '[{"source": "worker", "error": "interrupted: the worker restarted during this run"}]'::jsonb
+            WHERE status='running'""").rowcount
+    conn.commit()
+    return n
+
+
 def get_state(conn, town_slug: str, source_id: str, key: str, default=None):
     row = conn.execute(
         "SELECT value FROM source_state WHERE town_slug=%s AND source_id=%s AND key=%s",

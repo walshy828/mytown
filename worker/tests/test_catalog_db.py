@@ -137,3 +137,13 @@ def test_fetch_reads_kept_rows_and_links_duplicates(settings):  # noqa: F811
     site3 = FakeSite(dict(TITLES))
     run_town(settings, town, http=site3, today=date(2026, 12, 10), sources=["documents"])
     assert not [c for c in site3.calls if "/View/" in c]
+
+
+def test_close_interrupted_runs(settings):  # noqa: F811
+    town = load_town(ROOT / "towns" / "southborough-ma.yaml")
+    with db.connect(settings.database_url) as conn:
+        db.sync_town(conn, town, settings.towns_dir)
+        conn.execute("INSERT INTO runs (town_slug, trigger, sources) VALUES (%s, 'cli', '{documents}')", (town.slug,))
+        assert db.close_interrupted_runs(conn) == 1
+        row = conn.execute("SELECT status, errors FROM runs ORDER BY id DESC LIMIT 1").fetchone()
+        assert row["status"] == "failed" and "interrupted" in row["errors"][0]["error"]

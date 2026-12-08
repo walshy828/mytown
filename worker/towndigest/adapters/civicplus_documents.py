@@ -62,6 +62,9 @@ class CivicPlusDocumentsAdapter:
         top = conn.execute("SELECT max(item_id) m, min(item_id) lo FROM doc_catalog WHERE town_slug=%s AND source='documentcenter'",
                            (slug,)).fetchone()
         highest = max(top["m"] or 0, int(o.get("highest_known_id", 0)))
+        floor = max(1, int(o.get("min_id", 1)))
+        db.set_state(conn, slug, source.id, "backfill_floor", floor)   # for the admin progress panel
+        _stage(conn, slug, source.id, "new files")
         try:
             # 1. new files above the highest ID seen
             gap, i = 0, highest + 1
@@ -74,7 +77,7 @@ class CivicPlusDocumentsAdapter:
             nxt = db.get_state(conn, slug, source.id, "backfill_next")
             if nxt is None:
                 nxt = highest
-            floor = max(1, int(o.get("min_id", 1)))
+            _stage(conn, slug, source.id, "listing")
             for _ in range(int(o.get("backfill_per_run", 300))):
                 if nxt < floor:
                     break
@@ -87,6 +90,7 @@ class CivicPlusDocumentsAdapter:
             conn.commit()
 
             # 3. recheck the longest-unchecked live IDs
+            _stage(conn, slug, source.id, "rechecking")
             for r in conn.execute(
                     """SELECT item_id FROM doc_catalog WHERE town_slug=%s AND source='documentcenter' AND status='live'
                         AND last_checked < now() - interval '7 days' ORDER BY last_checked LIMIT %s""",
@@ -98,12 +102,14 @@ class CivicPlusDocumentsAdapter:
             raise           # the runner reports it, and pauses the source if the site is refusing connections
 
         if o.get("archive", True):
+            _stage(conn, slug, source.id, "archive center")
             self._archive(ctx, source, base, stats)
         conn.commit()
         if int(o.get("fetch_per_run", 0)) > 0:
+            _stage(conn, slug, source.id, "reading")
             self._fetch(ctx, source, base, int(o["fetch_per_run"]), stats)
         db.set_state(conn, slug, source.id, "last_stats", stats)
-        conn.commit()
+        _stage(conn, slug, source.id, "idle")
 
     def _fetch(self, ctx: RunContext, source: Source, base: str, limit: int, stats: dict) -> None:
         """Download and read catalog rows marked keep that have no document yet."""
@@ -193,6 +199,12 @@ class CivicPlusDocumentsAdapter:
                                  url=f"{base}/Archive.aspx?ADID={adid}")
         except FetchError as e:
             ctx.error(source.id, f"archive listing failed: {e}")
+
+
+def _stage(conn, slug: str, source_id: str, name: str) -> None:
+    """What the source is doing now, for the admin progress panel."""
+    db.set_state(conn, slug, source_id, "stage", name)
+    conn.commit()
 
 
 def _set_fetch(conn, slug: str, r: dict, status: str, note: str | None) -> None:

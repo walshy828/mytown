@@ -184,6 +184,10 @@ def main(argv: list[str] | None = None) -> int:
         from .api import serve
         from .scheduler import Scheduler
 
+        with db.connect(settings.database_url) as conn:
+            n = db.close_interrupted_runs(conn)
+            if n:
+                logging.warning("marked %d run(s) interrupted by a worker restart", n)
         sched = None if a.no_scheduler else Scheduler(settings, towns)
         if sched:
             threading.Thread(target=sched.run_forever, daemon=True, name="scheduler").start()

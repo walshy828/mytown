@@ -1,0 +1,104 @@
+import { getCatalogProgress } from "@/lib/catalog";
+import { AutoRefresh } from "./auto-refresh";
+
+const PACE_SECONDS = 3;          // the town site's request pace
+const READ_SECONDS = 8;          // rough time to download and read one file, OCR included
+
+const ago = (iso: string | null) => {
+  if (!iso) return "never";
+  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+  if (s < 90) return `${Math.round(s)} seconds ago`;
+  if (s < 5400) return `${Math.round(s / 60)} minutes ago`;
+  if (s < 172800) return `${Math.round(s / 3600)} hours ago`;
+  return `${Math.round(s / 86400)} days ago`;
+};
+const duration = (seconds: number) =>
+  seconds < 5400 ? `${Math.max(1, Math.round(seconds / 60))} min` : `${(seconds / 3600).toFixed(1)} hours`;
+
+/** Live view of the Document Center / Archive Center catalog: listing, sorting and reading. */
+export async function CatalogProgress() {
+  const p = await getCatalogProgress();
+  const active = p.running.length > 0;
+  // A run killed by a container restart stays "running" until the worker starts again: flag a quiet one.
+  const quietMinutes = p.last_activity ? (Date.now() - new Date(p.last_activity).getTime()) / 60000 : Infinity;
+  const stalled = active && quietMinutes > 10;
+  // Listing: the backfill walks down from the highest ID to the floor (min_id).
+  const floor = p.floor ?? 1;
+  const total = p.top && p.top > floor ? p.top - floor + 1 : null;
+  const left = p.next_id === null ? total : Math.max(0, p.next_id - floor + 1);
+  const pct = total && left !== null ? Math.min(100, Math.round(((total - left) / total) * 100)) : 0;
+  const listingDone = p.next_id !== null && p.next_id < floor;
+  const handled = p.read + p.linked + p.skipped;
+  const readTotal = handled + p.to_read;
+
+  return (
+    <section>
+      <AutoRefresh active={active} />
+      <div className="flex flex-wrap items-baseline gap-3">
+        <h2 className="text-xl font-semibold">Document catalog</h2>
+        {stalled ? (
+          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900">
+            run #{p.running[0].id} shows as running, but nothing has happened since {ago(p.last_activity)}. It may have
+            stopped (a worker restart ends a run); the next worker start marks it interrupted.
+          </span>
+        ) : active ? (
+          <span className="rounded bg-sky-100 px-1.5 py-0.5 text-xs text-sky-900">
+            running{p.stage && p.stage !== "idle" ? `: ${p.stage}` : ""} · started {ago(p.running[0].started_at)} · refreshes every 15s
+            {p.running.length > 1 ? ` · ${p.running.length} runs at once` : ""}
+          </span>
+        ) : (
+          <span className="text-sm text-stone-500">idle · last activity {ago(p.last_activity)}</span>
+        )}
+      </div>
+
+      <div className="mt-3 grid gap-4 md:grid-cols-3">
+        <div className="rounded-lg border border-stone-200 bg-white p-4">
+          <h3 className="text-sm font-medium text-stone-500">1. Listing titles</h3>
+          <Bar pct={listingDone ? 100 : pct} />
+          <p className="mt-2 text-sm">
+            {listingDone ? <>Done, down to ID {floor.toLocaleString()}.</>
+              : p.next_id === null ? <>Not started.</>
+              : <>Next ID {p.next_id.toLocaleString()} of {p.top?.toLocaleString()} → {floor.toLocaleString()} ·{" "}
+                  about {duration((left ?? 0) * PACE_SECONDS)} left at the {PACE_SECONDS}-second pace</>}
+          </p>
+          <p className="mt-1 text-xs text-stone-500">
+            {p.listed.toLocaleString()} files listed, {p.gone.toLocaleString()} removed from the site · last {ago(p.last_listed)}
+          </p>
+        </div>
+
+        <div className="rounded-lg border border-stone-200 bg-white p-4">
+          <h3 className="text-sm font-medium text-stone-500">2. Sorting</h3>
+          <Bar pct={p.listed ? Math.round(((p.listed - p.untriaged) / p.listed) * 100) : 0} />
+          <p className="mt-2 text-sm">
+            {(p.listed - p.untriaged).toLocaleString()} of {p.listed.toLocaleString()} sorted
+            {p.untriaged ? <> · <a href="/documents?type=untriaged" className="underline">{p.untriaged.toLocaleString()} waiting</a> for Haiku triage</> : null}
+          </p>
+          <p className="mt-1 text-xs text-stone-500">
+            {p.keep.toLocaleString()} worth reading, {p.high.toLocaleString()} of them must-read
+          </p>
+        </div>
+
+        <div className="rounded-lg border border-stone-200 bg-white p-4">
+          <h3 className="text-sm font-medium text-stone-500">3. Reading files</h3>
+          <Bar pct={readTotal ? Math.round((handled / readTotal) * 100) : 0} />
+          <p className="mt-2 text-sm">
+            {handled.toLocaleString()} of {readTotal.toLocaleString()} done
+            {p.to_read ? <> · about {duration(p.to_read * READ_SECONDS)} to go</> : null}
+          </p>
+          <p className="mt-1 text-xs text-stone-500">
+            {p.read} read, {p.linked} already stored, {p.skipped} skipped
+            {p.errors ? <span className="text-red-700">, {p.errors} failed</span> : null} · last {ago(p.last_read)}
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Bar({ pct }: { pct: number }) {
+  return (
+    <div className="mt-2 h-2 overflow-hidden rounded bg-stone-100" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+      <div className="h-full bg-[var(--brand)] transition-all" style={{ width: `${pct}%` }} />
+    </div>
+  );
+}

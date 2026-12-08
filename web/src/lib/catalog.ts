@@ -55,3 +55,47 @@ export async function getCatalogFacets(f: CatalogFilter) {
   ]);
   return { types, boards, years, totals: totals[0] };
 }
+
+export type CatalogProgress = {
+  stage: string | null; stage_at: string | null;
+  next_id: number | null; floor: number | null; top: number | null;
+  listed: number; gone: number; keep: number; high: number; untriaged: number;
+  read: number; linked: number; skipped: number; errors: number; to_read: number;
+  last_listed: string | null; last_read: string | null; last_activity: string | null;
+  running: { id: number; started_at: string; sources: string[] }[];
+};
+
+/** Where the documents source is: listing cursor, sorting and reading counts, and any run in progress. */
+export async function getCatalogProgress(): Promise<CatalogProgress> {
+  const [state, counts, running] = await Promise.all([
+    q<{ key: string; value: unknown; updated_at: string }>(
+      `SELECT key, value, updated_at::text FROM source_state
+        WHERE town_slug=$1 AND source_id='documents' AND key IN ('stage', 'backfill_next', 'backfill_floor')`, [TOWN]),
+    q<Omit<CatalogProgress, "stage" | "stage_at" | "next_id" | "floor" | "running" | "last_activity">>(
+      `SELECT max(item_id) FILTER (WHERE source='documentcenter')::int AS top,
+              count(*) FILTER (WHERE status='live')::int AS listed, count(*) FILTER (WHERE status='gone')::int AS gone,
+              count(*) FILTER (WHERE status='live' AND keep)::int AS keep,
+              count(*) FILTER (WHERE status='live' AND high_value)::int AS high,
+              count(*) FILTER (WHERE status='live' AND doc_type IS NULL)::int AS untriaged,
+              count(*) FILTER (WHERE fetch_status='read')::int AS read, count(*) FILTER (WHERE fetch_status='linked')::int AS linked,
+              count(*) FILTER (WHERE fetch_status='skipped')::int AS skipped, count(*) FILTER (WHERE fetch_status='error')::int AS errors,
+              count(*) FILTER (WHERE status='live' AND keep AND document_id IS NULL
+                                 AND (fetch_status IS NULL OR (fetch_status='error' AND fetch_tries < 3)))::int AS to_read,
+              max(last_checked)::text AS last_listed, max(fetched_at)::text AS last_read
+         FROM doc_catalog WHERE town_slug=$1`, [TOWN]),
+    q<{ id: number; started_at: string; sources: string[] }>(
+      `SELECT id, started_at::text, sources FROM runs
+        WHERE town_slug=$1 AND status='running' AND started_at > now() - interval '12 hours' ORDER BY started_at`, [TOWN]),
+  ]);
+  const get = (k: string) => state.find((s) => s.key === k);
+  const num = (k: string) => { const v = get(k)?.value; return typeof v === "number" ? v : null; };
+  const c = counts[0];
+  const times = [c.last_listed, c.last_read, ...state.map((s) => s.updated_at)].filter((t): t is string => !!t);
+  return {
+    ...c,
+    stage: (get("stage")?.value as string | undefined) ?? null, stage_at: get("stage")?.updated_at ?? null,
+    next_id: num("backfill_next"), floor: num("backfill_floor"),
+    last_activity: times.length ? times.reduce((a, b) => (new Date(a) > new Date(b) ? a : b)) : null,
+    running,
+  };
+}

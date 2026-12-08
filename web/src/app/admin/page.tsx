@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { currentFiscalYear, DATABANK_INDEX, DATABANK_REPORTS } from "@/lib/budget-sources";
 import { getBudgetDocs, getDatabankErrors, getDatabankStatus, getRuns } from "@/lib/data";
 import { DatabankUpload, ReimportButton } from "./budget-forms";
+import { CatalogProgress } from "./catalog-progress";
 import { RunButtons } from "./run-buttons";
 
 export default function AdminPage() {
@@ -14,6 +15,9 @@ export default function AdminPage() {
         </p>
         <div className="mt-4"><RunButtons /></div>
       </section>
+      <Suspense fallback={<p className="text-sm text-stone-400">Loading…</p>}>
+        <CatalogProgress />
+      </Suspense>
       <Suspense fallback={<p className="text-sm text-stone-400">Loading…</p>}>
         <BudgetData />
       </Suspense>
