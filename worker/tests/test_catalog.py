@@ -119,3 +119,102 @@ def test_high_value_rules():
 def test_rules_from_second_sample(title, doc_type, keep, board):
     t = triage_title(title)
     assert (t.doc_type, t.keep, t.board) == (doc_type, keep, board)
+
+
+@pytest.mark.parametrize("title,doc_type,keep,high_value", [
+    # Engineering drawings are maps, not must-read plans; real plans still are.
+    ("20260309 Postdevelopment Drainage Area Plan 250 Turnpike Rd rev 01282026", "map", False, False),
+    ("20240605 Site Layout Plan for Alternative Building Location at 120 Turnpike Road", "map", False, False),
+    ("20250320 120 Turnpike Easement Plan", "map", False, False),
+    ("COSTCO Locus Plan", "map", False, False),
+    ("ADA Self Evaluation and Transition Plan 2024 Southborough VOLUME 1", "plan", True, True),
+    ("071924 Pavement Management Plan Report Final by BETA Group", "plan", True, True),
+    ("Southborough Whole House Standard Plan Requirements 20240731", "form", False, False),
+    ("Zoning Map", "map", True, False),
+    # SAP = Salary Administration Plan.
+    ("FY26 Salary Administration Plan SAP", "policy", True, False),
+    ("SAP FY27 clean version website", "policy", True, False),
+    # Warrants: posting certificates and election warrants are routine; drafts are kept, not must-read.
+    ("20260411 Police Chief Certification of Warrant Posting", "other", False, False),
+    ("2024 State Primary Warrant", "legal_notice", False, False),
+    ("Signed Warrant Annual Town Election 51226", "legal_notice", False, False),
+    ("20251007 HMR Draft Warrant Article 4396302 v9", "warrant", True, False),
+    ("20260411 Official Warrant", "warrant", True, True),
+    ("2024 ATM Warrant", "warrant", True, True),
+    # Annual reports that are not the Town Report.
+    ("2024 Southboro MS4 Yr 6 Annual Report", "report", True, False),
+    ("ANNUAL REPORT FOR RAFFLE PERMITS SOUTHBOROUGH", "form", False, False),
+    ("2025 Annual Report", "report", True, True),
+    # Applications: blank forms are skipped, project and CPA funding requests are kept.
+    ("Special Permit Downtown District Application", "form", False, False),
+    ("250 Turnpike Road Comprehensive Permit Application filed May 23 2024", "form", True, False),
+    ("Town Common CPA Application ATM 2025", "form", True, False),
+    ("CPA Application ATM 2026 FILLABLE", "form", False, False),
+    ("20240701 Notice of Decision 6 Parker Street SP VAR DTS Copy", "decision", True, False),
+    # 40B correspondence.
+    ("20241030 Waivers List 120 Turnpike Road 40B 103024 clean", "other", True, False),
+    ("20250520 Ltr to ZBA 760 CMR 56053 250 Turnpike 40B DTS", "other", True, False),
+    ("20241220 HSH 250 Turnpike Rd Peer Review", "study", True, False),
+    # Patterns the model kept sorting the same way.
+    ("SPD Logs 412025 462025", "log", False, False),
+    ("2024 02 29 Pare SoilGas", "report", False, False),
+    ("Building Comm Local Job Ad August 2025", "other", False, False),
+    ("EyeMed Enrollment Form FY27", "other", False, False),
+    ("Retiree Health Plan Details", "other", False, False),
+    ("Libertarian specimen ballot", "other", False, False),
+    ("20250513 ATE Official Results", "other", True, False),
+    ("Southborough Official Results State Election November 5 2024", "other", False, False),
+    ("Campaign Finance Report CPF M102", "other", False, False),
+    ("Overdue Meeting Minutes Report 422026", "other", False, False),
+    ("MetroWest RECC District 09 25 2024", "minutes", False, False),
+    ("MetroWest RECC District Agenda 12 12 2024", "agenda", False, False),
+    ("25 26 Winter Parking Ban", "flyer", False, False),
+    ("Cordaville Road Closure Notice", "flyer", False, False),
+    ("Governance Study Public Listening Session", "flyer", False, False),
+    ("Home Improvement Contractor Contract", "form", False, False),
+])
+def test_rules_from_triage_review(title, doc_type, keep, high_value):
+    t = triage_title(title)
+    assert (t.doc_type, t.keep, t.high_value) == (doc_type, keep, high_value), t.rule
+
+
+def test_neary_building_committee_board():
+    assert triage_title("NBC Full Presentation") is None   # left to the model, but its board is known
+    assert catalog.guess_board("NBC Office Hours 1252025") == "school-committee"
+
+
+def test_parse_folder_listing():
+    kids = catalog.parse_folder_children({"Data": [
+        {"Text": "Boards \u0026 Committees", "Value": "118", "LoadOnDemand": True, "ParentID": "1", "Children": None},
+        {"Text": "Benefits", "Value": "432", "LoadOnDemand": False, "ParentID": "1", "Children": None},
+        {"Text": "broken", "Value": None}]})
+    assert kids == [(118, "Boards & Committees", True), (432, "Benefits", False)]
+    docs, total = catalog.parse_folder_documents({"TotalCount": 30, "Documents": [
+        {"ID": 5347, "DisplayName": " Enrollment  Form ", "Description": "Harvard Pilgrim enrollment form",
+         "FileType": "pdf", "FileSize": 71, "LastModifiedDateString": "Dec 17, 2025",
+         "URL": "/DocumentCenter/View/5347/Enrollment-Form"},
+        {"ID": 6000, "DisplayName": "", "Description": "", "FileType": None, "FileSize": 0,
+         "LastModifiedDateString": None, "URL": "/DocumentCenter/View/6000/Site-Plan-Rev-2pdf"}]})
+    assert total == 30
+    assert docs[0] == catalog.ListedDoc(5347, "Enrollment Form", "Enrollment-Form", "pdf",
+                                        "Harvard Pilgrim enrollment form", 71, __import__("datetime").date(2025, 12, 17))
+    assert (docs[1].title, docs[1].ext, docs[1].description, docs[1].file_kb, docs[1].modified_on) == (
+        "Site Plan Rev 2", "pdf", None, None, None)
+
+
+@pytest.mark.parametrize("path,board", [
+    ("Boards & Committees / Planning Board / Minutes", "planning-board"),
+    ("Boards & Committees / Capital Improvement & Planning Committee", "capital-improvement-planning-committee"),
+    ("Boards & Committees / Master Plan Committee", "master-plan-committee"),
+    ("Departments / Public Works / Water", "public-works"),
+    ("Boards & Committees", None),
+    ("Benefits", None),
+    (None, None),
+])
+def test_board_from_folder(path, board):
+    assert catalog.board_from_folder(path) == board
+
+
+def test_slug_key_matches_listing_and_probe_slugs():
+    assert catalog.slug_key("PPO") == catalog.slug_key("PPOpdf")
+    assert catalog.slug_key("FY27-Select-Board-Goals") == catalog.slug_key("FY27-Select-Board-Goalspdf")

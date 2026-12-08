@@ -4,9 +4,10 @@ from __future__ import annotations
 import json
 from datetime import date
 
-from towndigest import db
+from towndigest import catalog, db
 from towndigest.catalog import export_untriaged, import_triage
 from towndigest.config import load_town
+from towndigest.http import FetchError
 from towndigest.runner import run_town
 from test_collect_db import FX, ROOT, FakeHttp, settings  # noqa: F401 - pytest fixture
 
@@ -24,6 +25,21 @@ class FakeSite(FakeHttp):
         })
         self.titles = titles
         self.peeks: list[int] = []
+        self.folders: dict[int, list[tuple[int, str, bool]]] = {}   # folder id -> subfolders
+        self.folder_docs: dict[int, list[dict]] = {}                # folder id -> Document Center JSON rows
+        self.posts: list[tuple[str, dict]] = []
+
+    def post_json(self, url, payload):
+        self.posts.append((url, payload))
+        if url == BASE + catalog.FOLDER_TREE_PATH:
+            kids = self.folders.get(int(payload["value"]), [])
+            return {"Data": [{"Text": t, "Value": str(i), "LoadOnDemand": sub, "ParentID": payload["value"], "Children": None}
+                             for i, t, sub in kids], "expKeys": ["1"]}
+        if url == BASE + catalog.FOLDER_DOCS_PATH:
+            docs = self.folder_docs.get(payload["folderId"], [])
+            size, page = payload["rowsPerPage"], payload["pageNumber"]
+            return {"Documents": docs[(page - 1) * size: page * size], "TotalCount": len(docs), "TotalPublishedCount": len(docs)}
+        raise FetchError(f"HTTP 404 for {url}")
 
     def peek(self, url):
         i = int(url.rsplit("/", 1)[1])
@@ -198,3 +214,95 @@ def test_second_catalog_run_leaves_it_alone(settings):  # noqa: F811
         site = FakeSite(dict(TITLES))
         r = run_town(settings, town, http=site, today=date(2026, 12, 8), sources=["documents"])
         assert site.peeks == [] and r["counts"]["documents:busy"] == 1 and r["errors"] == []
+
+
+def _jdoc(i: int, name: str, slug: str, desc: str | None = None, ftype: str = "pdf") -> dict:
+    return {"ID": i, "DisplayName": name, "Description": desc, "FileType": ftype, "FileSize": 120,
+            "LastModifiedDateString": "Dec 17, 2025", "URL": f"/DocumentCenter/View/{i}/{slug}"}
+
+
+def _folder_site() -> FakeSite:
+    site = FakeSite(dict(TITLES))
+    site.folders = {1: [(118, "Boards & Committees", True), (432, "Benefits", False)],
+                    118: [(190, "Planning Board", True)], 190: [(191, "Minutes", False)]}
+    site.folder_docs = {
+        432: [_jdoc(2, "FY27 Select Board Goals", "FY27-Select-Board-Goals", "Goals the Select Board adopted for FY27")],
+        190: [_jdoc(4, "Open Space & Recreation Plan (2019)", "Open-Space-and-Recreation-Plan-2019",
+                    "The 2019 update of the town's open space plan")],
+        # 9 and 10 are filed but above anything the ID probe has reached; two pages at a page size of 1
+        191: [_jdoc(9, "November 4, 2026", "November-4-2026"), _jdoc(10, "Site Walk Notes", "Site-Walk-Notes")],
+    }
+    return site
+
+
+def test_folder_walk_names_files_and_their_boards(settings, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(catalog, "FOLDER_PAGE_SIZE", 1)
+    town = load_town(ROOT / "towns" / "southborough-ma.yaml")
+    src = next(s for s in town.sources if s.id == "documents")
+    src.__pydantic_extra__.update({"highest_known_id": 6, "new_gap": 2, "backfill_per_run": 10, "min_id": 1,
+                                   "archive": False, "folders_per_run": 50})
+    site = _folder_site()
+    r = run_town(settings, town, http=site, today=date(2026, 12, 8), sources=["documents"])
+    assert r["errors"] == [], r["errors"]
+    # Breadth first: root, Boards & Committees, Benefits (no subfolders: no tree request), Planning Board, Minutes x2 pages
+    assert [(u.rsplit("/", 1)[1].split("?")[0], p.get("value") or p.get("folderId")) for u, p in site.posts] == [
+        ("_AjaxLoadingReact", "1"), ("Document_AjaxBinding", 1), ("_AjaxLoadingReact", "118"), ("Document_AjaxBinding", 118),
+        ("Document_AjaxBinding", 432), ("_AjaxLoadingReact", "190"), ("Document_AjaxBinding", 190),
+        ("Document_AjaxBinding", 191), ("Document_AjaxBinding", 191)]
+    # The probe starts above the highest listed ID
+    assert site.peeks[:2] == [11, 12]
+
+    with db.connect(settings.database_url) as conn:
+        rows = {x["item_id"]: x for x in conn.execute(
+            """SELECT item_id, title, description, folder_path, board, doc_type, file_kb, modified_on, listed_at, url
+                 FROM doc_catalog WHERE source='documentcenter'""")}
+        assert rows[9]["folder_path"] == "Boards & Committees / Planning Board / Minutes"
+        assert rows[9]["board"] == "planning-board" and rows[9]["doc_type"] == "minutes"   # rule on the folder name
+        assert rows[9]["modified_on"] == date(2025, 12, 17) and rows[9]["file_kb"] == 120
+        assert rows[10]["board"] == "planning-board" and rows[10]["url"] == f"{BASE}/DocumentCenter/View/10/Site-Walk-Notes"
+        # The probe saw 4 too (slug Open-Space-and-Recreation-Plan-2019pdf): it keeps the listing's display name
+        assert rows[4]["title"] == "Open Space & Recreation Plan (2019)" and rows[4]["doc_type"] == "plan"
+        assert rows[4]["description"] == "The 2019 update of the town's open space plan"
+        assert rows[2]["folder_path"] == "Benefits" and rows[2]["board"] is None
+        assert rows[1]["listed_at"] is None   # only the probe knows 1 (not filed in a public folder)
+        assert db.get_state(conn, town.slug, "documents", "folder_walk") is None
+        assert db.get_state(conn, town.slug, "documents", "folder_walk_last") == {"folders": 6, "files": 4}
+
+        paths = export_untriaged(conn, town.slug, settings.data_dir / "triage")
+        batch = {r["key"]: r for r in json.loads(paths[0].read_text())["rows"]}
+        assert batch["documentcenter:2"]["description"] == "Goals the Select Board adopted for FY27"
+        assert batch["documentcenter:10"]["collection"] == "Boards & Committees / Planning Board / Minutes"
+
+    # Within folder_walk_days the next run does not walk again
+    site2 = _folder_site()
+    run_town(settings, town, http=site2, today=date(2026, 12, 9), sources=["documents"])
+    assert site2.posts == []
+
+
+def test_folder_walk_resumes_and_survives_a_changed_site(settings):  # noqa: F811
+    town = load_town(ROOT / "towns" / "southborough-ma.yaml")
+    src = next(s for s in town.sources if s.id == "documents")
+    src.__pydantic_extra__.update({"highest_known_id": 6, "new_gap": 1, "backfill_per_run": 0, "recheck_per_run": 0,
+                                   "archive": False, "folders_per_run": 2})
+    site = _folder_site()
+    run_town(settings, town, http=site, today=date(2026, 12, 8), sources=["documents"])
+    with db.connect(settings.database_url) as conn:
+        walk = db.get_state(conn, town.slug, "documents", "folder_walk")
+        assert walk["folders"] == 2 and [q[0] for q in walk["queue"]] == [432, 190]
+    site2 = _folder_site()
+    run_town(settings, town, http=site2, today=date(2026, 12, 8), sources=["documents"])
+    assert site2.posts[0][1] == catalog.folder_docs_request(432)   # carries on with Benefits
+
+    # The listing endpoints stop answering JSON: the run notes it and the ID probe still runs.
+    with db.connect(settings.database_url) as conn:
+        db.set_state(conn, town.slug, "documents", "folder_walk", None)
+        db.set_state(conn, town.slug, "documents", "folder_walk_done", None)
+        conn.commit()
+    site3 = _folder_site()
+
+    def broken(url, payload):
+        raise FetchError(f"POST {url}: not JSON (text/html)")
+    site3.post_json = broken
+    r = run_town(settings, town, http=site3, today=date(2026, 12, 9), sources=["documents"])
+    assert any("folder listing failed" in str(e) for e in r["errors"]), r["errors"]
+    assert site3.peeks

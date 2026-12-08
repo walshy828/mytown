@@ -3,6 +3,10 @@
 Document Center: GET /DocumentCenter/View/<id> answers 301 with the file's title in the Location
 (/DocumentCenter/View/6039/FY27-Select-Board-Goalspdf), or 404 when the ID was deleted. IDs are numbered in order.
 Each run:
+  0. folders: every `folder_walk_days` days, walk the Document Center's folders through the JSON its public page loads
+     (catalog.FOLDER_TREE_PATH, FOLDER_DOCS_PATH). That gives each filed document its display name, description,
+     folder (which names the board), size and date. `folders_per_run` folders a run; an unfinished walk resumes.
+     If the site stops answering those endpoints with JSON, the run notes the error and goes on with the ID probe.
   1. new files: walk up from the highest ID seen until `new_gap` IDs in a row are missing;
   2. backfill: walk down from the first ID seen, `backfill_per_run` IDs a run, until `min_id` (default 1);
   3. recheck: re-ask `recheck_per_run` of the longest-unchecked live IDs, to notice deletions and renames.
@@ -16,13 +20,13 @@ Must-read rows keep every scanned page image and the original PDF. A file anothe
 (same URL or same bytes) is linked, not stored twice. Non-PDF files are skipped for now.
 
 Options (towns/<slug>.yaml):
-  base_url, highest_known_id (where to start the first time), new_gap (30), backfill_per_run (300),
+  base_url, folder_walk (true), folder_walk_days (7), folders_per_run (150), highest_known_id (where to start the first time), new_gap (30), backfill_per_run (300),
   recheck_per_run (50), archive (true), min_id (1: lowest ID to backfill to; lower it later to go further back),
   fetch_per_run (0: how many keep rows to download and read a run), max_file_mb (80)
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from .. import catalog, db
 from ..config import Source
@@ -132,6 +136,16 @@ class CivicPlusDocumentsAdapter:
             feed.log(item_id, r, title if hit and hit[0] == item_id else None)
             return r
 
+        if o.get("folder_walk", True):
+            try:
+                self._walk_folders(ctx, source, base, stats)
+            except FetchError as e:
+                if "not JSON" not in str(e) and "HTTP 4" not in str(e):
+                    conn.commit()
+                    raise   # the site is refusing: the runner reports it and pauses the source
+                conn.rollback()
+                ctx.error(source.id, f"Document Center folder listing failed, using the ID probe only: {e}")
+
         top = conn.execute("SELECT max(item_id) m, min(item_id) lo FROM doc_catalog WHERE town_slug=%s AND source='documentcenter'",
                            (slug,)).fetchone()
         highest = max(top["m"] or 0, int(o.get("highest_known_id", 0)))
@@ -195,6 +209,60 @@ class CivicPlusDocumentsAdapter:
             self._fetch(ctx, source, base, int(o["fetch_per_run"]), stats)
         db.set_state(conn, slug, source.id, "last_stats", stats)
         _stage(conn, slug, source.id, "idle")
+
+    def _walk_folders(self, ctx: RunContext, source: Source, base: str, stats: dict) -> None:
+        """List filed documents folder by folder (breadth first). Progress is kept in source_state 'folder_walk'
+        after each folder, so a Stop, an error or the per-run limit resumes where it left off."""
+        conn, slug, o = ctx.conn, ctx.town.slug, source.options
+        walk = db.get_state(conn, slug, source.id, "folder_walk")
+        if walk is None:
+            last = db.get_state(conn, slug, source.id, "folder_walk_done")
+            every = timedelta(days=float(o.get("folder_walk_days", 7)))
+            if last and datetime.fromisoformat(last) > datetime.now(timezone.utc) - every:
+                return
+            walk = {"queue": [[catalog.ROOT_FOLDER, "", True]], "seen": [], "folders": 0, "files": 0}
+        limit = int(o.get("folders_per_run", 150))
+        self.feed.stage("folders", queued=len(walk["queue"]), folders=walk["folders"], files=walk["files"])
+        done = 0
+        while walk["queue"] and done < limit:
+            if stop_requested(conn, slug, source.id):
+                raise Stopped
+            folder_id, path, has_children = walk["queue"][0]
+            kids = []
+            if has_children:
+                kids = catalog.parse_folder_children(
+                    ctx.http.post_json(base + catalog.FOLDER_TREE_PATH, catalog.folder_tree_request(folder_id)))
+            listed, added, page = 0, 0, 1
+            while True:
+                docs, total = catalog.parse_folder_documents(
+                    ctx.http.post_json(base + catalog.FOLDER_DOCS_PATH, catalog.folder_docs_request(folder_id, page)))
+                for d in docs:
+                    url = f"{base}/DocumentCenter/View/{d.item_id}" + (f"/{d.slug}" if d.slug else "")
+                    r = catalog.upsert_listed(conn, slug, d, url=url, folder_id=folder_id, folder_path=path)
+                    stats[f"listed:{r}"] = stats.get(f"listed:{r}", 0) + 1
+                    added += r == "new"
+                    if r in ("new", "renamed"):
+                        ctx.item(source_id=source.id, kind="catalog", status=r, title=d.title, url=url)
+                listed += len(docs)
+                if not docs or listed >= total:
+                    break
+                page += 1
+            seen = set(walk["seen"]) | {folder_id}
+            walk["queue"] = walk["queue"][1:] + [
+                [k, f"{path}{catalog.FOLDER_SEP}{name}" if path else name, sub] for k, name, sub in kids if k not in seen]
+            walk["seen"] = sorted(seen)
+            walk["folders"] += 1
+            walk["files"] += listed
+            done += 1
+            db.set_state(conn, slug, source.id, "folder_walk", walk)
+            self.feed.log(f"folder {folder_id}", f"{listed} files, {added} new", path or "(top level)",
+                          queued=len(walk["queue"]), folders=walk["folders"], files=walk["files"])
+            conn.commit()   # each folder as it is done
+        if not walk["queue"]:
+            db.set_state(conn, slug, source.id, "folder_walk", None)
+            db.set_state(conn, slug, source.id, "folder_walk_done", datetime.now(timezone.utc).isoformat())
+            db.set_state(conn, slug, source.id, "folder_walk_last", {k: walk[k] for k in ("folders", "files")})
+        conn.commit()
 
     def _fetch(self, ctx: RunContext, source: Source, base: str, limit: int, stats: dict) -> None:
         """Download and read catalog rows marked keep that have no document yet."""

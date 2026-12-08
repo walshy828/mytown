@@ -102,7 +102,7 @@ export async function CatalogProgress() {
 }
 
 const STEPS: { key: string; label: string }[] = [
-  { key: "new files", label: "New files" }, { key: "listing", label: "Older IDs" }, { key: "rechecking", label: "Recheck" },
+  { key: "folders", label: "Folders" }, { key: "new files", label: "New files" }, { key: "listing", label: "Older IDs" }, { key: "rechecking", label: "Recheck" },
   { key: "archive center", label: "Archive Center" }, { key: "reading", label: "Reading" },
 ];
 
@@ -112,6 +112,10 @@ const n = (v: unknown) => (typeof v === "number" ? v.toLocaleString() : "?");
 function explain(a: CatalogActivity): string {
   const i = a.info;
   switch (a.step) {
+    case "folders":
+      return `Reading the Document Center's folder listings for each file's name, description, folder and date: ` +
+        `${n(i.folders)} folders and ${n(i.files)} files so far, ${n(i.queued)} folders to go. ` +
+        `Two requests a folder; a walk that does not finish carries on next run.`;
     case "new files":
       return `Checking the IDs above ${n(i.highest)} (the highest listed) for files posted since the last run. ` +
         `${n(i.empty_run)} empty IDs in a row so far; after ${n(i.new_gap)} in a row it decides nothing newer exists and moves on ` +

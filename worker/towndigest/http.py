@@ -5,6 +5,7 @@ through this client rather than calling httpx directly.
 """
 from __future__ import annotations
 
+import json
 import logging
 import time
 from dataclasses import dataclass
@@ -97,13 +98,24 @@ class PoliteClient:
         raise FetchError(f"GET {url} failed: {last_err}")
 
     def get(self, url: str, *, max_bytes: int | None = None) -> Fetched:
+        return self._send("GET", url, max_bytes=max_bytes)
+
+    def post_json(self, url: str, payload: dict) -> object:
+        """POST a JSON body and parse the JSON answer (the CivicPlus pages' own listing endpoints). Same pacing."""
+        f = self._send("POST", url, json_body=payload)
+        try:
+            return json.loads(f.content)
+        except ValueError as e:
+            raise FetchError(f"POST {url}: not JSON ({f.content_type or 'unknown type'})") from e
+
+    def _send(self, method: str, url: str, *, json_body: dict | None = None, max_bytes: int | None = None) -> Fetched:
         host = urlsplit(url).netloc
         limit = max_bytes or self.max_bytes
         last_err: Exception | None = None
         for attempt in range(self.retries + 1):
             self._wait_turn(host)
             try:
-                with self._client.stream("GET", url) as r:
+                with self._client.stream(method, url, json=json_body) as r:
                     self._last[host] = time.monotonic()
                     if r.status_code in (429, 500, 502, 503, 504):
                         raise FetchError(f"HTTP {r.status_code}")
@@ -134,6 +146,6 @@ class PoliteClient:
                     break   # handshake dropped twice: the site is refusing us; don't keep knocking
             if attempt < self.retries:
                 backoff = min(120.0, 5.0 * (2 ** attempt))
-                log.warning("GET %s failed (%s); retry %d in %.0fs", url, last_err, attempt + 1, backoff)
+                log.warning("%s %s failed (%s); retry %d in %.0fs", method, url, last_err, attempt + 1, backoff)
                 self._sleep(backoff)
-        raise FetchError(f"GET {url} failed: {last_err}")
+        raise FetchError(f"{method} {url} failed: {last_err}")
