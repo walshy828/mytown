@@ -4,6 +4,7 @@
   POST /run?town=<slug>&since_days=&ahead_days=&sources=a,b&trigger=manual|backfill
   POST /ai?town=<slug>&task=summarize|digest
   POST /catalog?town=<slug>&list=<IDs to list>&read=<files to read>   run the document catalog source alone
+  POST /catalog?town=<slug>&new_only=1      only look for new files (new IDs, recheck, Archive Center lists)
   POST /catalog/stop?town=<slug>                                      ask a catalog run to stop (any process)
   POST /upload?town=<slug>&kind=databank&name=<report>&ext=csv|xlsx   body: the file
        header x-api-token: WORKER_API_TOKEN      -> 202 {"started": true}
@@ -137,11 +138,12 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
             src = self._catalog_source(town)
             if src is None:
                 return self._json(400, {"error": "this town has no enabled document catalog source"})
+            new_only = q.get("new_only") == "1"
             try:
-                listing, reading = int(q.get("list", 0)), int(q.get("read", 0))
+                listing, reading = (0, 0) if new_only else (int(q.get("list", 0)), int(q.get("read", 0)))
             except ValueError:
                 return self._json(400, {"error": "list and read must be whole numbers"})
-            if not (0 <= listing <= 20000 and 0 <= reading <= 5000) or listing + reading == 0:
+            if not (0 <= listing <= 20000 and 0 <= reading <= 5000) or (listing + reading == 0 and not new_only):
                 return self._json(400, {"error": "list 0-20000 IDs and read 0-5000 files, not both 0"})
             key = f"{town.slug}:catalog"
             lock = _locks.get(key)
@@ -150,7 +152,7 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
             run_cfg = town.model_copy(deep=True)
             s = next(x for x in run_cfg.sources if x.id == src.id)
             s.__pydantic_extra__.update({"backfill_per_run": listing, "fetch_per_run": reading})
-            if listing == 0:   # reading only: skip the scan for new IDs and the archive lists too
+            if listing == 0 and not new_only:   # reading only: skip the scan for new IDs and the archive lists too
                 s.__pydantic_extra__.update({"new_gap": 0, "recheck_per_run": 0, "archive": False})
 
             def go():
@@ -162,7 +164,7 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
                     log.exception("catalog run failed")
 
             threading.Thread(target=go, daemon=True, name=f"catalog-{town.slug}").start()
-            self._json(202, {"started": True, "list": listing, "read": reading})
+            self._json(202, {"started": True, "list": listing, "read": reading, "new_only": new_only})
 
         def _catalog_stop(self, town):
             from . import db

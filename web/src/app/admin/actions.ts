@@ -57,17 +57,21 @@ export async function uploadDatabank(_prev: RunState, form: FormData): Promise<R
   }
 }
 
-/** Start a document catalog run: list up to `list` IDs (walking down to min_id) and read up to `read` kept files. */
+/** Start a document catalog run: list up to `list` IDs (walking down to min_id) and read up to `read` kept files.
+ * With mode=new, only look for new files: IDs above the highest listed, a recheck, and the Archive Center lists. */
 export async function startCatalog(_prev: RunState, form: FormData): Promise<RunState> {
+  const newOnly = form.get("mode") === "new";
   const list = Math.max(0, Math.floor(Number(form.get("list") ?? 0)) || 0);
   const read = Math.max(0, Math.floor(Number(form.get("read") ?? 0)) || 0);
-  if (list + read === 0) return { ok: false, message: "Set how many IDs to list or files to read." };
-  const params = new URLSearchParams({ town: TOWN, list: String(list), read: String(read) });
+  if (!newOnly && list + read === 0) return { ok: false, message: "Set how many IDs to list or files to read, or use Check for new files." };
+  const params = new URLSearchParams(newOnly ? { town: TOWN, new_only: "1" } : { town: TOWN, list: String(list), read: String(read) });
   try {
     const res = await fetch(`${WORKER()}/catalog?${params}`, { method: "POST", headers: HEADERS(), cache: "no-store" });
     const body = await res.json().catch(() => ({}));
     refresh();
-    if (res.status === 202) return { ok: true, message: "Started. Progress shows above within a few seconds." };
+    if (res.status === 202) return { ok: true, message: newOnly
+      ? "Checking for new files (about 2 minutes when there are none)."
+      : "Started. Progress shows above within a few seconds." };
     return { ok: false, message: body.error ?? `Worker returned HTTP ${res.status}` };
   } catch {
     return UNREACHABLE;
