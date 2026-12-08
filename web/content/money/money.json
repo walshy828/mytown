@@ -1,0 +1,950 @@
+{
+ "revcap": {
+  "years": [
+   2025,
+   2026,
+   2027,
+   2028
+  ],
+  "rows": [
+   {
+    "section": "revenue",
+    "label": "LEVY",
+    "values": [
+     52147244.0,
+     54062823.0,
+     56003150.0,
+     57778228.0
+    ]
+   },
+   {
+    "section": "revenue",
+    "label": "NEW GROWTH",
+    "values": [
+     611898.0,
+     588756.0,
+     375000.0,
+     500000.0
+    ]
+   },
+   {
+    "section": "revenue",
+    "label": "LEVY",
+    "values": [
+     54062823.0,
+     56003150.0,
+     57778228.0,
+     59722684.0
+    ]
+   },
+   {
+    "section": "revenue",
+    "label": "DEBT-CAP EXEMPT",
+    "values": [
+     1917820.0,
+     1908284.0,
+     2135190.0,
+     3501459.0
+    ]
+   },
+   {
+    "section": "total",
+    "label": "TOTAL LEVY LIMIT",
+    "values": [
+     55980643.0,
+     57911434.0,
+     59913418.0,
+     63224143.0
+    ]
+   },
+   {
+    "section": "revenue",
+    "label": "TAX RATE",
+    "values": [
+     13.81,
+     14.36,
+     15.02,
+     16.64
+    ]
+   },
+   {
+    "section": "revenue",
+    "label": "ASSESSED VALUE",
+    "values": [
+     3788329.0,
+     3924452.0,
+     3950566.0,
+     3957741.0
+    ]
+   },
+   {
+    "section": "revenue",
+    "label": "CERTIFIED FREE CASH",
+    "values": [
+     2339466.0,
+     2697353.0,
+     2778774.0,
+     1900000.0
+    ]
+   },
+   {
+    "section": "revenue",
+    "label": "LOCAL RECEIPTS",
+    "values": [
+     4488600.0,
+     4880600.0,
+     5162100.0,
+     5420205.0
+    ]
+   },
+   {
+    "section": "revenue",
+    "label": "COMM. PRESERV. FUNDS",
+    "values": [
+     1380654.0,
+     1811569.0,
+     601997.0,
+     0.0
+    ]
+   },
+   {
+    "section": "revenue",
+    "label": "LOCAL AID",
+    "values": [
+     3935183.0,
+     4107643.0,
+     4263092.0,
+     4348354.0
+    ]
+   },
+   {
+    "section": "revenue",
+    "label": "OTHER AVAILABLE",
+    "values": [
+     1444561.0,
+     1802297.0,
+     1913679.0,
+     1106882.0
+    ]
+   },
+   {
+    "section": "total",
+    "label": "TOTAL OTHER REVENUES",
+    "values": [
+     13588464.0,
+     15299462.0,
+     14719642.0,
+     12775441.0
+    ]
+   },
+   {
+    "section": "total",
+    "label": "TOTAL REVENUE",
+    "values": [
+     69569107.0,
+     73210896.0,
+     74633060.0,
+     75999584.0
+    ]
+   },
+   {
+    "section": "charges",
+    "label": "OTHER",
+    "values": [
+     1515422.0,
+     2003742.0,
+     680170.0,
+     38173.0
+    ]
+   },
+   {
+    "section": "charges",
+    "label": "STATE- COUNTY CHARGES",
+    "values": [
+     270886.0,
+     217302.0,
+     274951.0,
+     274951.0
+    ]
+   },
+   {
+    "section": "charges",
+    "label": "OVERLAY",
+    "values": [
+     454996.0,
+     495832.0,
+     450000.0,
+     450000.0
+    ]
+   },
+   {
+    "section": "charges",
+    "label": "TOTAL CHARGES",
+    "values": [
+     2241304.0,
+     2587876.0,
+     1405121.0,
+     763124.0
+    ]
+   },
+   {
+    "section": "town",
+    "label": "TOWN BUDGET",
+    "values": [
+     15129349.0,
+     16725666.0,
+     17575826.0,
+     18089068.0
+    ]
+   },
+   {
+    "section": "town",
+    "label": "EMPLOYEE BENEFITS",
+    "values": [
+     4682027.0,
+     4959452.0,
+     5714558.0,
+     6114577.0
+    ]
+   },
+   {
+    "section": "town",
+    "label": "LEASE DEBT G-FUND",
+    "values": [
+     55114.0,
+     129160.0,
+     128912.0,
+     128912.0
+    ]
+   },
+   {
+    "section": "town",
+    "label": "GEN. LIABILITY INSURANCE",
+    "values": [
+     175601.0,
+     159610.0,
+     184457.0,
+     193680.0
+    ]
+   },
+   {
+    "section": "town",
+    "label": "BUDGET ARTICLES",
+    "values": [
+     416115.0,
+     623500.0,
+     320000.0,
+     320000.0
+    ]
+   },
+   {
+    "section": "town",
+    "label": "DEBT & INTEREST",
+    "values": [
+     1943665.0,
+     2366797.0,
+     2394671.0,
+     4771936.0
+    ]
+   },
+   {
+    "section": "town",
+    "label": "CAPITAL ARTICLES",
+    "values": [
+     883743.0,
+     1524005.0,
+     1126807.0,
+     1500000.0
+    ]
+   },
+   {
+    "section": "town",
+    "label": "TOTAL TOWN",
+    "values": [
+     23285614.0,
+     26488190.0,
+     27445231.0,
+     31118173.0
+    ]
+   },
+   {
+    "section": "school",
+    "label": "SCHOOLS BUDGET",
+    "values": [
+     34338758.0,
+     35738871.0,
+     37570753.0,
+     38928219.0
+    ]
+   },
+   {
+    "section": "school",
+    "label": "EMPLOYEE BENEFITS",
+    "values": [
+     5601425.0,
+     6334891.0,
+     7021611.0,
+     7513124.0
+    ]
+   },
+   {
+    "section": "school",
+    "label": "GEN. LIABILITY INSURANCE",
+    "values": [
+     263401.0,
+     239414.0,
+     276686.0,
+     290520.0
+    ]
+   },
+   {
+    "section": "school",
+    "label": "DEBT & INTEREST",
+    "values": [
+     174786.0,
+     136350.0,
+     338568.0,
+     500.0
+    ]
+   },
+   {
+    "section": "school",
+    "label": "TOTAL SCHOOL",
+    "values": [
+     40378370.0,
+     42449526.0,
+     45207618.0,
+     46732363.0
+    ]
+   },
+   {
+    "section": "total",
+    "label": "TOTAL EXPENDITURES",
+    "values": [
+     65905288.0,
+     71525592.0,
+     74057970.0,
+     78613661.0
+    ]
+   },
+   {
+    "section": "total",
+    "label": "LEVY BALANCE",
+    "values": [
+     3663819.0,
+     1556303.0,
+     575090.0,
+     -2614077.0
+    ]
+   }
+  ],
+  "source": {
+   "document_id": 172,
+   "title": "FY27 ATM Proposed Budget Detail by Department",
+   "url": "https://southboroughma.gov/DocumentCenter/View/5681/FY27-ATM-Proposed-Budget-Detail-by-Department",
+   "page": 2
+  }
+ },
+ "debt": {
+  "years": [
+   2023,
+   2024,
+   2025,
+   2026,
+   2027
+  ],
+  "projects": [
+   {
+    "code": "101",
+    "name": "MWRA Title V",
+    "issue": 1,
+    "principal": [
+     30097.0,
+     30116.0,
+     31464.0,
+     27547.0,
+     27565.0
+    ],
+    "interest": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "excluded": null,
+    "estimate": null
+   },
+   {
+    "code": "114",
+    "name": "School Construction",
+    "issue": 1,
+    "principal": [
+     0.0,
+     1030000.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "interest": [
+     30900.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "excluded": null,
+    "estimate": null
+   },
+   {
+    "code": "118",
+    "name": "Neary Renovations Ph 2",
+    "issue": 1,
+    "principal": [
+     24000.0,
+     21000.0,
+     24000.0,
+     22000.0,
+     23000.0
+    ],
+    "interest": [
+     5100.0,
+     3975.0,
+     2850.0,
+     1700.0,
+     575.0
+    ],
+    "excluded": "school",
+    "estimate": {
+     "rate": 0.0511,
+     "balance": 23000.0,
+     "payoff_fy": 2027,
+     "years_left": 1
+    }
+   },
+   {
+    "code": "121",
+    "name": "Neary Renovations Ph 3",
+    "issue": 1,
+    "principal": [
+     31000.0,
+     29000.0,
+     31000.0,
+     33000.0,
+     29000.0
+    ],
+    "interest": [
+     6875.0,
+     5375.0,
+     3875.0,
+     2275.0,
+     725.0
+    ],
+    "excluded": null,
+    "estimate": {
+     "rate": 0.047,
+     "balance": 30000.0,
+     "payoff_fy": 2027,
+     "years_left": 1
+    }
+   },
+   {
+    "code": "126",
+    "name": "Fire Truck Equipment",
+    "issue": 1,
+    "principal": [
+     110000.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "interest": [
+     5500.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "excluded": null,
+    "estimate": null
+   },
+   {
+    "code": "129",
+    "name": "Recreation 911 Field",
+    "issue": 1,
+    "principal": [
+     80000.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "interest": [
+     6000.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "excluded": null,
+    "estimate": null
+   },
+   {
+    "code": "130",
+    "name": "Golf Course Repairs/Alterations June 2018",
+    "issue": 1,
+    "principal": [
+     50000.0,
+     50000.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "interest": [
+     5000.0,
+     2500.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "excluded": null,
+    "estimate": null
+   },
+   {
+    "code": "131",
+    "name": "Recreation - Depietri Field",
+    "issue": 1,
+    "principal": [
+     40000.0,
+     35000.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "interest": [
+     3750.0,
+     1750.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "excluded": null,
+    "estimate": null
+   },
+   {
+    "code": "132",
+    "name": "Recreation - Trottier Track",
+    "issue": 1,
+    "principal": [
+     55000.0,
+     55000.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "interest": [
+     5500.0,
+     2750.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "excluded": null,
+    "estimate": null
+   },
+   {
+    "code": "134",
+    "name": "Public Safety Complex Sept 2020",
+    "issue": 1,
+    "principal": [
+     130000.0,
+     130000.0,
+     130000.0,
+     130000.0,
+     80000.0
+    ],
+    "interest": [
+     57750.0,
+     51250.0,
+     44750.0,
+     38250.0,
+     33000.0
+    ],
+    "excluded": "town",
+    "estimate": {
+     "rate": 0.0404,
+     "balance": 857000.0,
+     "payoff_fy": 2037,
+     "years_left": 11
+    }
+   },
+   {
+    "code": "122",
+    "name": "Public Safety Complex June 2019",
+    "issue": 1,
+    "principal": [
+     380000.0,
+     395000.0,
+     415000.0,
+     440000.0,
+     460000.0
+    ],
+    "interest": [
+     448669.0,
+     429669.0,
+     409919.0,
+     389169.0,
+     367169.0
+    ],
+    "excluded": "town",
+    "estimate": {
+     "rate": 0.05,
+     "balance": 7573000.0,
+     "payoff_fy": 2043,
+     "years_left": 17
+    }
+   },
+   {
+    "code": "120",
+    "name": "Public Safety Complex May 2018",
+    "issue": 1,
+    "principal": [
+     270000.0,
+     270000.0,
+     270000.0,
+     270000.0,
+     270000.0
+    ],
+    "interest": [
+     251331.0,
+     237831.0,
+     224332.0,
+     210831.0,
+     197332.0
+    ],
+    "excluded": "town",
+    "estimate": {
+     "rate": 0.05,
+     "balance": 4082000.0,
+     "payoff_fy": 2041,
+     "years_left": 15
+    }
+   },
+   {
+    "code": "135",
+    "name": "Breakneck Hill Remediation",
+    "issue": 1,
+    "principal": [
+     0.0,
+     0.0,
+     95000.0,
+     95000.0,
+     95000.0
+    ],
+    "interest": [
+     0.0,
+     32206.0,
+     65825.0,
+     61075.0,
+     56325.0
+    ],
+    "excluded": null,
+    "estimate": {
+     "rate": 0.05,
+     "balance": 1174000.0,
+     "payoff_fy": 2039,
+     "years_left": 13
+    }
+   },
+   {
+    "code": "135",
+    "name": "Breakneck Hill Remediation",
+    "issue": 2,
+    "principal": [
+     0.0,
+     0.0,
+     0.0,
+     105000.0,
+     105000.0
+    ],
+    "interest": [
+     0.0,
+     0.0,
+     0.0,
+     86625.0,
+     81375.0
+    ],
+    "excluded": null,
+    "estimate": {
+     "rate": 0.05,
+     "balance": 1680000.0,
+     "payoff_fy": 2042,
+     "years_left": 16
+    }
+   },
+   {
+    "code": "136",
+    "name": "Fire Tender",
+    "issue": 1,
+    "principal": [
+     0.0,
+     0.0,
+     50000.0,
+     50000.0,
+     50000.0
+    ],
+    "interest": [
+     0.0,
+     8972.0,
+     17750.0,
+     15250.0,
+     12750.0
+    ],
+    "excluded": null,
+    "estimate": {
+     "rate": 0.05,
+     "balance": 280000.0,
+     "payoff_fy": 2032,
+     "years_left": 6
+    }
+   },
+   {
+    "code": "137",
+    "name": "Fire Truck",
+    "issue": 1,
+    "principal": [
+     0.0,
+     0.0,
+     50000.0,
+     50000.0,
+     50000.0
+    ],
+    "interest": [
+     0.0,
+     11097.0,
+     22250.0,
+     19750.0,
+     17250.0
+    ],
+    "excluded": null,
+    "estimate": {
+     "rate": 0.05,
+     "balance": 370000.0,
+     "payoff_fy": 2034,
+     "years_left": 8
+    }
+   },
+   {
+    "code": "138",
+    "name": "PS Radios",
+    "issue": 1,
+    "principal": [
+     0.0,
+     0.0,
+     95000.0,
+     95000.0,
+     95000.0
+    ],
+    "interest": [
+     0.0,
+     11215.0,
+     21375.0,
+     16625.0,
+     11875.0
+    ],
+    "excluded": null,
+    "estimate": {
+     "rate": 0.05,
+     "balance": 285000.0,
+     "payoff_fy": 2029,
+     "years_left": 3
+    }
+   },
+   {
+    "code": "139",
+    "name": "School Boiler",
+    "issue": 1,
+    "principal": [
+     0.0,
+     0.0,
+     55000.0,
+     55000.0,
+     55000.0
+    ],
+    "interest": [
+     0.0,
+     12514.0,
+     25125.0,
+     22375.0,
+     19625.0
+    ],
+    "excluded": null,
+    "estimate": {
+     "rate": 0.05,
+     "balance": 420000.0,
+     "payoff_fy": 2034,
+     "years_left": 8
+    }
+   },
+   {
+    "code": "141",
+    "name": "Fire Truck - Ladder",
+    "issue": 1,
+    "principal": [
+     0.0,
+     0.0,
+     0.0,
+     125000.0,
+     125000.0
+    ],
+    "interest": [
+     0.0,
+     0.0,
+     0.0,
+     55725.0,
+     49475.0
+    ],
+    "excluded": null,
+    "estimate": {
+     "rate": 0.05,
+     "balance": 1052000.0,
+     "payoff_fy": 2035,
+     "years_left": 9
+    }
+   },
+   {
+    "code": "142",
+    "name": "DPW Trailer",
+    "issue": 1,
+    "principal": [
+     0.0,
+     0.0,
+     0.0,
+     25000.0,
+     25000.0
+    ],
+    "interest": [
+     0.0,
+     0.0,
+     0.0,
+     5625.0,
+     4375.0
+    ],
+    "excluded": null,
+    "estimate": {
+     "rate": 0.05,
+     "balance": 100000.0,
+     "payoff_fy": 2030,
+     "years_left": 4
+    }
+   },
+   {
+    "code": "142",
+    "name": "DPW Tractor",
+    "issue": 1,
+    "principal": [
+     0.0,
+     0.0,
+     0.0,
+     45000.0,
+     40000.0
+    ],
+    "interest": [
+     0.0,
+     0.0,
+     0.0,
+     9125.0,
+     7000.0
+    ],
+    "excluded": null,
+    "estimate": {
+     "rate": 0.0472,
+     "balance": 168000.0,
+     "payoff_fy": 2031,
+     "years_left": 5
+    }
+   }
+  ],
+  "source": {
+   "document_id": 172,
+   "title": "FY27 ATM Proposed Budget Detail by Department",
+   "url": "https://southboroughma.gov/DocumentCenter/View/5681/FY27-ATM-Proposed-Budget-Detail-by-Department",
+   "page": 115,
+   "excluded_page": 8
+  }
+ },
+ "future_payments": {
+  "rows": [
+   {
+    "years": "2025",
+    "from": 2025,
+    "to": 2025,
+    "principal": 1525679.0,
+    "interest": 957937.0
+   },
+   {
+    "years": "2026",
+    "from": 2026,
+    "to": 2026,
+    "principal": 1548933.0,
+    "interest": 886672.0
+   },
+   {
+    "years": "2027",
+    "from": 2027,
+    "to": 2027,
+    "principal": 1460975.0,
+    "interest": 815535.0
+   },
+   {
+    "years": "2028",
+    "from": 2028,
+    "to": 2028,
+    "principal": 1415904.0,
+    "interest": 746867.0
+   },
+   {
+    "years": "2029",
+    "from": 2029,
+    "to": 2029,
+    "principal": 1372603.0,
+    "interest": 679111.0
+   },
+   {
+    "years": "2030-2034",
+    "from": 2030,
+    "to": 2034,
+    "principal": 6515602.0,
+    "interest": 2608104.0
+   },
+   {
+    "years": "2035-2039",
+    "from": 2035,
+    "to": 2039,
+    "principal": 6185000.0,
+    "interest": 1599554.0
+   },
+   {
+    "years": "2040-2044",
+    "from": 2040,
+    "to": 2044,
+    "principal": 5695000.0,
+    "interest": 670213.0
+   },
+   {
+    "years": "2045-2047",
+    "from": 2045,
+    "to": 2047,
+    "principal": 795000.0,
+    "interest": 55650.0
+   }
+  ],
+  "source": {
+   "document_id": 203,
+   "title": "Fiscal Year 2024 Final Financial Statements",
+   "url": "https://southboroughma.gov/DocumentCenter/View/4570/Fiscal-Year-2024-Final-Financial-Statements",
+   "page": 39
+  }
+ }
+}

@@ -8,7 +8,7 @@ import { RangeToggle } from "@/components/range";
 import { WaffleDrill } from "@/components/waffle-drill";
 import { Term } from "@/components/help";
 import { DollarsToggle } from "@/components/nav";
-import { Card, Empty, Loading, PageHeader, Section, Stat, usd } from "@/components/ui";
+import { Card, Empty, Loading, Section, Stat, usd } from "@/components/ui";
 import { buildDrill } from "@/lib/budget-detail";
 import { buildTree } from "@/lib/budget-tree";
 import { drillYears } from "@/lib/budget-detail";
@@ -18,8 +18,9 @@ import { getFiscalMetrics, getProposedFiscal, getMoneyItems, getSchoolLines, get
 import { q, TOWN } from "@/lib/db";
 import { cpiForFY, isMoney, lastCpiYear, toRealDollars } from "@/lib/inflation";
 import { getDollars, getView } from "@/lib/view";
+import { MoneyStory } from "./story";
 
-export const metadata = { title: "Budget & taxes" };
+export const metadata = { title: "Money" };
 
 export default function BudgetPage() {
   return (
@@ -149,10 +150,21 @@ async function Budget() {
   const lineKeys = levyChart ? key.filter((k) => k !== levy && k !== limit) : key;
 
   return (
-    <div className="space-y-10">
-      <PageHeader title="Budget & taxes"
-        intro="Where the money comes from, where it goes, and what could change your tax bill.">
-      </PageHeader>
+    <div className="space-y-12">
+      <header className="max-w-3xl">
+        <p className="text-sm font-medium uppercase tracking-[0.16em] text-[var(--accent)]">Money</p>
+        <h1 className="mt-1 font-display text-4xl font-semibold tracking-tight text-[var(--brand-ink)] md:text-5xl">What the town spends, and what it costs you</h1>
+        <p className="mt-3 text-lg leading-relaxed text-stone-600">
+          Your tax bill, how close the town is to its legal limit on property taxes, what&apos;s pushing costs up, and the loans it&apos;s still paying off.
+        </p>
+      </header>
+
+      <MoneyStory research={deep} />
+
+      <div className="border-t border-stone-200 pt-10">
+        <h2 className="font-display text-3xl font-semibold tracking-tight text-[var(--brand-ink)]">Explore the budget</h2>
+        <p className="mt-1 max-w-3xl text-stone-600">Long-term trends and every line of the budget, from the town&apos;s budget documents and the state&apos;s Municipal Databank.</p>
+      </div>
 
       <Card className="text-sm leading-relaxed text-stone-700">
         <p>

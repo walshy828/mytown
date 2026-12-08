@@ -131,7 +131,13 @@ These already line up with the summary categories (`money`, topics, `volunteer_o
 - **Decisions ranked by importance:** 45% issue priority, 20% Select Board goal, 20% money/tax impact, 15% deciding body.
 - **Topic pages:** catch-me-up, status strip (first raised, last discussed, 16-week trend, boards), decision path (who has the final say + steps taken + steps ahead), risks / opportunities / open questions.
 - **/government:** who decides what, plus department and board profiles from the latest carded annual report.
-- **Still to do:** phase 2, money drivers and a debt schedule (which project, how much is left, when it's paid off); phase 3, more of "Your government" from the 2013–2022 reports;
+- **Phase 2 done (2026-12-08): the Money page** opens with the average tax bill, the room left under the levy limit (FY25 +$3.7M → FY28 −$2.6M),
+  what's driving it (spending vs revenue, FY25 → FY28), and every general-fund loan with its yearly payment and estimated payoff year.
+  [money.py](worker/towndigest/money.py) parses the town's own documents (the REVCAP sheet and the Treasurer's debt page in the FY27 budget detail,
+  and the debt note in the FY24 audited statements) into `web/content/money/money.json`. Re-run it when new documents arrive:
+  `python -m towndigest.money --budget-doc ID --audit-doc ID --out ../web/content/money`. Payoff years are estimated from how interest falls, and labelled as estimates.
+  Not covered yet: CPA, water and Algonquin regional debt.
+- **Still to do:** phase 3, more of "Your government" from the 2013–2022 reports;
   an AI decision-path pass per topic (the current path is put together from votes and next steps in meeting summaries, so some steps are loosely related); interest lenses.
 
 ### Next steps (smallest useful first)
