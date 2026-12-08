@@ -398,11 +398,13 @@ Shipped:
    `data/<town>/raw/pages/<hash>/`, and `meta.page_images` points to them. The `town-reader` agent (Haiku,
    [.claude/agents/town-reader.md](.claude/agents/town-reader.md)) checks just those pages.
 
-Storage policy (2026-12-08): only text is kept from downloaded PDFs (the originals stay on the town's site).
+Storage policy (2026-12-08): ordinary documents keep only their text (the originals stay on the town's site);
+must-read documents also keep the original PDF, as `raw/pages/<hash16>/original.pdf` (`meta.original_pdf`).
 Page images are 150 dpi JPEGs (~170 KB a page). Ordinary documents keep images of hard-to-read pages only, at most 20.
 Must-read documents keep every scanned page with no cap: `high_value: true` on a source (annual reports, Town Meeting),
 or `doc_catalog.high_value` (set by rules for annual reports, plans, budgets, audits and warrants, by Haiku triage, or by hand).
-Estimate: text under 0.5 GB for ~1,500 files; images ~50 MB per fully scanned 300-page annual report.
+Estimate for the 5-year catalog (~4,000 files listed, ~1,400 read, ~650 must-read): catalog ~5 MB, text ~150-200 MB,
+page images ~0.5-3 GB (~50 MB per fully scanned 300-page annual report), must-read originals ~2-6 GB. Plan for ~6-10 GB.
 
 Parked until Phase 2 shows the need: tier 3 through an API vision model in the worker (open question 1), and `ocrmypdf` searchable PDFs (question 3).
 Known gap: `--missing` finds documents that are short or flagged. A long typed PDF with a scanned attachment needs `--doc ID` until the Phase 1 catalog re-checks every PDF.

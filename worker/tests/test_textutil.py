@@ -117,3 +117,11 @@ def test_high_value_keeps_every_scanned_page(monkeypatch, tmp_path):
     monkeypatch.setattr(textutil, "MAX_PAGE_IMAGES", 1)   # the cap does not apply
     meta = extract_pdf(SCAN.read_bytes(), image_dir=tmp_path / "imgs", high_value=True).meta()
     assert meta["image_pages"] == [1, 2, 3, 4] and "images_capped" not in meta
+    assert (tmp_path / "imgs" / "original.pdf").read_bytes() == SCAN.read_bytes()
+    assert meta["original_pdf"] == str(tmp_path / "imgs" / "original.pdf")
+
+
+def test_ordinary_documents_do_not_keep_the_original(monkeypatch, tmp_path):
+    _fake_ocr(monkeypatch, {n: 50.0 for n in range(1, 5)})
+    meta = extract_pdf(SCAN.read_bytes(), image_dir=tmp_path / "imgs").meta(tmp_path)
+    assert "original_pdf" not in meta and not (tmp_path / "imgs" / "original.pdf").exists()

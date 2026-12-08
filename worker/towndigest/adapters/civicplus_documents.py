@@ -4,7 +4,7 @@ Document Center: GET /DocumentCenter/View/<id> answers 301 with the file's title
 (/DocumentCenter/View/6039/FY27-Select-Board-Goalspdf), or 404 when the ID was deleted. IDs are numbered in order.
 Each run:
   1. new files: walk up from the highest ID seen until `new_gap` IDs in a row are missing;
-  2. backfill: walk down from the first ID seen, `backfill_per_run` IDs a run, until ID 1;
+  2. backfill: walk down from the first ID seen, `backfill_per_run` IDs a run, until `min_id` (default 1);
   3. recheck: re-ask `recheck_per_run` of the longest-unchecked live IDs, to notice deletions and renames.
 Archive Center: the list picker on /Archive.aspx gives the lists; each list page gives (ADID, title).
 
@@ -12,7 +12,7 @@ Nothing is downloaded. Rules triage the titles on insert (catalog.triage_title);
 
 Options (towns/<slug>.yaml):
   base_url, highest_known_id (where to start the first time), new_gap (30), backfill_per_run (300),
-  recheck_per_run (50), archive (true)
+  recheck_per_run (50), archive (true), min_id (1: lowest ID to backfill to; lower it later to go further back)
 """
 from __future__ import annotations
 
@@ -65,8 +65,9 @@ class CivicPlusDocumentsAdapter:
             nxt = db.get_state(conn, slug, source.id, "backfill_next")
             if nxt is None:
                 nxt = highest
+            floor = max(1, int(o.get("min_id", 1)))
             for _ in range(int(o.get("backfill_per_run", 300))):
-                if nxt < 1:
+                if nxt < floor:
                     break
                 check(nxt)
                 nxt -= 1

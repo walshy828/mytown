@@ -55,6 +55,7 @@ class PdfText:
     image_dir: str | None = None  # where kept page images are (page-<n>.jpg)
     image_pages: list[int] = field(default_factory=list)
     images_capped: bool = False   # more pages qualified than the cap allowed
+    original: str | None = None   # the original PDF, kept for must-read (high_value) documents
 
     @property
     def method(self) -> str:
@@ -91,6 +92,9 @@ class PdfText:
             out["image_pages"] = self.image_pages
             if self.images_capped:
                 out["images_capped"] = True
+        if self.original:
+            o = Path(self.original)
+            out["original_pdf"] = str(o.relative_to(root)) if root and o.is_relative_to(root) else str(o)
         empty = [p.n for p in self.pages if p.method == "none"]
         if empty:
             out["empty_pages"] = empty
@@ -115,7 +119,8 @@ def extract_pdf(data: bytes, *, ocr: bool = True, min_words: int = OCR_MIN_WORDS
     With `image_dir`, page images are kept there as page-<n>.jpg (150 dpi) for a person or a vision model:
     - normally only OCR pages with low confidence or no text, at most MAX_PAGE_IMAGES per document;
     - with `high_value` (annual reports, plans, budgets...), every scanned page, with no cap, and up to
-      3x the usual OCR page limit, so the full document is captured."""
+      3x the usual OCR page limit, so the full document is captured; the original PDF is kept there too,
+      as original.pdf, scanned or not."""
     if high_value:
         max_ocr_pages *= 3
     from pypdf import PdfReader
@@ -123,6 +128,14 @@ def extract_pdf(data: bytes, *, ocr: bool = True, min_words: int = OCR_MIN_WORDS
     reader = PdfReader(io.BytesIO(data))
     texts: list[str] = []
     pages: list[PageText] = []
+    original: str | None = None
+    if high_value and image_dir:
+        try:
+            image_dir.mkdir(parents=True, exist_ok=True)
+            (image_dir / "original.pdf").write_bytes(data)
+            original = str(image_dir / "original.pdf")
+        except OSError as e:
+            log.warning("could not keep the original pdf: %s", e)
     for i, page in enumerate(reader.pages, 1):
         try:
             t = _text_layer(page)
@@ -132,7 +145,7 @@ def extract_pdf(data: bytes, *, ocr: bool = True, min_words: int = OCR_MIN_WORDS
         texts.append(t)
         pages.append(PageText(i, "text" if t.split() else "none", len(t.split())))
 
-    result = PdfText("", pages)
+    result = PdfText("", pages, original=original)
     scans = [p for p in pages if p.words < min_words]
     if ocr and scans:
         if not ocr_available():

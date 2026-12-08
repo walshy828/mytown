@@ -40,7 +40,7 @@ TITLES = {1: "Police-Logs-11-30-2026", 2: "FY27-Select-Board-Goalspdf", 4: "Open
 def test_catalog_lists_triages_and_hands_off(settings, tmp_path):  # noqa: F811
     town = load_town(ROOT / "towns" / "southborough-ma.yaml")
     src = next(s for s in town.sources if s.id == "documents")
-    src.__pydantic_extra__.update({"highest_known_id": 6, "new_gap": 3, "backfill_per_run": 4})
+    src.__pydantic_extra__.update({"highest_known_id": 6, "new_gap": 3, "backfill_per_run": 4, "min_id": 1})
     site = FakeSite(dict(TITLES))
     r = run_town(settings, town, http=site, today=date(2026, 12, 8), sources=["documents"])
     assert r["errors"] == [], r["errors"]
@@ -85,3 +85,12 @@ def test_catalog_lists_triages_and_hands_off(settings, tmp_path):  # noqa: F811
         assert row == {"doc_type": "plan", "keep": True, "high_value": True, "triage_by": "model:claude-haiku"}
         assert conn.execute("SELECT high_value FROM doc_catalog WHERE item_id=5 AND source='documentcenter'").fetchone()["high_value"] is False
         assert export_untriaged(conn, town.slug, tmp_path / "again") == []
+
+
+def test_backfill_stops_at_min_id(settings):  # noqa: F811
+    town = load_town(ROOT / "towns" / "southborough-ma.yaml")
+    src = next(s for s in town.sources if s.id == "documents")
+    src.__pydantic_extra__.update({"highest_known_id": 6, "new_gap": 3, "backfill_per_run": 10, "min_id": 4, "archive": False})
+    site = FakeSite(dict(TITLES))
+    run_town(settings, town, http=site, today=date(2026, 12, 8), sources=["documents"])
+    assert site.peeks == [7, 8, 9, 10, 11, 6, 5, 4]
