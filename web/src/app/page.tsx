@@ -1,10 +1,14 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
-import { DecisionCard, MeetingList, MoneyRow, RiskList, VoteRow } from "@/components/blocks";
-import { ViewToggle } from "@/components/nav";
-import { Card, Empty, fmtDate, Loading, MoreLink, Section, Stat } from "@/components/ui";
-import { getLatestDigest, getMeetingHeadlines, getMeetings, getNews, getVacancies } from "@/lib/data";
-import { getCounts, getFiscalMetrics, getMoneyItems, getOpenDecisions, getRecentVotes, getRisksAndOpportunities } from "@/lib/dashboard";
+import { MeetingList, MoneyRow, RiskList, VoteRow } from "@/components/blocks";
+import { DecisionRow } from "@/components/decision-row";
+import { Bodies, HeatBadge, ScoreHelp, ScoreMeter, Sparkline, TrendTag } from "@/components/priority";
+import { firstSentence, NextStep, shortDecider } from "@/components/topic-bits";
+import { Empty, fmtDate, Loading, MoreLink, Section, usd } from "@/components/ui";
+import { getMeetingHeadlines, getMeetings, getNews, getVacancies } from "@/lib/data";
+import { getCounts, getFiscalMetrics, getMoneyItems, getRecentVotes, getRisksAndOpportunities } from "@/lib/dashboard";
+import { getRankedDecisions, getTopicScores, type TopicScore } from "@/lib/priority";
 import { getView } from "@/lib/view";
 
 export default function Home() {
@@ -16,49 +20,56 @@ export default function Home() {
 }
 
 async function Overview() {
+  await connection();
   const view = await getView();
-  const deep = view === "deep";
+  const research = view === "research";
   return (
-    <div className="space-y-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="max-w-2xl">
-          <h1 className="text-2xl font-semibold tracking-tight">What&apos;s happening in Southborough</h1>
-          <p className="mt-1 text-stone-600">
-            {deep
-              ? "Everything we've collected: decisions, money, risks and every meeting, with links to the source."
-              : "The short version: what's being decided, what it costs, and where you can help."}
-          </p>
+    <div className="space-y-14">
+      <header className="max-w-3xl">
+        <p className="text-sm font-medium uppercase tracking-[0.16em] text-[var(--accent)]">
+          {new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}
+        </p>
+        <h1 className="mt-1 font-display text-4xl font-semibold tracking-tight text-[var(--brand-ink)] md:text-5xl">
+          What&apos;s happening in Southborough
+        </h1>
+        <p className="mt-3 text-lg leading-relaxed text-stone-600">
+          {research
+            ? "Every issue the town is working on, ranked by how much it's being discussed, whether it's a Select Board goal, and how much money is at stake. Open any issue for its full record."
+            : "The five things worth knowing about your town government right now: what they are, why they matter, and what happens next."}
+        </p>
+      </header>
+
+      <Five research={research} />
+
+      <div className="grid gap-12 lg:grid-cols-3">
+        <Section title="Decisions coming up" action={<MoreLink href="/decisions">All decisions</MoreLink>} className="lg:col-span-2">
+          <p className="-mt-1 mb-3 text-sm text-stone-500">Ranked by importance: priority of the issue, Select Board goals, money at stake and who decides.</p>
+          <Decisions limit={research ? 8 : 4} research={research} />
+        </Section>
+        <div className="space-y-10">
+          <Section title="Meetings this week" action={<MoreLink href="/decisions">Calendar</MoreLink>}>
+            <Upcoming />
+          </Section>
+          <Section title="Ways to help" action={<MoreLink href="/involved">Get involved</MoreLink>}>
+            <Help />
+          </Section>
         </div>
-        <ViewToggle view={view} />
       </div>
 
-      <ThisWeek />
-      <Stats />
+      <StartHere />
 
-      <div className="grid gap-10 lg:grid-cols-3">
-        <Section title="Decisions ahead" action={<MoreLink href="/decisions">All decisions</MoreLink>} className="lg:col-span-2">
-          <OpenDecisions limit={deep ? 10 : 4} />
-        </Section>
-        <Section title="Next 7 days" action={<MoreLink href="/decisions">Calendar</MoreLink>}>
-          <Upcoming />
-        </Section>
-      </div>
-
-      <div className="grid gap-10 lg:grid-cols-3">
-        <Section title="Recently decided" className="lg:col-span-2">
-          <Votes limit={deep ? 12 : 5} />
-        </Section>
-        <Section title="Ways to help" action={<MoreLink href="/involved">Get involved</MoreLink>}>
-          <Help />
-        </Section>
-      </div>
-
-      {deep && (
+      {research ? (
         <>
-          <Section title="Risks and opportunities">
+          <Section title="Priority board" action={<MoreLink href="/topics">All issues</MoreLink>}>
+            <PriorityBoard />
+          </Section>
+          <Section title="Recently decided">
+            <Votes limit={12} />
+          </Section>
+          <Section title="Risks and opportunities raised in the last 60 days">
             <RisksOpps />
           </Section>
-          <Section title="Money in recent meetings" action={<MoreLink href="/budget">Budget & taxes</MoreLink>}>
+          <Section title="Money in recent meetings" action={<MoreLink href="/budget">Money</MoreLink>}>
             <Money />
           </Section>
           <Section title="Meetings in the last 14 days" action={<MoreLink href="/meetings">All meetings</MoreLink>}>
@@ -68,101 +79,202 @@ async function Overview() {
             <News />
           </Section>
         </>
-      )}
-    </div>
-  );
-}
-
-async function ThisWeek() {
-  const d = await getLatestDigest();
-  if (!d) return null;
-  const g = d.digest;
-  return (
-    <Card className="border-l-4 border-l-[var(--brand)]">
-      <p className="text-sm font-medium text-stone-500">This week · {fmtDate(g.range.start)} – {fmtDate(g.range.end)}</p>
-      <ol className="mt-2 list-decimal space-y-1 pl-5 text-lg font-medium">
-        {g.headlines.map((h, i) => <li key={i}>{h}</li>)}
-      </ol>
-      <p className="mt-3 text-stone-700">{g.basics}</p>
-      <p className="mt-3 text-xs text-stone-400">
-        AI-written from {g.coverage.read.length} meeting summaries
-        {g.coverage.not_read.length ? `; not yet summarized: ${g.coverage.not_read.join(", ")}` : ""}.
-      </p>
-    </Card>
-  );
-}
-
-async function Stats() {
-  const [c, decisions, fiscal] = await Promise.all([getCounts(), getOpenDecisions(), getFiscalMetrics()]);
-  const rate = [...fiscal.entries()].find(([k]) => k.endsWith(":residential") && k.includes("tax-rate"))?.[1];
-  const lastRate = rate?.at(-1);
-  const prevRate = rate && rate.length > 1 ? rate.at(-2) : undefined;
-  return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-      <Stat label="Decisions coming up" value={decisions.length} note="from meeting summaries" href="/decisions" />
-      <Stat label="Meetings, last 30 days" value={c.meetings_30d} note={`${c.summaries} summarized so far`} href="/meetings" />
-      <Stat label="Open board seats" value={c.open_seats ?? "—"} note={c.boards_with_vacancies ? `on ${c.boards_with_vacancies} boards` : "list not collected"} href="/involved" />
-      {lastRate ? (
-        <Stat label={`Residential tax rate, FY${lastRate.fiscal_year}`} value={`$${lastRate.value.toFixed(2)}`}
-          note={prevRate ? `per $1,000 · ${lastRate.value >= prevRate.value ? "up" : "down"} $${Math.abs(lastRate.value - prevRate.value).toFixed(2)} from FY${prevRate.fiscal_year}` : "per $1,000 of value"}
-          href="/budget" />
       ) : (
-        <Stat label="Tax rate" value="—" note="budget data not imported yet" href="/budget" />
+        <Section title="Recently decided" action={<MoreLink href="/decisions">More</MoreLink>}>
+          <Votes limit={5} />
+        </Section>
       )}
     </div>
   );
 }
 
-async function OpenDecisions({ limit }: { limit: number }) {
-  const rows = await getOpenDecisions();
-  if (!rows.length)
-    return <Empty>No upcoming decisions found yet. They appear as meetings get AI summaries.</Empty>;
-  return <ul className="space-y-3">{rows.slice(0, limit).map((r, i) => <DecisionCard key={i} r={r} />)}</ul>;
+// ---------------- The Southborough Five ----------------
+
+async function Five({ research }: { research: boolean }) {
+  const top = (await getTopicScores()).filter((t) => t.status !== "closed").slice(0, 5);
+  if (!top.length) return <Empty>No issues yet. They appear as meetings get AI summaries.</Empty>;
+  return (
+    <section aria-labelledby="five" className="relative">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 id="five" className="font-display text-3xl font-semibold tracking-tight text-[var(--brand-ink)]">
+            The Southborough Five
+          </h2>
+          <p className="mt-1 text-stone-600">
+            The issues the town is spending the most time and money on, and that tie to its goals.
+            <ScoreHelp />
+          </p>
+        </div>
+        <MoreLink href="/topics">See every issue</MoreLink>
+      </div>
+      <ol className="space-y-4">
+        {top.map((t) => <FiveCard key={t.topic_id} t={t} research={research} />)}
+      </ol>
+    </section>
+  );
+}
+
+function FiveCard({ t, research }: { t: TopicScore; research: boolean }) {
+  const decider = shortDecider(t.data.who_decides);
+  return (
+    <li className="group relative overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition hover:border-stone-300 hover:shadow-md">
+      <div className="grid grid-cols-[2.75rem_1fr] md:grid-cols-[4.5rem_1fr_17rem]">
+        <div className="flex items-start justify-center bg-[var(--brand)] pt-5 md:pt-6" aria-hidden>
+          <span className="font-display text-2xl font-semibold text-[var(--accent)] md:text-4xl">{t.rank}</span>
+        </div>
+        <div className="p-5 md:p-6">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <HeatBadge heat={t.heat} score={research ? t.score : undefined} />
+            <TrendTag trend={t.trend} />
+            {t.strategic && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900">Select Board goal</span>}
+          </div>
+          <h3 className="mt-2 font-display text-2xl font-semibold leading-snug tracking-tight text-stone-900">
+            <Link href={`/topics/${t.topic_id}`} className="after:absolute after:inset-0 hover:underline">{t.title}</Link>
+          </h3>
+          <p className="mt-2 leading-relaxed text-stone-700">{firstSentence(t.data.what_it_is, 260)}</p>
+          {t.data.why_it_matters && (
+            <p className="mt-2 leading-relaxed text-stone-700">
+              <span className="font-semibold text-stone-900">Why it matters: </span>{firstSentence(t.data.why_it_matters, 280)}
+            </p>
+          )}
+          {research && (
+            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-stone-500">
+              <span className="inline-flex items-center gap-2"><Sparkline weekly={t.weekly} heat={t.heat} /> 16 weeks</span>
+              <span>{t.mentions} mentions · {t.meetings} meetings</span>
+              {t.first_date && <span>First raised {fmtDate(t.first_date, { month: "short", day: "numeric", year: "numeric" })}</span>}
+              <Bodies t={t} />
+            </div>
+          )}
+        </div>
+        <aside className="col-span-2 space-y-4 border-t border-stone-100 bg-stone-50/70 p-5 md:col-span-1 md:border-l md:border-t-0 md:p-6">
+          <NextStep t={t} compact />
+          {decider && (
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">Who decides</p>
+              <p className="text-sm text-stone-800">{decider}</p>
+            </div>
+          )}
+          {t.biggest_usd && (
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">Biggest dollar figure</p>
+              <p className="font-display text-lg font-semibold text-emerald-800">{usd(t.biggest_usd)}</p>
+            </div>
+          )}
+        </aside>
+      </div>
+    </li>
+  );
+}
+
+// ---------------- the rest ----------------
+
+async function Decisions({ limit, research }: { limit: number; research: boolean }) {
+  // One decision per issue on the home page; the Decisions page lists them all.
+  const seen = new Set<string>();
+  const rows = (await getRankedDecisions(60)).filter((r) => !seen.has(r.item.topic_id) && !!seen.add(r.item.topic_id));
+  if (!rows.length) return <Empty>No upcoming decisions found yet. They appear as meetings get AI summaries.</Empty>;
+  return <ol className="space-y-3">{rows.slice(0, limit).map((r, i) => <DecisionRow key={i} r={r} research={research} />)}</ol>;
 }
 
 async function Upcoming() {
   const rows = (await getMeetings(0, 7)).filter((m) => m.status !== "canceled");
   if (!rows.length) return <Empty>No meetings posted for the next week.</Empty>;
   return (
-    <ul className="space-y-2">
+    <ul className="divide-y divide-stone-100 rounded-xl border border-stone-200 bg-white">
       {rows.map((m) => (
-        <li key={m.id} className="flex gap-3 text-sm">
+        <li key={m.id} className="flex gap-3 px-4 py-2.5 text-sm">
           <span className="w-20 shrink-0 text-stone-500">{fmtDate(m.meeting_date)}</span>
-          <Link href={`/meetings/${m.id}`} className={m.priority <= 1 ? "font-medium hover:underline" : "hover:underline"}>{m.board}</Link>
+          <Link href={`/meetings/${m.id}`} className={m.priority <= 1 ? "font-semibold text-stone-900 hover:underline" : "text-stone-700 hover:underline"}>{m.board}</Link>
         </li>
       ))}
     </ul>
   );
 }
 
-async function Votes({ limit }: { limit: number }) {
-  const rows = await getRecentVotes();
-  if (!rows.length) return <Empty>No recorded votes in summarized meetings yet.</Empty>;
-  return <ul className="divide-y divide-stone-200">{rows.slice(0, limit).map((r, i) => <VoteRow key={i} r={r} />)}</ul>;
-}
-
 async function Help() {
   const v = await getVacancies();
   if (!v) return <Empty>The town&apos;s vacancy list hasn&apos;t been collected yet.</Empty>;
   return (
-    <div className="text-sm">
-      <p><strong className="text-2xl font-semibold">{v.total_open}</strong> open seats on {v.rows.length} boards and committees.</p>
+    <div className="rounded-xl border border-stone-200 bg-white p-4 text-sm">
+      <p><strong className="font-display text-3xl font-semibold text-[var(--brand)]">{v.total_open}</strong> open seats on {v.rows.length} boards and committees.</p>
       <ul className="mt-3 space-y-1">
-        {v.rows.slice(0, 5).map((r) => (
+        {v.rows.slice(0, 4).map((r) => (
           <li key={r.board_name} className="flex justify-between gap-2"><span>{r.board_name}</span><span className="text-stone-500">{r.open_seats}</span></li>
         ))}
       </ul>
-      {v.as_of && <p className="mt-2 text-xs text-stone-500">Town Clerk list as of {fmtDate(v.as_of, { month: "short", day: "numeric", year: "numeric" })}.</p>}
     </div>
   );
+}
+
+async function StartHere() {
+  const [fiscal, c] = await Promise.all([getFiscalMetrics(), getCounts()]);
+  const rate = [...fiscal.entries()].find(([k]) => k.endsWith(":residential") && k.includes("tax-rate"))?.[1]?.at(-1);
+  const cards = [
+    { href: "/government", kicker: "New to town government?", title: "How decisions get made",
+      body: "Town Meeting, the Select Board and 38 boards and committees: who does what, and where you fit in." },
+    { href: "/budget", kicker: "Your tax bill", title: rate ? `$${rate.value.toFixed(2)} per $1,000 (FY${rate.fiscal_year})` : "Where the money goes",
+      body: "What the town spends, how close it is to the levy limit, and what's pushing costs up." },
+    { href: "/involved", kicker: "Make a difference", title: c.open_seats ? `${c.open_seats} open seats` : "Get involved",
+      body: "Volunteer for a board, speak at a meeting, or vote at Town Meeting." },
+  ];
+  return (
+    <section aria-label="Start here" className="grid gap-4 md:grid-cols-3">
+      {cards.map((x) => (
+        <Link key={x.href} href={x.href}
+          className="group rounded-2xl border border-[var(--brand)]/15 bg-gradient-to-br from-white to-sky-50/60 p-5 transition hover:border-[var(--brand)]/40 hover:shadow-sm">
+          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--accent)]">{x.kicker}</p>
+          <p className="mt-1 font-display text-xl font-semibold text-[var(--brand-ink)]">{x.title}</p>
+          <p className="mt-1 text-sm leading-relaxed text-stone-600">{x.body}</p>
+          <p className="mt-3 text-sm font-medium text-[var(--brand)] group-hover:underline">Learn more →</p>
+        </Link>
+      ))}
+    </section>
+  );
+}
+
+async function PriorityBoard() {
+  const rows = (await getTopicScores()).filter((t) => t.status !== "closed").slice(0, 15);
+  return (
+    <div className="overflow-x-auto rounded-xl border border-stone-200 bg-white">
+      <table className="w-full text-sm">
+        <thead className="bg-stone-50 text-left text-xs uppercase tracking-wide text-stone-500">
+          <tr>
+            <th className="px-3 py-2">#</th><th className="px-3 py-2">Issue</th><th className="px-3 py-2">Priority <ScoreHelp align="right" /></th>
+            <th className="px-3 py-2">16 weeks</th><th className="px-3 py-2 text-right">Last 30 days</th><th className="px-3 py-2">Last discussed</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-stone-100">
+          {rows.map((t) => (
+            <tr key={t.topic_id} className="hover:bg-stone-50">
+              <td className="px-3 py-2 tabular-nums text-stone-500">{t.rank}</td>
+              <td className="px-3 py-2">
+                <Link href={`/topics/${t.topic_id}`} className="font-medium hover:underline">{t.title}</Link>
+                <div><Bodies t={t} max={2} /></div>
+              </td>
+              <td className="px-3 py-2"><ScoreMeter score={t.score} heat={t.heat} /></td>
+              <td className="px-3 py-2"><Sparkline weekly={t.weekly} heat={t.heat} /></td>
+              <td className="px-3 py-2 text-right tabular-nums">{t.mentions_30d}</td>
+              <td className="px-3 py-2 whitespace-nowrap text-stone-600">{t.last_date ? fmtDate(t.last_date, { month: "short", day: "numeric" }) : "—"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+async function Votes({ limit }: { limit: number }) {
+  const rows = await getRecentVotes();
+  if (!rows.length) return <Empty>No recorded votes in summarized meetings yet.</Empty>;
+  return <ul className="divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white px-4">{rows.slice(0, limit).map((r, i) => <VoteRow key={i} r={r} />)}</ul>;
 }
 
 async function RisksOpps() {
   const { risks, opportunities } = await getRisksAndOpportunities();
   return (
     <div className="grid gap-8 md:grid-cols-2">
-      <div><h3 className="mb-2 font-semibold">Risks</h3><RiskList rows={risks} empty="No risks noted in recent summaries." /></div>
-      <div><h3 className="mb-2 font-semibold">Opportunities</h3><RiskList rows={opportunities} empty="No opportunities noted in recent summaries." /></div>
+      <div><h3 className="mb-2 font-semibold text-red-900">Risks</h3><RiskList rows={risks.slice(0, 12)} empty="No risks noted in recent summaries." /></div>
+      <div><h3 className="mb-2 font-semibold text-emerald-900">Opportunities</h3><RiskList rows={opportunities.slice(0, 12)} empty="No opportunities noted in recent summaries." /></div>
     </div>
   );
 }

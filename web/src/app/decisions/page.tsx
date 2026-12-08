@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { DecisionCard, VoteRow } from "@/components/blocks";
-import { ViewToggle } from "@/components/nav";
+import { VoteRow } from "@/components/blocks";
+import { DecisionRow } from "@/components/decision-row";
 import { Badge, Empty, fmtDate, Loading, PageHeader, Section } from "@/components/ui";
 import { getMeetings } from "@/lib/data";
-import { getDeadlines, getOpenDecisions, getRecentVotes } from "@/lib/dashboard";
+import { getDeadlines, getRecentVotes } from "@/lib/dashboard";
+import { getRankedDecisions } from "@/lib/priority";
 import { getView } from "@/lib/view";
 
-export const metadata = { title: "Decisions & calendar" };
+export const metadata = { title: "Decisions" };
 
 export default function DecisionsPage() {
   return (
@@ -19,16 +20,14 @@ export default function DecisionsPage() {
 
 async function Decisions() {
   const view = await getView();
-  const deep = view === "deep";
+  const deep = view === "research";
   return (
     <div className="space-y-10">
-      <PageHeader title="Decisions & calendar"
-        intro="What's being decided, who decides, and when. Dates come from posted agendas and from what was said at meetings.">
-        <ViewToggle view={view} />
-      </PageHeader>
+      <PageHeader title="Decisions"
+        intro="What's being decided, who decides, and when, with the most important first. Importance weighs how high a priority the issue is, whether it's a Select Board goal, the money at stake, and which body decides." />
       <div className="grid gap-10 lg:grid-cols-5">
-        <Section title="Decisions ahead" className="lg:col-span-3">
-          <Open />
+        <Section title="Decisions ahead, most important first" className="lg:col-span-3">
+          <Open research={deep} />
         </Section>
         <Section title="Calendar" className="lg:col-span-2">
           <Calendar deep={deep} />
@@ -41,10 +40,10 @@ async function Decisions() {
   );
 }
 
-async function Open() {
-  const rows = await getOpenDecisions(90);
+async function Open({ research }: { research: boolean }) {
+  const rows = await getRankedDecisions(90);
   if (!rows.length) return <Empty>No upcoming decisions found in summarized meetings yet.</Empty>;
-  return <ul className="space-y-3">{rows.map((r, i) => <DecisionCard key={i} r={r} />)}</ul>;
+  return <ol className="space-y-3">{(research ? rows : rows.slice(0, 12)).map((r, i) => <DecisionRow key={i} r={r} research={research} />)}</ol>;
 }
 
 type Entry = { date: string; kind: "meeting" | "deadline"; label: string; sub?: string; href?: string; canceled?: boolean; important?: boolean };
@@ -88,7 +87,7 @@ async function Calendar({ deep }: { deep: boolean }) {
           </ul>
         </div>
       ))}
-      {!deep && <p className="text-xs text-stone-500">Showing the main boards. Switch to Deep dive for every board and canceled meetings.</p>}
+      {!deep && <p className="text-xs text-stone-500">Showing the main boards. Switch to Research (top right) for every board and canceled meetings.</p>}
     </div>
   );
 }

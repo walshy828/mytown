@@ -7,7 +7,7 @@ import { HowToRead } from "@/components/help";
 import { RangeToggle } from "@/components/range";
 import { WaffleDrill } from "@/components/waffle-drill";
 import { Term } from "@/components/help";
-import { DollarsToggle, ViewToggle } from "@/components/nav";
+import { DollarsToggle } from "@/components/nav";
 import { Card, Empty, Loading, PageHeader, Section, Stat, usd } from "@/components/ui";
 import { buildDrill } from "@/lib/budget-detail";
 import { buildTree } from "@/lib/budget-tree";
@@ -115,7 +115,7 @@ const GROWTH_HELP: ChartHelp = {
 async function Budget() {
   const view = await getView();
   const real = (await getDollars()) === "real";
-  const deep = view === "deep";
+  const deep = view === "research";
   const fiscal = await getFiscalMetrics();
   const series = [...fiscal.entries()].filter(([, pts]) => pts.length >= 2);
   const used = new Set<string>();
@@ -152,7 +152,6 @@ async function Budget() {
     <div className="space-y-10">
       <PageHeader title="Budget & taxes"
         intro="Where the money comes from, where it goes, and what could change your tax bill.">
-        <ViewToggle view={view} />
       </PageHeader>
 
       <Card className="text-sm leading-relaxed text-stone-700">

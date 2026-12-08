@@ -2,5 +2,24 @@
 
 :root {
   --brand: #1f3a5f;   /* from towns/southborough-ma.yaml branding.primary_color */
+  --brand-ink: #14263f;
   --accent: #c8a23c;
+  --paper: #faf8f4;
+  --heat-hot: #b4442c;
+  --heat-warm: #d98a2b;
+  --heat-steady: #4f7a9a;
+  --heat-quiet: #a8a29e;
 }
+
+@theme {
+  /* Headings: a book serif that every platform has, so nothing is downloaded. */
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+}
+
+body { background: var(--paper); }
+
+/* Larger, calmer base type for readers of every age. */
+html { font-size: 16.5px; }
+@media (min-width: 1024px) { html { font-size: 17px; } }
+
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { ViewToggle } from "@/components/nav";
 import { Badge, Card, Empty, fmtDate, Loading, PageHeader, Section } from "@/components/ui";
 import {
   getGoalAiItems, getGoalCounts, getGoalHits, getGoalPlans, getGoals, getTownDocs, getWarrantArticles,
@@ -28,7 +27,7 @@ async function Goals() {
   const [view, plans, goals, counts, hits, ai, articles, docs] = await Promise.all([
     getView(), getGoalPlans(), getGoals(), getGoalCounts(), getGoalHits(4), getGoalAiItems(), getWarrantArticles(), getTownDocs(),
   ]);
-  const deep = view === "deep";
+  const deep = view === "research";
   const plan = plans[0];
   if (!plan) {
     return (
@@ -57,7 +56,6 @@ async function Goals() {
         intro={<>The Select Board&apos;s goals for this fiscal year, each matched with what meetings, Town Meeting and town
           reports say about it. Status notes are written by hand from the records (checked {plan.note_as_of ? short(plan.note_as_of) : "recently"}).
           Mentions are found automatically, so check the source before relying on one.</>}>
-        <ViewToggle view={view} />
       </PageHeader>
 
       <div className="grid gap-3 sm:grid-cols-3">
@@ -91,7 +89,7 @@ async function Goals() {
       </nav>
 
       {areas.map(([area, top], i) => (
-        <Section key={area} title={`${i + 1}. ${area}`} className="scroll-mt-4">
+        <Section key={area} title={`${i + 1}. ${area}`} className="scroll-mt-24">
           <span id={`area-${i}`} />
           <ul className="space-y-3">
             {top.map((g) => (
@@ -114,7 +112,7 @@ async function Goals() {
         </Section>
       ))}
 
-      <Section title="October 17, 2026 Special Town Meeting" className="scroll-mt-4">
+      <Section title="October 17, 2026 Special Town Meeting" className="scroll-mt-24">
         <span id="town-meeting" />
         <TownMeeting articles={articles} goals={goals} />
       </Section>
@@ -147,7 +145,7 @@ function GoalCard({ g, deep, counts, hits, ai, articles }: {
 }) {
   const nothing = !counts?.meetings && !g.sources.length && !g.documents.length && !articles.length;
   return (
-    <div id={g.goal_id} className="scroll-mt-4 rounded-lg border border-stone-200 bg-white p-4">
+    <div id={g.goal_id} className="scroll-mt-24 rounded-lg border border-stone-200 bg-white p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h3 className="max-w-3xl font-medium text-stone-900">{g.title}</h3>
         <div className="flex flex-wrap gap-1">
@@ -231,7 +229,7 @@ function GoalCard({ g, deep, counts, hits, ai, articles }: {
         </ul>
       )}
       {!deep && hits.length > 0 && (
-        <p className="mt-1 text-xs text-stone-400">Switch to Deep dive to see excerpts.</p>
+        <p className="mt-1 text-xs text-stone-400">Switch to Research (top right) to see excerpts.</p>
       )}
     </div>
   );

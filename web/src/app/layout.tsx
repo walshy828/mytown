@@ -1,34 +1,64 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { NavLinks, NavLinksView } from "@/components/nav";
+import { NavLinks, NavLinksView, ViewSwitch } from "@/components/nav";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Southborough Town Dashboard", template: "%s · Southborough Town Dashboard" },
-  description: "Unofficial, AI-assisted guide to what Southborough's town government is doing.",
+  description: "Unofficial, AI-assisted guide to what Southborough's town government is doing, why it matters and what it costs.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-stone-50 text-stone-900 antialiased">
-        <header className="bg-[var(--brand)] text-white">
-          <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-            <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
-              <span aria-hidden className="grid h-7 w-7 place-items-center rounded-full border-2 border-[var(--accent)] text-xs font-bold">S</span>
-              Southborough Town Dashboard
+      <body className="min-h-screen text-stone-900 antialiased">
+        <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-1">Skip to content</a>
+        <header className="z-20 bg-[var(--brand)] md:sticky md:top-0 text-white shadow-sm">
+          <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5">
+            <Link href="/" className="flex items-center gap-2.5">
+              <span aria-hidden className="grid h-9 w-9 place-items-center rounded-full border-2 border-[var(--accent)] font-display text-lg font-bold text-[var(--accent)]">S</span>
+              <span className="leading-tight">
+                <span className="block font-display text-lg font-semibold tracking-tight">Southborough</span>
+                <span className="block text-[11px] uppercase tracking-[0.18em] text-white/60">Town Dashboard</span>
+              </span>
             </Link>
             <Suspense fallback={<NavLinksView path={null} />}>
               <NavLinks />
             </Suspense>
-            <Link href="/admin" className="ml-auto text-xs text-white/60 hover:text-white">Admin</Link>
+            <div className="ml-auto flex items-center gap-3">
+              <ViewSwitch />
+              <Link href="/admin" className="text-xs text-white/50 hover:text-white">Admin</Link>
+            </div>
           </nav>
         </header>
-        <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
-        <footer className="mx-auto max-w-6xl border-t border-stone-200 px-4 py-6 text-xs text-stone-500">
-          Unofficial, AI-assisted summaries of public records. Not affiliated with the Town of Southborough.
-          Summaries can contain errors; every item links to the agenda, minutes or video it came from. Always check the official record.
+        <main id="main" className="mx-auto max-w-6xl px-4 py-8">{children}</main>
+        <footer className="mt-12 border-t border-stone-200 bg-white/60">
+          <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 text-sm text-stone-600 md:grid-cols-3">
+            <div>
+              <p className="font-display text-base font-semibold text-stone-800">Southborough Town Dashboard</p>
+              <p className="mt-1 text-xs leading-relaxed text-stone-500">
+                Unofficial, AI-assisted summaries of public records. Not affiliated with the Town of Southborough.
+                Summaries can contain errors; every item links to the agenda, minutes, report or video it came from. Always check the official record.
+              </p>
+            </div>
+            <div>
+              <p className="font-semibold text-stone-800">Find your way</p>
+              <ul className="mt-1 space-y-0.5">
+                <li><Link href="/topics" className="hover:underline">Issues, ranked by priority</Link></li>
+                <li><Link href="/decisions" className="hover:underline">Decisions coming up</Link></li>
+                <li><Link href="/budget" className="hover:underline">Money: budget and taxes</Link></li>
+                <li><Link href="/government" className="hover:underline">How your government works</Link></li>
+              </ul>
+            </div>
+            <div>
+              <p className="font-semibold text-stone-800">Two ways to read</p>
+              <p className="mt-1 text-xs leading-relaxed text-stone-500">
+                <strong>Simple</strong> gives the main points in plain language. <strong>Research</strong> opens up scores, timelines,
+                every source and how each ranking is worked out. Switch any time at the top of the page.
+              </p>
+            </div>
+          </div>
         </footer>
       </body>
     </html>

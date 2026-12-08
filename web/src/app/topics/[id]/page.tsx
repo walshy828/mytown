@@ -1,8 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Badge, Card, CATEGORY, DecisionNext, fmtDate, fmtLong, Loading, Section, usd } from "@/components/ui";
-import { getTopic } from "@/lib/dashboard";
+import { Bodies, HeatBadge, ScoreHelp, ScoreWorking, Sparkline, TrendTag } from "@/components/priority";
+import { nextStep } from "@/components/topic-bits";
+import { Badge, CATEGORY, fmtDate, Loading, Section, usd } from "@/components/ui";
+import { getTopic, type ItemRow } from "@/lib/dashboard";
+import { getGoalTitles, getTopicScore, getTopicScores } from "@/lib/priority";
+import { getView } from "@/lib/view";
 
 export default function TopicPage({ params }: PageProps<"/topics/[id]">) {
   return (
@@ -15,62 +19,170 @@ export default function TopicPage({ params }: PageProps<"/topics/[id]">) {
 const unitFmt = (v: number, unit: string) =>
   unit === "usd" ? usd(v) : unit === "pct" ? `${v}%` : unit === "usd_per_1000" ? `$${v.toFixed(2)} per $1,000` : v.toLocaleString("en-US");
 
+const long = (d: string) => fmtDate(d, { month: "long", day: "numeric", year: "numeric" });
+const short = (d: string) => fmtDate(d, { month: "short", day: "numeric", year: "numeric" });
+
+type Step = { date: string | null; who: string | null; what: string; done: boolean; meeting_id?: number | null };
+
+/**
+ * The decision path, built from the record: votes already taken on this topic, decisions still ahead
+ * (with their deciding body and date), and the topic's next deadline. Sorted by date.
+ */
+function decisionPath(items: ItemRow[], next: ReturnType<typeof nextStep>, research: boolean): Step[] {
+  const today = new Date().toISOString().slice(0, 10);
+  const done: Step[] = [], ahead: Step[] = [];
+  const seen = new Set<string>();
+  // The topic's own next deadline goes first, so it wins over item-level steps on the same date.
+  if (next) (next.past ? done : ahead).push({ date: next.date, who: next.body, what: next.what, done: next.past });
+  if (next?.date) seen.add(`${next.date}|${next.body}`);
+  for (const r of [...items].reverse()) {
+    const d = r.item.decision;
+    if (d.status === "voted") {
+      const k = `${r.meeting_date}|${(d.outcome ?? r.item.title).toLowerCase().slice(0, 50)}`;
+      if (!seen.has(k)) { seen.add(k); done.push({ date: r.meeting_date, who: r.board, what: d.outcome ?? r.item.title, done: true, meeting_id: r.meeting_id }); }
+    } else if (["scheduled", "discussed"].includes(d.status) && d.next_step && (research ? true : !!d.decide_by) && (!d.decide_by || d.decide_by >= today)) {
+      const who = d.decided_by_body ?? r.board;
+      const k = `${d.decide_by}|${who}`;
+      if (!seen.has(k)) { seen.add(k); ahead.push({ date: d.decide_by, who, what: d.next_step, done: false, meeting_id: r.meeting_id }); }
+    }
+  }
+  const byDate = (a: Step, b: Step) => (a.date ?? "9999").localeCompare(b.date ?? "9999");
+  return [...done.sort(byDate), ...ahead.sort(byDate)];
+}
+
 async function Topic({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const t = await getTopic(decodeURIComponent(id));
+  const topicId = decodeURIComponent(id);
+  const [t, s, all, goals, view] = await Promise.all([getTopic(topicId), getTopicScore(topicId), getTopicScores(), getGoalTitles(), getView()]);
   if (!t) notFound();
+  const research = view === "research";
   const data = t.topic?.data ?? {};
   const title = t.topic?.title ?? t.items[0]?.item.topic ?? id;
 
-  // Without a digest-maintained page yet, build the timeline from meeting summaries.
   const timeline = t.events.length
     ? t.events.map((e) => ({ date: e.event_date, body: e.body, entry: e.entry, meeting_id: e.meeting_id }))
     : t.items.map((r) => ({ date: r.meeting_date, body: r.board, entry: `${r.item.title}: ${r.item.summary}`, meeting_id: r.meeting_id }));
   const numbers = data.key_numbers?.length
     ? data.key_numbers.map((k) => ({ label: k.label, value: unitFmt(k.value, k.unit), est: k.is_estimate, as_of: k.as_of }))
     : t.items.flatMap((r) => r.item.amounts.map((a) => ({ label: a.label, value: usd(a.amount_usd), est: a.is_estimate, as_of: r.meeting_date })));
-  const open = t.items.find((r) => ["scheduled", "discussed"].includes(r.item.decision.status) && (r.item.decision.next_step || r.item.decision.decide_by));
   const risks = data.risks ?? [...new Set(t.items.flatMap((r) => r.item.risks))];
   const opps = data.opportunities ?? [...new Set(t.items.flatMap((r) => r.item.opportunities))];
+  const questions = data.open_questions ?? [];
+  const next = nextStep({ data });
+  const path = decisionPath(t.items, next, research);
+  const done = path.filter((p) => p.done), ahead = path.filter((p) => !p.done);
+  const shownDone = research ? done : done.slice(-3);
 
   return (
-    <article className="space-y-8">
+    <article className="space-y-12">
       <div>
-        <Link href="/topics" className="text-sm text-stone-500 hover:underline">← Topics</Link>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">{title}</h1>
-        {data.what_it_is && <p className="mt-2 max-w-3xl text-lg text-stone-700">{data.what_it_is}</p>}
-        {data.why_it_matters && <p className="mt-2 max-w-3xl text-stone-600"><strong>Why it matters:</strong> {data.why_it_matters}</p>}
+        <Link href="/topics" className="text-sm text-stone-500 hover:underline">← All issues</Link>
+        {s && (
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <HeatBadge heat={s.heat} score={research ? s.score : undefined} />
+            <span className="text-xs text-stone-500">#{s.rank} of {all.length} issues by priority <ScoreHelp /></span>
+            <TrendTag trend={s.trend} />
+          </div>
+        )}
+        <h1 className="mt-2 max-w-4xl font-display text-4xl font-semibold leading-tight tracking-tight text-[var(--brand-ink)]">{title}</h1>
+        {s && s.goal_ids.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {s.goal_ids.map((g) => (
+              <Link key={g} href={`/goals#${g}`} className="rounded-full border border-amber-200 bg-amber-50 px-3 py-0.5 text-xs font-medium text-amber-900 hover:border-amber-400">
+                Select Board goal: {goals.get(g)?.title ?? g}
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <p className="text-sm text-stone-500">Next step</p>
-          {data.next_deadline ? (
-            <p className="mt-1 font-medium">{data.next_deadline.date ? fmtLong(data.next_deadline.date) + ": " : ""}{data.next_deadline.what}</p>
-          ) : open ? (
-            <p className="mt-1 font-medium"><DecisionNext d={open.item.decision} /></p>
-          ) : (
-            <p className="mt-1 text-stone-500">None scheduled</p>
+      {/* Catch me up */}
+      <section className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+        <div className="rounded-2xl border border-stone-200 bg-white p-6 md:p-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">Catch me up</p>
+          {data.what_it_is && <p className="mt-2 text-lg leading-relaxed text-stone-800">{data.what_it_is}</p>}
+          {data.why_it_matters && (
+            <p className="mt-4 leading-relaxed text-stone-700"><span className="font-semibold text-stone-900">Why it matters. </span>{data.why_it_matters}</p>
           )}
-        </Card>
-        <Card>
-          <p className="text-sm text-stone-500">Who decides</p>
-          <p className="mt-1 font-medium">{data.who_decides ?? open?.item.decision.decided_by_body ?? "Not stated yet"}</p>
-        </Card>
-        <Card>
-          <p className="text-sm text-stone-500">Discussed at</p>
-          <p className="mt-1 font-medium">{new Set(t.items.map((r) => r.meeting_id)).size} summarized meeting{new Set(t.items.map((r) => r.meeting_id)).size === 1 ? "" : "s"}</p>
-        </Card>
-      </div>
+        </div>
+        <div className="rounded-2xl bg-[var(--brand)] p-6 text-white">
+          {next ? (
+            <>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">{next.past ? "Latest step" : "What happens next"}</p>
+              {next.date && <p className="mt-2 font-display text-3xl font-semibold">{fmtDate(next.date, { month: "long", day: "numeric" })}</p>}
+              {next.body && <p className="mt-1 text-sm text-white/70">{next.body}</p>}
+              <p className="mt-3 leading-relaxed text-white/90">{next.what}</p>
+            </>
+          ) : (
+            <p className="text-white/80">No next step has been announced yet.</p>
+          )}
+        </div>
+      </section>
+
+      {/* Status strip */}
+      {s && (
+        <section aria-label="At a glance" className="grid gap-px overflow-hidden rounded-2xl border border-stone-200 bg-stone-200 sm:grid-cols-2 lg:grid-cols-4">
+          <Tile label="First came up">{s.first_date ? long(s.first_date) : "—"}</Tile>
+          <Tile label="Last discussed">{s.last_date ? long(s.last_date) : "—"}</Tile>
+          <Tile label="How much talk">
+            <span className="flex items-center gap-3"><Sparkline weekly={s.weekly} heat={s.heat} />
+              <span className="text-sm text-stone-600">{s.mentions_30d} in 30 days</span></span>
+          </Tile>
+          <Tile label={`Where (${s.bodies.length} boards)`}><Bodies t={s} max={3} /></Tile>
+        </section>
+      )}
+
+      {/* Decision path */}
+      {(path.length > 0 || data.who_decides) && (
+        <Section title="The decision path">
+          {data.who_decides && (
+            <div className="mb-5 rounded-xl border border-[var(--brand)]/15 bg-sky-50/50 p-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[var(--brand)]">Who has the final say</p>
+              <p className="mt-1 text-stone-800">{data.who_decides}</p>
+            </div>
+          )}
+          <p className="-mt-1 mb-5 text-sm text-stone-500">Steps already taken and the ones ahead, from meeting records.
+            {!research && done.length > shownDone.length && ` Showing the last ${shownDone.length} of ${done.length} past steps; switch to Research for all.`}</p>
+          <ol className="relative ml-3 border-l-2 border-stone-200">
+            {[...shownDone, ...ahead].map((p, i) => {
+              const firstAhead = !p.done && (i === shownDone.length);
+              return (
+                <li key={i} className="relative pb-6 pl-7 last:pb-0">
+                  {firstAhead && (
+                    <span className="absolute -left-[3px] -top-3 -translate-x-1/2 rounded-full bg-[var(--accent)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--brand-ink)]">Now</span>
+                  )}
+                  <span aria-hidden className={`absolute -left-[9px] top-1 grid h-4 w-4 place-items-center rounded-full border-2 ${p.done ? "border-stone-400 bg-stone-400" : "border-[var(--brand)] bg-white"}`}>
+                    {p.done && <span className="text-[9px] leading-none text-white">✓</span>}
+                  </span>
+                  <p className={`text-sm ${p.done ? "text-stone-500" : "font-semibold text-[var(--brand)]"}`}>
+                    {p.date ? short(p.date) : "Date not set"}{p.who ? ` · ${p.who}` : ""}
+                  </p>
+                  <p className={p.done ? "text-stone-600" : "text-stone-900"}>{p.what}</p>
+                  {research && p.meeting_id && <Link href={`/meetings/${p.meeting_id}`} className="text-xs text-[var(--brand)] hover:underline">Source meeting →</Link>}
+                </li>
+              );
+            })}
+          </ol>
+        </Section>
+      )}
+
+      {/* Risks / opportunities / questions */}
+      {(risks.length > 0 || opps.length > 0 || questions.length > 0) && (
+        <section className="grid gap-4 lg:grid-cols-3">
+          <Column title="Risks" tone="red" items={risks} research={research} />
+          <Column title="Opportunities" tone="green" items={opps} research={research} />
+          <Column title="Open questions" tone="sky" items={questions} research={research} />
+        </section>
+      )}
 
       {numbers.length > 0 && (
         <Section title="Key numbers">
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {numbers.map((n, i) => (
-              <li key={i} className="rounded-lg border border-stone-200 bg-white p-4">
-                <p className="text-xl font-semibold">{n.est ? "~" : ""}{n.value}</p>
-                <p className="text-sm text-stone-600">{n.label}</p>
-                <p className="text-xs text-stone-400">{n.est ? "estimate" : ""}{n.est && n.as_of ? " · " : ""}{n.as_of ? `as of ${n.as_of}` : ""}</p>
+            {(research ? numbers : numbers.slice(0, 6)).map((n, i) => (
+              <li key={i} className="rounded-xl border border-stone-200 bg-white p-4">
+                <p className="font-display text-2xl font-semibold text-stone-900">{n.est ? "~" : ""}{n.value}</p>
+                <p className="mt-0.5 text-sm text-stone-600">{n.label}</p>
+                <p className="text-xs text-stone-400">{n.est ? "estimate" : ""}{n.est && n.as_of ? " · " : ""}{n.as_of ? `as of ${short(n.as_of)}` : ""}</p>
               </li>
             ))}
           </ul>
@@ -78,31 +190,33 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
       )}
 
       <Section title="Timeline">
-        <ol className="relative space-y-4 border-l border-stone-300 pl-5">
-          {timeline.map((e, i) => (
-            <li key={i}>
-              <span className="absolute -left-[5px] mt-1.5 h-2.5 w-2.5 rounded-full bg-[var(--brand)]" aria-hidden />
-              <p className="text-sm text-stone-500">{fmtDate(e.date, { month: "short", day: "numeric", year: "numeric" })}{e.body ? ` · ${e.body}` : ""}</p>
-              <p className="text-stone-800">{e.entry}</p>
+        <ol className="relative space-y-5 border-l border-stone-300 pl-6">
+          {(research ? timeline : timeline.slice(0, 6)).map((e, i) => (
+            <li key={i} className="relative">
+              <span className="absolute -left-[29px] mt-1.5 h-2.5 w-2.5 rounded-full bg-[var(--brand)]" aria-hidden />
+              <p className="text-sm text-stone-500">{short(e.date)}{e.body ? ` · ${e.body}` : ""}</p>
+              <p className="leading-relaxed text-stone-800">{e.entry}</p>
               {e.meeting_id && <Link href={`/meetings/${e.meeting_id}`} className="text-xs text-[var(--brand)] hover:underline">Meeting details →</Link>}
             </li>
           ))}
         </ol>
+        {!research && timeline.length > 6 && (
+          <p className="mt-4 text-sm text-stone-500">{timeline.length - 6} earlier entries. Switch to Research (top right) to see the full timeline.</p>
+        )}
       </Section>
 
-      {(risks.length > 0 || opps.length > 0) && (
-        <div className="grid gap-8 md:grid-cols-2">
-          {risks.length > 0 && <Section title="Risks"><ul className="list-disc space-y-1 pl-5 text-sm">{risks.map((r, i) => <li key={i}>{r}</li>)}</ul></Section>}
-          {opps.length > 0 && <Section title="Opportunities"><ul className="list-disc space-y-1 pl-5 text-sm">{opps.map((r, i) => <li key={i}>{r}</li>)}</ul></Section>}
-        </div>
+      {research && s && (
+        <Section title="How the priority score is worked out">
+          <div className="rounded-xl border border-stone-200 bg-white p-4">
+            <ScoreWorking t={s} />
+            <p className="mt-3 text-xs text-stone-500">Mentions by board (weight × count):{" "}
+              {s.bodies.map((b) => `${b.name} ${b.weight}×${b.n}`).join(" · ")}</p>
+          </div>
+        </Section>
       )}
 
-      {data.open_questions && data.open_questions.length > 0 && (
-        <Section title="Open questions"><ul className="list-disc space-y-1 pl-5 text-sm">{data.open_questions.map((q, i) => <li key={i}>{q}</li>)}</ul></Section>
-      )}
-
-      {t.items.length > 0 && (
-        <Section title="Mentions in meeting summaries">
+      {research && t.items.length > 0 && (
+        <Section title="Every mention in meeting summaries">
           <ul className="space-y-2">
             {t.items.map((r, i) => {
               const cat = CATEGORY[r.item.category] ?? CATEGORY.nice;
@@ -118,5 +232,38 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
         </Section>
       )}
     </article>
+  );
+}
+
+function Tile({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="bg-white p-4">
+      <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">{label}</p>
+      <div className="mt-1 font-medium text-stone-900">{children}</div>
+    </div>
+  );
+}
+
+const TONE = {
+  red: { bar: "border-t-red-700", title: "text-red-900", dot: "bg-red-700" },
+  green: { bar: "border-t-emerald-700", title: "text-emerald-900", dot: "bg-emerald-700" },
+  sky: { bar: "border-t-sky-700", title: "text-sky-900", dot: "bg-sky-700" },
+};
+
+function Column({ title, tone, items, research }: { title: string; tone: keyof typeof TONE; items: string[]; research: boolean }) {
+  const c = TONE[tone];
+  const shown = research ? items : items.slice(0, 3);
+  return (
+    <div className={`rounded-2xl border border-stone-200 border-t-4 ${c.bar} bg-white p-5`}>
+      <h2 className={`font-display text-xl font-semibold ${c.title}`}>{title}</h2>
+      {shown.length ? (
+        <ul className="mt-3 space-y-3 text-sm leading-relaxed text-stone-700">
+          {shown.map((x, i) => (
+            <li key={i} className="flex gap-2"><span aria-hidden className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${c.dot}`} />{x}</li>
+          ))}
+        </ul>
+      ) : <p className="mt-3 text-sm text-stone-500">None noted yet.</p>}
+      {!research && items.length > shown.length && <p className="mt-3 text-xs text-stone-500">+{items.length - shown.length} more in Research view</p>}
+    </div>
   );
 }

@@ -101,7 +101,7 @@ export type TaxImpact = { level: string; note: string | null };
 export type SummaryItem = {
   title: string; summary: string; category: string; topic: string; topic_id: string; kind: string;
   amounts: { label: string; amount_usd: number; is_estimate: boolean }[];
-  tax_impact: TaxImpact; decision: Decision; risks: string[]; opportunities: string[]; transcript_times: string[];
+  tax_impact: TaxImpact; decision: Decision; risks: string[]; opportunities: string[]; transcript_times: string[]; goal_ids?: string[];
 };
 export type MeetingSummary = {
   headline: string; summary: string; detailed_summary: string; importance: string; items: SummaryItem[];

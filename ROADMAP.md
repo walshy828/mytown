@@ -121,6 +121,19 @@ These already line up with the summary categories (`money`, topics, `volunteer_o
 4. Should someone be able to *follow* things (topics, boards, interests) and get them in the weekly digest / ntfy, or is the site read-only for now?
 5. Once it's public, is neutrality a written rule (published methodology page)? I'd recommend yes.
 
+### Decided 2026-12-08: site structure v2
+
+- **Two modes, not three:** Simple and Research, switched in the header on every page (cookie `view`; old `deep` reads as Research).
+- **Topics are the hub.** Menu: Home · Issues · Decisions · Money · Your government, plus a Library menu (meetings, documents, goals, about, learn).
+- **"The Southborough Five"** on the home page: the top five issues by priority, each with what it is, why it matters, what happens next, who decides and the biggest dollar figure.
+- **Priority score (balanced)**, in [priority.ts](web/src/lib/priority.ts): each mention × where (Select Board/Town Meeting ×3, finance/capital/school committees ×2, working boards ×1.5, others ×1)
+  × item importance × 0.5^(age/30 days); then +50% for a Select Board goal and up to +50% for money at stake. Shown 0–100 against the top issue; Research shows the working.
+- **Decisions ranked by importance:** 45% issue priority, 20% Select Board goal, 20% money/tax impact, 15% deciding body.
+- **Topic pages:** catch-me-up, status strip (first raised, last discussed, 16-week trend, boards), decision path (who has the final say + steps taken + steps ahead), risks / opportunities / open questions.
+- **/government:** who decides what, plus department and board profiles from the latest carded annual report.
+- **Still to do:** phase 2, money drivers and a debt schedule (which project, how much is left, when it's paid off); phase 3, more of "Your government" from the 2013–2022 reports;
+  an AI decision-path pass per topic (the current path is put together from votes and next steps in meeting summaries, so some steps are loosely related); interest lenses.
+
 ### Next steps (smallest useful first)
 
 1. Agree on depth × interests. Rename `basics/deep` → `start/follow/deep` and add the depth switch to every page.
