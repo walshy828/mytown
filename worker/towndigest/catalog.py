@@ -122,7 +122,9 @@ def parse_folder_documents(data) -> tuple[list[ListedDoc], int]:
         hit = parse_view_location(d.get("URL"))
         slug = hit[1] if hit and hit[0] == item_id else None
         slug_title, slug_ext = clean_title(slug) if slug else (None, None)
-        title = re.sub(r"\s+", " ", d.get("DisplayName") or "").strip() or slug_title or f"Document {item_id}"
+        title = re.sub(r"\s+", " ", d.get("DisplayName") or "").strip()
+        title = re.sub(r"\s*\((pdf|docx?|xlsx?|pptx?|jpe?g|png)\)\s*$", "", title, flags=re.I)   # "Master Plan (PDF)"
+        title = title or slug_title or f"Document {item_id}"
         ext = (d.get("FileType") or "").strip().lower().lstrip(".") or slug_ext
         desc = re.sub(r"\s+", " ", d.get("Description") or "").strip() or None
         size = d.get("FileSize")

@@ -193,12 +193,14 @@ def test_parse_folder_listing():
         {"ID": 5347, "DisplayName": " Enrollment  Form ", "Description": "Harvard Pilgrim enrollment form",
          "FileType": "pdf", "FileSize": 71, "LastModifiedDateString": "Dec 17, 2025",
          "URL": "/DocumentCenter/View/5347/Enrollment-Form"},
+        {"ID": 1394, "DisplayName": "2021 Master Plan (PDF)", "FileType": "pdf", "URL": "/DocumentCenter/View/1394/x"},
         {"ID": 6000, "DisplayName": "", "Description": "", "FileType": None, "FileSize": 0,
          "LastModifiedDateString": None, "URL": "/DocumentCenter/View/6000/Site-Plan-Rev-2pdf"}]})
     assert total == 30
     assert docs[0] == catalog.ListedDoc(5347, "Enrollment Form", "Enrollment-Form", "pdf",
                                         "Harvard Pilgrim enrollment form", 71, __import__("datetime").date(2025, 12, 17))
-    assert (docs[1].title, docs[1].ext, docs[1].description, docs[1].file_kb, docs[1].modified_on) == (
+    assert docs[1].title == "2021 Master Plan"
+    assert (docs[2].title, docs[2].ext, docs[2].description, docs[2].file_kb, docs[2].modified_on) == (
         "Site Plan Rev 2", "pdf", None, None, None)
 
 

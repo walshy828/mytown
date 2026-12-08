@@ -263,15 +263,16 @@ def test_folder_walk_names_files_and_their_boards(settings, monkeypatch):  # noq
         # The probe saw 4 too (slug Open-Space-and-Recreation-Plan-2019pdf): it keeps the listing's display name
         assert rows[4]["title"] == "Open Space & Recreation Plan (2019)" and rows[4]["doc_type"] == "plan"
         assert rows[4]["description"] == "The 2019 update of the town's open space plan"
-        assert rows[2]["folder_path"] == "Benefits" and rows[2]["board"] is None
+        assert rows[2]["folder_path"] == "Benefits" and rows[2]["board"] == "select-board"   # folder names no board: title does
         assert rows[1]["listed_at"] is None   # only the probe knows 1 (not filed in a public folder)
         assert db.get_state(conn, town.slug, "documents", "folder_walk") is None
-        assert db.get_state(conn, town.slug, "documents", "folder_walk_last") == {"folders": 6, "files": 4}
+        assert db.get_state(conn, town.slug, "documents", "folder_walk_last") == {"folders": 5, "files": 4}
 
         paths = export_untriaged(conn, town.slug, settings.data_dir / "triage")
         batch = {r["key"]: r for r in json.loads(paths[0].read_text())["rows"]}
         assert batch["documentcenter:2"]["description"] == "Goals the Select Board adopted for FY27"
-        assert batch["documentcenter:10"]["collection"] == "Boards & Committees / Planning Board / Minutes"
+        assert batch["documentcenter:2"]["collection"] == "Benefits"
+        assert "documentcenter:10" not in batch   # sorted by the minutes rule from its folder name
 
     # Within folder_walk_days the next run does not walk again
     site2 = _folder_site()
