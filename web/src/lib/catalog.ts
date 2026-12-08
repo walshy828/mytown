@@ -99,3 +99,25 @@ export async function getCatalogProgress(): Promise<CatalogProgress> {
     running,
   };
 }
+
+export type CatalogActivity = {
+  source: "documentcenter" | "archive"; item_id: number; url: string; title: string; status: "live" | "gone";
+  doc_type: string | null; keep: boolean | null; high_value: boolean | null;
+  fetch_status: string | null; fetch_note: string | null; document_id: number | null;
+  event: "listed" | "rechecked" | "removed" | "read" | "linked" | "skipped" | "error"; at: string;
+};
+
+/** The catalog rows touched most recently, newest first: what the worker just listed, rechecked or read. */
+export async function getCatalogActivity(limit = 20) {
+  return q<CatalogActivity>(
+    `WITH e AS (
+       SELECT *, GREATEST(last_checked, COALESCE(fetched_at, '-infinity'), COALESCE(gone_since, '-infinity')) AS at_ts
+         FROM doc_catalog WHERE town_slug = $1)
+     SELECT source, item_id, url, title, status, doc_type, keep, high_value, fetch_status, fetch_note, document_id,
+            CASE WHEN fetched_at IS NOT NULL AND fetched_at >= at_ts THEN fetch_status
+                 WHEN status = 'gone' AND gone_since >= at_ts THEN 'removed'
+                 WHEN first_seen >= last_checked - interval '1 second' THEN 'listed'
+                 ELSE 'rechecked' END AS event,
+            to_json(at_ts)#>>'{}' AS at
+       FROM e ORDER BY at_ts DESC, item_id DESC LIMIT ${Number(limit)}`, [TOWN]);
+}

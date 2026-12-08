@@ -1,4 +1,4 @@
-import { getCatalogProgress } from "@/lib/catalog";
+import { getCatalogActivity, getCatalogProgress } from "@/lib/catalog";
 import { AutoRefresh } from "./auto-refresh";
 import { CatalogControls } from "./catalog-controls";
 
@@ -18,7 +18,7 @@ const duration = (seconds: number) =>
 
 /** Live view of the Document Center / Archive Center catalog: listing, sorting and reading. */
 export async function CatalogProgress() {
-  const p = await getCatalogProgress();
+  const [p, activity] = await Promise.all([getCatalogProgress(), getCatalogActivity(20)]);
   const active = p.running.length > 0;
   // A run killed by a container restart stays "running" until the worker starts again: flag a quiet one.
   const quietMinutes = p.last_activity ? (Date.now() - new Date(p.last_activity).getTime()) / 60000 : Infinity;
@@ -94,9 +94,40 @@ export async function CatalogProgress() {
           </p>
         </div>
       </div>
+
+      <div className="mt-4 rounded-lg border border-stone-200 bg-white">
+        <h3 className="border-b border-stone-100 px-4 py-2 text-sm font-medium text-stone-500">
+          Recent activity <span className="font-normal text-stone-400">· the last 20 files the worker touched, newest first.
+          IDs with no file (deleted long ago or never used) leave no line.</span>
+        </h3>
+        {activity.length === 0 ? <p className="px-4 py-3 text-sm text-stone-500">Nothing yet.</p> : (
+          <ul className="divide-y divide-stone-100 text-sm">
+            {activity.map((a) => (
+              <li key={`${a.source}:${a.item_id}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 py-1.5">
+                <span className="w-28 shrink-0 text-xs text-stone-500" title={new Date(a.at).toLocaleString()}>{ago(a.at)}</span>
+                <span className={`w-20 shrink-0 text-xs font-medium ${EVENT_TONE[a.event] ?? "text-stone-600"}`}>{EVENT_LABEL[a.event] ?? a.event}</span>
+                <span className="w-16 shrink-0 text-right text-xs tabular-nums text-stone-400">{a.source === "archive" ? "archive" : `#${a.item_id}`}</span>
+                <a href={a.url} className="min-w-0 flex-1 truncate text-[var(--brand)] hover:underline">{a.title}</a>
+                <span className="text-xs text-stone-500">
+                  {a.high_value ? "must-read" : a.keep ? "worth reading" : a.keep === false ? "skip" : a.doc_type ? "" : "not sorted"}
+                  {a.doc_type ? `${a.keep !== null ? " · " : ""}${a.doc_type.replace("_", " ")}` : ""}
+                  {(a.event === "skipped" || a.event === "error") && a.fetch_note ? ` · ${a.fetch_note}` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </section>
   );
 }
+
+const EVENT_LABEL: Record<string, string> = {
+  listed: "listed", rechecked: "rechecked", removed: "removed", read: "read", linked: "already stored", skipped: "skipped", error: "failed",
+};
+const EVENT_TONE: Record<string, string> = {
+  listed: "text-green-700", read: "text-green-700", removed: "text-amber-700", skipped: "text-amber-700", error: "text-red-700",
+};
 
 function Bar({ pct }: { pct: number }) {
   return (

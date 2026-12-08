@@ -106,7 +106,7 @@ class CivicPlusDocumentsAdapter:
             while gap < int(o.get("new_gap", 30)):
                 gap = gap + 1 if check(i) in ("missing", "gone") else 0
                 i += 1
-            conn.commit()
+                conn.commit()   # each ID as it is done, so the admin page shows live progress
 
             # 2. backfill downward
             nxt = db.get_state(conn, slug, source.id, "backfill_next")
@@ -122,9 +122,8 @@ class CivicPlusDocumentsAdapter:
                     db.set_state(conn, slug, source.id, "backfill_next", nxt)   # resume at this ID
                     raise
                 nxt -= 1
-                if nxt % 25 == 0:
-                    db.set_state(conn, slug, source.id, "backfill_next", nxt)
-                    conn.commit()
+                db.set_state(conn, slug, source.id, "backfill_next", nxt)
+                conn.commit()   # each ID as it is done (one small write per 3-second request)
             db.set_state(conn, slug, source.id, "backfill_next", nxt)
             conn.commit()
 
@@ -135,6 +134,7 @@ class CivicPlusDocumentsAdapter:
                         AND last_checked < now() - interval '7 days' ORDER BY last_checked LIMIT %s""",
                     (slug, int(o.get("recheck_per_run", 50)))).fetchall():
                 check(r["item_id"])
+                conn.commit()
             conn.commit()
         except (FetchError, Stopped):
             conn.commit()   # keep what was listed before the site stopped answering, or before Stop
