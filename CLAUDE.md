@@ -1,0 +1,28 @@
+# mytown (Town Dashboard)
+
+Python worker (`worker/`, package `towndigest`), Postgres 17 in Docker (`127.0.0.1:5433`), Next.js web app (`web/`, :3000).
+Plans and ideas live in [ROADMAP.md](ROADMAP.md).
+
+## Delegating to subagents: use the cheapest model that can do the job
+
+When Claude (in Claude Desktop / Claude Code) does content work for this project itself, delegate it to subagents on a smaller model
+instead of doing it on the main model or spawning subagents that inherit it:
+
+| Work | Agent | Model |
+|---|---|---|
+| Summarize meetings or documents, write document cards, read scanned PDFs / page images | `town-reader` | haiku |
+| Categorize, sort, triage or tag items (document titles, topics, goal tags) | `town-triage` | haiku |
+| Broad read-only code search | `Explore` | haiku or sonnet |
+| Reconcile across batches (merge topic ids, resolve entities), design, code changes, final review | main model | — |
+
+- Always pass `model: "haiku"` (or use the agents above) for bulk reading and classifying. Do not use Opus for it.
+- Split bulk work into batches of independent items and run several agents in parallel. Give each a self-contained brief
+  (input files, output files, schema, validator), since agents start with no context.
+- Check what the agents return (validate the files, spot-check content) on the main model before importing anything.
+- Run OCR with `towndigest extract` first. Have an agent look at page images only where OCR confidence is low.
+
+## Working notes
+
+- The town site needs a 3-second request pace (`PoliteClient`). Don't burst it.
+- The worker and web images bake in the code. After changing worker or web code, the containers stay stale until rebuilt.
+- Tests: `cd worker && .venv/bin/python -m pytest -q`. The database tests need `DATABASE_URL` pointing at `localhost:5433`.

@@ -90,9 +90,22 @@ def build_meeting_prompt(conn, meeting_id: int, town_name: str, topics: list[dic
         if len(body) > cap:
             notes.append(f"The {d['kind']} was cut to its first {cap:,} of {len(body):,} characters.")
             body = body[:cap] + f"\n[... cut: {len(body) - cap:,} more characters not shown ...]"
-        label = d["kind"].upper() + (" (automatic captions)" if d["kind"] == "transcript" and (d["meta"] or {}).get("caption_kind") == "auto" else "")
+        meta = d["meta"] or {}
+        label = d["kind"].upper() + (" (automatic captions)" if d["kind"] == "transcript" and meta.get("caption_kind") == "auto" else "")
+        if meta.get("text_method") in ("ocr", "mixed"):
+            notes.append(scan_note(d["kind"], meta))
+            label += " (scanned; text read by OCR)"
         parts.append(f"===== {label}: {d['title'] or ''} =====\n{body}")
     return "\n\n".join(parts), notes
+
+
+def scan_note(kind: str, meta: dict) -> str:
+    """Caveat for a document whose text came (partly) from OCR."""
+    pages = meta.get("ocr_pages") or []
+    where = (f"The {kind} text" if meta.get("text_method") == "ocr"
+             else f"Page{'s' if len(pages) != 1 else ''} {', '.join(map(str, pages))} of the {kind}")
+    conf = f" (OCR confidence {meta['ocr_confidence']:.0f}%)" if meta.get("ocr_confidence") is not None else ""
+    return f"{where} came from a scanned document read by OCR{conf}, so names and numbers may contain reading errors."
 
 
 def summarize_meeting(conn, provider: Provider, meeting: dict, town_slug: str, town_name: str) -> dict:

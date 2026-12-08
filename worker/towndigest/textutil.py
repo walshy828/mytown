@@ -29,6 +29,9 @@ OCR_MIN_WORDS = 20
 OCR_MAX_PAGES = 300
 OCR_DPI = 300
 OCR_TIMEOUT = 120  # seconds per page, per tool
+# OCR pages below this mean word confidence are listed in meta.low_confidence_pages (and their images kept),
+# so a person or a vision model can check them.
+OCR_LOW_CONFIDENCE = 80.0
 
 
 @dataclass
@@ -44,6 +47,7 @@ class PdfText:
     text: str
     pages: list[PageText] = field(default_factory=list)
     ocr_unavailable: bool = False
+    image_dir: str | None = None  # where page images of low-confidence / unreadable pages were kept
 
     @property
     def method(self) -> str:
@@ -57,14 +61,26 @@ class PdfText:
     def ocr_pages(self) -> list[int]:
         return [p.n for p in self.pages if p.method == "ocr"]
 
-    def meta(self) -> dict:
-        """Fields to merge into documents.meta, so later steps know how the text was got."""
+    @property
+    def low_confidence_pages(self) -> list[int]:
+        return [p.n for p in self.pages
+                if p.method == "ocr" and p.confidence is not None and p.confidence < OCR_LOW_CONFIDENCE]
+
+    def meta(self, root: Path | None = None) -> dict:
+        """Fields to merge into documents.meta, so later steps know how the text was got.
+        `root` (the DATA_DIR) makes the page-image folder a relative path, like documents.text_path."""
         out: dict = {"text_method": self.method, "page_count": len(self.pages)}
         if self.ocr_pages:
             confs = [p.confidence for p in self.pages if p.method == "ocr" and p.confidence is not None]
             out["ocr_pages"] = self.ocr_pages
             if confs:
                 out["ocr_confidence"] = round(sum(confs) / len(confs), 1)
+        low = self.low_confidence_pages
+        if low:
+            out["low_confidence_pages"] = low
+        if self.image_dir:
+            d = Path(self.image_dir)
+            out["page_images"] = str(d.relative_to(root)) if root and d.is_relative_to(root) else str(d)
         empty = [p.n for p in self.pages if p.method == "none"]
         if empty:
             out["empty_pages"] = empty
@@ -80,10 +96,13 @@ def ocr_available() -> bool:
 
 
 def extract_pdf(data: bytes, *, ocr: bool = True, min_words: int = OCR_MIN_WORDS,
-                max_ocr_pages: int = OCR_MAX_PAGES) -> PdfText:
+                max_ocr_pages: int = OCR_MAX_PAGES, image_dir: Path | None = None) -> PdfText:
     """Text of every page. Uses the PDF's own text layer, and OCRs (poppler + Tesseract) any page whose
     text layer has fewer than `min_words` words, i.e. a scanned page. Decided per page, because typed minutes
-    often come with scanned attachments."""
+    often come with scanned attachments.
+
+    With `image_dir`, the rendered images of OCR pages that came back with low confidence or no text are kept
+    there as page-<n>.png, for a person or a vision model to check."""
     from pypdf import PdfReader
 
     reader = PdfReader(io.BytesIO(data))
@@ -118,6 +137,13 @@ def extract_pdf(data: bytes, *, ocr: bool = True, min_words: int = OCR_MIN_WORDS
                     if len(text.split()) > p.words:
                         texts[p.n - 1] = text
                         p.method, p.words, p.confidence = "ocr", len(text.split()), conf
+                    img = Path(tmp) / f"p{p.n}.png"
+                    if image_dir and img.exists() and (p.method == "none" or (
+                            p.confidence is not None and p.confidence < OCR_LOW_CONFIDENCE)):
+                        image_dir.mkdir(parents=True, exist_ok=True)
+                        shutil.move(str(img), image_dir / f"page-{p.n}.png")
+                        result.image_dir = str(image_dir)
+                    img.unlink(missing_ok=True)
             if len(scans) > max_ocr_pages:
                 log.warning("pdf has %d scanned pages; OCR'd the first %d", len(scans), max_ocr_pages)
 
@@ -155,7 +181,6 @@ def _ocr_page(pdf_path: Path, n: int, tmp: Path) -> tuple[str, float | None]:
             break
     else:
         raise subprocess.CalledProcessError(r.returncode, "tesseract", stderr=r.stderr)
-    img.unlink(missing_ok=True)
     text = out.with_suffix(".txt").read_text(errors="replace")
     return text, _tsv_confidence(out.with_suffix(".tsv").read_text(errors="replace"))
 
@@ -179,6 +204,11 @@ def _tidy(t: str) -> str:
     lines = [ln.rstrip() for ln in t.splitlines()]
     out = "\n".join(lines)
     return re.sub(r"\n{3,}", "\n\n", out).strip()
+
+
+def page_image_dir(data_dir: Path, town_slug: str, content_hash: str) -> Path:
+    """Where to keep images of a document's hard-to-read pages: DATA_DIR/<town>/raw/pages/<hash16>/."""
+    return data_dir / town_slug / "raw" / "pages" / content_hash[:16]
 
 
 def is_pdf(content_type: str, data: bytes) -> bool:

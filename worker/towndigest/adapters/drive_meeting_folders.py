@@ -27,7 +27,7 @@ from ..boards import board_from_rules, clean_board_name, resolve_board, slugify
 from ..config import Source
 from ..http import FetchError
 from ..runctx import RunContext
-from ..textutil import extract_pdf, is_pdf, sha256, write_raw
+from ..textutil import extract_pdf, is_pdf, page_image_dir, sha256, write_raw
 from ..transcripts import find_date
 
 log = logging.getLogger(__name__)
@@ -206,8 +206,8 @@ class DriveMeetingFoldersAdapter:
             if not is_pdf(fetched.content_type, fetched.content):
                 # Large files get an HTML "can't scan for viruses" page instead of the file.
                 raise FetchError(f"{f.title}: Drive returned {fetched.content_type or 'HTML'} instead of a PDF (file too large for direct download?)")
-            pdf = extract_pdf(fetched.content)
-            body, text_meta = pdf.text, pdf.meta()
+            pdf = extract_pdf(fetched.content, image_dir=page_image_dir(ctx.data_dir, ctx.town.slug, sha256(fetched.content)))
+            body, text_meta = pdf.text, pdf.meta(ctx.data_dir)
         title = f"{board_name} {d:%-m/%-d/%Y} — {f.title}"
         path = write_raw(ctx.data_dir, ctx.town.slug, f"agendas/{d.isoformat()}_{board_slug}_drive-{f.id[:10]}_{kind}.txt",
                          body, {"title": title, "board": board_name, "meeting_date": d, "kind": kind, "source_url": f.url})

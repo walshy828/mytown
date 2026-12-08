@@ -49,6 +49,7 @@ async function Goals() {
   const leaves = goals.filter((g) => !children.has(g.goal_id));
   const quiet = leaves.filter((g) => !(countBy.get(g.goal_id)?.meetings) && !g.sources.length && !g.documents.length).length;
   const scanned = docs.filter((d) => d.scanned);
+  const ocred = docs.filter((d) => d.ocr);
 
   return (
     <div className="space-y-10">
@@ -122,8 +123,9 @@ async function Goals() {
         <p className="mb-3 text-sm text-stone-600">
           PDFs downloaded from the town&apos;s Town Meeting, warrant and annual-report pages. They are searched for the
           mentions above and given to the AI summaries.
-          {scanned.length > 0 && <> {scanned.length} {scanned.length === 1 ? "is a scan" : "are scans"} with no text layer yet,
-            so {scanned.length === 1 ? "it isn't" : "they aren't"} searchable until OCR (text recognition) is added.</>}
+          {ocred.length > 0 && <> {ocred.length} {ocred.length === 1 ? "is a scan" : "are scans"} whose text was read by OCR
+            (text recognition), so names and numbers in {ocred.length === 1 ? "it" : "them"} may contain reading errors.</>}
+          {scanned.length > 0 && <> {scanned.length} {scanned.length === 1 ? "is a scan" : "are scans"} that could not be read yet.</>}
         </p>
         <ul className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
           {docs.map((d) => (
@@ -131,6 +133,7 @@ async function Goals() {
               <a href={d.url} className="text-[var(--brand)] hover:underline">{d.title}</a>
               <span className="text-xs text-stone-500">{d.pages ? `${d.pages} pp.` : ""}</span>
               {d.scanned && <Badge tone="amber">scan · needs OCR</Badge>}
+              {d.ocr && <Badge tone="stone">scan · read by OCR</Badge>}
             </li>
           ))}
         </ul>

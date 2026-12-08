@@ -38,6 +38,12 @@ async function Meeting({ params }: { params: Promise<{ id: string }> }) {
           <a key={d.id} href={d.url} className="rounded-md border border-stone-300 bg-white px-3 py-1.5 hover:bg-stone-100">
             {d.kind === "agenda" ? "Agenda" : d.kind === "packet" ? "Packet" : d.kind === "minutes" ? "Minutes" : d.kind}
             {d.meta?.revised ? " (revised)" : ""}
+            {(d.meta?.text_method === "ocr" || d.meta?.text_method === "mixed") && (
+              <span className="ml-1.5 rounded bg-stone-100 px-1 py-0.5 text-xs text-stone-600"
+                title="This document was posted as a scan. Its text was read by OCR, so names and numbers may contain errors.">
+                scan
+              </span>
+            )}
           </a>
         ))}
         {m.video_urls.map((v, i) => (

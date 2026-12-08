@@ -72,3 +72,32 @@ def test_tsv_confidence_uses_word_rows_only():
     ]
     assert _tsv_confidence("\n".join([header, *rows])) == 80.0
     assert _tsv_confidence(header) is None
+
+
+def test_low_confidence_pages_keep_their_images(monkeypatch, tmp_path):
+    confs = {1: 95.0, 2: 55.0, 3: 91.0, 4: 40.0}
+
+    def fake_ocr(pdf_path, n, tmp):
+        (tmp / f"p{n}.png").write_bytes(b"png")
+        return "word " * 50, confs[n]
+
+    monkeypatch.setattr(textutil, "ocr_available", lambda: True)
+    monkeypatch.setattr(textutil, "_ocr_page", fake_ocr)
+    img_dir = tmp_path / "southborough-ma" / "raw" / "pages" / "abc"
+    r = extract_pdf(SCAN.read_bytes(), image_dir=img_dir)
+    meta = r.meta(root=tmp_path)
+    assert meta["low_confidence_pages"] == [2, 4]
+    assert meta["page_images"] == "southborough-ma/raw/pages/abc"
+    assert sorted(p.name for p in img_dir.iterdir()) == ["page-2.png", "page-4.png"]
+
+
+def test_confident_ocr_keeps_no_images(monkeypatch, tmp_path):
+    def fake_ocr(pdf_path, n, tmp):
+        (tmp / f"p{n}.png").write_bytes(b"png")
+        return "word " * 50, 96.0
+
+    monkeypatch.setattr(textutil, "ocr_available", lambda: True)
+    monkeypatch.setattr(textutil, "_ocr_page", fake_ocr)
+    r = extract_pdf(SCAN.read_bytes(), image_dir=tmp_path / "imgs")
+    assert "page_images" not in r.meta() and "low_confidence_pages" not in r.meta()
+    assert not (tmp_path / "imgs").exists()

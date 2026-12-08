@@ -11,7 +11,7 @@ A place to get ideas out and work out how they fit. Not a commitment list.
 |---|---|---|
 | 1 | [Audiences: one site, several ways in](#1-audiences-one-site-several-ways-in) | `shaping` |
 | 2 | [Town knowledge base: ingest everything, connect the dots](#2-town-knowledge-base-ingest-everything-connect-the-dots) | `shaping` |
-| 3 | [Text from scanned documents, as a service](#3-text-from-scanned-documents-as-a-service) | `shaping` |
+| 3 | [Text from scanned documents, as a service](#3-text-from-scanned-documents-as-a-service) | `shipped` (API vision tier parked) |
 | 4 | [MCP server: let Claude work on the town data directly](#4-mcp-server-let-claude-work-on-the-town-data-directly) | `idea` |
 
 ---
@@ -380,12 +380,23 @@ Make "get the text out of any PDF" one capability of the app, so that the same c
    Plain is enough to start with. Switch if the annual reports come out poorly.
 3. Store the searchable PDF that `ocrmypdf` produces, so the site can link to a text-selectable copy?
 
-### Next steps
+### Status (2026-12-08)
 
-1. `extract_pdf()` with tiers 1–2 + `meta.text_method`, and tests on the two cemetery PDFs (expected: the key phrases from the Haiku reading).
-2. Dockerfile packages + `towndigest extract` CLI + `--missing` backfill.
-3. Summary prompt caveat for scanned pages; "scanned" badge on the meeting page.
-4. Tier 3, once the annual-report OCR shows how much it's needed.
+Shipped:
+
+1. ✅ `extract_pdf()` ([textutil.py](worker/towndigest/textutil.py)): text layer first, then poppler + Tesseract per page, with automatic page rotation.
+   Every PDF adapter records `text_method`, `ocr_pages`, `ocr_confidence`, `low_confidence_pages` and `empty_pages`/`unreadable` in `documents.meta`.
+2. ✅ OCR packages in the worker image, `towndigest extract <file|url>`, and `towndigest extract --missing | --doc ID`.
+   The first backfill read 4 documents that had been stored empty: the two cemetery minutes, the Oct 17 Special Town Meeting minutes
+   and the Regional Dispatch agreement. OCR confidence was 92–96%.
+3. ✅ OCR text changes the meeting's summary input hash, so re-read scans get re-summarized. Summary prompts label OCR'd documents
+   and add a caveat. Meeting pages and the goals page show a "scan" badge.
+4. ✅ Tier 3, the Claude Desktop way: images of pages below 80% confidence (or with no text) are kept under
+   `data/<town>/raw/pages/<hash>/`, and `meta.page_images` points to them. The `town-reader` agent (Haiku,
+   [.claude/agents/town-reader.md](.claude/agents/town-reader.md)) checks just those pages.
+
+Parked until Phase 2 shows the need: tier 3 through an API vision model in the worker (open question 1), and `ocrmypdf` searchable PDFs (question 3).
+Known gap: `--missing` finds documents that are short or flagged. A long typed PDF with a scanned attachment needs `--doc ID` until the Phase 1 catalog re-checks every PDF.
 
 ---
 

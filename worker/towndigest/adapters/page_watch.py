@@ -24,7 +24,7 @@ from bs4 import BeautifulSoup
 from .. import db
 from ..config import Source
 from ..runctx import RunContext
-from ..textutil import extract_pdf, is_pdf, sha256, write_raw
+from ..textutil import extract_pdf, is_pdf, page_image_dir, sha256, write_raw
 
 DOC_LINK_RE = r"/DocumentCenter/View/\d+"
 _DOC_ID_RE = re.compile(r"/DocumentCenter/View/(\d+)")
@@ -112,7 +112,7 @@ class PageWatchAdapter:
                 ctx.conn.commit()
                 continue
             h = sha256(f.content)
-            pdf = extract_pdf(f.content)
+            pdf = extract_pdf(f.content, image_dir=page_image_dir(ctx.data_dir, ctx.town.slug, h))
             body = pdf.text
             pages = len(pdf.pages) or 1
             words = len(_PAGE_RE.sub("", body).split())
@@ -125,7 +125,7 @@ class PageWatchAdapter:
                 url=d["url"], content_hash=h, body="" if scanned else body, title=d["label"], content_type=f.content_type,
                 bytes_=len(f.content), text_path=path,
                 meta={"from_page": source.options["url"], "pages": pages, "scanned": scanned, "doc_id": d["key"],
-                      **pdf.meta()},
+                      **pdf.meta(ctx.data_dir)},
             )
             db.set_state(ctx.conn, ctx.town.slug, source.id, key, {"hash": h, "url": d["url"], "scanned": scanned})
             ctx.conn.commit()

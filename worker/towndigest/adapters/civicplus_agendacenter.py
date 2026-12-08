@@ -23,7 +23,7 @@ from ..boards import clean_board_name, resolve_board, slugify
 from ..config import Source
 from ..http import FetchError
 from ..runctx import RunContext
-from ..textutil import extract_pdf, is_pdf, sha256, write_raw
+from ..textutil import extract_pdf, is_pdf, page_image_dir, sha256, write_raw
 
 log = logging.getLogger(__name__)
 
@@ -239,9 +239,9 @@ class AgendaCenterAdapter:
                *, board, meeting_date) -> None:
         f = ctx.http.get(url, max_bytes=max_bytes)
         if is_pdf(f.content_type, f.content):
-            pdf = extract_pdf(f.content)
+            pdf = extract_pdf(f.content, image_dir=page_image_dir(ctx.data_dir, ctx.town.slug, sha256(f.content)))
             body = pdf.text
-            meta = {**meta, **pdf.meta()}
+            meta = {**meta, **pdf.meta(ctx.data_dir)}
         else:
             body = html_body_text(f.text)
         if len(body.strip()) < 40:

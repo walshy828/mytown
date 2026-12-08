@@ -181,3 +181,12 @@ def test_strict_schema_shape():
     item = s["properties"]["items"]["items"]
     assert item["additionalProperties"] is False and "title" in item["required"]
     assert "$ref" not in json.dumps(s) and "$defs" not in s
+
+
+def test_scan_note_wording():
+    from towndigest.ai.summarize import scan_note
+    assert scan_note("minutes", {"text_method": "ocr", "ocr_confidence": 93.4}) == (
+        "The minutes text came from a scanned document read by OCR (OCR confidence 93%), "
+        "so names and numbers may contain reading errors.")
+    assert scan_note("packet", {"text_method": "mixed", "ocr_pages": [7]}).startswith(
+        "Page 7 of the packet came from a scanned document read by OCR,")

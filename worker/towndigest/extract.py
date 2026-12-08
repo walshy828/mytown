@@ -14,7 +14,7 @@ from pathlib import Path
 from psycopg.types.json import Jsonb
 
 from .http import PoliteClient
-from .textutil import PdfText, extract_pdf, is_pdf, write_raw
+from .textutil import PdfText, extract_pdf, is_pdf, page_image_dir, sha256, write_raw
 
 log = logging.getLogger(__name__)
 
@@ -74,17 +74,17 @@ def reextract_document(conn, http: PoliteClient, data_dir: Path, town_slug: str,
     f = http.get(doc["url"])
     if not is_pdf(f.content_type, f.content):
         return {"id": doc["id"], "status": "error", "error": f"not a PDF ({f.content_type})"}
-    r: PdfText = extract_pdf(f.content)
+    r: PdfText = extract_pdf(f.content, image_dir=None if dry_run else page_image_dir(data_dir, town_slug, sha256(f.content)))
     before, after = word_count(doc["body"]), word_count(r.text)
     res = {"id": doc["id"], "title": doc["title"], "meeting_id": doc["meeting_id"], "words_before": before,
-           "words_after": after, **r.meta()}
+           "words_after": after, **r.meta(data_dir)}
     if after <= before:
         res["status"] = "no better"
         return res
     res["status"] = "would update" if dry_run else "updated"
     if dry_run:
         return res
-    meta = {**r.meta(), "scanned": False, "reextracted": True}
+    meta = {**r.meta(data_dir), "scanned": False, "reextracted": True}
     if doc["text_path"]:
         _rewrite_raw(data_dir, town_slug, doc["text_path"], r.text)
     conn.execute(

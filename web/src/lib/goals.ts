@@ -118,12 +118,13 @@ export async function getWarrantArticles() {
   );
 }
 
-export type TownDoc = { id: number; title: string; url: string; source_id: string; pages: number | null; scanned: boolean; fetched_at: string };
+export type TownDoc = { id: number; title: string; url: string; source_id: string; pages: number | null; scanned: boolean; ocr: boolean; fetched_at: string };
 
 /** PDFs collected from watched town pages (warrants, results, annual reports, agreements). */
 export async function getTownDocs() {
   return q<TownDoc>(
     `SELECT id, title, url, source_id, (meta->>'pages')::int AS pages, coalesce((meta->>'scanned')::boolean, false) AS scanned,
+            coalesce(meta->>'text_method' IN ('ocr','mixed'), false) AS ocr,
             to_char(fetched_at,'YYYY-MM-DD') AS fetched_at
        FROM documents WHERE town_slug=$1 AND kind='town_doc' ORDER BY fetched_at DESC, title`,
     [TOWN],
