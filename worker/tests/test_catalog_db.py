@@ -94,6 +94,13 @@ def test_backfill_stops_at_min_id(settings):  # noqa: F811
     site = FakeSite(dict(TITLES))
     run_town(settings, town, http=site, today=date(2026, 12, 8), sources=["documents"])
     assert site.peeks == [7, 8, 9, 10, 11, 6, 5, 4]
+    with db.connect(settings.database_url) as conn:
+        act = db.get_state(conn, town.slug, "documents", "activity")
+        # newest first, empty IDs included, each tagged with its step
+        assert [(c["id"], c["result"], c["step"]) for c in act["checks"]][:4] == [
+            (4, "new", "listing"), (5, "new", "listing"), (6, "missing", "listing"), (11, "missing", "new files")]
+        assert act["checks"][0]["title"] == "Open Space and Recreation Plan 2019"
+        assert act["step"] == "listing" and act["info"]["floor"] == 4
 
 
 def test_fetch_reads_kept_rows_and_links_duplicates(settings):  # noqa: F811

@@ -71,7 +71,7 @@ export async function startCatalog(_prev: RunState, form: FormData): Promise<Run
     refresh();
     if (res.status === 202) return { ok: true, message: newOnly
       ? "Checking for new files (about 2 minutes when there are none)."
-      : "Started. Progress shows above within a few seconds." };
+      : "Started. It checks for new files first (about 90 seconds), then lists older IDs; the blue box shows each step." };
     return { ok: false, message: body.error ?? `Worker returned HTTP ${res.status}` };
   } catch {
     return UNREACHABLE;

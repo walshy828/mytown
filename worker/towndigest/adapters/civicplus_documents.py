@@ -22,6 +22,8 @@ Options (towns/<slug>.yaml):
 """
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 from .. import catalog, db
 from ..config import Source
 from ..http import FetchError
@@ -41,6 +43,40 @@ def stop_requested(conn, slug: str, source_id: str) -> bool:
 
 def _lock_key(slug: str, source_id: str) -> str:
     return f"catalog:{slug}:{source_id}"
+
+
+class Feed:
+    """What the source is doing right now, for the admin page: the current step, its numbers, and the last
+    FEED_SIZE requests (empty IDs included, which leave no catalog row). Saved as source_state 'activity'
+    with each request; the caller's commit after each request makes it visible."""
+
+    FEED_SIZE = 25
+
+    def __init__(self, conn, slug: str, source_id: str):
+        self.conn, self.slug, self.source_id = conn, slug, source_id
+        self.step: str = "starting"
+        self.info: dict = {}
+        self.checks: list[dict] = []
+
+    def stage(self, step: str, **info) -> None:
+        self.step, self.info = step, info
+        _stage(self.conn, self.slug, self.source_id, step)
+        self.save()
+        self.conn.commit()
+
+    def log(self, item: int | str, result: str, title: str | None = None, **info) -> None:
+        self.info.update(info)
+        self.checks = [{"id": item, "result": result, "title": title, "step": self.step,
+                        "at": datetime.now(timezone.utc).isoformat()}, *self.checks][: self.FEED_SIZE]
+        self.save()
+
+    def note(self, **info) -> None:
+        self.info.update(info)
+        self.save()
+
+    def save(self) -> None:
+        db.set_state(self.conn, self.slug, self.source_id, "activity",
+                     {"step": self.step, "info": self.info, "checks": self.checks})
 
 
 class CivicPlusDocumentsAdapter:
@@ -73,6 +109,7 @@ class CivicPlusDocumentsAdapter:
         slug = ctx.town.slug
         conn = ctx.conn
         stats = {"new": 0, "renamed": 0, "seen": 0, "gone": 0, "missing": 0}
+        feed = self.feed = Feed(conn, slug, source.id)
 
         def check(item_id: int) -> str:
             if stop_requested(conn, slug, source.id):
@@ -92,6 +129,7 @@ class CivicPlusDocumentsAdapter:
             else:
                 raise FetchError(f"unexpected answer {status} {loc!r}")
             stats[r] += 1
+            feed.log(item_id, r, title if hit and hit[0] == item_id else None)
             return r
 
         top = conn.execute("SELECT max(item_id) m, min(item_id) lo FROM doc_catalog WHERE town_slug=%s AND source='documentcenter'",
@@ -99,12 +137,17 @@ class CivicPlusDocumentsAdapter:
         highest = max(top["m"] or 0, int(o.get("highest_known_id", 0)))
         floor = max(1, int(o.get("min_id", 1)))
         db.set_state(conn, slug, source.id, "backfill_floor", floor)   # for the admin progress panel
-        _stage(conn, slug, source.id, "new files")
+        new_gap = int(o.get("new_gap", 30))
+        if new_gap:
+            feed.stage("new files", highest=highest, new_gap=new_gap, empty_run=0, found=0)
         try:
             # 1. new files above the highest ID seen
-            gap, i = 0, highest + 1
-            while gap < int(o.get("new_gap", 30)):
-                gap = gap + 1 if check(i) in ("missing", "gone") else 0
+            gap, i, found = 0, highest + 1, 0
+            while gap < new_gap:
+                r = check(i)
+                gap = gap + 1 if r in ("missing", "gone") else 0
+                found += r == "new"
+                feed.note(empty_run=gap, found=found)
                 i += 1
                 conn.commit()   # each ID as it is done, so the admin page shows live progress
 
@@ -112,8 +155,10 @@ class CivicPlusDocumentsAdapter:
             nxt = db.get_state(conn, slug, source.id, "backfill_next")
             if nxt is None:
                 nxt = highest
-            _stage(conn, slug, source.id, "listing")
-            for _ in range(int(o.get("backfill_per_run", 300))):
+            per_run = int(o.get("backfill_per_run", 300))
+            if per_run and nxt >= floor:
+                feed.stage("listing", start=nxt, floor=floor, limit=per_run)
+            for _ in range(per_run):
                 if nxt < floor:
                     break
                 try:
@@ -128,11 +173,13 @@ class CivicPlusDocumentsAdapter:
             conn.commit()
 
             # 3. recheck the longest-unchecked live IDs
-            _stage(conn, slug, source.id, "rechecking")
-            for r in conn.execute(
+            due = conn.execute(
                     """SELECT item_id FROM doc_catalog WHERE town_slug=%s AND source='documentcenter' AND status='live'
                         AND last_checked < now() - interval '7 days' ORDER BY last_checked LIMIT %s""",
-                    (slug, int(o.get("recheck_per_run", 50)))).fetchall():
+                    (slug, int(o.get("recheck_per_run", 50)))).fetchall()
+            if due:
+                feed.stage("rechecking", total=len(due))
+            for r in due:
                 check(r["item_id"])
                 conn.commit()
             conn.commit()
@@ -141,11 +188,10 @@ class CivicPlusDocumentsAdapter:
             raise           # the runner reports it, and pauses the source if the site is refusing connections
 
         if o.get("archive", True):
-            _stage(conn, slug, source.id, "archive center")
+            feed.stage("archive center")
             self._archive(ctx, source, base, stats)
         conn.commit()
         if int(o.get("fetch_per_run", 0)) > 0:
-            _stage(conn, slug, source.id, "reading")
             self._fetch(ctx, source, base, int(o["fetch_per_run"]), stats)
         db.set_state(conn, slug, source.id, "last_stats", stats)
         _stage(conn, slug, source.id, "idle")
@@ -161,9 +207,13 @@ class CivicPlusDocumentsAdapter:
                   AND (fetch_status IS NULL OR (fetch_status='error' AND fetch_tries < %s))
                 ORDER BY high_value IS TRUE DESC, year DESC NULLS LAST, item_id DESC LIMIT %s""",
             (slug, MAX_FETCH_TRIES, limit)).fetchall()
-        for r in rows:
+        if rows:
+            self.feed.stage("reading", total=len(rows), done=0)
+        for n, r in enumerate(rows):
             if stop_requested(conn, slug, source.id):
                 raise Stopped
+            self.feed.note(current=r["title"], done=n)
+            conn.commit()
             try:
                 status = self._fetch_one(ctx, source, base, r, max_bytes)
             except FetchError as e:
@@ -183,6 +233,7 @@ class CivicPlusDocumentsAdapter:
                 _set_fetch(conn, slug, r, "error", f"{type(e).__name__}: {e}"[:500])
                 ctx.error(source.id, f"could not read {r['title']}: {e}", r["url"])
                 status = "error"
+            self.feed.log(r["item_id"] if r["source"] == "documentcenter" else "archive", status, r["title"], done=n + 1, current=None)
             conn.commit()
             stats[f"fetch:{status}"] = stats.get(f"fetch:{status}", 0) + 1
 
@@ -228,16 +279,22 @@ class CivicPlusDocumentsAdapter:
     def _archive(self, ctx: RunContext, source: Source, base: str, stats: dict) -> None:
         try:
             lists = catalog.parse_archive_index(ctx.http.get(f"{base}/Archive.aspx").text)
-            for amid, name in lists:
-                for adid, title in catalog.parse_archive_list(ctx.http.get(f"{base}/Archive.aspx?AMID={amid}").text):
+            self.feed.note(lists=len(lists))
+            for n, (amid, name) in enumerate(lists):
+                items = catalog.parse_archive_list(ctx.http.get(f"{base}/Archive.aspx?AMID={amid}").text)
+                added = 0
+                for adid, title in items:
                     clean = title.replace("(PDF)", "").strip()
                     r = catalog.upsert_entry(ctx.conn, ctx.town.slug, source="archive", item_id=adid,
                                              url=f"{base}/Archive.aspx?ADID={adid}", slug=None, title=clean,
                                              ext="pdf" if "(PDF)" in title else None, collection=name)
                     stats[r] = stats.get(r, 0) + 1
+                    added += r == "new"
                     if r != "seen":
                         ctx.item(source_id=source.id, kind="catalog", status=r, title=f"{name}: {clean}",
                                  url=f"{base}/Archive.aspx?ADID={adid}")
+                self.feed.log("archive", f"{len(items)} files, {added} new", name, lists_done=n + 1)
+                ctx.conn.commit()
         except FetchError as e:
             ctx.error(source.id, f"archive listing failed: {e}")
 

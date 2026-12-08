@@ -69,8 +69,8 @@ export type CatalogProgress = {
 export async function getCatalogProgress(): Promise<CatalogProgress> {
   const [state, counts, running] = await Promise.all([
     q<{ key: string; value: unknown; updated_at: string }>(
-      `SELECT key, value, updated_at::text FROM source_state
-        WHERE town_slug=$1 AND source_id='documents' AND key IN ('stage', 'backfill_next', 'backfill_floor')`, [TOWN]),
+      `SELECT key, value, to_json(updated_at)#>>'{}' AS updated_at FROM source_state
+        WHERE town_slug=$1 AND source_id='documents' AND key IN ('stage', 'backfill_next', 'backfill_floor', 'activity')`, [TOWN]),
     q<Omit<CatalogProgress, "stage" | "stage_at" | "next_id" | "floor" | "running" | "last_activity">>(
       `SELECT max(item_id) FILTER (WHERE source='documentcenter')::int AS top,
               count(*) FILTER (WHERE status='live')::int AS listed, count(*) FILTER (WHERE status='gone')::int AS gone,
@@ -100,24 +100,29 @@ export async function getCatalogProgress(): Promise<CatalogProgress> {
   };
 }
 
+export type FeedCheck = { id: number | "archive"; result: string; title: string | null; step: string; at: string };
 export type CatalogActivity = {
-  source: "documentcenter" | "archive"; item_id: number; url: string; title: string; status: "live" | "gone";
-  doc_type: string | null; keep: boolean | null; high_value: boolean | null;
-  fetch_status: string | null; fetch_note: string | null; document_id: number | null;
-  event: "listed" | "rechecked" | "removed" | "read" | "linked" | "skipped" | "error"; at: string;
+  step: string; info: Record<string, number | string | null>; updated_at: string | null;
+  checks: (FeedCheck & { url: string | null; doc_type: string | null; keep: boolean | null; high_value: boolean | null })[];
 };
 
-/** The catalog rows touched most recently, newest first: what the worker just listed, rechecked or read. */
-export async function getCatalogActivity(limit = 20) {
-  return q<CatalogActivity>(
-    `WITH e AS (
-       SELECT *, GREATEST(last_checked, COALESCE(fetched_at, '-infinity'), COALESCE(gone_since, '-infinity')) AS at_ts
-         FROM doc_catalog WHERE town_slug = $1)
-     SELECT source, item_id, url, title, status, doc_type, keep, high_value, fetch_status, fetch_note, document_id,
-            CASE WHEN fetched_at IS NOT NULL AND fetched_at >= at_ts THEN fetch_status
-                 WHEN status = 'gone' AND gone_since >= at_ts THEN 'removed'
-                 WHEN first_seen >= last_checked - interval '1 second' THEN 'listed'
-                 ELSE 'rechecked' END AS event,
-            to_json(at_ts)#>>'{}' AS at
-       FROM e ORDER BY at_ts DESC, item_id DESC LIMIT ${Number(limit)}`, [TOWN]);
+/** What the documents source is doing now (source_state 'activity', saved with every request) and its last
+ * requests, empty IDs included; listed files are joined to their catalog row for links and sorting. */
+export async function getCatalogActivity(): Promise<CatalogActivity> {
+  const [row] = await q<{ value: { step: string; info: CatalogActivity["info"]; checks: FeedCheck[] } | null; updated_at: string }>(
+    `SELECT value, to_json(updated_at)#>>'{}' AS updated_at FROM source_state
+      WHERE town_slug=$1 AND source_id='documents' AND key='activity'`, [TOWN]);
+  const feed = row?.value ?? { step: "idle", info: {}, checks: [] };
+  const ids = feed.checks.map((c) => c.id).filter((x): x is number => typeof x === "number");
+  const rows = ids.length ? await q<{ item_id: number; url: string; doc_type: string | null; keep: boolean | null; high_value: boolean | null }>(
+    `SELECT item_id, url, doc_type, keep, high_value FROM doc_catalog
+      WHERE town_slug=$1 AND source='documentcenter' AND item_id = ANY($2::int[])`, [TOWN, ids]) : [];
+  const by = new Map(rows.map((r) => [r.item_id, r]));
+  return {
+    step: feed.step, info: feed.info ?? {}, updated_at: row?.updated_at ?? null,
+    checks: feed.checks.map((c) => {
+      const r = typeof c.id === "number" ? by.get(c.id) : undefined;
+      return { ...c, url: r?.url ?? null, doc_type: r?.doc_type ?? null, keep: r?.keep ?? null, high_value: r?.high_value ?? null };
+    }),
+  };
 }
