@@ -356,10 +356,29 @@ def slug_key(slug: str) -> str:
     return clean_title(slug)[0].lower()
 
 
-def rule_triage(title: str, ext: str | None, collection: str | None, folder_path: str | None) -> tuple[Triage | None, dict]:
+# A Document Center file with no extension and no folder is one the folder listing never names: almost always a
+# photo, flyer or site graphic from the image library. Titles like these still go to the model.
+DOCLIKE_TITLE = re.compile(
+    r"legal\s*ad|stamped|hearing|forum|narrative|site\s*plan|cover\s*letter|\bsubm|\bmspa\b|report|performance"
+    r"|schedule|\bvol(ume)?\b|timeline|\brates?\b|budget|financ|presentation|committee|\bfy\s?\d|chart|interchange"
+    r"|massdot|mbta|units|density|\bplans?\b|study|minutes|agenda|warrant|decision|permit|bylaw|\bpolic(y|ies)\b|zoning"
+    r"|meeting|\bnbc\b|neary|\bk\s?8\b|tricentennial|tax|assess|capital|election|ballot|contract|\brfp\b|\bbids?\b",
+    re.I)
+
+
+def unlisted_image(title: str, ext: str | None, collection: str | None, folder_path: str | None,
+                   source: str | None) -> bool:
+    return (source == "documentcenter" and not ext and not collection and not folder_path
+            and not DOCLIKE_TITLE.search(title))
+
+
+def rule_triage(title: str, ext: str | None, collection: str | None, folder_path: str | None,
+                source: str | None = None) -> tuple[Triage | None, dict]:
     """Rules on the title, with the Archive list or Document Center folder as context; the folder names the board."""
     context = collection or folder_path
     t = triage_title(title, ext, context)
+    if t is None and unlisted_image(title, ext, collection, folder_path, source):
+        t = Triage("image", False, "unlisted-image", guess_board(title), guess_year(title))
     board = board_from_folder(folder_path) or (t.board if t else guess_board(f"{context or ''} {title}"))
     return t, dict(doc_type=t.doc_type if t else None, keep=t.keep if t else None, board=board,
                    year=t.year if t else guess_year(title), by=f"rule:{t.rule}" if t else None, note=None,
@@ -368,7 +387,7 @@ def rule_triage(title: str, ext: str | None, collection: str | None, folder_path
 
 def apply_rules(conn, town_slug: str, source: str, item_id: int, *, title: str, ext: str | None,
                 collection: str | None, folder_path: str | None) -> None:
-    set_triage(conn, town_slug, source, item_id, **rule_triage(title, ext, collection, folder_path)[1])
+    set_triage(conn, town_slug, source, item_id, **rule_triage(title, ext, collection, folder_path, source)[1])
 
 
 def upsert_listed(conn, town_slug: str, doc: ListedDoc, *, url: str, folder_id: int, folder_path: str) -> str:
@@ -507,7 +526,7 @@ def retriage(conn, town_slug: str) -> dict:
         (town_slug,)).fetchall()
     changed = 0
     for r in rows:
-        _, v = rule_triage(r["title"], r["file_ext"], r["collection"], r["folder_path"])
+        _, v = rule_triage(r["title"], r["file_ext"], r["collection"], r["folder_path"], r["source"])
         if (v["doc_type"], v["by"], v["high_value"], v["board"]) != (r["doc_type"], r["triage_by"], r["high_value"], r["board"]):
             set_triage(conn, town_slug, r["source"], r["item_id"], **v)
             changed += 1

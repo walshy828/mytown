@@ -64,6 +64,25 @@ def test_rule_triage(title, ext, collection, doc_type, keep, board):
     assert t.board == board
 
 
+@pytest.mark.parametrize("title,ext,folder,source,expect_image", [
+    ("Trail Committee Seal", None, None, "documentcenter", False),          # "committee" -> model
+    ("Turtle on a Rock", None, None, "documentcenter", True),
+    ("Sky Blue Separate Garbage Campaign Post", None, None, "documentcenter", True),   # "Separate" is not "rate"
+    ("Southborough Police Shield", None, None, "documentcenter", True),
+    ("20231002 3 Lyman Street Stonewall Removal Stamped Legal Ad", None, None, "documentcenter", False),
+    ("2025 New Water Rates", None, None, "documentcenter", False),
+    ("Turtle on a Rock", "pdf", None, "documentcenter", False),             # has an extension
+    ("Turtle on a Rock", None, "Departments / DPW", "documentcenter", False),   # listed in a folder
+    ("Turtle on a Rock", None, None, "archive", False),
+])
+def test_unlisted_image_rule(title, ext, folder, source, expect_image):
+    t, v = catalog.rule_triage(title, ext, None, folder, source)
+    is_image = bool(t and t.rule == "unlisted-image")
+    assert is_image == expect_image
+    if is_image:
+        assert (v["doc_type"], v["keep"], v["by"]) == ("image", False, "rule:unlisted-image")
+
+
 def test_select_board_goals_falls_to_model():
     # "Goals" has no rule on purpose: the model should decide (it's a plan-like policy document).
     assert triage_title("FY27 Select Board Goals") is None

@@ -50,7 +50,7 @@ class FakeSite(FakeHttp):
 
 
 TITLES = {1: "Police-Logs-11-30-2026", 2: "FY27-Select-Board-Goalspdf", 4: "Open-Space-and-Recreation-Plan-2019pdf",
-          5: "Dominos-Pizza", 7: "Bluebirdjpg", 8: "Water-Master-Plan-1996pdf"}
+          5: "Dominos-Pizza-Presentation", 7: "Bluebirdjpg", 8: "Water-Master-Plan-1996pdf"}
 
 
 def test_catalog_lists_triages_and_hands_off(settings, tmp_path):  # noqa: F811
@@ -70,7 +70,7 @@ def test_catalog_lists_triages_and_hands_off(settings, tmp_path):  # noqa: F811
         assert rows[4]["doc_type"] == "plan" and rows[4]["keep"] and rows[4]["year"] == 2019
         assert conn.execute("SELECT high_value FROM doc_catalog WHERE item_id=4 AND source='documentcenter'").fetchone()["high_value"]
         assert rows[7]["doc_type"] == "image" and rows[7]["keep"] is False
-        assert rows[5]["doc_type"] is None and rows[5]["triage_by"] is None   # left for the model
+        assert rows[5]["doc_type"] is None and rows[5]["triage_by"] is None   # no extension, but the title looks like a document: left for the model
         arch = conn.execute("SELECT count(*) n, min(collection) c FROM doc_catalog WHERE source='archive'").fetchone()
         assert arch == {"n": 10, "c": "Select Board - Annual Town Reports"}
 
