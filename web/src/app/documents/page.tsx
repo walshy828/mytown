@@ -10,7 +10,7 @@ const PAGE = 100;
 const TYPE_LABEL: Record<string, string> = {
   plan: "Plans", report: "Reports", study: "Studies", budget: "Budgets & finance", audit: "Audits", policy: "Policies & bylaws",
   decision: "Decisions & permits", warrant: "Town Meeting", minutes: "Minutes", agenda: "Agendas", packet: "Meeting packets", bid: "Bids & RFPs",
-  legal_notice: "Legal notices", map: "Maps & site plans", form: "Forms", flyer: "Flyers & events", newsletter: "Newsletters",
+  contract: "Contracts & agreements", legal_notice: "Legal notices", map: "Maps & site plans", form: "Forms", flyer: "Flyers & events", newsletter: "Newsletters",
   log: "Police logs", tax_record: "Tax records", image: "Images", other: "Other",
 };
 

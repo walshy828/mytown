@@ -13,7 +13,7 @@ from pathlib import Path
 from psycopg.types.json import Jsonb  # noqa: F401 - kept for callers that store notes as JSON later
 
 DOC_TYPES = ("plan", "report", "study", "budget", "audit", "policy", "decision", "warrant", "minutes", "agenda", "packet",
-             "bid", "legal_notice", "map", "form", "flyer", "newsletter", "log", "tax_record", "image", "other")
+             "bid", "contract", "legal_notice", "map", "form", "flyer", "newsletter", "log", "tax_record", "image", "other")
 
 _EXT_RE = re.compile(r"(?i)[-_]?(pdf|docx?|xlsx?|pptx?|jpe?g|png|gif|tiff?|txt|csv|zip|mp4|mp3)$")
 IMAGE_EXT = {"jpg", "jpeg", "png", "gif", "tif", "tiff"}
@@ -76,7 +76,26 @@ HIGH_VALUE_RULES = {"annual-report", "audit", "warrant", "budget", "plan"}
 RULES: list[tuple[str, str, str, bool]] = [
     ("police-log", r"\bpolice\s*logs?\b|\bdaily\s*log\b|\barrest\s*log\b", "log", False),
     ("tax-commitment", r"\bcommitment\b|\bexcise\b.*\b(list|warrant)\b|\babatement\s+list\b", "tax_record", False),
-    ("newsletter", r"\bnewsletter\b", "newsletter", False),
+    # Pictures posted as documents: newsletter covers, screenshots, stock images ("Word on Common Pic", "hq720").
+    ("image-title", r"\b(pics?|photos?|image|screenshot|logo)\b|^\s*hq\d+\s*$", "image", False),
+    ("newsletter", r"\bnewsletter\b|\bword\s+on\s+(the\s+)?common\b|\bwotcs\b", "newsletter", False),
+    # Nomination papers taken out for the Annual Town Election, re-posted several times a day.
+    ("election-papers", r"\bpulled\s+papers\b|\bpapers\s+pulled\b|\bavailable\s+offices\b", "other", False),
+    ("job-posting", r"\bjob\s*postings?|\bjob\s+descriptions?\b", "other", False),
+    # Employee benefits and insurance handouts (HR), not town spending.
+    ("hr-benefits", r"\bmedicare|\bhmo\b|\bppo\b|\bhealth\s+benefits\b|\binsurance\s+premium|\bpremium\s+rates?\b"
+                    r"|\bpayroll\s+and\s+benefits\b|\bdental\s+plan\b", "other", False),
+    # Employment and union contracts and agreements between towns: they set most of the payroll budget.
+    ("contract-key", r"\bcba\b|\bcollective\s+bargaining\b|\b(firefighters?|police|dpw|teachers?|patrol\w*|dispatchers?)\s+"
+                     r"(contract|agreement)\b|\b(administrator|manager|director|assessor|chief|clerk|superintendent|treasurer|"
+                     r"accountant)\b.*\bcontract\b|\b(district|intermunicipal|inter-municipal|host\s+community|pilot)\s+"
+                     r"agreement\b|\bmemorandum\s+of\s+(agreement|understanding)\b", "contract", True),
+    ("contract-form", r"\bhome\s+improvement\s+contract\b", "form", False),
+    # Every other contract or agreement (named staff, vendors, other towns) is spending worth reading.
+    ("contract", r"\bcontract\b|\bagreement\b", "contract", True),
+    # MetroWest RECC (regional dispatch) meetings, posted with bare titles: "Board of Directors June 3 2025".
+    ("recc-meeting", r"^(?!.*\bagenda\b)\s*(board\s+of\s+directors|ops\s+committee)\b|\brecc\b.*\boperations?\s+committee\b",
+     "minutes", False),
     ("flyer", r"\bflyer\b|\bposter\b", "flyer", False),
     ("annual-report", r"\bannual\s+(town\s+)?report\b", "report", True),
     ("audit", r"\baudit\b|\bmanagement\s+letter\b|\bfinancial\s+statements?\b", "audit", True),
@@ -99,6 +118,7 @@ RULES: list[tuple[str, str, str, bool]] = [
 ]
 
 BOARDS: list[tuple[str, str]] = [
+    (r"\brecc\b|^\s*board\s+of\s+directors\b|^\s*ops\s+committee\b", "metrowest-recc"),
     # "SB" in titles usually means Southborough ("SB School Committee"), so it is not a Select Board marker.
     (r"\bns\s+regional\b|\bregional\s+school\b|\balgonquin\b|\bnsrsd\b|\bnorthborough", "regional-school-committee"),
     (r"\bschool\s+committee\b|\bk-?8\b|\bneary\b|\btrottier\b|\bfinn\b|\bwoodward\b", "school-committee"),
@@ -109,13 +129,13 @@ BOARDS: list[tuple[str, str]] = [
     (r"\bconservation\b|\bconcom\b", "conservation-commission"),
     (r"\bboard\s+of\s+health\b|\bhealth\s+department\b", "board-of-health"),
     (r"\bpolice\b", "police"),
-    (r"\bfire\b", "fire"),
+    (r"\bfire(fighters?)?\b", "fire"),
     (r"\bdpw\b|\bpublic\s+works\b|\bhighway\b|\bwater\b|\bsewer\b|\bstormwater\b", "public-works"),
     (r"\blibrary\b|\blbot\b", "library"),
     (r"\bcommunity\s+preservation\b|\bcpc\b|\bcpa\b", "community-preservation-committee"),
     (r"\bhousing\b", "housing"),
     (r"\bassessor", "assessors"),
-    (r"\btown\s+clerk\b|\belection\b|\bvoter|\brov\b|\bregistrars\b", "town-clerk"),
+    (r"\btown\s+clerk\b|\belection\b|\bate\b|\bvoter|\brov\b|\bregistrars\b", "town-clerk"),
     (r"\byouth\s+commission\b|\bsyc\b", "youth-commission"),
     (r"\bpersonnel\s+board\b", "personnel-board"),
     (r"\bcemetery\b", "cemetery"),
@@ -223,12 +243,15 @@ else null>}]}, one row per input row, same keys, same order.
 doc_type: plan (master/strategic/open space plans), report (annual/department/consultant reports), study
 (feasibility, assessments, analyses), budget (budgets, capital plans, tax rates, financial forecasts), audit,
 policy (policies, bylaws, regulations, procedures), decision (board decisions, permits granted, variances),
-warrant (Town Meeting warrants, motions, results), minutes, agenda, packet (meeting packets), bid (RFPs, bids, addenda), legal_notice,
+warrant (Town Meeting warrants, motions, results), minutes, agenda, packet (meeting packets), bid (RFPs, bids, addenda), contract (contracts and agreements), legal_notice,
 map (maps, site/subdivision plans), form (applications, checklists), flyer (events, announcements), newsletter,
 log (police/daily logs), tax_record (commitments, abatement lists), image, other.
 keep = worth downloading and reading to understand how the town is governed, what it spends, plans and decides:
 true for plan, report, study, budget, audit, policy, decision, warrant, minutes; usually false for the rest, but
 true for a bid or map that concerns a major project (a school building, water treatment plant, Route 9).
+contract: keep true (employment, union, vendor and intermunicipal contracts); forms residents fill in are form. Employee material (benefits, insurance rates, payroll, job postings) is other, keep false.
+Routine inspection and monitoring reports (landfill rounds, site inspections) and excerpts of state code: keep false.
+Presentations and letters about a zoning change or a large development (40B, Costco, Route 9): keep true.
 high_value = a must-read, to be captured in full: annual reports, master/strategic/long-range plans, budgets and
 capital plans, audits, Town Meeting warrants and results, major studies (feasibility, needs assessments) and
 anything about a large project or a decision that sets policy for years. Only when keep is true; most kept files

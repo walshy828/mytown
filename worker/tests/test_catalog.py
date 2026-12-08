@@ -89,3 +89,33 @@ def test_high_value_rules():
     assert triage_title("Open Space and Recreation Plan 2019").high_value
     assert not triage_title("ZBA Decision 12 Main St Variance").high_value
     assert not triage_title("20261202 Select Board Agenda").high_value
+
+
+@pytest.mark.parametrize("title,doc_type,keep,board", [
+    ("Word on Common Pic", "image", False, None),
+    ("WoTCS Vol 30 PIC", "image", False, None),
+    ("hq720", "image", False, None),
+    ("Screenshot 2025 08 04 103827", "image", False, None),
+    ("Volume 45 Word on Common Street", "newsletter", False, None),
+    ("Volume 31 Word on the Common Street", "newsletter", False, None),
+    ("2026 ATE Pulled papers summary 217 1030 am", "other", False, "town-clerk"),
+    ("Deputy Town Clerk Job PostingFeb2026 rev 1", "other", False, "town-clerk"),
+    ("health agent job description 09 2025", "other", False, None),
+    ("2027 Blue MedicareRX PDP Opt26 SOB", "other", False, None),
+    ("FY26 Insurance Premium Rate Sheet as of 712025", "other", False, None),
+    ("DPW CBA FY26 FY28 fully executed", "contract", True, "public-works"),
+    ("FIREFIGHTERS CONTRACT FY26 FY28 Fully executed", "contract", True, "fire"),
+    ("Town Administrator Contract FY26 FY28 fully executed", "contract", True, None),
+    ("Health Director Contract 2024 2027", "contract", True, None),
+    ("RECC District Agreement Amendment 1", "contract", True, "metrowest-recc"),
+    ("25 26 Snow Contractor Agreement", "contract", True, None),
+    ("Home Improvement Contract", "form", False, None),
+    ("Ballantine Contract July 2026 June 2029", "contract", True, None),
+    ("Board of Directors November 20 2024", "minutes", False, "metrowest-recc"),
+    ("Ops Committee April 1 2025", "minutes", False, "metrowest-recc"),
+    ("MetroWest RECC District Operation Committee 03 04 2025", "minutes", False, "metrowest-recc"),
+    ("Board of Directors Agenda June 3 2025", "agenda", False, "metrowest-recc"),
+])
+def test_rules_from_second_sample(title, doc_type, keep, board):
+    t = triage_title(title)
+    assert (t.doc_type, t.keep, t.board) == (doc_type, keep, board)
