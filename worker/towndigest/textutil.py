@@ -268,6 +268,8 @@ def _tsv_confidence(tsv: str) -> float | None:
 
 
 def _tidy(t: str) -> str:
+    # Some PDFs' text layers carry NUL characters, which Postgres text columns refuse.
+    t = t.replace("\x00", "")
     lines = [ln.rstrip() for ln in t.splitlines()]
     out = "\n".join(lines)
     return re.sub(r"\n{3,}", "\n\n", out).strip()

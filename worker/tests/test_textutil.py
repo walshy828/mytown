@@ -150,3 +150,7 @@ def test_pages_are_read_in_parallel_with_the_same_result(monkeypatch, tmp_path):
     assert [p.n for p in r.pages if p.method == "ocr"] == [1, 2, 3, 4]
     assert r.text.index("page 1 ") < r.text.index("page 2 ") < r.text.index("page 4 ")   # page order kept
     assert r.image_pages == [2, 4] and calls[-1] == (4, 4)
+
+
+def test_nul_characters_are_dropped():
+    assert textutil._tidy("Annual\x00 Report\x00") == "Annual Report"
