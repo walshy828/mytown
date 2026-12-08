@@ -25,6 +25,8 @@ What to extract:
 - For each item, the transcript timestamps where it is discussed, so readers can jump to the video.
 - Assign each item to an ongoing topic. Reuse a topic_id from KNOWN TOPICS when the item belongs to it; \
 otherwise create a short kebab-case id.
+- Link items to the town's adopted goals: put the id of every TOWN GOALS entry the item clearly advances, \
+blocks or reports on in goal_ids. Leave it empty when the link is only a loose association.
 
 Return only JSON matching the schema.
 """

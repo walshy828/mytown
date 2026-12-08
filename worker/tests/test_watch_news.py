@@ -36,10 +36,19 @@ def test_extract_page():
 def test_watch_and_news_collect(settings):  # noqa: F811
     town = load_town(ROOT / "towns" / "southborough-ma.yaml")
     page = (FX / "town_meeting_page.html").read_text()
-    routes = {PAGE: ("text/html", page.encode()), FEED: ("application/rss+xml", (FX / "news_feed.xml").read_bytes())}
+    pdf = (FX / "southborough_vacancies_2026-08-06.pdf").read_bytes()
+    docs = ["https://southboroughma.gov/DocumentCenter/View/6039/FY27-Select-Board-Goalspdf",
+            "https://southboroughma.gov/DocumentCenter/View/5001/2027-ATM-Warrant-Draft",
+            "https://southboroughma.gov/DocumentCenter/View/5002/FY28-Budget-Book"]
+    routes = {PAGE: ("text/html", page.encode()), FEED: ("application/rss+xml", (FX / "news_feed.xml").read_bytes()),
+              **{u: ("application/pdf", pdf) for u in docs}}
     srcs = ["town-meeting", "mysouthborough"]
     r1 = run_town(settings, town, sources=srcs, http=FakeHttp(routes), today=date(2026, 12, 5))
-    assert r1["status"] == "ok" and r1["new_items"] == 3
+    assert r1["status"] == "ok" and r1["new_items"] == 6   # page + 2 news + 3 linked PDFs
+    with db.connect(settings.database_url) as conn:
+        rows = conn.execute("SELECT title, meta FROM documents WHERE kind='town_doc' ORDER BY title").fetchall()
+    assert [r["title"] for r in rows] == ["2027 ATM Warrant (draft)", "FY27 Goals established by the Select Board", "FY28 Budget Book"]
+    assert rows[0]["meta"]["doc_id"] == "5001" and rows[0]["meta"]["scanned"] is False
 
     r2 = run_town(settings, town, sources=srcs, http=FakeHttp(routes), today=date(2026, 12, 6))
     assert r2["new_items"] == 0

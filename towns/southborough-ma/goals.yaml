@@ -1,0 +1,511 @@
+# Select Board goals and Town Meeting articles, hand-entered from the town's PDFs.
+# The worker syncs this file into the `goal_plans`, `goals` and `warrant_articles` tables on start.
+#
+# Per goal:
+#   search   websearch-style query (Postgres websearch_to_tsquery) used to find mentions in collected documents.
+#            Leave it out when the words are too common to be useful.
+#   note     what the collected records say so far, written by hand; cite meetings in `sources`.
+#            `sources` are matched to meetings by board name + date.
+#   The AI meeting summaries receive the goal ids and titles, and tag summary items with `goal_ids`.
+
+plans:
+  - id: fy27-select-board
+    title: FY27 Goals established by the Select Board
+    body: Select Board
+    fiscal_year: 2027
+    source_url: https://southboroughma.gov/DocumentCenter/View/6039/FY27-Select-Board-Goalspdf
+    note_as_of: 2026-12-07
+    members: "Select Board: Kathryn Cook (chair), Andrew Pfaff, Andrew Dennington, Tim Fling, Sam Stivers. Town Administrator: Mark Purple."
+    areas:
+      - title: Financial Planning
+        goals:
+          - id: budget-process-reform
+            title: Reform the budget development process with improved transparency, accountability and data-driven decision-making
+            sb_liaison: Pfaff
+            dept_liaison: Ballantine
+            search: '"budget process" OR "budget development" OR "two budgets" OR "consensus budget" OR override'
+            links: [{label: "Budget & taxes in this app", href: /budget}, {label: "How the budget cycle works", href: /learn/budget-cycle}, {label: "Prop 2½ and overrides", href: /learn/prop-2-5}]
+            note: >-
+              The Select Board tabled its Annual Budget Process policy on Sept 15. The open question is who prepares the budget.
+              Mr. Pfaff's version, already approved by the Advisory Committee, has the Advisory Committee develop it. The Chair
+              preferred the current process, which the state Department of Revenue (DOR) recommends: the Board and Advisory each
+              build a budget, then agree on one. The Town Administrator suggested the governance review might settle it.
+              On Dec 2 the Board said departments are preparing two FY28 budgets because a Proposition 2½ override vote is likely.
+              Town Meeting would see the budget first; voters decide the override at the May election.
+            sources:
+              - {board: Select Board, date: 2026-09-15, what: "Budget Process policy tabled"}
+              - {board: Select Board, date: 2026-12-02, what: "FY28 budget process; likely override"}
+          - id: long-range-financial-planning
+            title: Develop long-range financial planning
+            search: '"long-range" OR "long range" OR "five-year" OR forecast OR "financial outlook"'
+            note: >-
+              Tracked through the sub-goals below. The Sept 15 Select Board packet carried a set of DOR-style financial
+              policies (Capital Planning, Debt Management, Financial Reserves, Forecasting, OPEB Liability and others).
+              Several were adopted or deferred that night.
+            sources:
+              - {board: Select Board, date: 2026-09-15, what: "Financial policies reviewed"}
+          - id: capital-planning-20yr
+            parent: long-range-financial-planning
+            title: 20+ year capital planning
+            comment: CIPC
+            search: '"capital plan" OR "capital planning" OR "capital improvement" OR CIPC OR "capital request"'
+            note: >-
+              The draft Capital Planning policy describes a 10-year capital improvement plan: next year's capital budget plus
+              nine years of projections, kept by the Capital Improvement & Planning Committee (CIPC). It also sets a calendar
+              for requests (fall) and the finished plan (January). The Board deferred adopting it on Sept 15.
+              CIPC reviewed FY28 department requests on Nov 2 and Nov 16. Both school committees have draft FY28 capital plans;
+              the K-8 committee's FY28–FY37 facilities plan is up for approval on Dec 9.
+            sources:
+              - {board: Select Board, date: 2026-09-15, what: "Capital Planning policy deferred"}
+              - {board: Capital Improvement & Planning Committee, date: 2026-11-02, what: "FY28 requests (DPW, water, Atwood)"}
+              - {board: Capital Improvement & Planning Committee, date: 2026-11-16, what: "FY28 requests"}
+          - id: debt-management
+            parent: long-range-financial-planning
+            title: Debt management
+            dept_liaison: Ballantine
+            search: '"debt service" OR "debt management" OR "debt exclusion" OR "bond rating" OR "unissued debt" OR borrowing'
+            note: >-
+              At the Nov 4 budget review, members said debt service is rising by about $1 million a year. The October Special
+              Town Meeting cancelled $1.1 million of borrowing that was approved but never used (Article 6, passed):
+              $727,960 for the Breakneck Hill dump cleanup and $375,000 for the Neary School study. On the school side,
+              final athletic-complex bonding is expected to lower the Regional district's FY28 debt service by about $800,000.
+            sources:
+              - {board: Select Board, date: 2026-11-04, what: "Debt service up ~$1M/yr"}
+              - {board: Regional School Committee Operational Budget Subcommittee, date: 2026-10-07, what: "Athletic complex debt"}
+          - id: school-facility-planning
+            parent: long-range-financial-planning
+            title: School facility planning
+            comment: CIPC
+            search: '"school facility" OR "school facilities" OR "facilities capital plan" OR MSBA OR "statement of interest"'
+            note: >-
+              See the Educational Facilities goals below. The K-8 committee's FY28–FY37 facilities capital plan lists projects
+              for each school, with a $45 million placeholder for a Neary renovation. Recreation moved its athletic-facility study
+              to line up with the Neary project.
+            sources:
+              - {board: Southborough School Committee, date: 2026-11-09, what: "FY28–FY37 facilities capital plan"}
+              - {board: Recreation Commission, date: 2026-09-17, what: "Capital plan shifted for Neary"}
+          - id: opeb-pension
+            parent: long-range-financial-planning
+            title: OPEB and pension liability management
+            sb_liaison: Stivers
+            dept_liaison: Ballantine
+            search: 'OPEB OR pension OR pensions OR "retirement system" OR "retiree health" OR "unfunded liability"'
+            note: >-
+              An OPEB Liability policy is in the financial-policy set but has not been adopted. (OPEB means "other
+              post-employment benefits", mainly retiree health insurance.) At the Nov 4 budget review, members noted the
+              benefits line mixes pensions with health insurance. They said nothing has yet been done on retiree health
+              insurance and suggested splitting those lines. The Regional school budget shows its county retirement assessment
+              up 10% ($828,212 to $911,035).
+            sources:
+              - {board: Select Board, date: 2026-11-04, what: "Benefits lines: pensions vs health"}
+              - {board: Northborough-Southborough Regional School Committee, date: 2026-11-18, what: "Retirement assessment +10%"}
+          - id: health-insurance
+            title: Review and reduce health insurance costs for employees and retirees
+            sb_liaison: Cook
+            dept_liaison: Ballantine, Russell
+            search: '"health insurance" OR GIC OR "health plan" OR "group insurance" OR "high-deductible"'
+            note: >-
+              Sept 15: the Town Administrator said health-plan design changes were moving forward. Nov 4: members said every
+              plan now has a deductible, and the roughly $1 million in savings sought last year is now being realized across
+              two years. Retiree health has not been addressed yet. The school districts started a high-deductible plan with
+              health savings accounts alongside the towns. The Regional district is studying a plan modelled on the state
+              Group Insurance Commission (GIC) that could save about $600,000 in FY28.
+            sources:
+              - {board: Select Board, date: 2026-09-15, what: "Health plan design changes"}
+              - {board: Select Board, date: 2026-11-04, what: "Deductibles on all plans; retiree health not yet"}
+              - {board: Regional School Committee Operational Budget Subcommittee, date: 2026-10-07, what: "GIC-like plan, ~$600K"}
+          - id: grants-management
+            parent: long-range-financial-planning
+            title: Grants management
+            sb_liaison: Pfaff
+            dept_liaison: Hale
+            search: '"grants management" OR "grant writer" OR "grant management" OR "grant funding" OR "funding guide" OR MassTrails'
+            note: >-
+              No town-wide grants program has come up in the records collected so far, only individual efforts. The DPW's
+              engineer prepared a funding guide for the Atwood tank cleanup (Dec 2). The Peninsula Trail footbridge must apply
+              for a MassTrails matching grant (STM Article 4). A CIPC member found grant leads with an AI tool (Nov 16).
+              The Personnel Board's job classification work lists a grant-writer role.
+            sources:
+              - {board: Select Board, date: 2026-12-02, what: "Atwood funding guide"}
+              - {board: Capital Improvement & Planning Committee, date: 2026-11-16, what: "Grant leads"}
+          - id: stormwater-enterprise
+            parent: long-range-financial-planning
+            title: Stormwater enterprise fund
+            sb_liaison: Pfaff
+            dept_liaison: Cundiff
+            search: 'stormwater OR "storm water" OR MS4 OR "stormwater utility"'
+            note: >-
+              Done in part: the October 17 Special Town Meeting created a Stormwater Enterprise Fund starting July 1, 2027
+              (Article 5, passed; Select Board 4-1, Advisory 7-0). An enterprise fund keeps a service's costs and revenue in
+              their own account. The fund does not set a fee by itself: the FY28 stormwater budget, and any tax or
+              impervious-surface fee, goes to the spring Town Meeting. At CIPC on Nov 2 the DPW described moving costs such as
+              catch-basin cleaning and street sweeping into the fund. On Nov 4 a Board member asked how its rate would be set.
+            sources:
+              - {board: Capital Improvement & Planning Committee, date: 2026-11-02, what: "What moves into the utility"}
+              - {board: Select Board, date: 2026-11-04, what: "Concerns about the fund"}
+      - title: Government Efficiency & Accountability
+        goals:
+          - id: org-chart
+            title: Create and maintain a comprehensive town organizational chart
+            sb_liaison: Fling
+            dept_liaison: Montijo, Russell, Hale
+            search: '"org chart" OR "organizational chart" OR "organization chart"'
+            note: >-
+              At the Governance Study sessions (Nov 12, Nov 30), residents said they had never seen a complete town org chart
+              and that the annual report's chart is out of date. The consultant promised a current chart and a full list of
+              committees with the recommendations.
+            sources:
+              - {board: Governance Study, date: 2026-11-12, what: "Org chart questions"}
+              - {board: Governance Study, date: 2026-11-30, what: "Chart promised with recommendations"}
+          - id: boards-consolidation
+            title: Review boards, committees and commissions for consolidation or restructuring
+            sb_liaison: Fling
+            dept_liaison: Hegarty, Purple
+            search: '"committee structure" OR "number of committees" OR "boards and committees" OR consolidate OR consolidation'
+            links: [{label: "Open seats on boards", href: /involved}]
+            note: >-
+              On Nov 30 the Governance Study consultant said the recommendations will cover the committee structure and may
+              reduce the number of committees. On Nov 12, participants noted that 13–15 boards report to one person.
+            sources:
+              - {board: Governance Study, date: 2026-11-30, what: "Committee structure recommendations coming"}
+              - {board: Governance Study, date: 2026-11-12, what: "Many boards report to one person"}
+          - id: charter-review
+            title: Conduct broader governance and charter reviews; evaluate government structure, implementation plan and roles
+            sb_liaison: Dennington, Stivers
+            dept_liaison: Town Counsel
+            search: 'charter OR "governance study" OR "town manager" OR "form of government" OR "town clerk"'
+            links: [{label: "How town government works", href: /learn/how-government-works}]
+            note: >-
+              A consultant-led Governance Study held public sessions on Nov 12 and Nov 30. On Nov 30 the consultant said
+              recommendations would follow "in a few weeks". The consultant noted a statewide trend toward town managers but
+              said a change is not automatic. At the Special Town Meeting, Article 1 passed: it starts making the Town Clerk an
+              appointed position, which also needs a ballot vote on May 11, 2027.
+            sources:
+              - {board: Governance Study, date: 2026-11-30, what: "Recommendations due in weeks"}
+              - {board: Personnel Board, date: 2026-10-30, what: "Forms of government"}
+          - id: meeting-modernization
+            title: Modernize meeting management, scheduling, document handling and administrative workflows (AI)
+            sb_liaison: Fling
+            dept_liaison: Montijo, Russell, Hale
+            search: 'workflow OR workflows OR "document management" OR "records management" OR "meeting management" OR permitting'
+            note: >-
+              Sept 15: the Municipal Technology Committee set its priorities from a resident survey: land-use permitting, the
+              website, transfer-station permits and payments, and DPW service requests. It also plans to review reusable
+              workflows. Town records moved to new climate-controlled storage (Nov 4).
+            sources:
+              - {board: Select Board, date: 2026-09-15, what: "Technology priorities"}
+              - {board: Municipal Technology Committee, date: 2026-11-17}
+          - id: state-financial-reviews
+            title: Implement recommendations from state-issued financial reviews
+            sb_liaison: Pfaff
+            dept_liaison: Ballantine, Advisory
+            search: '"DOR recommendation" OR "Division of Local Services" OR DLS OR "financial policies" OR "financial review"'
+            note: >-
+              The Board is adopting DOR-recommended financial policies one at a time. Sept 15: Purchasing adopted. DOR's
+              recommendation on confidentiality agreements in bid reviews accepted, with the Procurement policy waiting for Town
+              Counsel. Financial Reserves not adopted for now. Budget Process and Capital Planning deferred. A CIPC member
+              recalled that the town asked for a DOR review a couple of years ago.
+              The 2025 annual report says the Board formed a group to review DOR's policy recommendations (anti-fraud, cost
+              allocation, debt management, forecasting, grants management, OPEB, procurement).
+            sources:
+              - {board: Select Board, date: 2026-09-15, what: "Financial policies adopted/deferred"}
+              - {board: Capital Improvement & Planning Committee, date: 2026-11-16, what: "Earlier DOR review"}
+      - title: Technology, Cybersecurity & Innovation
+        goals:
+          - id: ai-automation
+            title: Expand responsible use of AI and automation across town operations, including training for all staff
+            sb_liaison: Pfaff, Fling
+            dept_liaison: Montijo
+            search: '"artificial intelligence" OR ChatGPT OR Copilot OR Claude OR "AI tools" OR automation'
+            note: >-
+              No town AI policy or staff training has come up in the records collected so far. The K-8 district issued
+              interim AI guidelines for staff (Sept 9), and the Regional district has an AI working group. Board members have
+              mentioned using AI tools themselves. An AI consulting group did a free parcel analysis for the Wastewater Study
+              Committee (mentioned Oct 29).
+            sources:
+              - {board: Southborough School Committee, date: 2026-09-09, what: "Interim AI guidelines"}
+              - {board: Affordable Housing Trust, date: 2026-10-29, what: "AI parcel analysis"}
+      - title: Community Engagement, Transparency & Communications
+        goals:
+          - id: town-meeting-modernization
+            title: Modernize Town Meeting and improve participation; expand family-friendly accommodations and accessibility
+            sb_liaison: Fling
+            dept_liaison: Hegarty, Cimino
+            search: 'clicker OR clickers OR "electronic voting" OR "town meeting attendance" OR "town meeting participation" OR "limit discussion" OR "limit debate"'
+            links: [{label: "How Town Meeting works", href: /learn/town-meeting}]
+            note: >-
+              The Oct 17 Special Town Meeting used electronic clickers; one article failed 85–80 because it needed a
+              two-thirds majority. That morning Mr. Fling said he is drafting a warrant article to limit debate on each article
+              and keep the meeting moving. The next Town Meeting is scheduled for Saturday, March 20, 2027.
+            sources:
+              - {board: Select Board, date: 2026-10-17, what: "Article to limit debate"}
+          - id: social-media-website
+            title: Improve social media strategy and update the website
+            sb_liaison: Dennington
+            dept_liaison: Hale, Montijo
+            search: 'website OR "social media" OR facebook OR newsletter'
+            note: >-
+              The resident survey (Sept 15) named "continued improvement on the Town's website" as a priority. At the Nov 12
+              Governance Study session a resident called the website "not user-friendly at all", and staff said it is being
+              worked on.
+            sources:
+              - {board: Select Board, date: 2026-09-15, what: "Survey: website a priority"}
+              - {board: Governance Study, date: 2026-11-12, what: "Website feedback"}
+          - id: hearing-room-naming
+            title: Naming of the Public Safety Building hearing room
+            sb_liaison: Purple
+            note: Nothing found in the collected records yet.
+          - id: lundblad-field
+            title: Rededication of Lundblad Field
+            sb_liaison: Purple
+            search: Lundblad
+            note: >-
+              The 2025 annual report says volunteers, local businesses and Mrs. Lundblad restored the monument beside Lundblad
+              Field on Parkerville Road. It honors John Lundblad, Southborough's first Town Administrator and a Vietnam veteran.
+              The Select Board planned to rededicate it in the spring. Not yet discussed in the meetings collected so far.
+            documents:
+              - {label: "2025 Annual Town Report", url: "https://southboroughma.gov/DocumentCenter/View/5647"}
+          - id: opencheckbook
+            title: Increase transparency through OpenCheckbook
+            sb_liaison: Pfaff
+            dept_liaison: Ballantine
+            search: '"open checkbook" OR opencheckbook OR "checkbook"'
+            links: [{label: "Where the money goes (this app)", href: /budget}]
+            note: >-
+              Nothing found in the collected records yet. Until the town publishes a checkbook, this app's Budget page shows
+              spending by department and school line items from the published budget books.
+      - title: Human Services & Senior Services
+        goals:
+          - id: means-tested-relief
+            title: Explore all versions of means-tested relief, including expanding the senior tax work-off (STWO)
+            sb_liaison: Cook, Pfaff
+            dept_liaison: Cassell, Leonard
+            search: '"means tested" OR "means-tested" OR "senior means" OR "tax relief" OR "circuit breaker" OR "work-off" OR STWO OR "senior exemption"'
+            note: >-
+              The Board's budget goals (Sept 15 packet) list "exploring tax relief". At the Nov 17 tax classification discussion the
+              assessor explained that towns with a senior means-tested exemption tend to have a higher residential tax rate,
+              because the exemption shifts tax onto other residents. Members also discussed the state circuit-breaker credit.
+              On Nov 4 a member recalled an earlier relief idea that was meant to be tied to the circuit breaker but did not
+              work out.
+            sources:
+              - {board: Select Board, date: 2026-11-17, what: "Means-tested exemption at tax classification"}
+              - {board: Select Board, date: 2026-11-04, what: "Circuit breaker"}
+      - title: Economic Development & Tax Base Growth
+        goals:
+          - id: econ-dev-committee
+            title: Evaluate reviving or restructuring the Economic Development Committee
+            sb_liaison: Select Board
+            search: '"economic development"'
+            note: >-
+              The Economic Development Committee became a standing committee in 2017. Its 2024 annual report lists work toward
+              Master Plan goals: wastewater solutions, zoning updates and helping businesses relocate. The committee's revival or
+              restructuring has not come up in the meetings collected so far. The Personnel Board's pay survey includes an
+              Economic Development Coordinator position.
+            documents:
+              - {label: "2024 Annual Town Report", url: "https://southboroughma.gov/DocumentCenter/View/4601"}
+          - id: redevelopment
+            title: Advance redevelopment opportunities
+            search: 'redevelopment OR "tax base"'
+            note: Tracked through the sites below.
+          - id: 21-highland
+            parent: redevelopment
+            title: 21 Highland
+            sb_liaison: Cook
+            search: '"21 Highland" OR "South Union"'
+            note: >-
+              21 Highland St. (the old South Union school) houses Recreation and Youth & Family Services. Recreation reported
+              new LED lighting, murals and a large clean-out in early December (Nov 12). On Dec 2 it was described as becoming
+              a community gathering spot. No redevelopment proposal has come up in the records yet.
+            sources:
+              - {board: Recreation Commission, date: 2026-11-12, what: "Building updates"}
+              - {board: Select Board, date: 2026-12-02, what: "Community spot"}
+          - id: dell-property
+            parent: redevelopment
+            title: Dell property opportunities
+            sb_liaison: Cook
+            dept_liaison: Purple
+            search: Dell OR "EMC"
+            note: >-
+              The former Dell EMC office campus (building since removed) is before the Conservation Commission for a new
+              project (Oct 29). At the Planning Board on Nov 2 a member called it the town's "best opportunity" to grow the
+              tax base. The Wastewater Study Committee noted an old Westborough sewer permit issued to EMC (Oct 22).
+            sources:
+              - {board: Conservation Commission, date: 2026-10-29, what: "Project on former Dell EMC campus"}
+              - {board: Planning Board, date: 2026-11-02, what: "Best tax-base opportunity"}
+              - {board: Wastewater Study Committee, date: 2026-10-22, what: "Westborough sewer permit to EMC"}
+          - id: downtown-zoning
+            parent: redevelopment
+            title: Downtown zoning adjustments
+            sb_liaison: Dennington, Braccio
+            search: '"downtown district" OR "downtown zoning" OR "village district" OR "two-family"'
+            links: [{label: "Land and housing basics", href: /learn/land-and-housing}]
+            note: >-
+              Special Town Meeting Article 2 would have allowed two-family homes by special permit in every district,
+              including Downtown. It failed 85–80, short of the two-thirds needed (Select Board 4-1 for; Advisory 3-4
+              against). In the Affordable Housing Trust survey, residents named the downtown district as one place they would
+              favor for affordable housing.
+            sources:
+              - {board: Planning Board, date: 2026-09-14, what: "Two-family bylaw"}
+              - {board: Affordable Housing Trust, date: 2026-09-23, what: "Housing survey"}
+      - title: Educational Facilities
+        goals:
+          - id: neary-project
+            title: Secure approval and implementation of the Neary School project
+            sb_liaison: Select Board, School Comm
+            search: 'Neary renovation OR Neary MSBA OR "Neary roof" OR "Neary School project" OR "statement of interest" OR "building committee"'
+            note: >-
+              The Elementary School Building Committee heard on Nov 12 that no basic renovation of Neary could be done for
+              less than about $32 million, well above the $15 million figure discussed earlier. The K-8 School Committee and
+              Select Board must decide in December whether to file a joint Statement of Interest (SOI) with the Massachusetts
+              School Building Authority (MSBA), a 4–5 year state-aid process. A separate Neary roof project is under way, and
+              Town Meeting cancelled $375,000 of unused Neary-study borrowing.
+            sources:
+              - {board: Elementary School Building Committee, date: 2026-11-12, what: "~$32M minimum renovation"}
+              - {board: Southborough School Committee, date: 2026-12-09, what: "SOI decision due"}
+              - {board: Select Board, date: 2026-11-04, what: "Neary roof and sidewalks"}
+          - id: elementary-facilities-plan
+            title: Develop a long-term plan for Neary and all elementary school facilities
+            dept_liaison: School Comm, Capital Planning
+            search: '"elementary school" OR "elementary schools" OR "enrollment projections" OR NESDEC OR "30-year"'
+            note: >-
+              The SOI analysis includes 30-year maintenance benchmarks for the town's other school buildings. Enrollment
+              projections (NESDEC, Nov 9) show steady enrollment, with no rise or fall expected. Finn and Woodward items are in
+              the FY28–FY37 facilities capital plan.
+            sources:
+              - {board: Southborough School Committee, date: 2026-11-09, what: "Enrollment projections; capital plan"}
+      - title: Infrastructure & Public Assets
+        goals:
+          - id: route9-wastewater
+            title: Implement the long-range plan for Route 9 wastewater infrastructure
+            sb_liaison: Stivers
+            dept_liaison: Cundiff
+            search: 'wastewater OR sewer OR "interbasin transfer"'
+            note: >-
+              The Wastewater Study Committee (Oct 22) reviewed state environmental-permit prospects, sewer capacity through
+              Westborough and interbasin-transfer rules, and is looking for sewer grants. A member said on Oct 29 that the
+              committee is working to bring sewer service to Route 9 businesses.
+            sources:
+              - {board: Wastewater Study Committee, date: 2026-10-22, what: "Permits, capacity, grants"}
+              - {board: Affordable Housing Trust, date: 2026-10-29, what: "Route 9 sewer effort"}
+          - id: atwood-tower
+            title: Fund and complete the Atwood water tower remediation; options for future use, including disposition
+            sb_liaison: Dennington
+            dept_liaison: Cundiff
+            search: Atwood OR "water tower" OR "water tank"
+            note: >-
+              Soil around the former Atwood St. tank (demolished 1991) has lead from old paint. The cleanup was estimated at
+              $823,000 in February 2026. Bidding was cancelled in March and the request pulled from the Annual Town Meeting,
+              pending a decision on the land's future use. The DPW's Dec 1 memo says design is complete and the engineering
+              contract runs to June 30, 2027. Construction money is not secured, and the recommended interim protective
+              measures have not been put in place. Several grants depend on the future use (housing, veterans housing,
+              recreation). The Board must decide whether to clean up regardless of future use. Mr. Dennington is the Board's
+              liaison (Sept 15).
+            sources:
+              - {board: Select Board, date: 2026-12-02, what: "DPW memo: Atwood tank site status"}
+              - {board: Capital Improvement & Planning Committee, date: 2026-11-02, what: "Atwood in FY28 capital"}
+              - {board: Select Board, date: 2026-09-15, what: "Dennington named liaison"}
+          - id: sidewalks
+            title: Advance funded sidewalk construction projects
+            sb_liaison: Pfaff
+            dept_liaison: Cundiff
+            search: sidewalk OR sidewalks
+            note: >-
+              The 2026 Annual Town Meeting authorized $22.255 million for roads and $2.745 million for four sidewalk projects.
+              Contract 2026-09, before the Board on Sept 15, covers all four sidewalk projects.
+            sources:
+              - {board: Select Board, date: 2026-09-15, what: "Contract 2026-09"}
+          - id: golf-course
+            title: Evaluate the golf course contract renewal; complete the golf course irrigation improvement
+            sb_liaison: Cook, Stivers
+            dept_liaison: Purple
+            search: golf
+            note: >-
+              Irrigation: Special Town Meeting Article 3 passed, adding $433,546 of Community Preservation (CPA) money for a
+              total project cost of $1,087,296. The deadline is Dec 30, 2029, and conditions apply: an Audubon consultant,
+              Conservation Commission and Sudbury Valley Trustees sign-offs, and a $100,000 golf revolving-fund share. The Golf
+              Course Committee has hired the Audubon consultant through a request for proposals (RFP) (Nov 10). Nothing found
+              yet on the management contract renewal.
+            sources:
+              - {board: Golf Committee, date: 2026-11-10, what: "Audubon consultant hired"}
+              - {board: Community Preservation Committee, date: 2026-10-08, what: "Irrigation presentation for STM"}
+          - id: scenic-roads-signs
+            title: Address the scenic roads policy, historic town signs and maintenance
+            sb_liaison: Pfaff
+            dept_liaison: Cundiff
+            search: '"scenic road" OR "scenic roads" OR "historic sign" OR "historic signs"'
+            note: Only a passing mention so far. At the Planning Board (Nov 2), members worried that development traffic would be routed onto old scenic roads.
+          - id: trash-wheelabrator
+            title: Address how Southborough manages trash; the Wheelabrator contract
+            sb_liaison: Stivers
+            dept_liaison: Cundiff, Capital Planning
+            search: trash OR Wheelabrator OR "transfer station" OR "solid waste"
+            note: >-
+              About 2,350 tons of town refuse a year go to Wheelabrator (2023 and 2024 annual reports). The contract itself has
+              not come up in the meetings collected so far. The Municipal Technology Committee plans to revisit a license-plate
+              reader and more automation at the transfer station. The resident survey asked for online transfer-station permits
+              and payments.
+            sources:
+              - {board: Municipal Technology Committee, date: 2026-07-29, what: "Transfer station automation"}
+            documents:
+              - {label: "2024 Annual Town Report", url: "https://southboroughma.gov/DocumentCenter/View/4601"}
+      - title: Strategic Projects & Intergovernmental Initiatives
+        goals:
+          - id: hopkinton-ima
+            title: Execute the Hopkinton inter-municipal agreement (IMA)
+            sb_liaison: Cook
+            dept_liaison: Cundiff
+            search: 'Hopkinton agreement OR Hopkinton IMA OR Hopkinton "inter-municipal" OR Hopkinton intermunicipal OR "Hopkinton water"'
+            note: >-
+              The 2023 annual report describes a proposed 25-year agreement for Southborough to sell Hopkinton up to 2.7 million
+              gallons of MWRA water a day, to deal with PFAS contamination in Hopkinton's own supply. Hopkinton would pay for two new
+              water mains and some upgrades to Southborough's system, plus $1 million for other Southborough water projects. The
+              2025 report says the DPW continues to coordinate with Hopkinton on its PFAS issues. The IMA has not come up in the
+              meetings collected so far.
+            documents:
+              - {label: "2023 Annual Town Report", url: "https://southboroughma.gov/DocumentCenter/View/3197"}
+              - {label: "2025 Annual Town Report", url: "https://southboroughma.gov/DocumentCenter/View/5647"}
+          - id: recc
+            title: Monitor and implement Regional Emergency Communications Center (RECC) initiatives, with regular status reports
+            sb_liaison: Select Board
+            dept_liaison: Purple
+            search: 'RECC OR "regional dispatch" OR "regional emergency communication" OR "MetroWest RECC" OR "emergency communication center"'
+            documents:
+              - {label: "2024 Annual Town Report", url: "https://southboroughma.gov/DocumentCenter/View/4601"}
+              - {label: "2025 Annual Town Report", url: "https://southboroughma.gov/DocumentCenter/View/5647"}
+              - {label: "IMA – Regional Dispatch (district agreement)", url: "https://southboroughma.gov/DocumentCenter/View/1506/IMA---Regional-Dispatch-PDF"}
+            note: >-
+              In November 2024 the Select Board signed the district agreement forming the MetroWest Regional Emergency
+              Communications Center with Grafton and Westborough. This followed a public-safety staffing study. The shared 911
+              dispatch center is in Westborough. The agreement runs ten years and renews automatically for up to 25. Brian Smith
+              became the center's first executive director in late 2025 (2025 annual report). No status reports have come up in the
+              meetings collected so far. The Governance Study consultant cited regional dispatch as a regional effort already under
+              way (Nov 30).
+            sources:
+              - {board: Governance Study, date: 2026-11-30, what: "Regional dispatch mentioned"}
+          - id: asset-disposition
+            title: Evaluate disposition and redevelopment opportunities for key town assets
+            sb_liaison: Pfaff
+            dept_liaison: Cimino
+            search: disposition OR "surplus property" OR "town-owned" OR "town owned" OR "request for proposals"
+            note: >-
+              The Cemetery Expansion Committee is scoring town parcels for a new cemetery, including 11.4 acres on Atwood St.
+              Grants for the Atwood tank cleanup depend on what the land will be used for.
+            sources:
+              - {board: Cemetery Expansion Committee, date: 2026-11-12, what: "Town parcels scored"}
+
+town_meetings:
+  - id: stm-2026-10-17
+    title: Special Town Meeting
+    date: 2026-10-17
+    warrant_url: https://southboroughma.gov/DocumentCenter/View/6376/Warrant-for-Special-Town-Meeting-Signed-Finalpdf
+    results_url: https://southboroughma.gov/DocumentCenter/View/6517
+    results_note: Results from the Town Clerk's certified minutes (a scanned PDF, read by hand).
+    articles:
+      - {num: 1, title: "Change Town Clerk from elected to appointed", proposed_by: Select Board, sb: "Support (5-0-0)", advisory: "Support (6-0-0)", result: passed, result_note: "Majority. Also needs a ballot vote on May 11, 2027.", goal_ids: [charter-review]}
+      - {num: 2, title: "Amend zoning: two-family dwellings", proposed_by: "Select Board / Zoning Board of Appeals", sb: "Support (4-1-0)", advisory: "Not Support (3-4-0)", result: failed, result_note: "Amended, then failed 85–80 by clicker; needed two-thirds.", goal_ids: [downtown-zoning]}
+      - {num: 3, title: "CPA: more money for golf course irrigation ($433,546)", proposed_by: Community Preservation Committee, sb: "Support (5-0-0)", advisory: "Not Support (0-7-0)", result: passed, result_note: "Majority.", goal_ids: [golf-course]}
+      - {num: 4, title: "CPA: more money for Peninsula Trail footbridge ($217,318)", proposed_by: Community Preservation Committee, sb: "Not Support (1-4-0)", advisory: "Not Support (0-7-0)", result: passed, result_note: "Majority, against both boards' recommendations. Must seek a MassTrails grant.", goal_ids: [grants-management]}
+      - {num: 5, title: "Create a Stormwater Enterprise Fund", proposed_by: Select Board, sb: "Support (4-1-0)", advisory: "Support (7-0-0)", result: passed, result_note: "Majority. Starts July 1, 2027.", goal_ids: [stormwater-enterprise]}
+      - {num: 6, title: "Rescind unused borrowing ($727,960 Breakneck Hill; $375,000 Neary study)", proposed_by: Select Board, sb: "Support (5-0-0)", advisory: "Support (7-0-0)", result: passed, result_note: "Majority.", goal_ids: [debt-management, neary-project]}
+      - {num: 7, title: "Connect two Parkerville Rd homes near the old landfill to town water ($240,000)", proposed_by: Select Board, sb: "Support (4-0-1)", advisory: "At Town Meeting", result: passed, result_note: "Majority.", goal_ids: []}
+      - {num: 8, title: "Raise the business personal property tax exemption to $2,500", proposed_by: Board of Assessors, sb: "Support (5-0-0)", advisory: "Support (7-0-0)", result: unknown, result_note: "The scanned minutes don't show a result for this article.", goal_ids: []}

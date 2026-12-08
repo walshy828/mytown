@@ -116,7 +116,7 @@ def _migrate(settings: Settings, towns) -> None:
         if applied:
             logging.info("applied migrations: %s", ", ".join(applied))
         for t in towns.values():
-            db.sync_town(conn, t)
+            db.sync_town(conn, t, settings.towns_dir)
 
 
 if __name__ == "__main__":

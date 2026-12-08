@@ -10,6 +10,7 @@ A place to get ideas out and work out how they fit. Not a commitment list.
 | # | Item | Status |
 |---|---|---|
 | 1 | [Audiences: one site, several ways in](#1-audiences-one-site-several-ways-in) | `shaping` |
+| 2 | [Town knowledge base: ingest everything, connect the dots](#2-town-knowledge-base-ingest-everything-connect-the-dots) | `shaping` |
 
 ---
 
@@ -127,6 +128,192 @@ These already line up with the summary categories (`money`, topics, `volunteer_o
 5. Interest lenses on the home page.
 6. Summary schema additions (bump `PROMPT_VERSION`; summaries get regenerated as inputs change).
 7. Scope influence (after Q2) and strategy tracking (after Q3) as their own roadmap items.
+
+---
+
+## 2. Town knowledge base: ingest everything, connect the dots
+
+`shaping` · opened 2026-12-07
+
+### Idea
+
+Stop adding sources one at a time. Take in everything the town publishes, systematically, and build an AI
+layer on top that answers the questions that matter:
+
+- **How does the government work?** Which bodies exist, what they do, who's on them, what they spend, what they produce.
+- **What is the town trying to do?** Goals and plans: Select Board goals, Master Plan, Housing Production Plan, Open Space plan, capital plan, studies.
+- **What is it actually spending time on?** Meetings, decisions, money, and whether that lines up with the goals.
+- **Why does it matter?** For each initiative: what it costs, who it affects, and what happens if it doesn't happen.
+- **Is it moving the needle?** Is the town getting safer, better run, more cost-efficient, and a better place to live? Show the evidence.
+
+### Where we are (2026-12-07)
+
+| What | Count |
+|---|---|
+| Meetings known | 109 (38 boards) |
+| Meetings with an AI summary | **1** |
+| Topics | **0** |
+| Documents collected | ~150 (~10M characters: minutes, transcripts, packets, 3 annual reports, warrants) |
+| Goals | Select Board FY27, entered by hand in `towns/southborough-ma/goals.yaml` |
+
+Collection is ahead of understanding. Most of what's already collected hasn't been through the AI layer yet.
+So the plan has two halves of similar weight: **gather more**, and **build the layer that connects what we have.**
+
+### What's on southboroughma.gov (surveyed 2026-12-07)
+
+The site runs on CivicPlus. Its documents sit in four places:
+
+| Place | Size | How to get it | Have it? |
+|---|---|---|---|
+| **Document Center** (`/DocumentCenter/View/<id>`) | IDs 1 → ~6,580, numbered in order. ~20% of a random sample are deleted (404), so **~5,000 live files** | `GET /DocumentCenter/View/<id>` answers with a 301 whose `Location` holds the file's title (e.g. `/View/6039/FY27-Select-Board-Goalspdf`). **The whole site can be listed from titles alone, without downloading anything.** New files: check IDs above the highest seen each night (~25 a week). | Only the handful we point at by hand |
+| **Agenda Center** | All board agendas & minutes | Existing `civicplus_agendacenter` adapter | Yes (rolling window) |
+| **Archive Center** (`/Archive.aspx?ADID=<id>`) | Small. Holds the 2013–2022 annual reports (ADIDs 97–106) | Redirects to `/ArchiveCenter/ViewFile/Item/<id>` | No |
+| **Web pages** (`/sitemap.xml`) | ~450 pages + ~136 FAQs | Plain HTML. Department and board pages say what each body does, who staffs it, and how to contact it | No |
+
+`robots.txt` allows all of these (it blocks `/admin`, search, and calendar views). Keep the polite 3-second pace:
+listing 6,600 IDs takes about 5½ hours once, then a minute a night.
+
+What the Document Center holds (random sample of 45 IDs): tax commitments by year, water master plans (1996,
+Hopkinton 2014), audit management letters, Open Space & Recreation Plan chapters, feasibility studies,
+ZBA/Planning decisions, subdivision plans, police policies, police logs, bid documents, MVP designation,
+historic district maps, licence applications, plus a lot of noise (flyers, forms, "Domino's Pizza" licence
+notices, bird pictures). **The title alone is usually enough to decide whether a file is worth reading.**
+
+Outside the town site (some already collected): YouTube (SAM, NMC), school Drive folders, MySouthborough,
+DLS Databank, DESE, Census, SHI. Worth adding later: MassDOT project pages, MEPA filings, state grant awards
+(MVP, Green Communities, Chapter 90), MassGIS parcels (to put places on a map).
+
+### The approach: catalog → triage → read → understand → connect
+
+```
+ 1. CATALOG    list every file (ID, title, URL, first seen, alive/deleted)      cheap, no downloads
+ 2. TRIAGE     classify by title: type, body, year, keep/skip                  rules + a small model in batches
+ 3. READ       download kept files, extract text (OCR the scans), dedupe        one-time backfill, then nightly
+ 4. UNDERSTAND one "document card" per file: what it is, who, when, numbers,    small model, cached by hash
+               commitments, projects, places, goals it touches
+ 5. CONNECT    merge mentions into initiatives, bodies, people, places; link    strong model + you approving
+               every link to its evidence; write dossiers and alignment reports
+```
+
+**1–3: gathering**
+
+- New adapter `civicplus_document_center`: walks IDs, stores a `doc_catalog` row per ID
+  (`id, slug_title, status, first_seen, last_checked, doc_type, body, year, triage, document_id`).
+  The catalog is useful on its own: a searchable index of every file the town has posted, which the town's own site doesn't give you.
+- **Triage first, download second.** Rules catch most of it (`Police-Logs`, `Agenda`, `Minutes`, `Bid-Documents`,
+  `Fiscal-Year-YYYY-...-Commitment`, `Decision-`, `Plan`, `Report`, `Study`). Send the rest to a small model in batches of
+  ~200 titles. Types: `plan · report · study · budget · audit · policy · decision · warrant · minutes · agenda · bid · legal_notice · map · form · flyer · log · other`.
+  Skip forms, flyers and logs (police logs could become a separate statistics feed later).
+- **Dedupe against the Agenda Center.** Lots of agendas and minutes are posted in both places (e.g. `20261209-SB-School-Committee-Agenda`).
+  Match on content hash and attach to the existing meeting, rather than making a second copy.
+- **OCR fallback.** Older annual reports and plans are often scans. If a page gives back almost no text, OCR it (`ocrmypdf`/Tesseract in the worker image).
+- **Web pages** become one `board_profile` / `department_profile` document per body, and feed the existing `boards` table (what it does, members, staff liaison).
+
+**Priority order for reading** (most value per page):
+
+1. **Annual Town Reports 2013–2025.** This is the core for "how does the government work". Every department and board
+   writes each year about what it did, its staff, its numbers, and what it plans next. Thirteen years of that gives
+   department profiles, trends (calls for service, permits, inspections, circulation, enrolment), and **commitments**
+   ("next year we will…") we can check against the following year's report.
+2. **Plans and studies.** Master Plan, Housing Production Plan, Open Space & Recreation Plan, water master plan,
+   capital plan, feasibility studies, MVP. These are the town's longer-term goals, beyond the Select Board's yearly list.
+3. **Town Meeting** warrants and results (back-fill `warrant_articles` for past years), plus budgets and audits.
+4. **Decisions**: ZBA, Planning Board, Conservation Commission. Each ties to a place and a project, including 40B.
+5. Everything else that triage kept.
+
+**4–5: the AI layer**
+
+The key idea is to **make the structure first and the chat second.** A "chat with the town's documents" bot
+by itself gives fluent answers that are hard to check and don't add up to a big picture. Instead, build a small
+**graph of the town where every link has evidence**, and let the AI write summaries on top of that graph.
+
+*The model.* The topic (initiative) is the hub everything connects to:
+
+```
+ Plan ──has──> Goal ──pursued by──> Initiative <──about── Document / Meeting item
+                                     │   ▲
+              decided by: Body ◄─────┤   ├── funded by: Warrant article / budget line ($)
+              led by:     Person ◄───┤   ├── located at: Place (parcel, street, school)
+                                     └── outcome: Metric (fiscal_metrics, report stats)
+```
+
+Most of this already exists: `topics`/`topic_events` are the initiatives, plus `goals`, `goal_plans`,
+`warrant_articles`, `boards`, `fiscal_metrics`. New tables:
+`entities` (person, place, organisation, project), `mentions` (entity/initiative ↔ document, page or timestamp, short quote),
+and `edges` (typed link + evidence ids + confidence + `approved_by`).
+
+*The AI passes*, each cached by input hash like `summarize.py` does today:
+
+| Pass | Input → output | Model | When |
+|---|---|---|---|
+| **A. Document card** | one document → type, body, date, summary, entities, money, commitments, initiatives mentioned, goal ids, each with a page/quote | small, cheap | once per document version |
+| **B. Meeting summary** | (existing) meeting docs → `MeetingSummary` | as today | backlog first: 108 meetings waiting |
+| **C. Resolve & cluster** | new mentions + current initiatives → "same as X" / "new initiative" suggestions | strong | nightly. **You approve** merges and new initiatives in a review queue, the same way `goals.yaml` is curated today |
+| **D. Initiative dossier** | all evidence for one initiative → what it is · why it matters · **what happens if it doesn't happen** · cost & household impact · who decides · status · next decision & date · how it's tracked over time | strong | when new evidence arrives |
+| **E. Alignment report** | goals × initiatives × meetings × money → see below | strong | monthly, plus a year-end review |
+| **F. Ask** | question → hybrid search (Postgres full text + `pgvector` on chunks) narrowed by the graph → answer with citations | strong | on demand |
+
+*Pass E answers "is the effort lined up with the strategy?"* It works from counts, with the model only writing the commentary:
+
+- **Coverage:** for each goal, how many meeting minutes/items, decisions and dollars it got in a period, and when it last showed up.
+- **Stalled:** goals with no evidence in N months, or a promised deliverable whose date has passed.
+- **Off-plan:** initiatives taking a lot of meeting time or money that aren't tied to any written goal. (Not bad in itself. It can mean the goals are out of date.)
+- **Promises kept:** "next year we will…" in annual report year N, checked against year N+1.
+- **Moving the needle:** each initiative tagged against a short, published outcome rubric (*safe · financially sustainable ·
+  well-run & cost-efficient · good schools & services · livable: housing, open space, community*), with a real metric
+  wherever there is one (tax rate, levy headroom, free cash, response times, enrolment, housing units / SHI %).
+  Show evidence and trends. **Don't** give a single score; that's where neutrality breaks down.
+
+*Rules that keep it trustworthy* (follows from roadmap item 1, Q5):
+
+- Every AI claim carries its source (document ID + page, or transcript timestamp). If a claim has no source, it isn't shown.
+- Raw facts (votes, dollars, dates) come from structured fields, not free text the model wrote.
+- Separate "the record says" from "analysis", and label the analysis.
+- The model *proposes* initiatives, merges and goal links; you *approve*. Approved links are stored, so they don't drift when a model or prompt changes.
+
+### Rough size and cost
+
+~5,000 live files, of which maybe 1,500–2,000 survive triage. Annual reports run to hundreds of pages each × 13 years.
+Order of magnitude: **tens of millions of input tokens** for the one-time backfill of Pass A. That's affordable
+on a small model and wasteful on a large one, so pick the model per pass: small for A (extraction), strong for C–F
+(judgement and writing). Use batch APIs for the backfill. After that, the nightly additions are small.
+Check current pricing before the backfill run and set a token budget in config.
+
+### Challenges
+
+1. **Noise.** Most files are forms, flyers and notices. Triage has to work well, or the graph fills up with junk.
+2. **Scans.** Older material needs OCR, and OCR'd tables (budgets) are unreliable. For numbers, prefer DLS/Databank, which we already import.
+3. **Entity resolution is the hard part.** "Main St project", "Route 30 reconstruction" and "the Main Street job" are the same thing;
+   two people may share a surname. Without the review queue, this goes wrong quietly.
+4. **Versioning.** The town replaces files (revised agendas, final reports). Keep every version (we already hash content) and say which one a claim cites.
+5. **"Why it matters" is analysis.** Keep it to consequences the record states (deadlines, grant expiry, state mandates,
+   cost escalation, safety findings) and label anything beyond that as analysis.
+6. **Load on the town's server.** Stay at the 3-second pace, run the backfill overnight, and cache everything.
+
+### Proposal: phases, smallest useful first
+
+| Phase | Build | You get |
+|---|---|---|
+| **0. Use what we have** | Run Pass B on the 108 unsummarised meetings; let topics start to fill | Topics and digests that actually work, before adding more sources |
+| **1. Catalog** | `civicplus_document_center` adapter (list + triage only) + an Archive Center lister + a `/documents` page to browse and search the catalog | A complete, searchable index of everything the town has posted, with types, bodies and years |
+| **2. Annual reports** | Download + OCR 2013–2025; Pass A per department section; pull out metrics and commitments | Department profiles ("how the government works"), 13-year trends, a promises-kept list |
+| **3. Plans → goals** | Read the plans and studies; the AI drafts entries in `goals.yaml` for you to approve | A strategy frame wider than one Select Board year |
+| **4. Graph + dossiers** | `entities`/`mentions`/`edges`, Pass C review queue, Pass D dossiers on topic pages | "Catch me up", "why it matters", "what if it doesn't happen", with sources |
+| **5. Alignment + Ask** | Pass E monthly report, Pass F `/ask` | Effort vs strategy, and questions answered with citations |
+
+### Open questions for you
+
+1. Phase 0 before Phase 1? I'd say yes: the existing backlog will show what the AI layer needs before we pour in 5,000 more files.
+2. Which AI provider for the backfill? (`providers.py` already does Gemini / Claude / OpenAI / Claude Desktop.) Is there a monthly budget cap?
+3. How much curating will you do? The review queue (Pass C) needs a few minutes a week from you to stay accurate.
+4. The outcome rubric (safe · sustainable · well-run · schools/services · livable): is that the right set of five, and should it be published as part of the methodology page?
+5. Police logs, permits and inspections as statistics feeds: in scope, or parked?
+
+### Next steps
+
+1. Phase 0: run the summary backlog and look at what comes out.
+2. Phase 1: catalog adapter, then run the full listing once overnight and look at the triage results together before downloading anything.
+3. Write the Pass A `DocumentCard` schema next to `MeetingSummary` in [schemas.py](worker/towndigest/ai/schemas.py), and try it on the 3 annual reports already collected.
 
 ---
 

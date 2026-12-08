@@ -11,7 +11,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-PROMPT_VERSION = "m4-2026-12-05"
+PROMPT_VERSION = "m5-2026-12-07"
 
 Category = Literal["must_know", "money", "attention", "nice"]
 TaxLevel = Literal["none", "low", "medium", "high", "unknown"]
@@ -51,6 +51,8 @@ class Item(Strict):
     topic: str = Field(description="Short name of the ongoing issue this belongs to, e.g. 'FY28 budget and override'")
     topic_id: str = Field(description="kebab-case id for the topic, e.g. 'fy28-budget-override'. Reuse an id from KNOWN TOPICS when it fits")
     kind: Literal["decision", "vote", "discussion", "presentation", "public_hearing", "update"]
+    goal_ids: list[str] = Field(default_factory=list, description="ids from TOWN GOALS that this item clearly advances, "
+                                "blocks or reports on; empty if none. Never invent ids")
     amounts: list[Amount]
     tax_impact: TaxImpact
     decision: Decision

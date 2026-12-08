@@ -33,8 +33,8 @@ def migrate(conn: psycopg.Connection, migrations_dir: Path) -> list[str]:
     return applied
 
 
-def sync_town(conn: psycopg.Connection, town: Town) -> None:
-    """Upsert the town and its configured boards from the yaml."""
+def sync_town(conn: psycopg.Connection, town: Town, towns_dir: Path | None = None) -> None:
+    """Upsert the town and its configured boards from the yaml; with towns_dir, also its goals file."""
     conn.execute(
         """INSERT INTO towns (slug, name, state, timezone, config) VALUES (%s,%s,%s,%s,%s)
            ON CONFLICT (slug) DO UPDATE SET name=EXCLUDED.name, state=EXCLUDED.state,
@@ -48,6 +48,9 @@ def sync_town(conn: psycopg.Connection, town: Town) -> None:
                  priority=EXCLUDED.priority, configured=true""",
             (town.slug, slug, b.name, b.aliases, b.priority),
         )
+    if towns_dir is not None:
+        from .goals import load_goals, sync_goals
+        sync_goals(conn, town.slug, load_goals(towns_dir, town.slug))
     conn.commit()
 
 

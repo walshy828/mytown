@@ -114,6 +114,29 @@ sources:
     type: page_watch
     title: Town Meeting Information
     url: https://southboroughma.gov/884/Town-Meeting-Information
+    # Also download the linked warrants, minutes (results) and article presentations.
+    fetch_documents: true
+    extra_documents:
+      # Linked from the Select Board's pages rather than this one; read by the Goals page and the AI step.
+      - {label: "FY27 Goals established by the Select Board", url: "https://southboroughma.gov/DocumentCenter/View/6039/FY27-Select-Board-Goalspdf"}
+
+  - id: stm-2026-10-17
+    type: page_watch
+    title: Warrant – Special Town Meeting, Saturday October 17, 2026
+    url: https://southboroughma.gov/1052/Warrant-Special-Town-Meeting-Saturday-Oc
+    fetch_documents: true
+    extra_documents:
+      # In the page's side navigation, which the page text extraction leaves out.
+      - {label: "IMA – Regional Dispatch (MetroWest RECC district agreement)", url: "https://southboroughma.gov/DocumentCenter/View/1506/IMA---Regional-Dispatch-PDF"}
+
+  - id: annual-reports
+    type: page_watch
+    title: Annual Town Reports
+    url: https://southboroughma.gov/611/Annual-Town-Reports
+    # Every board's and department's yearly report. Large PDFs: a few per run.
+    fetch_documents: true
+    max_documents_per_run: 3
+    max_pdf_mb: 200    # the 2025 report is ~160 MB (scanned photos)
 
   - id: annual-budgets
     type: budget_documents

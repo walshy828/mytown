@@ -59,7 +59,7 @@ def _run(settings, town, trigger, sources, since_days, ahead_days, http_override
 
     http_cm = http_override or PoliteClient(min_interval=town.http.min_interval_seconds, retries=town.http.retries)
     with db.connect(settings.database_url) as conn, http_cm as http:
-        db.sync_town(conn, town)
+        db.sync_town(conn, town, settings.towns_dir)
         run_id = conn.execute(
             """INSERT INTO runs (town_slug, trigger, sources, window_since, window_until)
                VALUES (%s,%s,%s,%s,%s) RETURNING id""",

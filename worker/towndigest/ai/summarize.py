@@ -11,6 +11,7 @@ from psycopg.types.json import Jsonb
 from ..textutil import sha256
 from .prompts import BRIEF_NOTE, MEETING_SYSTEM
 from .providers import AIError, AIRateLimited, Provider
+from ..goals import goal_lines
 from .schemas import PROMPT_VERSION, MeetingSummary
 
 log = logging.getLogger(__name__)
@@ -56,7 +57,7 @@ def known_topics(conn, town_slug: str, limit: int = 60) -> list[dict]:
 
 def build_meeting_prompt(conn, meeting_id: int, town_name: str, topics: list[dict]) -> tuple[str, list[str]]:
     m = conn.execute(
-        """SELECT m.meeting_date, m.title, m.flags, b.name AS board, b.priority FROM meetings m
+        """SELECT m.town_slug, m.meeting_date, m.title, m.flags, b.name AS board, b.priority FROM meetings m
            JOIN boards b ON b.id=m.board_id WHERE m.id=%s""", (meeting_id,)).fetchone()
     docs = conn.execute(
         "SELECT id, kind, title, url, body, meta FROM documents WHERE meeting_id=%s AND kind IN ('agenda','minutes','transcript','packet')",
@@ -74,6 +75,8 @@ def build_meeting_prompt(conn, meeting_id: int, town_name: str, topics: list[dic
     if "multiple-videos" in (m["flags"] or []):
         parts.append("NOTE: this meeting was uploaded as more than one video; transcripts may overlap or be parts of one meeting.")
     parts.append("KNOWN TOPICS: " + (", ".join(f"{t['topic_id']} ({t['title']})" for t in topics) or "none yet"))
+    goals = goal_lines(conn, m["town_slug"])
+    parts.append("TOWN GOALS (adopted by the Select Board; use these ids in goal_ids):\n" + ("\n".join(goals) or "none"))
     for d in docs:
         body = d["body"] or ""
         cap = CAPS.get(d["kind"], 30_000)

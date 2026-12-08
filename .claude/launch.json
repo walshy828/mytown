@@ -4,13 +4,35 @@
     {
       "name": "web",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "web", "run", "dev"],
+      "runtimeArgs": [
+        "--prefix",
+        "web",
+        "run",
+        "dev"
+      ],
       "port": 3000
+    },
+    {
+      "name": "web-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "web",
+        "run",
+        "dev",
+        "--",
+        "-p",
+        "3001"
+      ],
+      "port": 3001
     },
     {
       "name": "worker",
       "runtimeExecutable": "worker/.venv/bin/towndigest",
-      "runtimeArgs": ["serve", "--no-scheduler"],
+      "runtimeArgs": [
+        "serve",
+        "--no-scheduler"
+      ],
       "port": 8077
     }
   ]
