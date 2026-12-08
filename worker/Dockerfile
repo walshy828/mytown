@@ -8,6 +8,12 @@ WORKDIR /app
 # yt-dlp needs a JavaScript runtime (deno) for YouTube, and curl-cffi for browser impersonation.
 COPY --from=deno /deno /usr/local/bin/deno
 
+# OCR for scanned PDFs (textutil.extract_pdf): pdftoppm renders pages, Tesseract reads them.
+# tesseract-ocr-osd lets Tesseract detect and fix rotated pages.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-eng tesseract-ocr-osd \
+ && rm -rf /var/lib/apt/lists/*
+
 COPY pyproject.toml ./
 COPY towndigest ./towndigest
 RUN pip install --no-cache-dir . "yt-dlp[default,curl-cffi]"

@@ -98,12 +98,11 @@ def import_from_claude(conn, settings: Settings, town: Town) -> dict:
 
 
 def _import_meeting(conn, town: Town, obj: dict) -> None:
-    from .summarize import store_summary
+    from .summarize import DOCS_JSON, store_summary
 
     mid = int(obj["meeting_id"])
     row = conn.execute(
-        """SELECT (SELECT json_agg(json_build_object('kind', d.kind, 'hash', d.content_hash) ORDER BY d.kind, d.id)
-                     FROM documents d WHERE d.meeting_id = m.id) AS docs
+        f"""SELECT {DOCS_JSON} AS docs
              FROM meetings m WHERE m.id=%s AND m.town_slug=%s""", (mid, town.slug)).fetchone()
     if row is None:
         raise ValueError(f"meeting {mid} not found for {town.slug}")

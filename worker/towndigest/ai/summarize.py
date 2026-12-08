@@ -22,12 +22,19 @@ CAPS = {"transcript": 400_000, "minutes": 60_000, "agenda": 30_000, "packet": 60
 ORDER = {"agenda": 0, "minutes": 1, "transcript": 2, "packet": 3}
 
 
+# Each document's part of the summary input hash. Text read by OCR counts as a different input from the same
+# PDF stored without text, so re-reading a scan (towndigest extract --missing) re-summarizes its meeting;
+# documents with a normal text layer hash exactly as before.
+DOCS_JSON = """(SELECT json_agg(json_build_object('kind', d.kind, 'hash', d.content_hash ||
+                   CASE WHEN d.meta->>'text_method' IN ('ocr', 'mixed') THEN ':ocr' ELSE '' END) ORDER BY d.kind, d.id)
+                 FROM documents d WHERE d.meeting_id = m.id)"""
+
+
 def meetings_needing_summary(conn, town_slug: str, since: date, until: date, model_tag: str) -> list[dict]:
     """Held meetings in the window that have a transcript or minutes, whose inputs changed since the last summary."""
     rows = conn.execute(
-        """SELECT m.id, m.meeting_date, b.name AS board, b.priority,
-                  (SELECT json_agg(json_build_object('kind', d.kind, 'hash', d.content_hash) ORDER BY d.kind, d.id)
-                     FROM documents d WHERE d.meeting_id = m.id) AS docs,
+        f"""SELECT m.id, m.meeting_date, b.name AS board, b.priority,
+                  {DOCS_JSON} AS docs,
                   s.input_hash
              FROM meetings m JOIN boards b ON b.id = m.board_id
              LEFT JOIN meeting_summaries s ON s.meeting_id = m.id
