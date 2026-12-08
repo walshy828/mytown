@@ -10,11 +10,13 @@
   towndigest catalog --town X [--export DIR] [--import FILE...]   document catalog counts and model triage hand-off
   towndigest extract <file-or-url>         text of a PDF, OCR'ing scanned pages (JSON)
   towndigest extract --missing --town X [--dry-run]   re-read stored PDFs that came back (nearly) empty
+  towndigest ocr-worker [--jobs N] [--page-threads M] [--once]   read the download queue (what the ocr service runs)
 """
 from __future__ import annotations
 
 import argparse
 import logging
+import os
 import sys
 import threading
 
@@ -64,6 +66,12 @@ def main(argv: list[str] | None = None) -> int:
     ex.add_argument("--high-value", action="store_true", help="keep an image of every scanned page (no cap)")
     ex.add_argument("--limit", type=int, default=200)
     ex.add_argument("--no-text", action="store_true", help="with a file/URL: print only the per-page summary")
+    ow = sub.add_parser("ocr-worker", help="read queued PDFs (OCR for scans); run several with --scale ocr=N")
+    ow.add_argument("--jobs", type=int, default=int(os.environ.get("OCR_JOBS", 2)),
+                    help="files read at once (env OCR_JOBS, default 2)")
+    ow.add_argument("--page-threads", type=int, default=int(os.environ.get("OCR_PAGE_THREADS", 3)),
+                    help="scanned pages OCR'd at once per file (env OCR_PAGE_THREADS, default 3)")
+    ow.add_argument("--once", action="store_true", help="stop when the queue is empty")
     s = sub.add_parser("serve")
     s.add_argument("--port", type=int, default=8077)
     s.add_argument("--no-scheduler", action="store_true")
@@ -72,6 +80,7 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.DEBUG if a.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("pypdf").setLevel(logging.ERROR)   # "Rotated text discovered" on every rotated page
     settings = Settings.from_env()
     towns = load_towns(settings.towns_dir)
 
@@ -91,6 +100,14 @@ def main(argv: list[str] | None = None) -> int:
             out.pop("text")
         print(to_json(out))
         return 0 if out.get("text_method") != "none" else 1
+
+    if a.cmd == "ocr-worker":
+        # The worker service applies migrations; this one only waits for them.
+        from .ocrqueue import run_worker, wait_for_schema
+
+        wait_for_schema(settings)
+        print(to_json(run_worker(settings, jobs=a.jobs, page_threads=a.page_threads, once=a.once)))
+        return 0
 
     _migrate(settings, towns)
     if a.cmd == "migrate":

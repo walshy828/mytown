@@ -36,4 +36,6 @@ Rows set by hand (`triage_by = 'human'`) are never overwritten.
 
 - The town site needs a 3-second request pace (`PoliteClient`). Don't burst it.
 - The worker and web images bake in the code. After changing worker or web code, the containers stay stale until rebuilt.
+  Rebuilding the worker ends a catalog run in progress. Rebuild the `ocr` service alone with `--no-deps`, or compose
+  restarts the worker too.
 - Tests: `cd worker && .venv/bin/python -m pytest -q`. The database tests need `DATABASE_URL` pointing at `localhost:5433`.

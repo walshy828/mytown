@@ -8,6 +8,8 @@ import re
 import shutil
 import subprocess
 import tempfile
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -111,7 +113,8 @@ def ocr_available() -> bool:
 
 def extract_pdf(data: bytes, *, ocr: bool = True, min_words: int = OCR_MIN_WORDS,
                 max_ocr_pages: int = OCR_MAX_PAGES, image_dir: Path | None = None,
-                high_value: bool = False) -> PdfText:
+                high_value: bool = False, page_threads: int = 1,
+                progress: Callable[[int, int], None] | None = None) -> PdfText:
     """Text of every page. Uses the PDF's own text layer, and OCRs (poppler + Tesseract) any page whose
     text layer has fewer than `min_words` words, i.e. a scanned page. Decided per page, because typed minutes
     often come with scanned attachments.
@@ -120,7 +123,10 @@ def extract_pdf(data: bytes, *, ocr: bool = True, min_words: int = OCR_MIN_WORDS
     - normally only OCR pages with low confidence or no text, at most MAX_PAGE_IMAGES per document;
     - with `high_value` (annual reports, plans, budgets...), every scanned page, with no cap, and up to
       3x the usual OCR page limit, so the full document is captured; the original PDF is kept there too,
-      as original.pdf, scanned or not."""
+      as original.pdf, scanned or not.
+
+    `page_threads` OCRs that many scanned pages at once (each is its own pdftoppm + tesseract process, so threads
+    are enough). `progress(done, total)` is called from this thread after each scanned page."""
     if high_value:
         max_ocr_pages *= 3
     from pypdf import PdfReader
@@ -155,29 +161,49 @@ def extract_pdf(data: bytes, *, ocr: bool = True, min_words: int = OCR_MIN_WORDS
             with tempfile.TemporaryDirectory(prefix="towndigest-ocr-") as tmp:
                 pdf_path = Path(tmp) / "in.pdf"
                 pdf_path.write_bytes(data)
-                for p in scans[:max_ocr_pages]:
+                todo = scans[:max_ocr_pages]
+
+                def read(p: PageText) -> tuple[PageText, str | None, float | None]:
                     try:
                         text, conf = _ocr_page(pdf_path, p.n, Path(tmp))
                     except (subprocess.SubprocessError, OSError) as e:
                         log.warning("ocr page %s failed: %s", p.n, e)
-                        continue
-                    # Keep the OCR only when it beats the (thin) text layer.
-                    if len(text.split()) > p.words:
-                        texts[p.n - 1] = text
-                        p.method, p.words, p.confidence = "ocr", len(text.split()), conf
-                    (Path(tmp) / f"p{p.n}.png").unlink(missing_ok=True)   # the 300 dpi OCR render
-                    hard = p.method == "none" or (p.confidence is not None and p.confidence < OCR_LOW_CONFIDENCE)
-                    if image_dir and (high_value or hard):
-                        if not high_value and len(result.image_pages) >= MAX_PAGE_IMAGES:
+                        return p, None, None
+                    finally:
+                        (Path(tmp) / f"p{p.n}.png").unlink(missing_ok=True)   # the 300 dpi OCR render
+                    return p, text, conf
+
+                with ThreadPoolExecutor(max_workers=max(1, page_threads)) as pool:
+                    for k, (p, text, conf) in enumerate(pool.map(read, todo), 1):
+                        # Keep the OCR only when it beats the (thin) text layer.
+                        if text is not None and len(text.split()) > p.words:
+                            texts[p.n - 1] = text
+                            p.method, p.words, p.confidence = "ocr", len(text.split()), conf
+                        if progress:
+                            progress(k, len(todo))
+                    # Page images, chosen in page order (so the cap keeps the first hard pages), rendered in parallel.
+                    keep_images: list[int] = []
+                    for p in todo:
+                        hard = p.method == "none" or (p.confidence is not None and p.confidence < OCR_LOW_CONFIDENCE)
+                        if not image_dir or not (high_value or hard):
+                            continue
+                        if not high_value and len(keep_images) >= MAX_PAGE_IMAGES:
                             result.images_capped = True
                             continue
-                        try:
-                            image_dir.mkdir(parents=True, exist_ok=True)
-                            _render_image(pdf_path, p.n, image_dir / f"page-{p.n}")
-                            result.image_pages.append(p.n)
+                        keep_images.append(p.n)
+                    if keep_images:
+                        image_dir.mkdir(parents=True, exist_ok=True)
+
+                        def render(n: int) -> int | None:
+                            try:
+                                _render_image(pdf_path, n, image_dir / f"page-{n}")
+                                return n
+                            except (subprocess.SubprocessError, OSError) as e:
+                                log.warning("page image %s failed: %s", n, e)
+                                return None
+                        result.image_pages = [n for n in pool.map(render, keep_images) if n is not None]
+                        if result.image_pages:
                             result.image_dir = str(image_dir)
-                        except (subprocess.SubprocessError, OSError) as e:
-                            log.warning("page image %s failed: %s", p.n, e)
             if len(scans) > max_ocr_pages:
                 log.warning("pdf has %d scanned pages; OCR'd the first %d", len(scans), max_ocr_pages)
 

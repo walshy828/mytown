@@ -36,6 +36,32 @@ services:
     # default command (Dockerfile): upgrade yt-dlp, migrate, then scheduler + run API on :8077
     expose: ["8077"]
 
+  # Reads the download queue: OCR for scanned PDFs. More copies: `docker compose up -d --scale ocr=2`.
+  # Each copy reads OCR_JOBS files at once, OCR_PAGE_THREADS pages per file (one Tesseract process each).
+  # Rebuild it alone with `docker compose up -d --build --no-deps ocr`: without --no-deps, compose also rebuilds and
+  # restarts the worker, which ends a download run. Stopping it hands its unfinished files back to the queue.
+  ocr:
+    build: ./worker
+    restart: unless-stopped
+    depends_on:
+      db: {condition: service_healthy}
+      worker: {condition: service_started}
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-towndigest}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-towndigest}
+      DATA_DIR: /data
+      TOWNS_DIR: /app/towns
+      MIGRATIONS_DIR: /app/db/migrations
+      OCR_JOBS: ${OCR_JOBS:-2}
+      OCR_PAGE_THREADS: ${OCR_PAGE_THREADS:-3}
+      OMP_THREAD_LIMIT: "1"   # one core per Tesseract process; parallelism comes from the jobs and page threads
+    volumes:
+      - ${HOST_DATA_DIR:-./data}:/data
+      - ./towns:/app/towns:ro
+      - ./db/migrations:/app/db/migrations:ro
+    command: ["towndigest", "ocr-worker"]
+    stop_grace_period: 20s
+
   web:
     build: ./web
     restart: unless-stopped

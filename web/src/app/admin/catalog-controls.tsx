@@ -26,19 +26,19 @@ export function CatalogControls({ running, listLeft, toRead }: { running: boolea
           <button disabled={stopping} className="rounded-md border border-red-300 bg-white px-4 py-2 font-medium text-red-800 hover:bg-red-50 disabled:opacity-50">
             Stop
           </button>
-          <span className="text-stone-600">Stops before the next request. Listing and reading pick up where they left off next time.</span>
+          <span className="text-stone-600">Stops before the next request. Listing and downloading pick up where they left off next time; the OCR workers keep reading what is queued.</span>
         </form>
       ) : (
         <form action={start} className="flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-2">List <input name="list" type="number" min={0} max={20000} defaultValue={Math.min(listLeft, 20000)} className={input} /> IDs</label>
-          <label className="flex items-center gap-2">then read <input name="read" type="number" min={0} max={5000} defaultValue={0} className={input} /> files</label>
+          <label className="flex items-center gap-2">then download <input name="read" type="number" min={0} max={5000} defaultValue={0} className={input} /> files</label>
           <button disabled={starting} className="rounded-md bg-[var(--brand)] px-4 py-2 font-medium text-white disabled:opacity-50">Start</button>
           <button name="mode" value="new" disabled={starting} formNoValidate
             className="rounded-md border border-stone-300 bg-white px-4 py-2 font-medium hover:bg-stone-100 disabled:opacity-50">
             Check for new files
           </button>
           <span className="w-full text-xs text-stone-500">
-            {listLeft.toLocaleString()} IDs left to list, {toRead.toLocaleString()} files waiting to be read. Check for new files looks only
+            {listLeft.toLocaleString()} IDs left to list, {toRead.toLocaleString()} files waiting to be downloaded. Downloads go into the read queue, where the OCR workers read them. Check for new files looks only
             above the highest ID listed (plus a 50-file recheck and the Archive Center lists); the nightly run does the same. Runs in the worker at the
             3-second pace, beside the nightly collection. A worker rebuild or restart ends a run; start it again to resume.
           </span>

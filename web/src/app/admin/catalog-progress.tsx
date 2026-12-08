@@ -1,9 +1,8 @@
-import { getCatalogActivity, getCatalogProgress, type CatalogActivity } from "@/lib/catalog";
+import { getCatalogActivity, getCatalogProgress, getOcrQueue, type CatalogActivity, type OcrQueue } from "@/lib/catalog";
 import { AutoRefresh } from "./auto-refresh";
 import { CatalogControls } from "./catalog-controls";
 
 const PACE_SECONDS = 3;          // the town site's request pace
-const READ_SECONDS = 8;          // rough time to download and read one file, OCR included
 
 const ago = (iso: string | null) => {
   if (!iso) return "never";
@@ -18,8 +17,9 @@ const duration = (seconds: number) =>
 
 /** Live view of the Document Center / Archive Center catalog: listing, sorting and reading. */
 export async function CatalogProgress() {
-  const [p, activity] = await Promise.all([getCatalogProgress(), getCatalogActivity()]);
+  const [p, activity, ocr] = await Promise.all([getCatalogProgress(), getCatalogActivity(), getOcrQueue()]);
   const active = p.running.length > 0;
+  const reading = ocr.running > 0 || (ocr.queued > 0 && ocr.workers.length > 0);
   // A run killed by a container restart stays "running" until the worker starts again: flag a quiet one.
   const quietMinutes = p.last_activity ? (Date.now() - new Date(p.last_activity).getTime()) / 60000 : Infinity;
   const stalled = active && quietMinutes > 10;
@@ -30,11 +30,15 @@ export async function CatalogProgress() {
   const pct = total && left !== null ? Math.min(100, Math.round(((total - left) / total) * 100)) : 0;
   const listingDone = p.next_id !== null && p.next_id < floor;
   const handled = p.read + p.linked + p.skipped;
-  const readTotal = handled + p.to_read;
+  const readTotal = handled + p.queued + p.to_read;
+  const downloaded = handled + p.queued;
+  const perHour = ocr.done_hour;   // files read in the last hour, all workers
+  // Rate over the time the workers have actually been busy (at most the last hour), once there is enough to go on.
+  const perSecond = ocr.busy_seconds >= 120 && ocr.done_hour >= 3 ? ocr.done_hour / ocr.busy_seconds : null;
 
   return (
     <section>
-      <AutoRefresh active={active} seconds={5} />
+      <AutoRefresh active={active || reading} seconds={5} />
       <div className="flex flex-wrap items-baseline gap-3">
         <h2 className="text-xl font-semibold">Document catalog</h2>
         {stalled ? (
@@ -55,7 +59,7 @@ export async function CatalogProgress() {
       <CatalogControls running={active && !stalled} listLeft={listingDone ? 0 : left ?? 0} toRead={p.to_read} />
       {active && !stalled && <Now a={activity} />}
 
-      <div className="mt-3 grid gap-4 md:grid-cols-3">
+      <div className="mt-3 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-lg border border-stone-200 bg-white p-4">
           <h3 className="text-sm font-medium text-stone-500">1. Listing titles</h3>
           <Bar pct={listingDone ? 100 : pct} />
@@ -83,18 +87,33 @@ export async function CatalogProgress() {
         </div>
 
         <div className="rounded-lg border border-stone-200 bg-white p-4">
-          <h3 className="text-sm font-medium text-stone-500">3. Reading files</h3>
-          <Bar pct={readTotal ? Math.round((handled / readTotal) * 100) : 0} />
+          <h3 className="text-sm font-medium text-stone-500">3. Downloading</h3>
+          <Bar pct={readTotal ? Math.round((downloaded / readTotal) * 100) : 0} />
           <p className="mt-2 text-sm">
-            {handled.toLocaleString()} of {readTotal.toLocaleString()} done
-            {p.to_read ? <> · about {duration(p.to_read * READ_SECONDS)} to go</> : null}
+            {downloaded.toLocaleString()} of {readTotal.toLocaleString()} downloaded
+            {p.to_read ? <> · about {duration(p.to_read * PACE_SECONDS)} to go at the {PACE_SECONDS}-second pace</> : null}
           </p>
           <p className="mt-1 text-xs text-stone-500">
-            {p.read} read, {p.linked} already stored, {p.skipped} skipped
-            {p.errors ? <span className="text-red-700">, {p.errors} failed</span> : null} · last {ago(p.last_read)}
+            {p.to_read.toLocaleString()} waiting, {p.skipped} skipped (not a PDF, too large) · last {ago(p.last_read)}
+          </p>
+        </div>
+
+        <div className="rounded-lg border border-stone-200 bg-white p-4">
+          <h3 className="text-sm font-medium text-stone-500">4. Reading (OCR)</h3>
+          <Bar pct={downloaded ? Math.round(((p.read + p.linked + p.skipped) / downloaded) * 100) : 0} />
+          <p className="mt-2 text-sm">
+            {(p.read + p.linked).toLocaleString()} read, {p.queued.toLocaleString()} in the queue
+            {p.queued && perSecond ? <> · about {duration(p.queued / perSecond)} to go at the current rate</> : null}
+          </p>
+          <p className="mt-1 text-xs text-stone-500">
+            {p.read} read, {p.linked} already stored
+            {p.errors ? <span className="text-red-700">, {p.errors} failed</span> : null} · {perHour} files
+            ({ocr.pages_hour.toLocaleString()} pages) in the last hour
           </p>
         </div>
       </div>
+
+      <Workers ocr={ocr} queued={p.queued} />
 
       <Feed a={activity} />
     </section>
@@ -103,7 +122,7 @@ export async function CatalogProgress() {
 
 const STEPS: { key: string; label: string }[] = [
   { key: "folders", label: "Folders" }, { key: "new files", label: "New files" }, { key: "listing", label: "Older IDs" }, { key: "rechecking", label: "Recheck" },
-  { key: "archive center", label: "Archive Center" }, { key: "reading", label: "Reading" },
+  { key: "archive center", label: "Archive Center" }, { key: "downloading", label: "Downloading" },
 ];
 
 const n = (v: unknown) => (typeof v === "number" ? v.toLocaleString() : "?");
@@ -127,9 +146,9 @@ function explain(a: CatalogActivity): string {
       return `Re-checking ${n(i.total)} files last checked over a week ago, to catch files the town deleted or renamed.`;
     case "archive center":
       return `Re-reading the Archive Center's ${n(i.lists)} lists (annual reports, budgets, newsletters): ${n(i.lists_done ?? 0)} done.`;
-    case "reading":
-      return `Downloading and reading file ${n(Number(i.done ?? 0) + 1)} of ${n(i.total)}${i.current ? `: ${i.current}` : ""}. ` +
-        `Scanned files take longer (OCR, a few seconds a page).`;
+    case "downloading":
+      return `Downloading file ${n(Number(i.done ?? 0) + 1)} of ${n(i.total)}${i.current ? `: ${i.current}` : ""}, ` +
+        `one every ${PACE_SECONDS} seconds, into the read queue. The OCR workers read them at the same time.`;
     default:
       return "Starting up.";
   }
@@ -166,6 +185,7 @@ const RESULT: Record<string, { label: string; tone: string }> = {
   missing: { label: "empty ID", tone: "text-stone-400" },
   gone: { label: "removed from site", tone: "text-amber-700" },
   read: { label: "read", tone: "text-green-700" },
+  queued: { label: "downloaded, queued", tone: "text-green-700" },
   linked: { label: "already stored", tone: "text-stone-600" },
   skipped: { label: "skipped", tone: "text-amber-700" },
   error: { label: "failed", tone: "text-red-700" },
@@ -203,6 +223,39 @@ function Feed({ a }: { a: CatalogActivity }) {
           })}
         </ul>
       )}
+    </div>
+  );
+}
+
+/** The OCR workers alive now and what each is reading. */
+function Workers({ ocr, queued }: { ocr: OcrQueue; queued: number }) {
+  if (!ocr.workers.length) {
+    return queued ? (
+      <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+        {queued.toLocaleString()} downloaded files are waiting, but no OCR worker is running. Start one with{" "}
+        <code>docker compose up -d ocr</code> (add <code>--scale ocr=2</code> for more).
+      </p>
+    ) : null;
+  }
+  return (
+    <div className="mt-3 rounded-lg border border-stone-200 bg-white">
+      <h3 className="border-b border-stone-100 px-4 py-2 text-sm font-medium text-stone-500">
+        OCR workers <span className="font-normal text-stone-400">· {ocr.workers.length} running, each reading one file
+        at a time, {ocr.workers[0].page_threads ?? 1} scanned pages at once · more: <code>docker compose up -d --scale ocr=N</code></span>
+      </h3>
+      <ul className="divide-y divide-stone-100 text-sm">
+        {ocr.workers.map((w) => (
+          <li key={w.name} className="flex flex-wrap items-baseline gap-x-3 px-4 py-1.5">
+            <span className="w-40 shrink-0 truncate text-xs text-stone-400">{w.name}</span>
+            {w.title ? <>
+              <span className="min-w-0 flex-1 truncate">{w.title}</span>
+              <span className="text-xs tabular-nums text-stone-500">
+                {w.pages_total ? `${w.pages_done ?? 0} of ${w.pages_total} scanned pages` : "text layer"} · started {ago(w.started_at)}
+              </span>
+            </> : <span className="text-xs text-stone-500">idle, waiting for files</span>}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

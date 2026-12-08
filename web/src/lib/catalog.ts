@@ -60,7 +60,7 @@ export type CatalogProgress = {
   stage: string | null; stage_at: string | null;
   next_id: number | null; floor: number | null; top: number | null;
   listed: number; gone: number; keep: number; high: number; untriaged: number;
-  read: number; linked: number; skipped: number; errors: number; to_read: number;
+  read: number; linked: number; skipped: number; errors: number; to_read: number; queued: number;
   last_listed: string | null; last_read: string | null; last_activity: string | null;
   running: { id: number; started_at: string; sources: string[] }[];
 };
@@ -79,6 +79,7 @@ export async function getCatalogProgress(): Promise<CatalogProgress> {
               count(*) FILTER (WHERE status='live' AND doc_type IS NULL)::int AS untriaged,
               count(*) FILTER (WHERE fetch_status='read')::int AS read, count(*) FILTER (WHERE fetch_status='linked')::int AS linked,
               count(*) FILTER (WHERE fetch_status='skipped')::int AS skipped, count(*) FILTER (WHERE fetch_status='error')::int AS errors,
+              count(*) FILTER (WHERE fetch_status='queued')::int AS queued,
               count(*) FILTER (WHERE status='live' AND keep AND document_id IS NULL
                                  AND (fetch_status IS NULL OR (fetch_status='error' AND fetch_tries < 3)))::int AS to_read,
               max(last_checked)::text AS last_listed, max(fetched_at)::text AS last_read
@@ -98,6 +99,33 @@ export async function getCatalogProgress(): Promise<CatalogProgress> {
     last_activity: times.length ? times.reduce((a, b) => (new Date(a) > new Date(b) ? a : b)) : null,
     running,
   };
+}
+
+export type OcrQueue = {
+  queued: number; running: number; done_hour: number; failed: number; pages_hour: number;
+  busy_seconds: number;   // how long, within the last hour, the workers have been reading
+  workers: { name: string; heartbeat: string; page_threads: number | null; job_id: number | null; title: string | null;
+             pages_done: number | null; pages_total: number | null; started_at: string | null }[];
+};
+
+/** The read queue (ocr_jobs) and the OCR workers alive in the last minute. */
+export async function getOcrQueue(): Promise<OcrQueue> {
+  const [counts, workers] = await Promise.all([
+    q<Omit<OcrQueue, "workers">>(
+      `SELECT count(*) FILTER (WHERE status='queued')::int AS queued, count(*) FILTER (WHERE status='running')::int AS running,
+              count(*) FILTER (WHERE status='done' AND finished_at > now() - interval '1 hour')::int AS done_hour,
+              count(*) FILTER (WHERE status='error')::int AS failed,
+              coalesce(sum(pages_total) FILTER (WHERE status='done' AND finished_at > now() - interval '1 hour'), 0)::int AS pages_hour,
+              coalesce(extract(epoch FROM now() - greatest(now() - interval '1 hour', min(started_at) FILTER (
+                WHERE (status='done' AND finished_at > now() - interval '1 hour') OR status='running'))), 0)::int AS busy_seconds
+         FROM ocr_jobs WHERE town_slug=$1`, [TOWN]),
+    q<OcrQueue["workers"][number]>(
+      `SELECT w.name, w.heartbeat::text, w.page_threads, w.job_id, j.title, j.pages_done, j.pages_total, j.started_at::text
+         FROM ocr_workers w LEFT JOIN ocr_jobs j ON j.id = w.job_id AND j.status = 'running'
+        WHERE w.heartbeat > now() - interval '1 minute' OR j.lease_until > now()
+        ORDER BY w.name`, []),
+  ]);
+  return { ...counts[0], workers };
 }
 
 export type FeedCheck = { id: number | "archive"; result: string; title: string | null; step: string; at: string };

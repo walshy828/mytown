@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from datetime import date
 
-from towndigest import catalog, db
+from towndigest import catalog, db, ocrqueue
 from towndigest.catalog import export_untriaged, import_triage
 from towndigest.config import load_town
 from towndigest.http import FetchError
@@ -146,6 +146,16 @@ def test_fetch_reads_kept_rows_and_links_duplicates(settings):  # noqa: F811
     r = run_town(settings, town, http=site2, today=date(2026, 12, 9), sources=["documents"])
     assert r["errors"] == [], r["errors"]
     with db.connect(settings.database_url) as conn:
+        # Downloaded into the read queue; nothing read yet.
+        assert conn.execute("SELECT fetch_status FROM doc_catalog WHERE item_id=4 AND source='documentcenter'"
+                            ).fetchone()["fetch_status"] == "queued"
+        job = conn.execute("SELECT status, priority, pdf_path FROM ocr_jobs WHERE ref_item_id=4").fetchone()
+        assert job["status"] == "queued" and job["priority"] == ocrqueue.HIGH_VALUE_PRIORITY
+        assert (settings.data_dir / job["pdf_path"]).exists()
+    assert ocrqueue.run_worker(settings, jobs=2, page_threads=2, once=True) == {"read": 1}
+    with db.connect(settings.database_url) as conn:
+        assert not (settings.data_dir / job["pdf_path"]).exists()              # the queued copy is gone once read
+        assert conn.execute("SELECT status FROM ocr_jobs WHERE ref_item_id=4").fetchone()["status"] == "done"
         rows = {x["item_id"]: x for x in conn.execute(
             "SELECT item_id, status, document_id, fetch_status, fetch_note FROM doc_catalog WHERE source='documentcenter'")}
         assert rows[4]["fetch_status"] == "read" and rows[4]["document_id"]
@@ -307,3 +317,88 @@ def test_folder_walk_resumes_and_survives_a_changed_site(settings):  # noqa: F81
     r = run_town(settings, town, http=site3, today=date(2026, 12, 9), sources=["documents"])
     assert any("folder listing failed" in str(e) for e in r["errors"]), r["errors"]
     assert site3.peeks
+
+
+def test_fetch_can_read_inline_without_an_ocr_service(settings):  # noqa: F811
+    town = load_town(ROOT / "towns" / "southborough-ma.yaml")
+    _documents(town)
+    run_town(settings, town, http=FakeSite(dict(TITLES)), today=date(2026, 12, 8), sources=["documents"])
+    _documents(town, fetch_per_run=5, ocr_inline=True)
+    site = FakeSite(dict(TITLES))
+    site.routes[f"{BASE}/DocumentCenter/View/4/{TITLES[4]}"] = (
+        "application/pdf", (FX / "southborough_tax_rate_history.pdf").read_bytes())
+    site.routes[f"{BASE}/DocumentCenter/View/8/{TITLES[8]}"] = ("text/html", b"<html></html>")
+    run_town(settings, town, http=site, today=date(2026, 12, 9), sources=["documents"])
+    with db.connect(settings.database_url) as conn:
+        row = conn.execute("SELECT fetch_status, document_id FROM doc_catalog WHERE item_id=4 AND source='documentcenter'").fetchone()
+        assert row["fetch_status"] == "read" and row["document_id"]
+
+
+def _job(conn, settings, item_id, *, high=False, data=b"%PDF-1.4 fake"):
+    h = __import__("hashlib").sha256(data + str(item_id).encode()).hexdigest()
+    conn.execute("""INSERT INTO doc_catalog (town_slug, source, item_id, url, title, keep, high_value)
+                    VALUES ('southborough-ma', 'documentcenter', %s, 'u', 't', true, %s)""", (item_id, high))
+    return ocrqueue.enqueue(conn, settings.data_dir, "southborough-ma", source_id="documents", ref_source="documentcenter",
+                            ref_item_id=item_id, data=data, content_hash=h, url=f"u/{item_id}", content_type="application/pdf",
+                            title=f"file {item_id}", high_value=high, meta={})
+
+
+def test_queue_claims_by_priority_without_double_taking(settings):  # noqa: F811
+    town = load_town(ROOT / "towns" / "southborough-ma.yaml")
+    with db.connect(settings.database_url) as conn:
+        db.sync_town(conn, town, settings.towns_dir)
+        a, b, c = _job(conn, settings, 1), _job(conn, settings, 2, high=True), _job(conn, settings, 3)
+        conn.commit()
+    with db.connect(settings.database_url) as c1, db.connect(settings.database_url) as c2:
+        first = ocrqueue.claim(c1, "w1")
+        second = ocrqueue.claim(c2, "w2")
+        third = ocrqueue.claim(c1, "w1")
+        assert [first["id"], second["id"], third["id"]] == [b, a, c]   # must-read first, then oldest
+        assert ocrqueue.claim(c2, "w2") is None
+        # w1 shuts down: its jobs go back, and the attempt does not count.
+        assert ocrqueue.release(c1, "w1") == 2
+        again = ocrqueue.claim(c2, "w2")
+        assert again["id"] == b and again["attempts"] == 1
+
+
+def test_enqueue_twice_keeps_one_open_job(settings):  # noqa: F811
+    town = load_town(ROOT / "towns" / "southborough-ma.yaml")
+    with db.connect(settings.database_url) as conn:
+        db.sync_town(conn, town, settings.towns_dir)
+        j = _job(conn, settings, 1)
+        h = conn.execute("SELECT content_hash FROM ocr_jobs WHERE id=%s", (j,)).fetchone()["content_hash"]
+        again = ocrqueue.enqueue(conn, settings.data_dir, "southborough-ma", source_id="documents",
+                                 ref_source="documentcenter", ref_item_id=1, data=b"%PDF-1.4 fake", content_hash=h,
+                                 url="u/1", content_type=None, title="file 1", high_value=False, meta={})
+        assert again == j and conn.execute("SELECT count(*) n FROM ocr_jobs").fetchone()["n"] == 1
+
+
+def test_expired_lease_is_retaken_then_given_up(settings):  # noqa: F811
+    town = load_town(ROOT / "towns" / "southborough-ma.yaml")
+    with db.connect(settings.database_url) as conn:
+        db.sync_town(conn, town, settings.towns_dir)
+        j = _job(conn, settings, 1)
+        conn.commit()
+        for k in range(ocrqueue.MAX_ATTEMPTS):
+            got = ocrqueue.claim(conn, f"w{k}")
+            assert got["id"] == j and got["attempts"] == k + 1
+            # the worker dies mid-read: its lease runs out
+            conn.execute("UPDATE ocr_jobs SET lease_until=now() - interval '1 second' WHERE id=%s", (j,))
+            conn.commit()
+        assert ocrqueue.claim(conn, "w9") is None
+        assert conn.execute("SELECT status FROM ocr_jobs WHERE id=%s", (j,)).fetchone()["status"] == "error"
+        row = conn.execute("SELECT fetch_status, fetch_tries FROM doc_catalog WHERE item_id=1").fetchone()
+        assert row["fetch_status"] == "error" and row["fetch_tries"] >= ocrqueue.MAX_ATTEMPTS   # not downloaded again
+
+
+def test_a_broken_pdf_is_retried_then_marked_failed(settings):  # noqa: F811
+    town = load_town(ROOT / "towns" / "southborough-ma.yaml")
+    with db.connect(settings.database_url) as conn:
+        db.sync_town(conn, town, settings.towns_dir)
+        _job(conn, settings, 1, data=b"%PDF-1.4 not really a pdf")
+        conn.commit()
+    counts = ocrqueue.run_worker(settings, jobs=1, once=True)
+    assert counts == {"requeued": ocrqueue.MAX_ATTEMPTS - 1, "error": 1}
+    with db.connect(settings.database_url) as conn:
+        assert conn.execute("SELECT fetch_status FROM doc_catalog WHERE item_id=1").fetchone()["fetch_status"] == "error"
+        assert conn.execute("SELECT count(*) n FROM ocr_workers").fetchone()["n"] == 0    # workers sign off

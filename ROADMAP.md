@@ -321,7 +321,14 @@ Check current pricing before the backfill run and set a token budget in config.
    Reading is built: `fetch_per_run` downloads rows marked keep (must-read first), stores them as `catalog_doc` documents
    (text, page images, and the original PDF for must-read), links a file another source already stored instead of copying it,
    and skips non-PDFs (`doc_catalog.fetch_status` / `fetch_note`). It is off (0) until the catalog is reviewed.
-   Left: the full listing, Haiku triage of what the rules leave, a look at the results together, then turn reading on.
+   Listing and Haiku triage are done (2026-12-08); reading is started by hand from the admin page.
+   **Reading is split in two (2026-12-08):** the documents source only downloads, at the site's pace, into a read queue
+   (`ocr_jobs`, [0011](db/migrations/0011_ocr_jobs.sql), [ocrqueue.py](worker/towndigest/ocrqueue.py)). The `ocr` service
+   (`towndigest ocr-worker`) reads the queue: `OCR_JOBS` files at once per container, `OCR_PAGE_THREADS` scanned pages
+   at once per file, one single-threaded Tesseract each; more containers with `docker compose up -d --scale ocr=N`.
+   Jobs are claimed with `FOR UPDATE SKIP LOCKED` and a 15-minute lease renewed every page, so a dead worker's job
+   goes back to the queue (3 attempts). Must-read files go first. The admin page shows the queue and each worker.
+   `ocr_inline: true` on the source reads right after download when no OCR service runs.
 3. Write the Pass A `DocumentCard` schema next to `MeetingSummary` in [schemas.py](worker/towndigest/ai/schemas.py), and try it on the 3 annual reports already collected.
 
 ---

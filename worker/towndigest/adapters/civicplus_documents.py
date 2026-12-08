@@ -14,25 +14,27 @@ Archive Center: the list picker on /Archive.aspx gives the lists; each list page
 
 Listing downloads nothing. Rules triage the titles on insert (catalog.triage_title); the rest wait for a model.
 
-Then, read: download up to `fetch_per_run` rows marked keep (must-read first, newest first), read the text
-(OCR for scans), and store each as a document (kind `catalog_doc`), linked from doc_catalog.document_id.
-Must-read rows keep every scanned page image and the original PDF. A file another source already stored
-(same URL or same bytes) is linked, not stored twice. Non-PDF files are skipped for now.
+Then, download: up to `fetch_per_run` rows marked keep (must-read first, newest first), at the site's pace, into the
+read queue (ocrqueue, fetch_status 'queued'). OCR workers (`towndigest ocr-worker`, the `ocr` service) read them in
+parallel and store each as a document (kind `catalog_doc`), linked from doc_catalog.document_id. Must-read rows keep
+every scanned page image and the original PDF. A file another source already stored (same URL or same bytes) is
+linked, not stored twice. Non-PDF files are skipped for now. With `ocr_inline: true` (no OCR service running), each
+file is read right after its download instead.
 
 Options (towns/<slug>.yaml):
   base_url, folder_walk (true), folder_walk_days (7), folders_per_run (150), highest_known_id (where to start the first time), new_gap (30), backfill_per_run (300),
   recheck_per_run (50), archive (true), min_id (1: lowest ID to backfill to; lower it later to go further back),
-  fetch_per_run (0: how many keep rows to download and read a run), max_file_mb (80)
+  fetch_per_run (0: how many keep rows to download a run), max_file_mb (80), ocr_inline (false)
 """
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from .. import catalog, db
+from .. import catalog, db, ocrqueue
 from ..config import Source
 from ..http import FetchError
 from ..runctx import RunContext
-from ..textutil import extract_pdf, is_pdf, page_image_dir, sha256, write_raw
+from ..textutil import is_pdf, sha256
 
 MAX_FETCH_TRIES = 3
 
@@ -265,7 +267,7 @@ class CivicPlusDocumentsAdapter:
         conn.commit()
 
     def _fetch(self, ctx: RunContext, source: Source, base: str, limit: int, stats: dict) -> None:
-        """Download and read catalog rows marked keep that have no document yet."""
+        """Download catalog rows marked keep that have no document yet, into the read queue."""
         conn, slug = ctx.conn, ctx.town.slug
         max_bytes = int(source.options.get("max_file_mb", 80)) * 1024 * 1024
         rows = conn.execute(
@@ -276,7 +278,7 @@ class CivicPlusDocumentsAdapter:
                 ORDER BY high_value IS TRUE DESC, year DESC NULLS LAST, item_id DESC LIMIT %s""",
             (slug, MAX_FETCH_TRIES, limit)).fetchall()
         if rows:
-            self.feed.stage("reading", total=len(rows), done=0)
+            self.feed.stage("downloading", total=len(rows), done=0)
         for n, r in enumerate(rows):
             if stop_requested(conn, slug, source.id):
                 raise Stopped
@@ -325,24 +327,22 @@ class CivicPlusDocumentsAdapter:
         if prev:
             return _link(conn, slug, r, prev["id"], "same file already stored by another source")
 
-        high = bool(r["high_value"])
-        pdf = extract_pdf(f.content, image_dir=page_image_dir(ctx.data_dir, slug, h), high_value=high)
-        title = r["title"]
-        path = write_raw(ctx.data_dir, slug, f"catalog/{r['source']}/{r['item_id']}_{h[:8]}.txt", pdf.text,
-                         {"title": title, "source_url": r["url"], "doc_type": r["doc_type"], "board": r["board"],
-                          "year": r["year"], "collection": r["collection"]})
         catalog_meta = {k: r[k] for k in ("doc_type", "board", "year", "collection") if r[k] is not None}
-        doc_id, status = db.upsert_document(
-            conn, slug, source_id=source.id, kind="catalog_doc", external_key=f"catalog:{r['source']}:{r['item_id']}",
-            url=f.url or r["url"], content_hash=h, body=pdf.text, title=title, content_type=f.content_type,
-            bytes_=len(f.content), text_path=path,
-            meta={"catalog": catalog_meta, "high_value": high, **pdf.meta(ctx.data_dir)})
-        conn.execute("""UPDATE doc_catalog SET document_id=%s, fetch_status='read', fetch_note=NULL,
-                               fetch_tries=fetch_tries+1, fetched_at=now()
-                         WHERE town_slug=%s AND source=%s AND item_id=%s""", (doc_id, slug, r["source"], r["item_id"]))
-        ctx.item(source_id=source.id, kind="catalog_doc", status=status, title=title, url=r["url"], path=path,
-                 chars=len(pdf.text))
-        return "read"
+        job = ocrqueue.enqueue(conn, ctx.data_dir, slug, source_id=source.id, ref_source=r["source"],
+                               ref_item_id=r["item_id"], data=f.content, content_hash=h, url=f.url or r["url"],
+                               content_type=f.content_type, title=r["title"], high_value=bool(r["high_value"]),
+                               meta=catalog_meta)
+        ctx.item(source_id=source.id, kind="catalog_doc", status="queued", title=r["title"], url=r["url"],
+                 chars=None)
+        if source.options.get("ocr_inline"):
+            # No OCR service: read it here, now (slower; the download step waits for it).
+            conn.commit()
+            got = ocrqueue.claim(conn, f"inline:{source.id}")
+            if got and got["id"] == job:
+                return ocrqueue.process(conn, ctx.data_dir, got)
+            if got:
+                ocrqueue.release(conn, f"inline:{source.id}")
+        return "queued"
 
     def _archive(self, ctx: RunContext, source: Source, base: str, stats: dict) -> None:
         try:

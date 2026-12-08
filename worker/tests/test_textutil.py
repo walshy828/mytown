@@ -125,3 +125,28 @@ def test_ordinary_documents_do_not_keep_the_original(monkeypatch, tmp_path):
     _fake_ocr(monkeypatch, {n: 50.0 for n in range(1, 5)})
     meta = extract_pdf(SCAN.read_bytes(), image_dir=tmp_path / "imgs").meta(tmp_path)
     assert "original_pdf" not in meta and not (tmp_path / "imgs" / "original.pdf").exists()
+
+
+def test_pages_are_read_in_parallel_with_the_same_result(monkeypatch, tmp_path):
+    import threading
+    import time
+
+    seen, lock = set(), threading.Lock()
+    confs = {1: 95.0, 2: 55.0, 3: 91.0, 4: 40.0}
+
+    def slow_ocr(pdf_path, n, tmp):
+        with lock:
+            seen.add(threading.current_thread().name)
+        time.sleep(0.05)
+        return f"page {n} " + "word " * 50, confs[n]
+
+    monkeypatch.setattr(textutil, "ocr_available", lambda: True)
+    monkeypatch.setattr(textutil, "_ocr_page", slow_ocr)
+    monkeypatch.setattr(textutil, "_render_image", lambda pdf, n, stem: stem.with_suffix(".jpg").write_bytes(b"j"))
+    calls = []
+    r = extract_pdf(SCAN.read_bytes(), image_dir=tmp_path / "i", page_threads=4,
+                    progress=lambda d, t: calls.append((d, t)))
+    assert len(seen) > 1                                       # more than one thread did OCR
+    assert [p.n for p in r.pages if p.method == "ocr"] == [1, 2, 3, 4]
+    assert r.text.index("page 1 ") < r.text.index("page 2 ") < r.text.index("page 4 ")   # page order kept
+    assert r.image_pages == [2, 4] and calls[-1] == (4, 4)
