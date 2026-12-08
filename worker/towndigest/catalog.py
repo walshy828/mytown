@@ -171,7 +171,7 @@ RULES: list[tuple[str, str, str, bool]] = [
      "report", False),
     ("tax-commitment", r"\bcommitment\b|\bexcise\b.*\b(list|warrant)\b|\babatement\s+list\b", "tax_record", False),
     # Pictures posted as documents: newsletter covers, screenshots, stock images ("Word on Common Pic", "hq720").
-    ("image-title", r"\b(pics?|photos?|image|screenshot|logo)\b|^\s*hq\d+\s*$"
+    ("image-title", r"\b(pics?|photos?|image|screenshot|logo)\b|^\s*hq\d+\s*$|\bqr\s*code\b"
                     r"|\b(report|front)\s+cover\b|\bcover\s+(page|volume|photo)\b|\bcoloring\s+page\b", "image", False),
     ("newsletter", r"\bnewsletter\b|\bword\s+on\s+(the\s+)?common\b|\bwotcs\b", "newsletter", False),
     # Nomination papers taken out for the Annual Town Election, re-posted several times a day.
@@ -182,7 +182,8 @@ RULES: list[tuple[str, str, str, bool]] = [
     ("hr-benefits", r"\bmedicare|\bhmo\b|\bppo\b|\bhealth\s+benefits\b|\binsurance\s+premium|\bpremium\s+rates?\b"
                     r"|\bpayroll\s+and\s+benefits\b|\bdental\s+plan\b|\beyemed\b|\bretiree\s+(health|insurance|rate)"
                     r"|\bhealth\s+plan\b|\b(hsa|fsa|hdhp|hphc|bcbs)\b|\baetna\b|\bmedex\b|\bdental\s+blue\b"
-                    r"|\bbenefits?\s+(guide|comparison)\b|\brate\s+sheet\b|\benrollment\s+form\b", "other", False),
+                    r"|\bbenefits?\s+(guide|comparison)\b|\brate\s+sheet\b|\benrollment\s+form\b"
+                    r"|\b457\s*\(?b\)?|\bdeferred\s+compensation\b", "other", False),
     # Election paperwork: specimen ballots and results. The Annual Town Election's results are kept (local offices and
     # ballot questions); state and federal elections are not.
     ("ballot", r"\b(specimen|sample)\s+ballots?\b|\b(democratic|republican|libertarian)\s+ballot\b", "other", False),
@@ -212,6 +213,8 @@ RULES: list[tuple[str, str, str, bool]] = [
     ("overdue-minutes", r"\boverdue\s+(meeting\s+)?minutes\b", "other", False),
     # Warrants: the police posting certificate and the state election warrants are routine; drafts and redlines of
     # Town Meeting articles are kept, and only the final warrant is a must-read.
+    # Police procedures about search and arrest warrants are not Town Meeting warrants.
+    ("police-warrant", r"\b(search|arrest)\s+warrants?\b", "policy", True),
     ("warrant-posting", r"\b(post(ing|ed)?|attest)\b.*\bwarrant\b|\bwarrant\b.*\b(posting|attest)\b", "other", False),
     ("election-warrant", r"\b(state\s+(primary|election)|primary|town\s+election)\b.*\bwarrant\b|\bwarrant\b.*\belection\b",
      "legal_notice", False),
@@ -224,13 +227,13 @@ RULES: list[tuple[str, str, str, bool]] = [
     # Meeting packets: often also in the Agenda Center; read later only for boards that matter, after dedupe.
     ("packet", r"\bpacket\b", "packet", False),
     ("bid", r"\b(bid|rfp|rfq|rfi|invitation\s+to\s+bid|request\s+for\s+(proposals?|qualifications|quotes?)|addendum)\b", "bid", False),
-    ("legal-notice", r"\blegal\s+notice\b|\bhearing\s+notice\b|\bnotice\s+of\s+(public\s+)?hearing\b|\bpublic\s+notice\b", "legal_notice", False),
+    ("legal-notice", r"\blegal\s+notice\b|\bhearing\s+notice\b|\bnotice\s+of\s+(public\s+)?hearing\b|\bpublic\s+notice\b|\bnotice\s+of\s+filing\b", "legal_notice", False),
     # 40B (comprehensive permit) correspondence: waiver lists and letters to the ZBA under 760 CMR 56.
     ("waiver-list", r"\bwaivers?\s+(list|requests?)\b|\blist\s+of\s+requested\s+waivers\b", "other", True),
     ("zba-40b-letter", r"\b760\s+cmr\b", "other", True),
     # Applications that describe a project the town will decide or fund (40B, CPA requests); blank forms are not.
     ("project-application", r"\bcomprehensive\s+permit\s+application\b"
-                            r"|^(?!.*\b(fillable|word\s+version|handbook|blank)\b).*\b(cpa|cpc)\s+application\b", "form", True),
+                            r"|^(?!.*\b(fillable|word\s+version|handbook|blank)\b).*\b(cpa|cpc)\s+application\b", "other", True),
     ("application", r"\bapplications?\b(?!.*\bnotice\s+of\s+decision\b)", "form", False),
     ("decision", r"\bdecision\b|\bvariance\b|\bspecial\s+permit\b|\bcertificate\s+of\b|\border\s+of\s+conditions\b|\bdetermination\b", "decision", True),
     ("budget", r"\bbudget\b|\bcapital\s+(plan|improvement)\b|\bfree\s+cash\b|\btax\s+rate\b|\bclassification\b|\brevenue\b|\bfinancial\s+forecast\b|\bopeb\b", "budget", True),
@@ -240,7 +243,15 @@ RULES: list[tuple[str, str, str, bool]] = [
     ("engineering-plan", r"\b(drainage(\s+area)?|site\s+layout|concept|septic(\s+system)?|sewage\s+disposal(\s+system)?|easement|sign"
                          r"|swept\s+path|locus|planting|landscape|lighting|grading|replication|site\s+preparation|erosion(\s+control)?"
                          r"|utility|layout|floor)\s+plans?\b", "map", False),
-    ("map", r"\bmaps?\b|\bplans?\s+set\b|\bsite\s+plan\b|\bsubdivision\s+plan\b|\bplot\s+plan\b|\bplan\s+of\s+land\b", "map", False),
+    ("map", r"\bmaps?\b|\bplans?\s+set\b|\bsite\s+plan\b|\bsubdivision\s+plan\b|\bplot\s+plan\b|\bplan\s+of\s+land\b"
+            r"|\b\d+\s*%\s*design\s+plans?\b|\bproposed\s+plan\s+of\b|\brenderings?\b|\bsite\s+sections?\b", "map", False),
+    # "Plan" that is not a town plan: ANR plats (survey drawings), stormwater O&M plans, the American Rescue Plan Act,
+    # and notices, letters and FAQs filed in a plan's folder. Kept (except the plats), but not must-read.
+    ("anr-plan", r"\banr\b|\bapproval\s+not\s+required\b", "map", False),
+    ("om-plan", r"\bo\s*&\s*m\b|\boperations?\s+(and|&)\s+maintenance\b", "plan", True),
+    ("arpa", r"\barpa\b|\bamerican\s+rescue\s+plan\b|\bslfrf\b", "budget", True),
+    ("notice-letter", r"^(?!.*\b(closed|closure|closing|delayed\s+opening|parking\s+ban)\b)"
+                      r".*(\bnotices?\b|\bnotifications?\b|\bletters?\b|\bfaq\b)", "other", True),
     ("plan", r"\bmaster\s+plan\b|\bplan\b", "plan", True),
     ("listening-session", r"\blistening\s+session\b|\bsession\s+header\b", "flyer", False),
     ("study", r"\bpeer\s+review\b|\btraffic\s+review\b|\bstudy\b|\bfeasibility\b|\bassessment\b|\banalysis\b|\bsurvey\b|\bevaluation\b", "study", True),
@@ -316,10 +327,19 @@ def triage_title(title: str, ext: str | None = None, collection: str | None = No
     year, board = guess_year(title), guess_board(text)
     if ext in IMAGE_EXT:
         return Triage("image", False, "image-file", board, year)
-    for name, pat, doc_type, keep in RULES:
+    for k, (name, pat, doc_type, keep) in enumerate(RULES):
         if re.search(pat, text, re.I):
+            if name == "project-application" and not re.search(pat, title, re.I):
+                # A file in a 40B or CPA application's folder: sort it by its own title (a decision, a drawing, a
+                # letter...). Inside a project folder, "application" titles are part of the filing, not blank forms.
+                for name2, pat2, doc_type2, keep2 in RULES[k + 1:]:
+                    if name2 not in PROJECT_FOLDER_SKIP and re.search(pat2, title, re.I):
+                        return Triage(doc_type2, keep2, name2, board, year, name2 in HIGH_VALUE_RULES)
             return Triage(doc_type, keep, name, board, year, name in HIGH_VALUE_RULES)
     return None
+
+
+PROJECT_FOLDER_SKIP = {"application", "form"}
 
 
 # ---------------- database ----------------

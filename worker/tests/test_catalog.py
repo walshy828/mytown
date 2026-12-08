@@ -83,6 +83,47 @@ def test_unlisted_image_rule(title, ext, folder, source, expect_image):
         assert (v["doc_type"], v["keep"], v["by"]) == ("image", False, "rule:unlisted-image")
 
 
+@pytest.mark.parametrize("title,folder,rule,doc_type,keep,high", [
+    # "plan" in a folder name or a non-plan title is not a must-read plan
+    ("Environmental Monitor Notice", "Departments / Public Works / Highway / Vegetation Management Plan Information",
+     "notice-letter", "other", True, False),
+    ("Southborough State ARPA Funds (PDF)", "Boards & Committees / American Rescue Plan Act (ARPA) Committee",
+     "arpa", "budget", True, False),
+    ("2023.05.26 130 Main St-ANR Plan-submitted", "Boards & Committees / Planning Board", "anr-plan", "map", False, False),
+    ("O & M Plan", "Departments / Public Works / Storm Water", "om-plan", "plan", True, False),
+    ("Participant Enrollment Governmental 457(b) Plan", "Departments / Senior Center", "hr-benefits", "other", False, False),
+    ("2021 MP QR Code (PDF)", "Boards & Committees / Master Plan Committee", "image-title", "image", False, False),
+    ("Cordaville Road Project 25% Design Plan", "Departments / Public Works / DPW Projects", "map", "map", False, False),
+    ("1.08 Search Warrant Affidavits", "Departments / Police Department / SPD Policies & Procedures",
+     "police-warrant", "policy", True, False),
+    # real plans still are
+    ("Chapter 3: Housing (PDF)", "Boards & Committees / Economic Development Committee / 2008 Master Plan",
+     "plan", "plan", True, True),
+    ("2022 Water System Master Plan", "Departments / Public Works / Water", "plan", "plan", True, True),
+    # files in a 40B application folder are sorted by their own titles
+    ("2024.09.20 Notice of Decision - Park Central Comprehensive Permit",
+     "Boards & Committees / Zoning Board of Appeals / Park Central 2023 Comprehensive Permit Application",
+     "decision", "decision", True, False),
+    ("2024.11.13 Lighting Plan of Land at 120 Turnpike Road Southborough rev 11-12-24",
+     "Boards & Committees / Zoning Board of Appeals / 120 Turnpike 2023 Comprehensive Permit Application",
+     "engineering-plan", "map", False, False),
+    ("Planning Board Comment Letter to ZBA 12.4.2023",
+     "Boards & Committees / Zoning Board of Appeals / 120 Turnpike 2023 Comprehensive Permit Application",
+     "notice-letter", "other", True, False),
+    ("Application to Modify 2019 Special Permit Decision (Land Donation)",
+     "Boards & Committees / Zoning Board of Appeals / 120 Turnpike 2023 Comprehensive Permit Application",
+     "decision", "decision", True, False),
+    ("Park Central - Applicant Presentation on Traffic 11.29.23",
+     "Boards & Committees / Zoning Board of Appeals / Park Central 2023 Comprehensive Permit Application",
+     "project-application", "other", True, False),
+    ("Flagg School CPC Application 2024", "Boards & Committees / Community Preservation Committee",
+     "project-application", "other", True, False),
+])
+def test_rules_that_look_past_the_word_plan(title, folder, rule, doc_type, keep, high):
+    t = triage_title(title, "pdf", folder)
+    assert (t.rule, t.doc_type, t.keep, t.high_value) == (rule, doc_type, keep, high)
+
+
 def test_select_board_goals_falls_to_model():
     # "Goals" has no rule on purpose: the model should decide (it's a plan-like policy document).
     assert triage_title("FY27 Select Board Goals") is None
@@ -166,8 +207,8 @@ def test_rules_from_second_sample(title, doc_type, keep, board):
     ("2025 Annual Report", "report", True, True),
     # Applications: blank forms are skipped, project and CPA funding requests are kept.
     ("Special Permit Downtown District Application", "form", False, False),
-    ("250 Turnpike Road Comprehensive Permit Application filed May 23 2024", "form", True, False),
-    ("Town Common CPA Application ATM 2025", "form", True, False),
+    ("250 Turnpike Road Comprehensive Permit Application filed May 23 2024", "other", True, False),
+    ("Town Common CPA Application ATM 2025", "other", True, False),
     ("CPA Application ATM 2026 FILLABLE", "form", False, False),
     ("20240701 Notice of Decision 6 Parker Street SP VAR DTS Copy", "decision", True, False),
     # 40B correspondence.
