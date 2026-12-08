@@ -32,6 +32,15 @@ Titles that the rules in `worker/towndigest/catalog.py` can't sort wait in `doc_
 
 Rows set by hand (`triage_by = 'human'`) are never overwritten.
 
+## Document cards (Pass A)
+
+1. `towndigest cards --town southborough-ma --export <dir> --doc ID ...` (or `--doc-type report --high-value`) writes one
+   `card-in-<doc>-<part>.md` per part (instructions + text), `document_card.schema.json` and `cards-manifest.json`.
+   Parts that already have a current card are skipped.
+2. One `town-reader` (Haiku) agent per few parts. Each writes `card-out-<doc>-<part>.json` and runs
+   `towndigest cards --validate <file>` until OK (the validator checks each quote is on the page it cites).
+3. Spot-check, then `towndigest cards --town southborough-ma --import <dir>/card-out-*.json`.
+
 ## Working notes
 
 - The town site needs a 3-second request pace (`PoliteClient`). Don't burst it.

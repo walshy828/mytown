@@ -156,6 +156,105 @@ class WeeklyDigest(Strict):
     volunteer: str | None = Field(description="Volunteer/appointment openings worth mentioning, or null")
 
 
+# ---------------- document card (Pass A) ----------------
+# One card per document part: a short document is one part; a long one (an annual report) is split at page
+# boundaries into parts of ~60K characters, each carded on its own. Every fact carries the page it is on and a
+# short verbatim quote, so the site can show its source (a fact without a source is not shown).
+
+CARD_PROMPT_VERSION = "card1-2026-12-08"
+
+CardDocType = Literal["plan", "report", "study", "budget", "audit", "policy", "decision", "warrant", "minutes", "agenda",
+                      "packet", "bid", "contract", "legal_notice", "map", "form", "flyer", "newsletter", "log",
+                      "tax_record", "image", "other"]
+MetricUnit = Literal["count", "usd", "pct", "hours", "days", "miles", "acres", "gallons", "tons", "people", "other"]
+
+
+class Cite(Strict):
+    page: int | None = Field(description="Page number from the '--- page N ---' marker the fact is under; null only if the text has no markers")
+    quote: str = Field(description="Short verbatim quote (at most ~25 words) from that page that supports the fact. "
+                                   "For a number, the quote must contain that number as printed")
+    read_from: Literal["text", "page_image"] = Field(
+        default="text", description="page_image only when the number was read from the page image because the text "
+                                    "is garbled or missing (scanned tables); the quote is then the row or table label")
+
+
+class Metric(Strict):
+    label: str = Field(description="What is counted, e.g. 'Building permits issued', 'Library circulation', 'Fire calls for service'")
+    value: float
+    unit: MetricUnit
+    period: str | None = Field(description="What period the number covers, e.g. 'FY2025', '2024', 'July 2024-June 2025'; null if not stated")
+    is_estimate: bool
+    source: Cite
+
+
+class Money(Strict):
+    label: str = Field(description="What the money is for")
+    amount_usd: float
+    kind: Literal["appropriation", "expense", "request", "grant", "revenue", "debt", "balance", "other"]
+    period: str | None = Field(description="e.g. 'FY2026'; null if not stated")
+    is_estimate: bool
+    source: Cite
+
+
+class Commitment(Strict):
+    what: str = Field(description="What the department/board says it will do or aims to do, in one plain sentence")
+    kind: Literal["plan", "goal", "recommendation", "request", "requirement"] = Field(
+        description="plan: says it will do it; goal: aims for it; recommendation: advises someone to; "
+                    "request: asks for money/staff/approval; requirement: a law, permit or agency requires it")
+    by_when: str | None = Field(description="YYYY, YYYY-MM-DD or 'FY2027' if stated; null if not")
+    who: str | None = Field(description="The department, board or person responsible, if stated")
+    source: Cite
+
+
+class Initiative(Strict):
+    topic: str = Field(description="Short name of the project or ongoing issue, e.g. 'Neary School building project'")
+    topic_id: str = Field(description="kebab-case id. Reuse an id from KNOWN TOPICS when it is the same thing")
+    status: str | None = Field(description="Where it stands per this document, in a few words, e.g. 'design underway', 'completed'")
+    note: str = Field(description="One plain sentence: what this document says about it")
+    source: Cite
+
+
+class Entity(Strict):
+    name: str = Field(description="As written in the document")
+    kind: Literal["person", "body", "department", "organization", "place", "project"]
+    role: str | None = Field(description="For a person: title/role, e.g. 'Fire Chief', 'chair'; for a place: what it is, e.g. 'park', 'street'")
+    page: int | None
+
+
+class Section(Strict):
+    name: str = Field(description="The section's heading as in the document, e.g. 'Department of Public Works', 'Planning Board'")
+    body: str | None = Field(description="kebab-case id of the department or board it reports for, e.g. 'public-works', "
+                                         "'planning-board', 'select-board', 'library', 'police', 'fire', 'school-committee'; null if none")
+    pages: list[int] = Field(description="First and last page of the section within this part, e.g. [12, 15]")
+    continues: bool = Field(description="True if the section started before this part or runs past its end")
+    summary: str = Field(description="2-4 plain sentences: what this department or board did and what it is responsible for")
+    staff: list[Entity] = Field(description="Named staff and members, with their role (kind person)")
+    metrics: list[Metric] = Field(description="Every activity or outcome number reported (counts, workloads, response times, enrolment, revenue collected)")
+    money: list[Money]
+    commitments: list[Commitment] = Field(description="Plans, goals and requests for the future ('next year we will...', 'we are requesting...')")
+    accomplishments: list[str] = Field(description="Things completed in the period, one short sentence each")
+    challenges: list[str] = Field(description="Problems, risks or unmet needs the section names")
+    initiatives: list[Initiative]
+    goal_ids: list[str] = Field(description="ids from TOWN GOALS this section clearly advances, blocks or reports on; empty if none. Never invent ids")
+
+
+class DocumentCard(Strict):
+    doc_type: CardDocType
+    title: str = Field(description="Plain title, e.g. 'Southborough Annual Town Report 2025'")
+    issued_by: str | None = Field(description="The board or department that issued the document as a whole, or null")
+    date: str | None = Field(description="YYYY-MM-DD (or YYYY-MM, YYYY) the document is dated, if stated")
+    period: str | None = Field(description="Period it covers, e.g. 'calendar 2025', 'FY2026'; null if not applicable")
+    headline: str = Field(description="One plain sentence: the most important thing in this part")
+    summary: str = Field(description="2-4 plain sentences for a resident: what this part covers and what stands out")
+    importance: Literal["low", "medium", "high"] = Field(
+        description="high if it involves money, taxes, land, schools, a vote, or a long-term plan")
+    sections: list[Section] = Field(description="One per department/board/chapter in this part, in page order. "
+                                                "A single-subject document has one section")
+    places: list[Entity] = Field(description="Named places (streets, parcels, schools, parks, buildings), kind place")
+    deadlines: list[Deadline] = Field(description="Future dates the document mentions: votes, hearings, deadlines, completions")
+    caveats: list[str] = Field(description="e.g. pages that are unreadable, tables whose numbers are unclear, OCR errors")
+
+
 # ---------------- JSON schema for providers ----------------
 
 def strict_schema(model: type[BaseModel]) -> dict:

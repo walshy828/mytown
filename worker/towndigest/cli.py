@@ -8,6 +8,9 @@
   towndigest summarize --town X [--since-days 21]   AI summaries for changed meetings (+ Claude Desktop import/export)
   towndigest digest --town X [--end 2026-12-05] [--no-push]   weekly digest + topic updates (+ ntfy push)
   towndigest catalog --town X [--export DIR] [--import FILE...]   document catalog counts and model triage hand-off
+  towndigest cards --town X --export DIR [--doc ID] [--doc-type T] [--high-value]   document cards (Pass A) hand-off
+  towndigest cards --validate FILE...      check card-out files (schema, pages, quotes)
+  towndigest cards --town X --import FILE...   store checked document cards
   towndigest extract <file-or-url>         text of a PDF, OCR'ing scanned pages (JSON)
   towndigest extract --missing --town X [--dry-run]   re-read stored PDFs that came back (nearly) empty
   towndigest ocr-worker [--jobs N] [--page-threads M] [--once]   read the download queue (what the ocr service runs)
@@ -47,6 +50,17 @@ def main(argv: list[str] | None = None) -> int:
     cat.add_argument("--import", dest="imports", nargs="+", metavar="FILE", help="triage-out JSON files to import")
     cat.add_argument("--by", default="model:claude-haiku", help="triage_by label for imported rows")
     cat.add_argument("--retriage", action="store_true", help="re-run the title rules on rule-sorted and unsorted rows")
+    cd = sub.add_parser("cards", help="document cards (Pass A): export parts for an agent, validate, import")
+    cd.add_argument("--town")
+    cd.add_argument("--export", metavar="DIR", help="write card-in-<doc>-<part>.md tasks for parts without a current card")
+    cd.add_argument("--doc", type=int, action="append", default=[], help="only this document id (repeatable)")
+    cd.add_argument("--doc-type", help="only catalog documents of this type")
+    cd.add_argument("--high-value", action="store_true", help="only must-read documents")
+    cd.add_argument("--limit", type=int, help="at most this many documents")
+    cd.add_argument("--redo", action="store_true", help="export parts that already have a current card too")
+    cd.add_argument("--validate", nargs="+", metavar="FILE", help="check card-out files; no database needed")
+    cd.add_argument("--import", dest="imports", nargs="+", metavar="FILE", help="card-out files to store")
+    cd.add_argument("--model", default="claude-haiku", help="model label for imported cards")
     up = sub.add_parser("unpause", help="clear a source paused after the site refused connections")
     up.add_argument("--town", required=True)
     up.add_argument("--source", required=True)
@@ -153,6 +167,34 @@ def main(argv: list[str] | None = None) -> int:
                      FROM doc_catalog WHERE town_slug=%s GROUP BY 1,2,3,4 ORDER BY 1,2,5 DESC""", (a.town,)).fetchall()
         print(to_json(out))
         return 0
+
+    if a.cmd == "cards":
+        from pathlib import Path
+
+        from .ai import cards
+
+        if a.validate:
+            bad = 0
+            for f in a.validate:
+                problems = cards.validate_file(Path(f))
+                bad += bool(problems)
+                print(f"{f}: OK" if not problems else f"{f}: {len(problems)} problem(s)\n  " + "\n  ".join(problems))
+            return 1 if bad else 0
+        town = towns.get(a.town or "")
+        if town is None or not (a.export or a.imports):
+            print("cards needs --validate FILE, or --town with --export DIR or --import FILE", file=sys.stderr)
+            return 2
+        out: dict = {}
+        with db.connect(settings.database_url) as conn:
+            if a.export:
+                written = cards.export_cards(conn, town.slug, town.name, Path(a.export), doc_ids=a.doc or None,
+                                             doc_type=a.doc_type, high_value=a.high_value, limit=a.limit, redo=a.redo)
+                out["exported"] = [f"{w['document_id']}-{w['part']} pages {w['page_from']}-{w['page_to']} ({w['chars']:,} chars)"
+                                   for w in written]
+            if a.imports:
+                out.update(cards.import_cards(conn, town.slug, [Path(f) for f in a.imports], model=a.model))
+        print(to_json(out))
+        return 0 if not out.get("rejected") else 1
 
     if a.cmd == "unpause":
         with db.connect(settings.database_url) as conn:

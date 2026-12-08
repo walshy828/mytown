@@ -329,7 +329,26 @@ Check current pricing before the backfill run and set a token budget in config.
    Jobs are claimed with `FOR UPDATE SKIP LOCKED` and a 15-minute lease renewed every page, so a dead worker's job
    goes back to the queue (3 attempts). Must-read files go first. The admin page shows the queue and each worker.
    `ocr_inline: true` on the source reads right after download when no OCR service runs.
-3. Write the Pass A `DocumentCard` schema next to `MeetingSummary` in [schemas.py](worker/towndigest/ai/schemas.py), and try it on the 3 annual reports already collected.
+   **First full read done (2026-12-08):** 4,153 rows sorted, 1,508 marked keep; 1,257 read (799 text, 239 mixed,
+   217 OCR), 113 linked to existing documents, 134 skipped (mostly non-PDF: 45 budget spreadsheets/decks among them),
+   9 gone from the site. One file (1096, ConCom plans 2020) is truncated on the town's server. 1,086 OCR pages are low
+   confidence (315 of them in 64 must-read documents). ~1.9 GB on disk.
+3. Pass A (building, 2026-12-08): `DocumentCard` in [schemas.py](worker/towndigest/ai/schemas.py), prompt `CARD_SYSTEM`,
+   `document_cards` table ([0012](db/migrations/0012_document_cards.sql)) and [cards.py](worker/towndigest/ai/cards.py).
+   One card per part: long documents are split at page markers into ~60K-character parts (an annual report is 7-9).
+   A card has one section per department/board, each with staff, metrics, money, commitments, accomplishments,
+   challenges, initiatives and goal ids. Every metric, money item, commitment and initiative cites a page and a verbatim
+   quote; `towndigest cards --validate` and `--import` reject a card whose quote isn't on the cited page, or whose number
+   isn't printed in its quote (no computed totals). A number read from the page image because the OCR text is garbled is
+   kept with `read_from: page_image`, so the site can say so.
+   Part hashes cover only that part's text (spacing ignored), and carded page ranges are kept, so re-reading a document
+   with OCR re-cards only the parts whose pages changed.
+   Hand-off to Haiku agents like triage: `towndigest cards --export DIR --doc ID` → `card-out-*.json` → `--import`.
+   **Done for the 2023-2025 annual reports (2026-12-08):** re-read with OCR (13-17 scanned table pages each), 28 parts,
+   198 sections, 920 figures (28 read from page images), 152 commitments, all quote-checked. Cash totals disagree
+   between the Accountant and Treasurer pages in each year; the cards keep both. Still to do: reconcile the ~60 new
+   topic ids the agents made against `topics`, the 2013-2022 reports (catalog documents, already OCR'd), an API provider path for nightly cards,
+   merging a section split across two parts, and a page that shows cards.
 
 ---
 
