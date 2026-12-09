@@ -208,7 +208,7 @@ async function Budget() {
         <p className="text-sm font-medium uppercase tracking-[0.16em] text-[var(--accent)]">Money</p>
         <h1 className="mt-1 font-display text-4xl font-semibold tracking-tight text-[var(--brand-ink)] md:text-5xl">What the town spends, and what it costs you</h1>
         <p className="mt-3 text-lg leading-relaxed text-stone-600">
-          Your tax bill, how close the town is to its legal limit on property taxes, what&apos;s pushing costs up, and the loans it&apos;s still paying off.
+          Your tax bill, where the town&apos;s money comes from (homes, businesses, the state, fees), how close it is to its legal limit on property taxes, what&apos;s pushing costs up, and the loans it&apos;s still paying off.
         </p>
         <div className="mt-5"><MoneySearchBox /></div>
       </header>

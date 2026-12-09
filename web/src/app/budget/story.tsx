@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Term } from "@/components/help";
 import { BalanceBars, DebtTimeline, DriverBars, FutureBars } from "@/components/money";
 import { Section } from "@/components/ui";
+import { MoneyIn } from "./income";
 import { usd } from "@/lib/fmt";
 import { getAverageHome, getDebt, getOutlook, perHome, srcUrl } from "@/lib/money";
 
@@ -20,6 +21,7 @@ export async function MoneyStory({ research }: { research: boolean }) {
   return (
     <div className="space-y-14">
       {home && <YourBill home={home} o={o} cur={cur} />}
+      <MoneyIn research={research} />
       {o && <Limit o={o} home={home} cur={cur} />}
       {o && <Drivers o={o} research={research} />}
       {debt && <Debt debt={debt} o={o} home={home} cur={cur} research={research} />}

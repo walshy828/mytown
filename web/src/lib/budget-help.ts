@@ -29,6 +29,10 @@ export const GLOSSARY: Record<string, { term: string; text: string }> = {
     term: "Free cash",
     text: "Leftover money from the last budget year (revenue above estimates plus unspent appropriations), certified by the state. It's one-time money, best for one-time costs, so relying on it for the regular budget is a warning sign.",
   },
+  "split-rate": {
+    term: "Split tax rate",
+    text: "A town can charge business property (commercial, industrial, equipment) a higher rate than homes. The total the town collects stays the same; a split rate just moves some of the bill from homes to businesses. Southborough charges one rate to everyone.",
+  },
   "tax-rate": {
     term: "Tax rate",
     text: "Dollars of tax per $1,000 of assessed value. A $14.00 rate on a $700,000 home is a $9,800 bill. The rate moves up and down as home values change, so it is not the same as how much tax is collected.",
