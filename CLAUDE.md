@@ -41,6 +41,20 @@ Rows set by hand (`triage_by = 'human'`) are never overwritten.
    `towndigest cards --validate <file>` until OK (the validator checks each quote is on the page it cites).
 3. Spot-check, then `towndigest cards --town southborough-ma --import <dir>/card-out-*.json`.
 
+## Collection runs (admin page)
+
+- Admin tabs: Overview (what's running, what needs attention), Collection (Run now, custom runs, per-source status,
+  files too large to download), Run history (filter by kind, one page per run), Document catalog, Budget data.
+- Custom run = chosen sources over exactly the chosen dates: the admin form, or
+  `towndigest run --town X --sources agendacenter,youtube --since 2026-01-01 --until 2026-03-31`.
+  Only the Agenda Center, YouTube and Drive folder sources use the dates; the rest check their whole page every time.
+- Runs write live progress to `runs.progress` and stop when `runs.stop_requested` is set (Stop button, `POST /run/stop`).
+- Notices (`errors[].level = "notice"`) are things the worker handles on its own: a file over `max_pdf_mb` (noted once in
+  `source_state too_large:<key>`, not retried until the limit is raised) and the shared YouTube cool-down after a 429
+  (`source_state _youtube/rate_limited`: 2, 6, then 24 hours). They don't make a run partial or send an alert.
+- Request pacing to a host is shared by every client in the worker process, so a catalog run beside the daily run
+  still keeps the site's 3-second pace.
+
 ## Working notes
 
 - The town site needs a 3-second request pace (`PoliteClient`). Don't burst it.

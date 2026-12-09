@@ -2,6 +2,7 @@
 
   towndigest migrate                       apply db/migrations and sync towns/*.yaml
   towndigest run --town southborough-ma [--sources agendacenter,vacancies] [--since-days 180] [--ahead-days 14]
+                 [--since 2026-01-01 --until 2026-03-31]   (a custom run: exactly those dates)
   towndigest serve [--port 8077]           migrate, then scheduler + Run-now API (what Docker runs)
   towndigest towns                         list configured towns and their sources
   towndigest unpause --town X --source agendacenter   resume a source paused after connection refusals
@@ -25,7 +26,7 @@ import threading
 
 from . import db
 from .config import Settings, load_towns
-from .runner import run_town, to_json
+from .runner import date_or_none, run_town, to_json
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -39,6 +40,8 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--sources", default="")
     r.add_argument("--since-days", type=int)
     r.add_argument("--ahead-days", type=int)
+    r.add_argument("--since", type=date_or_none, help="custom run: first meeting date (YYYY-MM-DD)")
+    r.add_argument("--until", type=date_or_none, help="custom run: last meeting date (YYYY-MM-DD)")
     r.add_argument("--backfill", action="store_true", help="mark the run as a backfill")
     r.add_argument("--set", action="append", default=[], metavar="SOURCE.KEY=VALUE",
                    help="override a source option for this run, e.g. documents.backfill_per_run=7000")
@@ -142,7 +145,7 @@ def main(argv: list[str] | None = None) -> int:
             src.__pydantic_extra__[opt] = int(val) if val.lstrip("-").isdigit() else val
         result = run_town(settings, town, trigger="backfill" if a.backfill else "cli",
                           sources=[x for x in a.sources.split(",") if x] or None,
-                          since_days=a.since_days, ahead_days=a.ahead_days)
+                          since_days=a.since_days, ahead_days=a.ahead_days, since=a.since, until=a.until)
         print(to_json(result))
         return 0 if result["status"] == "ok" else 1
 

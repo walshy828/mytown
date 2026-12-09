@@ -1,7 +1,9 @@
 """Tiny HTTP API for the web app's admin page (Run now / Backfill) and health checks.
 
   GET  /health                         -> {"ok": true, "next_runs": {...}}
-  POST /run?town=<slug>&since_days=&ahead_days=&sources=a,b&trigger=manual|backfill
+  POST /run?town=<slug>&since_days=&ahead_days=&sources=a,b&trigger=manual|backfill|custom
+  POST /run?town=<slug>&since=YYYY-MM-DD&until=YYYY-MM-DD&sources=a,b&label=...   a custom run: exactly those dates
+  POST /run/stop?town=<slug>[&run=<id>]   ask running collection runs to stop (they end after the current step)
   POST /ai?town=<slug>&task=summarize|digest
   POST /catalog?town=<slug>&list=<IDs to list>&read=<files to read>   run the document catalog source alone
   POST /catalog?town=<slug>&new_only=1      only look for new files (new IDs, recheck, Archive Center lists)
@@ -21,6 +23,7 @@ import json
 import logging
 import re
 import threading
+from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
@@ -58,7 +61,7 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
 
         def do_POST(self):
             u = urlsplit(self.path)
-            if u.path not in ("/run", "/ai", "/upload", "/catalog", "/catalog/stop"):
+            if u.path not in ("/run", "/run/stop", "/ai", "/upload", "/catalog", "/catalog/stop"):
                 return self._json(404, {"error": "not found"})
             token = self.headers.get("x-api-token", "")
             if not settings.worker_api_token or not hmac.compare_digest(token, settings.worker_api_token):
@@ -75,15 +78,15 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
                 return self._catalog(town, q)
             if u.path == "/catalog/stop":
                 return self._catalog_stop(town)
+            if u.path == "/run/stop":
+                return self._run_stop(town, q)
             lock = _locks.get(town.slug)
             if lock and lock.locked():
                 return self._json(409, {"error": "a run is already in progress"})
-            kwargs = dict(
-                trigger=q.get("trigger", "manual") if q.get("trigger") in ("manual", "backfill") else "manual",
-                sources=[s for s in q.get("sources", "").split(",") if s] or None,
-                since_days=int(q["since_days"]) if q.get("since_days") else None,
-                ahead_days=int(q["ahead_days"]) if q.get("ahead_days") else None,
-            )
+            try:
+                kwargs = self._run_args(town, q)
+            except ValueError as e:
+                return self._json(400, {"error": str(e)})
 
             def go():
                 try:
@@ -95,6 +98,38 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
 
             threading.Thread(target=go, daemon=True, name=f"manual-{town.slug}").start()
             self._json(202, {"started": True, "town": town.slug, **kwargs})
+
+        def _run_args(self, town, q) -> dict:
+            known = {s.id for s in town.sources if s.enabled}
+            sources = [s for s in q.get("sources", "").split(",") if s] or None
+            if sources and (bad := [s for s in sources if s not in known]):
+                raise ValueError(f"unknown or disabled sources: {', '.join(bad)}")
+            since = date.fromisoformat(q["since"]) if q.get("since") else None
+            until = date.fromisoformat(q["until"]) if q.get("until") else None
+            if since and until and since > until:
+                raise ValueError("the start date is after the end date")
+            trigger = q.get("trigger", "manual")
+            if trigger not in ("manual", "backfill", "custom"):
+                trigger = "manual"
+            return dict(
+                trigger="custom" if (since or until) and trigger == "manual" else trigger,
+                sources=sources, since=since, until=until, label=(q.get("label") or "")[:120] or None,
+                since_days=int(q["since_days"]) if q.get("since_days") else None,
+                ahead_days=int(q["ahead_days"]) if q.get("ahead_days") else None,
+            )
+
+        def _run_stop(self, town, q):
+            from . import db
+
+            with db.connect(settings.database_url) as conn:
+                n = conn.execute(
+                    """UPDATE runs SET stop_requested=true WHERE town_slug=%s AND status='running'
+                         AND (%s::bigint IS NULL OR id=%s::bigint)""",
+                    (town.slug, q.get("run") or None, q.get("run") or None)).rowcount
+                conn.commit()
+            if not n:
+                return self._json(409, {"error": "no run is in progress"})
+            self._json(202, {"stopping": n})
 
         def _upload(self, town, q):
             name, ext = q.get("name", ""), q.get("ext", "").lower().lstrip(".")

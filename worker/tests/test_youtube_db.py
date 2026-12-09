@@ -108,5 +108,6 @@ def test_youtube_rate_limit_stops_run(settings):  # noqa: F811
     town, yt = _town(), FakeYouTube()
     yt.rate_limit_on = {"RGynYhVqyEE"}
     r = run_town(settings, town, sources=["youtube"], http=FakeHttp({}), today=date(2026, 12, 5), youtube=yt)
-    assert len(r["errors"]) == 1 and "429" in r["errors"][0]["error"]
+    assert r["errors"] == [] and r["status"] == "ok"   # a rate limit is waited out: a notice, not an error
+    assert len(r["notices"]) == 1 and "429" in r["notices"][0]["error"] and "2 hours" in r["notices"][0]["error"]
     assert yt.detail_calls == ["RGynYhVqyEE"]          # stopped after the 429

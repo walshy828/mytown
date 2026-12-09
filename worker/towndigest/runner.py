@@ -13,7 +13,7 @@ from . import db, notify
 from .adapters import registry
 from .config import Settings, Town
 from .http import FetchError, PoliteClient
-from .runctx import RunContext
+from .runctx import Progress, RunContext, is_notice
 
 log = logging.getLogger(__name__)
 
@@ -39,50 +39,78 @@ def _local(iso: str, town: Town) -> str:
 
 
 def run_town(settings: Settings, town: Town, *, trigger: str = "cli", sources: list[str] | None = None,
-             since_days: int | None = None, ahead_days: int | None = None, http=None, today=None, youtube=None,
+             since_days: int | None = None, ahead_days: int | None = None, since: date | None = None,
+             until: date | None = None, label: str | None = None, http=None, today=None, youtube=None,
              lock_key: str | None = None) -> dict:
-    """`lock_key` lets a long run (the document catalog) hold its own lock instead of the town's, so the
+    """Collect from the town's enabled sources (or only `sources`) and record the run.
+
+    The window is `since_days` back and `ahead_days` ahead of today (defaults: the Agenda Center's lookback and
+    lookahead). Giving `since`/`until` dates instead makes a custom run: sources keep to exactly those dates
+    rather than widening them with their own look-back settings.
+    `lock_key` lets a long run (the document catalog) hold its own lock instead of the town's, so the
     nightly collection still runs beside it."""
     lock = _locks.setdefault(lock_key or town.slug, threading.Lock())
     if not lock.acquire(blocking=False):
         raise AlreadyRunning(f"{town.slug}: a run is already in progress")
     try:
-        return _run(settings, town, trigger, sources, since_days, ahead_days, http, today, youtube)
+        return _run(settings, town, trigger, sources, since_days, ahead_days, since, until, label,
+                    http, today, youtube)
     finally:
         lock.release()
 
 
-def _run(settings, town, trigger, sources, since_days, ahead_days, http_override, today, youtube) -> dict:
+def _run(settings, town, trigger, sources, since_days, ahead_days, since, until, label, http_override, today,
+         youtube) -> dict:
     today = today or datetime.now(ZoneInfo(town.timezone)).date()
     agenda_opts = next((s.options for s in town.sources if s.type == "civicplus_agendacenter"), {})
-    since = today - timedelta(days=since_days if since_days is not None else int(agenda_opts.get("lookback_days", 10)))
-    until = today + timedelta(days=ahead_days if ahead_days is not None else int(agenda_opts.get("lookahead_days", 14)))
+    explicit = since is not None or until is not None
+    if since is None:
+        since = today - timedelta(days=since_days if since_days is not None else int(agenda_opts.get("lookback_days", 10)))
+    if until is None:
+        until = today + timedelta(days=ahead_days if ahead_days is not None else int(agenda_opts.get("lookahead_days", 14)))
+    if since > until:
+        raise ValueError(f"since {since} is after until {until}")
     selected = [s for s in town.sources if s.enabled and (not sources or s.id in sources)]
     adapters = registry()
+    options = {"since": since.isoformat(), "until": until.isoformat(), "explicit_window": explicit,
+               **({"label": label} if label else {}), **({"sources": sources} if sources else {})}
 
     http_cm = http_override or PoliteClient(min_interval=town.http.min_interval_seconds, retries=town.http.retries)
-    with db.connect(settings.database_url) as conn, http_cm as http:
+    with db.connect(settings.database_url) as conn, db.connect(settings.database_url) as pconn, http_cm as http:
+        pconn.autocommit = True     # progress and Stop checks, apart from the adapters' transactions
         db.sync_town(conn, town, settings.towns_dir)
         run_id = conn.execute(
-            """INSERT INTO runs (town_slug, trigger, sources, window_since, window_until)
-               VALUES (%s,%s,%s,%s,%s) RETURNING id""",
-            (town.slug, trigger, [s.id for s in selected], since, until),
+            """INSERT INTO runs (town_slug, trigger, sources, window_since, window_until, options)
+               VALUES (%s,%s,%s,%s,%s,%s) RETURNING id""",
+            (town.slug, trigger, [s.id for s in selected], since, until, Jsonb(options)),
         ).fetchone()["id"]
         conn.commit()
 
-        ctx = RunContext(town=town, conn=conn, http=http, data_dir=settings.data_dir,
-                         since=since, until=until, today=today, youtube=youtube)
+        progress = Progress(pconn, run_id, [s.id for s in selected])
+        progress.flush(force=True)
+        ctx = RunContext(town=town, conn=conn, http=http, data_dir=settings.data_dir, since=since, until=until,
+                         today=today, youtube=youtube, explicit_window=explicit, progress=progress)
+        stopped = False
         for src in selected:
+            if stopped or progress.stop_requested():
+                stopped = True
+                progress.finish(src.id, "stopped", note="not run: the run was stopped")
+                continue
             adapter = adapters.get(src.type)
             if adapter is None:
                 ctx.error(src.id, f"no adapter for type {src.type!r} yet")
+                progress.finish(src.id, "error", errors=1)
                 continue
             paused = db.get_state(conn, town.slug, src.id, "paused_until")
             if paused and datetime.fromisoformat(paused["until"]) > datetime.now(timezone.utc):
                 ctx.counts[f"{src.id}:paused"] += 1
-                ctx.error(src.id, f"Paused until {_local(paused['until'], town)}: {paused['reason']}")
+                note = f"Paused until {_local(paused['until'], town)}: {paused['reason']}"
+                ctx.notice(src.id, note)
+                progress.finish(src.id, "paused", note=note)
                 continue
             log.info("[%s] %s (%s) window %s..%s", town.slug, src.id, src.type, since, until)
+            n_items, n_errs = len(ctx.items), len(ctx.errors)
+            progress.start(src.id)
             try:
                 adapter.collect(ctx, src)
                 conn.commit()
@@ -107,17 +135,33 @@ def _run(settings, town, trigger, sources, since_days, ahead_days, http_override
                 conn.rollback()
                 log.exception("source %s failed", src.id)
                 ctx.error(src.id, f"{type(e).__name__}: {e}")
+            mine = ctx.errors[n_errs:]
+            errs = sum(1 for e in mine if not is_notice(e))
+            notes = len(mine) - errs
+            if progress.stop_requested():
+                stopped = True
+            progress.finish(src.id, "error" if errs else "stopped" if stopped else "notice" if notes else "ok",
+                            new=len(ctx.items) - n_items, errors=errs or None, notices=notes or None)
 
-        status = "ok" if not ctx.errors else ("partial" if ctx.items or len(ctx.errors) < len(selected) else "failed")
+        real = [e for e in ctx.errors if not is_notice(e)]
+        failed_sources = {e["source"] for e in real}
+        ran = [e for e in progress.state["sources"] if e["status"] not in ("stopped", "paused")]
+        if stopped:
+            status = "stopped"
+        elif not real:
+            status = "ok"
+        else:
+            status = "partial" if ctx.items or len(failed_sources) < len(ran) else "failed"
+        progress.state.update(current=None, detail=None)
         conn.execute(
-            """UPDATE runs SET finished_at=now(), status=%s, counts=%s, items=%s, errors=%s WHERE id=%s""",
-            (status, Jsonb(dict(ctx.counts)), Jsonb(ctx.items), Jsonb(ctx.errors), run_id),
+            """UPDATE runs SET finished_at=now(), status=%s, counts=%s, items=%s, errors=%s, progress=%s WHERE id=%s""",
+            (status, Jsonb(dict(ctx.counts)), Jsonb(ctx.items), Jsonb(ctx.errors), Jsonb(progress.state), run_id),
         )
         conn.commit()
 
     result = {"run_id": run_id, "town": town.slug, "status": status, "window": [str(since), str(until)],
-              "new_items": len(ctx.items), "counts": dict(ctx.counts), "errors": ctx.errors,
-              "items": ctx.items}
+              "new_items": len(ctx.items), "counts": dict(ctx.counts), "errors": real,
+              "notices": [e for e in ctx.errors if is_notice(e)], "items": ctx.items}
     _notify(settings, town, result, ctx.items)
     return result
 

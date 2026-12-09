@@ -7,6 +7,9 @@ Agenda:  /AgendaCenter/ViewFile/Agenda/_MMDDYYYY-<id>[?html=true]
 Minutes: /AgendaCenter/ViewFile/Minutes/_MMDDYYYY-<id>  (posted weeks later; re-checked)
 
 Parsing keys on these link patterns, not on page layout, so markup changes don't break it.
+
+A file over `max_pdf_mb` is noted once (a run notice, and source_state `too_large:<key>`) and not asked for again
+until the limit is raised, so one huge scan doesn't fail every run.
 """
 from __future__ import annotations
 
@@ -29,6 +32,7 @@ log = logging.getLogger(__name__)
 
 AGENDA_RE = re.compile(r"/AgendaCenter/ViewFile/Agenda/_(\d{2})(\d{2})(\d{4})-(\d+)", re.I)
 MINUTES_RE = re.compile(r"/AgendaCenter/ViewFile/Minutes/_(\d{8}-\d+)", re.I)
+TOO_LARGE_RE = re.compile(r"too large: (\d+) bytes")
 DOCCENTER_RE = re.compile(r"/DocumentCenter/View/(\d+)", re.I)
 VIDEO_RE = re.compile(r"(youtu\.be/|youtube\.com/(watch|live)|vimeo\.com/)", re.I)
 CANCELED_RE = re.compile(r"\bcancel+ed\b", re.I)
@@ -161,11 +165,21 @@ class AgendaCenterAdapter:
             return
 
         boards = db.board_index(ctx.conn, ctx.town.slug)
+        due = []
         for row in rows:
             in_window = ctx.since <= row.meeting_date <= ctx.until
-            minutes_due = row.minutes_url and minutes_since <= row.meeting_date <= ctx.today
-            if not (in_window or minutes_due):
-                continue
+            if ctx.explicit_window:   # a custom run: minutes only for meetings in the chosen dates
+                minutes_due = bool(row.minutes_url) and in_window and row.meeting_date <= ctx.today
+            else:
+                minutes_due = bool(row.minutes_url) and minutes_since <= row.meeting_date <= ctx.today
+            if in_window or minutes_due:
+                due.append((row, in_window, minutes_due))
+        ctx.counts["agendacenter:meetings_checked"] = len(due)
+        for n, (row, in_window, minutes_due) in enumerate(due):
+            if ctx.should_stop():
+                ctx.counts["agendacenter:stopped_early"] = len(due) - n
+                break
+            ctx.step(f"Meeting {n + 1} of {len(due)}: {row.category} {row.meeting_date:%b %-d, %Y}")
             try:
                 self._row(ctx, source, base, row, boards, in_window, minutes_due, fetch_packets,
                           prefer_revised, max_bytes)
@@ -237,7 +251,26 @@ class AgendaCenterAdapter:
 
     def _store(self, ctx, source, key, kind, url, title, meeting_id, rel_path, max_bytes, meta,
                *, board, meeting_date) -> None:
-        f = ctx.http.get(url, max_bytes=max_bytes)
+        limit_mb = max_bytes // (1024 * 1024)
+        big = db.get_state(ctx.conn, ctx.town.slug, source.id, f"too_large:{key}")
+        if big and big.get("url") == url and big.get("limit_mb", 0) >= limit_mb:
+            ctx.counts[f"{kind}:too_large"] += 1      # noted on an earlier run; not asked for again
+            return
+        try:
+            f = ctx.http.get(url, max_bytes=max_bytes)
+        except FetchError as e:
+            if "too large" not in str(e):
+                raise
+            m = TOO_LARGE_RE.search(str(e))
+            size = int(m.group(1)) if m else None
+            db.set_state(ctx.conn, ctx.town.slug, source.id, f"too_large:{key}", {
+                "url": url, "title": title, "kind": kind, "bytes": size, "limit_mb": limit_mb,
+                "meeting_date": meeting_date.isoformat(), "first_seen": ctx.today.isoformat()})
+            ctx.counts[f"{kind}:too_large"] += 1
+            what = f"{size / 1024 / 1024:,.0f} MB" if size else "larger than the limit"
+            ctx.notice(source.id, f"Skipped {title}: the file is {what}, over the {limit_mb} MB limit (max_pdf_mb). "
+                                  f"It won't be downloaded again unless the limit is raised.", url)
+            return
         if is_pdf(f.content_type, f.content):
             pdf = extract_pdf(f.content, image_dir=page_image_dir(ctx.data_dir, ctx.town.slug, sha256(f.content)),
                               high_value=bool(source.options.get("high_value")))

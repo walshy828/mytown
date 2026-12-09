@@ -58,14 +58,16 @@ class Feed:
 
     FEED_SIZE = 25
 
-    def __init__(self, conn, slug: str, source_id: str):
-        self.conn, self.slug, self.source_id = conn, slug, source_id
+    def __init__(self, conn, slug: str, source_id: str, ctx: RunContext | None = None):
+        self.conn, self.slug, self.source_id, self.ctx = conn, slug, source_id, ctx
         self.step: str = "starting"
         self.info: dict = {}
         self.checks: list[dict] = []
 
     def stage(self, step: str, **info) -> None:
         self.step, self.info = step, info
+        if self.ctx:
+            self.ctx.step(f"Document catalog: {step}")
         _stage(self.conn, self.slug, self.source_id, step)
         self.save()
         self.conn.commit()
@@ -74,6 +76,8 @@ class Feed:
         self.info.update(info)
         self.checks = [{"id": item, "result": result, "title": title, "step": self.step,
                         "at": datetime.now(timezone.utc).isoformat()}, *self.checks][: self.FEED_SIZE]
+        if self.ctx:
+            self.ctx.step(f"Document catalog: {self.step} · {item} {result}" + (f" ({title})" if title else ""))
         self.save()
 
     def note(self, **info) -> None:
@@ -115,10 +119,11 @@ class CivicPlusDocumentsAdapter:
         slug = ctx.town.slug
         conn = ctx.conn
         stats = {"new": 0, "renamed": 0, "seen": 0, "gone": 0, "missing": 0}
-        feed = self.feed = Feed(conn, slug, source.id)
+        feed = self.feed = Feed(conn, slug, source.id, ctx)
+        self.ctx = ctx
 
         def check(item_id: int) -> str:
-            if stop_requested(conn, slug, source.id):
+            if self._stop(conn, slug, source.id):
                 raise Stopped
             url = f"{base}/DocumentCenter/View/{item_id}"
             status, loc = ctx.http.peek(url)
@@ -212,6 +217,10 @@ class CivicPlusDocumentsAdapter:
         db.set_state(conn, slug, source.id, "last_stats", stats)
         _stage(conn, slug, source.id, "idle")
 
+    def _stop(self, conn, slug: str, source_id: str) -> bool:
+        """The catalog's own Stop button, or Stop on the collection run it is part of."""
+        return stop_requested(conn, slug, source_id) or bool(getattr(self, "ctx", None) and self.ctx.should_stop())
+
     def _walk_folders(self, ctx: RunContext, source: Source, base: str, stats: dict) -> None:
         """List filed documents folder by folder (breadth first). Progress is kept in source_state 'folder_walk'
         after each folder, so a Stop, an error or the per-run limit resumes where it left off."""
@@ -227,7 +236,7 @@ class CivicPlusDocumentsAdapter:
         self.feed.stage("folders", queued=len(walk["queue"]), folders=walk["folders"], files=walk["files"])
         done = 0
         while walk["queue"] and done < limit:
-            if stop_requested(conn, slug, source.id):
+            if self._stop(conn, slug, source.id):
                 raise Stopped
             folder_id, path, has_children = walk["queue"][0]
             kids = []
@@ -280,7 +289,7 @@ class CivicPlusDocumentsAdapter:
         if rows:
             self.feed.stage("downloading", total=len(rows), done=0)
         for n, r in enumerate(rows):
-            if stop_requested(conn, slug, source.id):
+            if self._stop(conn, slug, source.id):
                 raise Stopped
             self.feed.note(current=r["title"], done=n)
             conn.commit()

@@ -40,7 +40,7 @@ export async function CatalogProgress() {
     <section>
       <AutoRefresh active={active || reading} seconds={5} />
       <div className="flex flex-wrap items-baseline gap-3">
-        <h2 className="text-xl font-semibold">Document catalog</h2>
+        <h2 className="text-lg font-semibold">Status</h2>
         {stalled ? (
           <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900">
             run #{p.running[0].id} shows as running, but nothing has happened since {ago(p.last_activity)}. It may have

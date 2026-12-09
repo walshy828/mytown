@@ -22,6 +22,7 @@ http:
 
 sources:
   - id: agendacenter
+    label: "Agenda Center (agendas, packets, minutes)"
     type: civicplus_agendacenter
     base_url: https://southboroughma.gov        # bare domain: www. refuses connections
     lookback_days: 10
@@ -29,14 +30,18 @@ sources:
     minutes_recheck_days: 90                    # minutes are posted weeks later
     prefer_revised: true
     fetch_packets: true
-    max_pdf_mb: 60
+    # Packets with scanned plans run past 60 MB (the Dec 10, 2026 one is 61 MB). A file over the limit is noted
+    # once on the admin page and not downloaded again until this is raised.
+    max_pdf_mb: 100
 
   - id: vacancies
+    label: "Board vacancies list"
     type: pdf_watch
     kind: vacancies
     url: https://southboroughma.gov/DocumentCenter/View/2303
 
   - id: databank
+    label: "State Databank uploads"
     type: ma_databank_import
     # Drop CSV/XLSX exports of Municipal Databank reports (index: https://www.mass.gov/collections/DLS-databank-reports)
     # into data/southborough-ma/inbox/databank/. The site blocks automated access.
@@ -44,6 +49,7 @@ sources:
     dor_code: 277                               # Southborough's DOR municipality code (matches the exports)
 
   - id: youtube
+    label: "YouTube: town meetings channel"
     type: youtube_channel
     # "Southborough Remote Meetings". Select Board, Governance Study and Town Meeting are on /streams.
     channel_url: https://www.youtube.com/channel/UCs0DhUSnY9VXN3gfsNEhvuw
@@ -59,6 +65,7 @@ sources:
   # Videos: Southborough Access Media (K-8 committee) and Northborough Media Connection (Regional/Combined).
   # Both channels post other programs too, so only school committee titles are kept.
   - id: sam-youtube
+    label: "YouTube: Southborough Access Media"
     type: youtube_channel
     channel_url: https://www.youtube.com/channel/UCs4MKkThBjpiU4LnmlP37Bg
     tabs: [videos, streams]
@@ -73,6 +80,7 @@ sources:
     max_videos_per_run: 20
 
   - id: nmc-youtube
+    label: "YouTube: Northborough Media Connection"
     type: youtube_channel
     channel_url: https://www.youtube.com/channel/UCWOnY_sfze_J5tIE6lkVy7w
     tabs: [videos, streams]
@@ -87,6 +95,7 @@ sources:
 
   # Packets and minutes: the district's public Google Drive folders (linked from nsboro.k12.ma.us).
   - id: ssc-drive
+    label: "School Committee Drive folders"
     type: drive_meeting_folders
     root_folder: 0B_9fFzfArzTWa0I2STZia0RRZnM
     resource_key: 0-pacMYS9swG0dD24P6jFQcg
@@ -98,6 +107,7 @@ sources:
     max_pdf_mb: 60
 
   - id: rsc-drive
+    label: "Regional School Committee Drive folders"
     type: drive_meeting_folders
     root_folder: 0B_9fFzfArzTWYVRid21WWHQyUGc
     resource_key: 0-5D6BlTHLNLfSce7YcVK1tg
@@ -111,6 +121,7 @@ sources:
     max_pdf_mb: 60
 
   - id: town-meeting
+    label: "Town Meeting page"
     type: page_watch
     title: Town Meeting Information
     url: https://southboroughma.gov/884/Town-Meeting-Information
@@ -122,6 +133,7 @@ sources:
       - {label: "FY27 Goals established by the Select Board", url: "https://southboroughma.gov/DocumentCenter/View/6039/FY27-Select-Board-Goalspdf"}
 
   - id: stm-2026-10-17
+    label: "Special Town Meeting Oct 2026 warrant"
     type: page_watch
     title: Warrant – Special Town Meeting, Saturday October 17, 2026
     url: https://southboroughma.gov/1052/Warrant-Special-Town-Meeting-Saturday-Oc
@@ -132,6 +144,7 @@ sources:
       - {label: "IMA – Regional Dispatch (MetroWest RECC district agreement)", url: "https://southboroughma.gov/DocumentCenter/View/1506/IMA---Regional-Dispatch-PDF"}
 
   - id: documents
+    label: "Document catalog (Document & Archive Center)"
     type: civicplus_documents
     # Catalog of every file in the Document Center and Archive Center, listed from titles (no downloads).
     # One request per ID at the 3-second pace: the first full listing (~6,600 IDs) takes ~5.5 hours, so it is
@@ -149,6 +162,7 @@ sources:
     archive: true
 
   - id: annual-reports
+    label: "Annual Town Reports"
     type: page_watch
     title: Annual Town Reports
     url: https://southboroughma.gov/611/Annual-Town-Reports
@@ -159,6 +173,7 @@ sources:
     max_pdf_mb: 200    # the 2025 report is ~160 MB (scanned photos)
 
   - id: annual-budgets
+    label: "Town budget documents"
     type: budget_documents
     url: https://southboroughma.gov/588/Annual-Budgets
     # Imports each "FY.. Budget" PDF (recap + department budgets) and the tax rate history PDF.
@@ -170,6 +185,7 @@ sources:
 
   # Line-item budget books (account level: salaries by school, supplies, tuition...) from the district's budget page.
   - id: school-budgets
+    label: "School budget books"
     type: school_budget_books
     url: https://www.nsboro.k12.ma.us/150205_3
     min_year: 2022
@@ -191,6 +207,7 @@ sources:
 
   # How many students receive special education (the district budget books don't say), from the state's school profiles.
   - id: dese-profiles
+    label: "State school profiles (DESE)"
     type: dese_profiles
     years: [2023, 2024, 2025, 2026]
     district_codes: {"02760000": District}
@@ -203,6 +220,7 @@ sources:
   # Population, households, housing mix, age and income for the About page. Needs CENSUS_API_KEY in .env.
   # Southborough is the "Southborough town" county subdivision in Worcester County (FIPS 027) - verify on first run.
   - id: census
+    label: "Census population and housing"
     type: census
     state: "25"
     county: "027"
@@ -220,6 +238,7 @@ sources:
 
   # New homes authorized each year by size of building (no key needed). Recent years are re-read as late reports arrive.
   - id: permits
+    label: "Census building permits"
     type: census_permits
     name: Southborough town
     peers: [Northborough town, Westborough town, Hopkinton town, Sudbury town, Wayland town, Ashland town]
@@ -229,10 +248,12 @@ sources:
   # Affordable housing (Chapter 40B inventory). mass.gov blocks downloads: save the state's SHI summary spreadsheet
   # into data/southborough-ma/inbox/shi/ (name it with the year, e.g. shi-2025.xlsx) and run this source.
   - id: shi
+    label: "Affordable housing inventory uploads"
     type: shi_import
     peers: [Northborough, Westborough, Hopkinton, Sudbury, Wayland, Ashland]
 
   - id: mysouthborough
+    label: "MySouthborough news"
     type: rss
     url: https://www.mysouthborough.com/feed/
     republish: false               # copyrighted: summarize and link only

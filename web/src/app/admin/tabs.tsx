@@ -1,0 +1,34 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+export const TABS = [
+  { href: "/admin", label: "Overview", note: "What's running, what needs you" },
+  { href: "/admin/collection", label: "Collection", note: "Run now, custom runs, sources" },
+  { href: "/admin/runs", label: "Run history", note: "Every run and what it found" },
+  { href: "/admin/documents", label: "Document catalog", note: "Listing, sorting and reading files" },
+  { href: "/admin/budget", label: "Budget data", note: "Databank uploads and budget PDFs" },
+];
+
+export function AdminTabs() {
+  return <AdminTabsView path={usePathname()} />;
+}
+
+/** Also the Suspense fallback (no highlight) while the pathname streams in. */
+export function AdminTabsView({ path }: { path: string | null }) {
+  return (
+    <nav aria-label="Admin sections" className="-mb-px flex flex-wrap gap-x-1 border-b border-stone-200">
+      {TABS.map((t) => {
+        const active = path !== null && (t.href === "/admin" ? path === "/admin" : path.startsWith(t.href));
+        return (
+          <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined} title={t.note}
+            className={`border-b-2 px-3 py-2 text-sm font-medium transition-colors ${active
+              ? "border-[var(--brand)] text-[var(--brand)]" : "border-transparent text-stone-500 hover:border-stone-300 hover:text-stone-800"}`}>
+            {t.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}

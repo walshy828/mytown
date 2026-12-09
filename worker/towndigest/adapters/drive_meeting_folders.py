@@ -18,7 +18,7 @@ import html
 import logging
 import re
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import date, timedelta
 
 from bs4 import BeautifulSoup
 
@@ -95,8 +95,11 @@ class DriveMeetingFoldersAdapter:
         o = source.options
         lookback = int(o.get("lookback_days", 90))     # minutes are posted weeks later
         lookahead = int(o.get("lookahead_days", 21))
-        since = min(ctx.since, ctx.today - timedelta(days=lookback))
-        until = max(ctx.until, ctx.today + timedelta(days=lookahead))
+        if ctx.explicit_window:      # a custom run: exactly the chosen dates
+            since, until = ctx.since, ctx.until
+        else:
+            since = min(ctx.since, ctx.today - timedelta(days=lookback))
+            until = max(ctx.until, ctx.today + timedelta(days=lookahead))
         max_bytes = int(o.get("max_pdf_mb", 60)) * 1024 * 1024
         prefixes = o.get("title_prefixes", {})          # e.g. {"SSC": "Southborough School Committee"}
         rules = o.get("board_rules") or []
@@ -104,7 +107,18 @@ class DriveMeetingFoldersAdapter:
         root = self._list(ctx, o["root_folder"], o.get("resource_key"))
         years = [e for e in root if e.is_folder and re.search(r"\b20\d{2}-20\d{2}\b", e.title)]
         years.sort(key=lambda e: e.title)                # "A. 2026-2027", "B. 2025-2026", ...
-        for year in years[: int(o.get("year_folders", 2))]:
+        if ctx.explicit_window:
+            # School-year folders (July to June) that overlap the chosen dates, however far back.
+            def overlaps(e) -> bool:
+                y1, y2 = map(int, re.search(r"\b(20\d{2})-(20\d{2})\b", e.title).groups())
+                return date(y1, 7, 1) <= until and since <= date(y2, 6, 30)
+            years = [e for e in years if overlaps(e)]
+        else:
+            years = years[: int(o.get("year_folders", 2))]
+        for n, year in enumerate(years):
+            if ctx.should_stop():
+                break
+            ctx.step(f"School-year folder {n + 1} of {len(years)}: {year.title}")
             try:
                 entries = self._list(ctx, year.id)
             except FetchError as err:

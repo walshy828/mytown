@@ -1,18 +1,94 @@
-"""Per-run context shared by adapters: DB connection, HTTP client, window and the run log."""
+"""Per-run context shared by adapters: DB connection, HTTP client, window, the run log and live progress."""
 from __future__ import annotations
 
 import logging
+import time
 from collections import Counter
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import psycopg
+from psycopg.types.json import Jsonb
 
 from .config import Town
 from .http import PoliteClient
 
 log = logging.getLogger(__name__)
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+class Progress:
+    """The run's live progress in runs.progress, for the admin page: which source it is on, what that source is
+    doing, and how each finished source went. Written on its own autocommit connection, so an adapter's
+    transaction (or its rollback) never holds it back. Detail lines are written at most every MIN_GAP seconds."""
+
+    MIN_GAP = 1.0
+    STOP_CHECK_GAP = 3.0
+
+    def __init__(self, conn: psycopg.Connection | None, run_id: int, source_ids: list[str]):
+        self.conn, self.run_id = conn, run_id
+        self.state: dict = {"current": None, "detail": None, "done": 0, "total": len(source_ids),
+                            "sources": [{"id": s, "status": "waiting"} for s in source_ids]}
+        self._written = 0.0
+        self._stop_checked = 0.0
+        self._stop = False
+
+    def _entry(self, source_id: str) -> dict:
+        for e in self.state["sources"]:
+            if e["id"] == source_id:
+                return e
+        e = {"id": source_id, "status": "waiting"}
+        self.state["sources"].append(e)
+        return e
+
+    def start(self, source_id: str) -> None:
+        self._entry(source_id).update(status="running", started_at=_now())
+        self.state.update(current=source_id, detail=None)
+        self.flush(force=True)
+
+    def finish(self, source_id: str, status: str, **info) -> None:
+        e = self._entry(source_id)
+        if "started_at" not in e and status not in ("waiting", "stopped"):
+            e["started_at"] = _now()
+        e.update(status=status, finished_at=_now(), **{k: v for k, v in info.items() if v is not None})
+        self.state["done"] = sum(1 for x in self.state["sources"] if x["status"] not in ("waiting", "running"))
+        self.state.update(current=None, detail=None)
+        self.flush(force=True)
+
+    def detail(self, text: str) -> None:
+        self.state["detail"] = text
+        self.flush()
+
+    def flush(self, force: bool = False) -> None:
+        if self.conn is None:
+            return
+        now = time.monotonic()
+        if not force and now - self._written < self.MIN_GAP:
+            return
+        self._written = now
+        self.state["updated_at"] = _now()     # lets the admin page tell a quiet run from a dead one
+        try:
+            self.conn.execute("UPDATE runs SET progress=%s WHERE id=%s", (Jsonb(self.state), self.run_id))
+        except psycopg.Error:   # progress is a convenience: never let it break a run
+            log.warning("could not save run progress", exc_info=True)
+
+    def stop_requested(self) -> bool:
+        """Has someone pressed Stop on this run? Asks the database at most every STOP_CHECK_GAP seconds."""
+        if self._stop or self.conn is None:
+            return self._stop
+        now = time.monotonic()
+        if now - self._stop_checked >= self.STOP_CHECK_GAP:
+            self._stop_checked = now
+            try:
+                row = self.conn.execute("SELECT stop_requested FROM runs WHERE id=%s", (self.run_id,)).fetchone()
+                self._stop = bool(row and row["stop_requested"])
+            except psycopg.Error:
+                log.warning("could not check for a stop request", exc_info=True)
+        return self._stop
 
 
 @dataclass
@@ -25,6 +101,10 @@ class RunContext:
     until: date
     today: date
     youtube: object | None = None      # injected YouTube client (tests); None = real yt-dlp
+    # True when someone chose the dates (a custom run): sources then keep to since..until exactly instead of
+    # widening it with their own look-back settings.
+    explicit_window: bool = False
+    progress: Progress | None = None
     counts: Counter = field(default_factory=Counter)
     items: list[dict] = field(default_factory=list)
     errors: list[dict] = field(default_factory=list)
@@ -46,3 +126,23 @@ class RunContext:
         self.counts["errors"] += 1
         self.errors.append({"source": source_id, "error": message, "url": url})
         log.error("%s: %s %s", source_id, message, url or "")
+
+    def notice(self, source_id: str, message: str, url: str | None = None) -> None:
+        """Worth knowing, nothing broken: a file too large to read, a rate limit the source is waiting out.
+        Listed with the run's errors (level "notice") but does not make the run partial or send an alert."""
+        self.counts["notices"] += 1
+        self.errors.append({"source": source_id, "error": message, "url": url, "level": "notice"})
+        log.warning("%s: %s %s", source_id, message, url or "")
+
+    def step(self, text: str) -> None:
+        """What the current source is doing, in a few words (shown live on the admin page)."""
+        if self.progress:
+            self.progress.detail(text)
+
+    def should_stop(self) -> bool:
+        """True once someone pressed Stop on this run. Long loops check it and end early, keeping what they did."""
+        return bool(self.progress and self.progress.stop_requested())
+
+
+def is_notice(e: dict) -> bool:
+    return e.get("level") == "notice"

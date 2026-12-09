@@ -141,7 +141,8 @@ def test_refused_connections_pause_source(settings):
     assert "refusing connections" in r1["errors"][0]["error"] and "Paused until" in r1["errors"][0]["error"]
     fake.calls.clear()
     r2 = run_town(settings, town, sources=["agendacenter"], http=fake, today=date(2026, 12, 5))
-    assert fake.calls == [] and r2["errors"][0]["error"].startswith("Paused until")
+    assert fake.calls == [] and r2["errors"] == [] and r2["notices"][0]["error"].startswith("Paused until")
+    assert r2["status"] == "ok"
     with db.connect(settings.database_url) as conn:
         conn.execute("DELETE FROM source_state WHERE key='paused_until'")
         conn.commit()

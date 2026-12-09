@@ -10,19 +10,46 @@ const WORKER = () => process.env.WORKER_URL ?? "http://localhost:8077";
 const HEADERS = () => ({ "x-api-token": process.env.WORKER_API_TOKEN ?? "" });
 const UNREACHABLE: RunState = { ok: false, message: "Couldn't reach the worker. Is `towndigest serve` running?" };
 
-/** Ask the worker to start a collect run. The app is private (LAN/VPN) for now; add auth before exposing it.
- * A `sources` field (comma-separated source ids) limits the run, e.g. to re-import the town budget PDFs. */
+/** Ask the worker to start a collect run with the daily settings. The app is private (LAN/VPN) for now; add auth
+ * before exposing it. A `sources` field (comma-separated source ids) limits the run, e.g. to re-import the town
+ * budget PDFs. */
 export async function startRun(_prev: RunState, form: FormData): Promise<RunState> {
-  const mode = form.get("mode") === "backfill" ? "backfill" : "manual";
-  const params = new URLSearchParams({ town: TOWN, trigger: mode });
-  if (mode === "backfill") params.set("since_days", "180");
+  const params = new URLSearchParams({ town: TOWN, trigger: "manual" });
   const sources = String(form.get("sources") ?? "");
   if (sources) params.set("sources", sources);
+  return post("/run", params, sources ? "Import started. Refresh in a minute." : "Run started. Progress shows below.");
+}
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** A custom run: chosen sources over exactly the chosen dates. */
+export async function startCustomRun(_prev: RunState, form: FormData): Promise<RunState> {
+  const since = String(form.get("since") ?? "");
+  const until = String(form.get("until") ?? "");
+  const sources = form.getAll("source").map(String).filter(Boolean);
+  if (!ISO_DAY.test(since) || !ISO_DAY.test(until)) return { ok: false, message: "Choose a start and an end date." };
+  if (since > until) return { ok: false, message: "The start date is after the end date." };
+  if (!sources.length) return { ok: false, message: "Choose at least one source." };
+  const params = new URLSearchParams({ town: TOWN, trigger: "custom", since, until, sources: sources.join(",") });
+  const label = String(form.get("label") ?? "").trim();
+  if (label) params.set("label", label.slice(0, 120));
+  return post("/run", params, `Custom run started: ${sources.length} source${sources.length > 1 ? "s" : ""}, ${since} to ${until}.`);
+}
+
+/** Ask a running collection run to stop after the step it is on. */
+export async function stopRun(_prev: RunState, form: FormData): Promise<RunState> {
+  const run = String(form.get("run") ?? "");
+  const params = new URLSearchParams({ town: TOWN });
+  if (/^\d+$/.test(run)) params.set("run", run);
+  return post("/run/stop", params, "Stopping after the current step (up to a minute while a large file downloads).");
+}
+
+async function post(path: string, params: URLSearchParams, okMessage: string): Promise<RunState> {
   try {
-    const res = await fetch(`${WORKER()}/run?${params}`, { method: "POST", headers: HEADERS(), cache: "no-store" });
+    const res = await fetch(`${WORKER()}${path}?${params}`, { method: "POST", headers: HEADERS(), cache: "no-store" });
     const body = await res.json().catch(() => ({}));
     refresh();
-    if (res.status === 202) return { ok: true, message: mode === "backfill" ? "Backfill started (180 days)." : sources ? "Import started. Refresh in a minute." : "Run started." };
+    if (res.status === 202) return { ok: true, message: okMessage };
     return { ok: false, message: body.error ?? `Worker returned HTTP ${res.status}` };
   } catch {
     return UNREACHABLE;

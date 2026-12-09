@@ -86,7 +86,9 @@ export async function getCatalogProgress(): Promise<CatalogProgress> {
          FROM doc_catalog WHERE town_slug=$1`, [TOWN]),
     q<{ id: number; started_at: string; sources: string[] }>(
       `SELECT id, started_at::text, sources FROM runs
-        WHERE town_slug=$1 AND status='running' AND started_at > now() - interval '12 hours' ORDER BY started_at`, [TOWN]),
+        WHERE town_slug=$1 AND status='running' AND started_at > now() - interval '12 hours'
+          -- catalog work only: a catalog run, or a collection run while it is on the catalog step
+          AND (sources = ARRAY['documents'] OR progress->>'current' = 'documents') ORDER BY started_at`, [TOWN]),
   ]);
   const get = (k: string) => state.find((s) => s.key === k);
   const num = (k: string) => { const v = get(k)?.value; return typeof v === "number" ? v : null; };

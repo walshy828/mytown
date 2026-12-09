@@ -2,11 +2,16 @@
 
 The Southborough site resets TLS connections when hit in bursts, so every collector goes
 through this client rather than calling httpx directly.
+
+The spacing is shared by every client in the process: the document catalog runs in its own thread beside the
+daily collection, each with its own client, and together they must still keep to one request per
+`min_interval` per host (two clients pacing alone would hit the site twice as often).
 """
 from __future__ import annotations
 
 import json
 import logging
+import threading
 import time
 from dataclasses import dataclass
 from urllib.parse import urlsplit
@@ -35,6 +40,11 @@ class FetchError(RuntimeError):
     pass
 
 
+# Process-wide request slots per host: the next moment a request to that host may start.
+_pace_lock = threading.Lock()
+_next_slot: dict[str, float] = {}
+
+
 class PoliteClient:
     def __init__(self, min_interval: float = 2.0, retries: int = 4, timeout: float = 60.0,
                  max_bytes: int | None = None, sleep=time.sleep):
@@ -42,6 +52,8 @@ class PoliteClient:
         self.retries = retries
         self.max_bytes = max_bytes
         self._sleep = sleep
+        # Tests pass a fake sleep that does not wait; real time would then pile up in the shared slots.
+        self._shared = sleep is time.sleep
         self._last: dict[str, float] = {}
         self._client = httpx.Client(
             headers={"User-Agent": USER_AGENT, "Accept": "*/*"},
@@ -60,11 +72,19 @@ class PoliteClient:
         self.close()
 
     def _wait_turn(self, host: str) -> None:
-        last = self._last.get(host)
+        last = self._last.get(host)     # this client's own last answer: never start before it plus the interval
         if last is not None:
             delay = self.min_interval - (time.monotonic() - last)
             if delay > 0:
                 self._sleep(delay)
+        if not self._shared:
+            return
+        with _pace_lock:                # then take the next free slot for the host, shared with other clients
+            now = time.monotonic()
+            slot = max(now, _next_slot.get(host, 0.0))
+            _next_slot[host] = slot + self.min_interval
+        if slot > now:
+            self._sleep(slot - now)
 
     def peek(self, url: str) -> tuple[int, str | None]:
         """GET without following redirects and without reading the body: (status, Location header).

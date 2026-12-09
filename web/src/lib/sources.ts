@@ -1,0 +1,119 @@
+/** Source groups, run kinds and plain-language explanations for the admin pages (safe for client components). */
+
+export type SourceGroup = "meetings" | "documents" | "money" | "data" | "news";
+
+export type SourceInfo = {
+  id: string; type: string; enabled: boolean; label: string; group: SourceGroup;
+  lookback: number | null; lookahead: number | null;
+};
+
+export const GROUPS: { key: SourceGroup; label: string; note: string }[] = [
+  { key: "meetings", label: "Meetings", note: "Agendas, packets, minutes and videos. The date range decides which meetings are checked." },
+  { key: "documents", label: "Town documents and pages", note: "Pages and the document catalog. Each check looks at the whole page or list, whatever the dates." },
+  { key: "money", label: "Budget and finance", note: "Budget books and state finance data. Whole documents, whatever the dates." },
+  { key: "data", label: "Town data", note: "Census, school and housing figures, by year. Whatever the dates." },
+  { key: "news", label: "News", note: "Recent headlines from the feed." },
+];
+
+const TYPE_GROUP: Record<string, SourceGroup> = {
+  civicplus_agendacenter: "meetings", youtube_channel: "meetings", drive_meeting_folders: "meetings",
+  page_watch: "documents", pdf_watch: "documents", civicplus_documents: "documents",
+  budget_documents: "money", school_budget_books: "money", ma_databank_import: "money",
+  dese_profiles: "data", census: "data", census_permits: "data", shi_import: "data",
+  rss: "news",
+};
+
+export const groupOf = (type: string): SourceGroup => TYPE_GROUP[type] ?? "documents";
+
+/** Source types that keep to the run's dates (the others check everything each time). */
+export const DATED_TYPES = new Set(["civicplus_agendacenter", "youtube_channel", "drive_meeting_folders"]);
+/** Sources that read files someone uploads to the worker's inbox, rather than the web. */
+export const INBOX_TYPES = new Set(["ma_databank_import", "shi_import"]);
+
+export type RunKind = "daily" | "manual" | "custom" | "catalog" | "import";
+
+export const KINDS: { key: RunKind; label: string; note: string }[] = [
+  { key: "daily", label: "Daily", note: "The scheduled run every morning" },
+  { key: "manual", label: "Run now", note: "Started from the admin page or command line with the daily settings" },
+  { key: "custom", label: "Custom", note: "Chosen dates and sources (includes older 180-day backfills)" },
+  { key: "catalog", label: "Catalog", note: "Document catalog runs on their own" },
+  { key: "import", label: "Import", note: "Uploaded Databank or housing files" },
+];
+
+export const kindLabel = (k: RunKind) => KINDS.find((x) => x.key === k)?.label ?? k;
+
+const sqlList = (ids: string[]) => (ids.length ? `ARRAY[${ids.map((i) => `'${i.replace(/'/g, "''")}'`).join(",")}]::text[]` : `ARRAY[]::text[]`);
+
+/** SQL expression giving a runs row its kind. Source ids come from the town config, not from users. */
+export function runKindSql(sources: SourceInfo[]): string {
+  const catalog = sources.filter((s) => s.type === "civicplus_documents").map((s) => s.id);
+  const inbox = sources.filter((s) => INBOX_TYPES.has(s.type)).map((s) => s.id);
+  return `(CASE WHEN trigger = 'schedule' THEN 'daily'
+                WHEN trigger IN ('custom', 'backfill') THEN 'custom'
+                WHEN cardinality(sources) > 0 AND sources <@ ${sqlList(catalog)} THEN 'catalog'
+                WHEN cardinality(sources) > 0 AND sources <@ ${sqlList(inbox)} THEN 'import'
+                ELSE 'manual' END)`;
+}
+
+/** A plain-language reading of a run error or notice, with what to do about it. */
+export function explain(message: string): { what: string; todo?: string } | null {
+  let m = message.match(/too large: (\d+) bytes > (\d+)/);
+  if (m) {
+    const mb = (n: string) => `${Math.round(Number(n) / 1024 / 1024)} MB`;
+    return { what: `The file is ${mb(m[1])}, over the ${mb(m[2])} download limit.`,
+             todo: "Newer runs note this once and stop asking. To read it, raise max_pdf_mb for the source in the town config." };
+  }
+  if (/Skipped .*over the \d+ MB limit/.test(message)) {
+    return { what: "Too large to download at the current limit.", todo: "Raise max_pdf_mb for the source in the town config to read it; the next run will try again." };
+  }
+  if (/429|rate-limit/i.test(message)) {
+    return { what: "YouTube is limiting how fast this network can ask for captions.",
+             todo: "Nothing to do. All YouTube sources wait out a cool-down (2, then 6, then 24 hours) and the queued videos are checked on later runs." };
+  }
+  if (/refusing connections|Paused until/.test(message)) {
+    return { what: "The town site dropped our connections, which usually means a short firewall block.",
+             todo: "Nothing to do. The source pauses for 12 hours so retries don't make the block last longer." };
+  }
+  if (/interrupted: the worker restarted/.test(message)) {
+    return { what: "The worker restarted (a rebuild or a crash) while this run was going.", todo: "Start the run again; finished sources keep what they collected." };
+  }
+  if (/HTTP 404/.test(message)) return { what: "The town took the page or file down.", todo: "Usually nothing to do." };
+  if (/no_files|no files/.test(message)) return { what: "No uploaded file was waiting." };
+  return null;
+}
+
+export function fmtDuration(fromIso: string, toIso?: string | null): string {
+  const s = Math.max(0, ((toIso ? new Date(toIso).getTime() : Date.now()) - new Date(fromIso).getTime()) / 1000);
+  if (s < 60) return `${Math.round(s)}s`;
+  if (s < 3600) return `${Math.round(s / 60)} min`;
+  const h = Math.floor(s / 3600);
+  return `${h} h ${Math.round((s - h * 3600) / 60)} min`;
+}
+
+export function fmtAgo(iso: string | null | undefined): string {
+  if (!iso) return "never";
+  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+  if (s < 90) return `${Math.round(s)} seconds ago`;
+  if (s < 5400) return `${Math.round(s / 60)} minutes ago`;
+  if (s < 172800) return `${Math.round(s / 3600)} hours ago`;
+  return `${Math.round(s / 86400)} days ago`;
+}
+
+export const fmtWhen = (iso: string) =>
+  new Date(iso).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+export const fmtDay = (ymd: string) =>
+  new Date(ymd + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+
+export const STATUS_STYLE: Record<string, string> = {
+  ok: "bg-green-100 text-green-900", partial: "bg-amber-100 text-amber-900", failed: "bg-red-100 text-red-900",
+  running: "bg-sky-100 text-sky-900", stopped: "bg-stone-200 text-stone-800", notice: "bg-amber-50 text-amber-900",
+  error: "bg-red-100 text-red-900", paused: "bg-stone-200 text-stone-800", waiting: "bg-stone-100 text-stone-500",
+  skipped: "bg-stone-100 text-stone-500",
+};
+
+/** "10 days through the next 14", from the Agenda Center settings the daily run uses. */
+export function dailyWindow(sources: { type: string; lookback: number | null; lookahead: number | null }[]) {
+  const a = sources.find((s) => s.type === "civicplus_agendacenter");
+  return `${a?.lookback ?? 10} days through the next ${a?.lookahead ?? 14}`;
+}

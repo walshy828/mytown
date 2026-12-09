@@ -325,7 +325,7 @@ async function ImportHelp() {
       <p className="mt-2">
         Trends come from the town&apos;s budget documents and the state&apos;s Municipal Databank. An admin can check for
         new documents and upload Databank reports on the{" "}
-        <Link href="/admin#budget-data" className="text-[var(--brand)] hover:underline">Admin page</Link>.
+        <Link href="/admin/budget" className="text-[var(--brand)] hover:underline">Admin page</Link>.
       </p>
     </Card>
   );
