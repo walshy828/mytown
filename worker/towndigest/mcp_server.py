@@ -250,88 +250,48 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
     @mcp.tool(annotations=READ)
     def search(query: str, kinds: list[Literal["documents", "meetings", "cards"]] | None = None,
                board: str | None = None, since: str | None = None, until: str | None = None,
-               topic_id: str | None = None, limit: int = 20) -> dict:
-        """Full-text search across document pages, meeting summaries and document cards. query uses web-search
-        syntax: words, "exact phrases", OR, -excluded. Dates are YYYY-MM-DD. Results are ranked, with snippets,
-        ids and links; follow up with get_document(id, pages) or get_meeting(id)."""
-        kinds = kinds or ["documents", "meetings", "cards"]
+               topic_id: str | None = None, sort: Literal["best", "newest", "oldest"] = "best",
+               limit: int = 20) -> dict:
+        """Full-text search across document pages, meeting summaries and document cards, plus the topics that match
+        (by name, or through evidence that matches). query uses web-search syntax: words, "exact phrases", OR,
+        -excluded. Dates are YYYY-MM-DD. Results are ranked (best match weighs recency), with snippets, ids and links;
+        at most 3 pages per document (doc_hits says how many matched). Same ranking as the site's /search page.
+        Follow up with get_document(id, pages), get_meeting(id) or get_topic(id)."""
+        kind_map = {"documents": "page", "meetings": "meeting", "cards": "card"}
+        sql_kinds = [kind_map[k] for k in kinds] if kinds else None
         lim = max(1, min(limit, 60))
         d0, d1 = _date(since), _date(until)
-        out: list[dict] = []
         with conn() as c:
             tid = resolve_topic(c, topic_id) if topic_id else None
-            if "documents" in kinds:
-                where, args = ["c.town_slug=%s", "c.tsv @@ q"], [slug]
-                if board:
-                    where.append("(b.name ILIKE %s OR cat.board ILIKE %s)")
-                    args += [f"%{board}%", f"%{board}%"]
-                if d0 or d1:
-                    where.append("coalesce(m.meeting_date, d.published_at::date) BETWEEN %s AND %s")
-                    args += [d0 or date(1900, 1, 1), d1 or date(2999, 1, 1)]
-                if tid:
-                    where.append("""(EXISTS (SELECT 1 FROM topic_mentions x WHERE x.topic_id=%s AND x.status='accepted'
-                                     AND (x.document_id=d.id OR x.meeting_id=d.meeting_id)))""")
-                    args.append(tid)
-                for r in c.execute(
-                        f"""SELECT 'document' AS kind, d.id AS document_id, d.title, c.page, c.locator, d.url, d.meeting_id,
-                                   coalesce(m.meeting_date, d.published_at::date) AS date, coalesce(b.name, cat.board) AS board,
-                                   ts_rank(c.tsv, q) AS rank,
-                                   ts_headline('english', c.text, q, 'MaxFragments=2, MaxWords=35, MinWords=12') AS snippet
-                              FROM doc_chunks c JOIN documents d ON d.id=c.document_id
-                              LEFT JOIN meetings m ON m.id=d.meeting_id LEFT JOIN boards b ON b.id=m.board_id
-                              LEFT JOIN doc_catalog cat ON cat.document_id=d.id,
-                                   websearch_to_tsquery('english', %s) q
-                             WHERE {' AND '.join(where)} ORDER BY rank DESC LIMIT %s""",
-                        [query, *args, lim]).fetchall():
-                    r["link"] = page_link(r.pop("url"), r["page"])
-                    out.append(r)
-            if "meetings" in kinds:
-                where, args = ["m.town_slug=%s", "to_tsvector('english', s.summary::text) @@ q"], [slug]
-                if board:
-                    where.append("b.name ILIKE %s")
-                    args.append(f"%{board}%")
-                if d0 or d1:
-                    where.append("m.meeting_date BETWEEN %s AND %s")
-                    args += [d0 or date(1900, 1, 1), d1 or date(2999, 1, 1)]
-                if tid:
-                    where.append("EXISTS (SELECT 1 FROM topic_mentions x WHERE x.topic_id=%s AND x.meeting_id=m.id AND x.status='accepted')")
-                    args.append(tid)
-                for r in c.execute(
-                        f"""SELECT 'meeting' AS kind, m.id AS meeting_id, b.name AS board, m.meeting_date AS date,
-                                   s.summary->>'headline' AS title, ts_rank(to_tsvector('english', s.summary::text), q) AS rank,
-                                   ts_headline('english', s.summary->>'summary' || ' ' || coalesce(s.summary->>'detailed_summary',''), q,
-                                               'MaxFragments=2, MaxWords=35, MinWords=12') AS snippet
-                              FROM meeting_summaries s JOIN meetings m ON m.id=s.meeting_id JOIN boards b ON b.id=m.board_id,
-                                   websearch_to_tsquery('english', %s) q
-                             WHERE {' AND '.join(where)} ORDER BY rank DESC LIMIT %s""", [query, *args, lim]).fetchall():
-                    r["link"] = meeting_link(r["meeting_id"])
-                    out.append(r)
-            if "cards" in kinds:
-                where, args = ["k.town_slug=%s", "to_tsvector('english', k.card::text) @@ q"], [slug]
-                if tid:
-                    where.append("EXISTS (SELECT 1 FROM topic_mentions x WHERE x.topic_id=%s AND x.document_id=k.document_id AND x.status='accepted')")
-                    args.append(tid)
-                if board:
-                    where.append("cat.board ILIKE %s")
-                    args.append(f"%{board}%")
-                for r in c.execute(
-                        f"""SELECT 'card' AS kind, k.document_id, k.part, k.page_from, k.page_to, d.title, d.url,
-                                   k.card->>'date' AS date, ts_rank(to_tsvector('english', k.card::text), q) AS rank,
-                                   ts_headline('english', coalesce(k.card->>'summary', k.card::text), q,
-                                               'MaxFragments=2, MaxWords=35, MinWords=12') AS snippet
-                              FROM document_cards k JOIN documents d ON d.id=k.document_id
-                              LEFT JOIN doc_catalog cat ON cat.document_id=d.id,
-                                   websearch_to_tsquery('english', %s) q
-                             WHERE {' AND '.join(where)} ORDER BY rank DESC LIMIT %s""", [query, *args, lim]).fetchall():
-                    r["link"] = page_link(r.pop("url"), r["page_from"])
-                    out.append(r)
-        if d0 or d1:
-            out = [r for r in out if r["kind"] != "card" or not r["date"] or
-                   ((not d0 or str(r["date"]) >= str(d0)) and (not d1 or str(r["date"]) <= str(d1)))]
-        out.sort(key=lambda r: -r["rank"])
-        for r in out:
+            rows = c.execute(
+                """SELECT kind, document_id, meeting_id, part, page, locator, title, date, year_only, board, doc_type, url,
+                          rank, doc_hits, snippet
+                     FROM search_hits(%s, %s, %s, %s, %s, %s, %s, NULL, %s, 3, %s, 0)""",
+                (slug, query, sql_kinds, board, d0, d1, tid, sort, lim)).fetchall()
+            counts = c.execute("SELECT kind, hits, items FROM search_counts(%s, %s, %s, %s, %s, %s)",
+                               (slug, query, board, d0, d1, tid)).fetchall()
+            tops = [] if tid else c.execute(
+                """SELECT topic_id, title, name_match, evidence, meetings, documents, priority_rank
+                     FROM search_topics(%s, %s) LIMIT 5""", (slug, query)).fetchall()
+        back = {v: k for k, v in kind_map.items()}
+        out = []
+        for r in rows:
+            kind = {"page": "document", "meeting": "meeting", "card": "card"}[r.pop("kind")]
+            r["kind"] = kind
+            r["snippet"] = (r["snippet"] or "").replace("<mark>", "").replace("</mark>", "")
+            r["link"] = meeting_link(r["meeting_id"]) if kind == "meeting" else page_link(r.pop("url"), r["page"])
+            r.pop("url", None)
+            if r.pop("year_only") and r["date"]:
+                r["date"] = str(r["date"])[:4]   # only the catalog year is known
             r["rank"] = round(r["rank"], 4)
-        return _clean({"query": query, "count": len(out[:lim]), "results": out[:lim]})
+            if kind != "document":
+                r.pop("doc_hits", None)
+            out.append(r)
+        for t in tops:
+            t["link"] = topic_link(t["topic_id"])
+        return _clean({"query": query, "count": len(out),
+                       "totals": {back[k["kind"]]: {"matches": k["hits"], "items": k["items"]} for k in counts if k["kind"] in back},
+                       "topics": tops, "results": out})
 
     @mcp.tool(annotations=READ)
     def get_meeting(meeting_id: int) -> dict:

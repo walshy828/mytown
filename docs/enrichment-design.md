@@ -214,7 +214,7 @@ Official Python MCP SDK (check the class name at build time: released versions c
 | `get_topic(id)` | dossier, timeline, key numbers, who decides, next deadline, evidence (with quotes and links), related topics, goals |
 | `related(topic_id)` | topics sharing meetings, documents, boards or goals, with the shared evidence |
 | `connect(a, b)` | the evidence where two topics, boards or goals appear together, by date |
-| `search(query, kinds?, board?, since?, until?, topic?)` | ranked passages from documents (by page), meeting summaries and cards, with ids and links |
+| `search(query, kinds?, board?, since?, until?, topic?, sort?)` | ranked passages from documents (by page), meeting summaries and cards, with ids and links, plus matching topics; same SQL as the site's /search ([search-design.md](search-design.md)) |
 | `get_meeting(id)` | summary, documents, video links |
 | `get_document(id, pages?)` | text by page, card, catalog metadata |
 | `get_goals()` · `get_decisions(days?)` · `get_money(topic?)` | goals with evidence counts; ranked decisions; money items |

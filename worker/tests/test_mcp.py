@@ -57,7 +57,10 @@ def test_read_tools(settings):  # noqa: F811
         server, ("town_overview", {}), ("get_topic", {"topic_id": "fy28-budget-override"}),
         ("search", {"query": "Coslin", "kinds": ["documents"]}), ("get_meeting", {"meeting_id": mid}),
         ("get_topic", {"topic_id": "budget"}), ("get_document", {"document_id": 0}))
-    assert not (e1 or e2 or e3 or e4)
+    (e7, sc), = _call(server, ("search", {"query": "costco", "sort": "newest"}))
+    assert not (e1 or e2 or e3 or e4 or e7)
+    assert sc["topics"][0]["topic_id"] == "costco" and sc["topics"][0]["name_match"]      # found by its name
+    assert sr["totals"]["documents"]["items"] == 1 and sr["results"][0]["doc_hits"] >= 1
     assert ov["five"][0]["topic_id"] == scores[0]["topic_id"] == "fy28-budget-override"
     assert tp["evidence"][0]["link"].endswith(f"/meetings/{mid}") and tp["score"]["rank"] == 1
     assert sr["results"][0]["page"] == 1 and sr["results"][0]["link"] == "https://x/pb1#page=1"

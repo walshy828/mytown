@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { NavLinks, NavLinksView, ViewSwitch } from "@/components/nav";
+import { HeaderSearch } from "@/components/search-box";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -27,6 +28,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <NavLinks />
             </Suspense>
             <div className="ml-auto flex items-center gap-3">
+              <Suspense fallback={null}>
+                <HeaderSearch />
+              </Suspense>
               <ViewSwitch />
               <Link href="/admin" className="text-xs text-white/50 hover:text-white">Admin</Link>
             </div>
