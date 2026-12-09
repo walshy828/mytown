@@ -108,15 +108,6 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
           </div>
         )}
         <h1 className="mt-2 max-w-4xl font-display text-4xl font-semibold leading-tight tracking-tight text-[var(--brand-ink)]">{title}</h1>
-        {s && s.goal_ids.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-2">
-            {s.goal_ids.map((g) => (
-              <Link key={g} href={`/goals#${g}`} className="rounded-full hover:underline">
-                <GoalTag>Select Board goal: {goals.get(g)?.title ?? g}</GoalTag>
-              </Link>
-            ))}
-          </div>
-        )}
       </div>
 
       {/* Catch me up */}
@@ -129,6 +120,19 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
           )}
           {data.why_it_matters && (
             <p className="mt-4 leading-relaxed text-stone-700"><span className="font-semibold text-stone-900">Why it matters. </span>{data.why_it_matters}</p>
+          )}
+          {s && s.goal_ids.length > 0 && (
+            <div className="mt-6 border-t border-stone-100 pt-4">
+              <p className="text-xs font-medium text-stone-500">May relate to these Select Board goals</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {s.goal_ids.map((g) => (
+                  <Link key={g} href={`/goals#${g}`} className="rounded-full hover:underline">
+                    <GoalTag>{goals.get(g)?.title ?? g}</GoalTag>
+                  </Link>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-stone-400">Matched by AI from meeting records. The Select Board has not reviewed these links.</p>
+            </div>
           )}
         </div>
         <div className="rounded-2xl bg-[var(--brand)] p-6 text-white">
