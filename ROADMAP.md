@@ -137,7 +137,14 @@ These already line up with the summary categories (`money`, topics, `volunteer_o
   and the debt note in the FY24 audited statements) into `web/content/money/money.json`. Re-run it when new documents arrive:
   `python -m towndigest.money --budget-doc ID --audit-doc ID --out ../web/content/money`. Payoff years are estimated from how interest falls, and labelled as estimates.
   Not covered yet: CPA, water and Algonquin regional debt.
-- **Still to do:** phase 3, more of "Your government" from the 2013–2022 reports;
+- **Phase 3 done (2026-12-08): department histories.** All 13 annual reports (2013–2025) are carded. Each department
+  with 3+ years has a page at `/government/<id>`: year-by-year summaries, trend charts of what it counted, and
+  "Did it do what it said it would?" (334 plans checked against later reports: 97 done, 50 under way, 19 promised again,
+  1 dropped, 167 never mentioned again). [history.py](worker/towndigest/history.py) merges department ids across years,
+  exports per-department tasks for Haiku agents (verdicts and series can only cite item ids, and `--validate` checks them),
+  and builds `web/content/government/history.json`. Re-run `--export`, the agents, then `--build` after a new report is carded.
+- **Still to do:** who's appointed and where the gaps are (board rosters vs. vacancies); matching the ~60 new topic ids
+  the report readers made to existing issues;
   an AI decision-path pass per topic (the current path is put together from votes and next steps in meeting summaries, so some steps are loosely related); interest lenses.
 
 ### Next steps (smallest useful first)

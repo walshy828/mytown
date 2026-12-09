@@ -144,3 +144,15 @@ def test_number_must_be_in_its_quote():
     assert "is not in its quote" in cards.check_card(DocumentCard.model_validate(wrong), pages, 1, 3)[0]
     wrong["sections"][0]["metrics"][0]["source"]["read_from"] = "page_image"
     assert cards.check_card(DocumentCard.model_validate(wrong), pages, 1, 3) == []
+
+
+def test_number_in_quote_negative_amount():
+    assert cards.number_in_quote(-1234567, "Change in net position (1,234,567)")
+    assert cards.number_in_quote(-5, "a loss of -5 positions")
+    assert not cards.number_in_quote(-999, "no such figure here")
+
+
+def test_number_in_quote_cents_without_leading_zero():
+    assert cards.number_in_quote(0.5, "shift differential of $.50/hour")
+    assert cards.number_in_quote(0.6, "$.60 per hour")
+    assert not cards.number_in_quote(0.5, "$.75/hour")

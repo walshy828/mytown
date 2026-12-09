@@ -172,12 +172,14 @@ def number_in_quote(value: float, quote: str) -> bool:
     "seven", "fifth", "$3.788 billion", "327 MG", "$241k" count."""
     q = quote.lower()
     flat = re.sub(r"[,.$\s']", "", q)
-    v = float(value)
+    v = abs(float(value))  # a loss prints as "(1,234)" or "-1,234": match the digits
     iv = int(round(v))
     if v == iv and str(iv) in flat:
         return True
     if v != iv and (re.sub(r"\D", "", f"{v:g}") in flat or re.sub(r"\D", "", f"{v:.2f}") in flat):
         return True
+    if 0 < v < 1 and re.search(rf"(?<!\d)\.{f'{v:.2f}'[2:]}(?!\d)", q):
+        return True  # "$.50/hour" prints 0.50 without its leading zero
     if iv == 1 or (v == iv and iv < len(_WORDS) and re.search(rf"\b{_WORDS[iv]}\b", q)):
         return True
     if v == iv and 1 <= iv <= len(_ORDINALS) and re.search(rf"\b{_ORDINALS[iv - 1]}\b", q):

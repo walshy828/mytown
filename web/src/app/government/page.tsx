@@ -4,6 +4,8 @@ import { Empty, Loading, Section, usd } from "@/components/ui";
 import { getVacancies } from "@/lib/data";
 import { getBoardCounts, getLatestAnnualReport, type Profile } from "@/lib/government";
 import { getGoals } from "@/lib/goals";
+import { PromiseBar } from "@/components/history";
+import { displayName, getAllHistories, historyId, tally } from "@/lib/history";
 import { getView } from "@/lib/view";
 
 export const metadata = { title: "Your government" };
@@ -25,6 +27,7 @@ export default function GovernmentPage() {
       <Suspense fallback={<Loading />}>
         <Paths />
       </Suspense>
+      <PromisesKept />
       <Suspense fallback={<Loading />}>
         <Departments />
       </Suspense>
@@ -105,13 +108,47 @@ async function Departments() {
         {!research && " Switch to Research (top right) to see commitments and challenges."}
       </p>
       <ul className="grid gap-4 md:grid-cols-2">
-        {r.profiles.map((p) => <ProfileCard key={p.body} p={p} research={research} url={r.url} />)}
+        {r.profiles.map((p) => <ProfileCard key={p.body} p={p} research={research} url={r.url} hid={historyId(p.body)} />)}
       </ul>
     </Section>
   );
 }
 
-function ProfileCard({ p, research, url }: { p: Profile; research: boolean; url: string }) {
+/** Across departments: how many of the plans in their annual reports a later report says were done. */
+function PromisesKept() {
+  const hs = getAllHistories().filter((h) => (h.promises?.length ?? 0) >= 3)
+    .map((h) => ({ h, t: tally(h.promises!), n: h.promises!.length }))
+    .sort((a, b) => b.n - a.n);
+  if (!hs.length) return null;
+  const all = tally(hs.flatMap((x) => x.h.promises!));
+  const total = hs.reduce((a, x) => a + x.n, 0);
+  const first = Math.min(...hs.flatMap((x) => x.h.years));
+  return (
+    <Section title="Did they do what they said?">
+      <p className="-mt-1 mb-5 max-w-3xl text-sm text-stone-500">
+        Every plan departments and boards put in their annual reports since {first}, checked against the reports that came after.
+        Later reports say <strong className="text-stone-800">{all.done} of {total}</strong> were done and {all.in_progress} were under way.
+        Most of the rest are never mentioned again, which isn't the same as failing: annual reports rarely look back.
+      </p>
+      <ul className="grid gap-x-8 gap-y-3 md:grid-cols-2">
+        {hs.map(({ h, t, n }) => (
+          <li key={h.body}>
+            <Link href={`/government/${h.body}`} className="group block">
+              <span className="flex items-baseline justify-between gap-3 text-sm">
+                <span className="font-medium text-stone-900 group-hover:text-[var(--brand)] group-hover:underline">{displayName(h)}</span>
+                <span className="whitespace-nowrap tabular-nums text-stone-500">{t.done} done of {n}</span>
+              </span>
+              <span className="mt-1 block"><PromiseBar t={t} total={n} /></span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-xs text-stone-500">Green: done · blue: under way · amber: promised again · red: dropped or changed · grey: not mentioned again.</p>
+    </Section>
+  );
+}
+
+function ProfileCard({ p, research, url, hid }: { p: Profile; research: boolean; url: string; hid: string | null }) {
   const lead = p.lead;
   return (
     <li className="rounded-2xl border border-stone-200 bg-white p-5">
@@ -129,11 +166,14 @@ function ProfileCard({ p, research, url }: { p: Profile; research: boolean; url:
           {p.people.length > 1 && <p className="text-xs text-stone-500">People named: {p.people.slice(0, 8).map((x) => `${x.name} (${x.role})`).join(" · ")}</p>}
         </div>
       )}
-      {p.pages.length > 0 && (
-        <a href={`${url}#page=${p.pages[0]}`} className="mt-3 inline-block text-xs text-[var(--brand)] hover:underline">
-          Report page{p.pages.length > 1 ? "s" : ""} {p.pages[0]}{p.pages.length > 1 ? `–${p.pages.at(-1)}` : ""} →
-        </a>
-      )}
+      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+        {hid && <Link href={`/government/${hid}`} className="font-medium text-[var(--brand)] hover:underline">History, numbers and promises kept →</Link>}
+        {p.pages.length > 0 && (
+          <a href={`${url}#page=${p.pages[0]}`} className="text-[var(--brand)] hover:underline">
+            Report page{p.pages.length > 1 ? "s" : ""} {p.pages[0]}{p.pages.length > 1 ? `–${p.pages.at(-1)}` : ""} →
+          </a>
+        )}
+      </div>
     </li>
   );
 }
