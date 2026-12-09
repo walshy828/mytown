@@ -227,7 +227,7 @@ def test_match_judge_import(settings, tmp_path):  # noqa: F811
     with db.connect(settings.database_url) as conn:
         town = _town(conn)
         doc_id = _costco(conn, town)
-        assert sweep.chunk_documents(conn, town.slug) == {"documents": 1, "chunks": 3}
+        assert sweep.chunk_documents(conn, town.slug) == {"documents": 1, "chunks": 3, "document_ids": [doc_id]}
         assert sweep.chunk_documents(conn, town.slug)["documents"] == 0          # unchanged text isn't redone
         res = sweep.match_topics(conn, town.slug)
         assert res["new_candidates"] == 1                                         # page 3 is excluded (gift card)

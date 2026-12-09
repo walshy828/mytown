@@ -13,7 +13,9 @@ Town: `southborough-ma`. Commands run from `worker/` as `.venv/bin/python -m tow
 pointing at `localhost:5433`. Work folder: `data/southborough-ma/work/<YYYY-MM-DD-HHMM>/` (one per refresh).
 
 The same steps are MCP tools on the `mytown` server (`.mcp.json`): `enrichment_status`, `find_topic_content`,
-`export_work`, `validate_work`, `import_work`, topic edits. Either way works; the CLI is used below. Where you can't
+`export_work`, `validate_work`, `import_work`, topic edits. Either way works; the CLI is used below. The worker also runs summaries, matching and ranking by itself after every
+daily collection (an "Enrichment" run in the admin Run history), so a refresh here is mostly cards, judging, the review
+queue and topic pages. Where you can't
 start subagents (Claude Desktop), do a few tasks inline with `read_work_file` + `submit_work`.
 
 ## Decide the scope first
@@ -75,7 +77,9 @@ evidence newer than their page. One `town-writer` agent per ~4 topics writes `do
 (key numbers must be printed in the evidence; timeline meetings must be in it). Read one whole page yourself against its
 evidence before `topics import`. The title is never changed by the writer.
 
-### 8. Rank — *Phase 4* (`topics rank`). Until then the site ranks on each request; read the Five from the home page.
+### 8. Rank — *built*
+`topics rank --town southborough-ma` snapshots today's scores and reports the Five and what changed (the nightly
+enrichment run does this too). Put the Five before/after in the report.
 
 ## Running agents
 

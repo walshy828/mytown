@@ -5,7 +5,7 @@ import { Bodies, EditorNote, HeatBadge, ScoreHelp, ScoreWorking, Sparkline, Tren
 import { nextStep } from "@/components/topic-bits";
 import { Badge, CATEGORY, fmtDate, Loading, Section, usd } from "@/components/ui";
 import { getTopic, type ItemRow } from "@/lib/dashboard";
-import { getGoalTitles, getTopicAliases, getTopicScore, getTopicScores } from "@/lib/priority";
+import { getGoalTitles, getTopicAliases, getTopicRankHistory, getTopicScore, getTopicScores } from "@/lib/priority";
 import { getView } from "@/lib/view";
 
 export default function TopicPage({ params }: PageProps<"/topics/[id]">) {
@@ -55,7 +55,8 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
   const topicId = decodeURIComponent(id);
   const merged = (await getTopicAliases()).get(topicId);
   if (merged) redirect(`/topics/${encodeURIComponent(merged)}`);
-  const [t, s, all, goals, view] = await Promise.all([getTopic(topicId), getTopicScore(topicId), getTopicScores(), getGoalTitles(), getView()]);
+  const [t, s, all, goals, view, history] = await Promise.all([getTopic(topicId), getTopicScore(topicId), getTopicScores(),
+    getGoalTitles(), getView(), getTopicRankHistory(topicId)]);
   if (!t) notFound();
   const research = view === "research";
   const data = t.topic?.data ?? {};
@@ -240,6 +241,14 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
             <ScoreWorking t={s} />
             <p className="mt-3 text-xs text-stone-500">Mentions by board (weight × count):{" "}
               {s.bodies.map((b) => `${b.name} ${b.weight}×${b.n}`).join(" · ")}</p>
+            {history.length > 1 && (
+              <p className="mt-1 text-xs text-stone-500">Rank over time:{" "}
+                {[90, 60, 30, 7].map((d) => {
+                  const day = new Date(Date.now() - d * 86400000).toISOString().slice(0, 10);
+                  const h = [...history].reverse().find((x) => x.day <= day);
+                  return h ? `#${h.rank} ${d} days ago` : null;
+                }).filter(Boolean).join(" · ")}{" · "}#{s.rank} today</p>
+            )}
           </div>
         </Section>
       )}

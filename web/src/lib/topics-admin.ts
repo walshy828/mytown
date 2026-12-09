@@ -61,3 +61,13 @@ export async function getEvidenceCounts() {
        FROM topic_mentions WHERE town_slug=$1 AND status='accepted'`, [TOWN]);
   return r;
 }
+
+export type EnrichRun = { id: number; status: string; started_at: string; finished_at: string | null; steps: string[];
+  counts: Record<string, number>; started_by: string | null };
+
+/** The latest enrichment runs (worker/towndigest/enrich.py), newest first. */
+export async function getEnrichRuns(limit = 3) {
+  return q<EnrichRun>(
+    `SELECT id, status, started_at::text, finished_at::text, sources AS steps, counts, options->>'started_by' AS started_by
+       FROM runs WHERE town_slug=$1 AND trigger='enrich' ORDER BY started_at DESC LIMIT $2`, [TOWN, limit]);
+}

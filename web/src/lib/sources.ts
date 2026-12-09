@@ -30,7 +30,7 @@ export const DATED_TYPES = new Set(["civicplus_agendacenter", "youtube_channel",
 /** Sources that read files someone uploads to the worker's inbox, rather than the web. */
 export const INBOX_TYPES = new Set(["ma_databank_import", "shi_import"]);
 
-export type RunKind = "daily" | "manual" | "custom" | "catalog" | "import";
+export type RunKind = "daily" | "manual" | "custom" | "catalog" | "import" | "enrich";
 
 export const KINDS: { key: RunKind; label: string; note: string }[] = [
   { key: "daily", label: "Daily", note: "The scheduled run every morning" },
@@ -38,6 +38,15 @@ export const KINDS: { key: RunKind; label: string; note: string }[] = [
   { key: "custom", label: "Custom", note: "Chosen dates and sources (includes older 180-day backfills)" },
   { key: "catalog", label: "Catalog", note: "Document catalog runs on their own" },
   { key: "import", label: "Import", note: "Uploaded Databank or housing files" },
+  { key: "enrich", label: "Enrichment", note: "AI summaries, topic matching and the daily topic ranking (after each daily run, or started by hand)" },
+];
+
+/** The steps of an enrichment run (worker/towndigest/enrich.py), shown where a collection run shows sources. */
+export const ENRICH_STEPS: { id: string; label: string; note: string; nightly: boolean }[] = [
+  { id: "summaries", label: "Meeting summaries (AI)", note: "Summarize meetings whose agenda, minutes or transcript changed", nightly: true },
+  { id: "match", label: "Topic matching", note: "Index new documents and match them against every topic's search terms (no AI)", nightly: true },
+  { id: "judge", label: "Judge matches (AI)", note: "Decide whether matched passages are really about their topic, with the API (up to 300 passages a run)", nightly: false },
+  { id: "rank", label: "Topic ranking", note: "Save today's scores and note topics new to the Five", nightly: true },
 ];
 
 export const kindLabel = (k: RunKind) => KINDS.find((x) => x.key === k)?.label ?? k;
@@ -48,7 +57,8 @@ const sqlList = (ids: string[]) => (ids.length ? `ARRAY[${ids.map((i) => `'${i.r
 export function runKindSql(sources: SourceInfo[]): string {
   const catalog = sources.filter((s) => s.type === "civicplus_documents").map((s) => s.id);
   const inbox = sources.filter((s) => INBOX_TYPES.has(s.type)).map((s) => s.id);
-  return `(CASE WHEN trigger = 'schedule' THEN 'daily'
+  return `(CASE WHEN trigger = 'enrich' THEN 'enrich'
+                WHEN trigger = 'schedule' THEN 'daily'
                 WHEN trigger IN ('custom', 'backfill') THEN 'custom'
                 WHEN cardinality(sources) > 0 AND sources <@ ${sqlList(catalog)} THEN 'catalog'
                 WHEN cardinality(sources) > 0 AND sources <@ ${sqlList(inbox)} THEN 'import'

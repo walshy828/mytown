@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BOARD_WEIGHT_NOTE, BOOST_LABEL, HALF_LIFE_DAYS, HEAT_LABEL, type Heat, type TopicScore } from "@/lib/priority";
+import { BOARD_WEIGHT_NOTE, BOOST_LABEL, HALF_LIFE_DAYS, HEAT_LABEL, type Heat, TOP_N, type TopicScore } from "@/lib/priority";
 import { usd } from "@/lib/fmt";
 import { Help } from "./help";
 
@@ -106,6 +106,15 @@ export function TopicLink({ id, children, className = "" }: { id: string; childr
 }
 
 /** Discloses an editor's boost or feature. Simple view: a small tag; Research view: points, reason and end date. */
+/** "New to the Five" when a topic in the top five wasn't there a week ago (from the daily snapshots). */
+export function NewToFive({ t, weekAgo }: { t: TopicScore; weekAgo: number | undefined | null }) {
+  if (t.rank > TOP_N || (weekAgo != null && weekAgo <= TOP_N)) return null;
+  return (
+    <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-900"
+      title={weekAgo ? `Ranked #${weekAgo} a week ago` : "Not ranked a week ago"}>New to the Five</span>
+  );
+}
+
 export function EditorNote({ t, research }: { t: TopicScore; research: boolean }) {
   if (!t.featured && !t.boost) return null;
   const label = t.featured ? "Editor's pick" : `Editor's priority${research ? ` +${t.boost}` : ""}`;

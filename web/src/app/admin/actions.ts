@@ -36,6 +36,14 @@ export async function startCustomRun(_prev: RunState, form: FormData): Promise<R
   return post("/run", params, `Custom run started: ${sources.length} source${sources.length > 1 ? "s" : ""}, ${since} to ${until}.`);
 }
 
+/** Start an enrichment run (worker/towndigest/enrich.py) with the chosen steps. */
+export async function startEnrich(_prev: RunState, form: FormData): Promise<RunState> {
+  const steps = form.getAll("step").map(String).filter((s) => /^(summaries|match|judge|rank)$/.test(s));
+  if (!steps.length) return { ok: false, message: "Choose at least one step." };
+  return post("/enrich", new URLSearchParams({ town: TOWN, steps: steps.join(",") }),
+    "Enrichment started. Progress shows on the Overview tab and in Run history.");
+}
+
 /** Ask a running collection run to stop after the step it is on. */
 export async function stopRun(_prev: RunState, form: FormData): Promise<RunState> {
   const run = String(form.get("run") ?? "");

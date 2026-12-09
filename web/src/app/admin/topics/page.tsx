@@ -2,7 +2,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { HeatBadge } from "@/components/priority";
 import { TOP_N } from "@/lib/priority";
-import { type AdminTopic, getAdminTopics, getEvidenceCounts, getProposals } from "@/lib/topics-admin";
+import { fmtWhen } from "@/lib/sources";
+import { type AdminTopic, type EnrichRun, getAdminTopics, getEnrichRuns, getEvidenceCounts, getProposals } from "@/lib/topics-admin";
+import { EnrichForm } from "../run-controls";
+import { StatusBadge } from "../run-views";
 import { EditableRow, ProposalActions, TopicForm, TopicList } from "./forms";
 
 export const metadata = { title: "Topics" };
@@ -20,7 +23,9 @@ export default function TopicsAdminPage({ searchParams }: PageProps<"/admin/topi
 async function TopicsAdmin({ searchParams }: { searchParams: PageProps<"/admin/topics">["searchParams"] }) {
   const sp = await searchParams;
   const all = sp.proposals === "all";
-  const [topics, { rows: proposals, total }, ev] = await Promise.all([getAdminTopics(), getProposals(all ? 1000 : 40), getEvidenceCounts()]);
+  const [topics, { rows: proposals, total }, ev, runs] = await Promise.all([getAdminTopics(), getProposals(all ? 1000 : 40),
+    getEvidenceCounts(), getEnrichRuns()]);
+  const enriching = runs.some((r) => r.status === "running" && !r.finished_at);
   const options = topics.filter((t) => !t.hidden).map((t) => ({ id: t.topic_id, title: t.title }))
     .sort((a, b) => a.title.localeCompare(b.title));
   const ranked = topics.filter((t) => t.score && t.status !== "closed");
@@ -36,6 +41,22 @@ async function TopicsAdmin({ searchParams }: { searchParams: PageProps<"/admin/t
           The ranking is the one the site shows: evidence first, then any editor&apos;s priority you set here.
           Every boost and feature is labeled on the site. See <code>docs/enrichment-design.md</code> §4.
         </p>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">Enrichment</h2>
+        <p className="text-sm text-stone-600">
+          Runs by itself after every daily collection (summaries, matching, ranking). Run it here after adding search terms
+          to a topic, or to judge waiting matches with the API.
+        </p>
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="rounded-lg border border-stone-200 bg-white p-4"><EnrichForm busy={enriching} provider={process.env.AI_PROVIDER ?? null} /></div>
+          <div className="rounded-lg border border-stone-200 bg-white p-4">
+            <h3 className="text-sm font-semibold">Recent enrichment runs</h3>
+            {runs.length ? <ul className="mt-2 space-y-2">{runs.map((r) => <EnrichRunRow key={r.id} r={r} />)}</ul>
+              : <p className="mt-2 text-sm text-stone-500">None yet.</p>}
+          </div>
+        </div>
       </section>
 
       <section className="space-y-3">
@@ -137,5 +158,22 @@ function TopicTable({ rows }: { rows: AdminTopic[] }) {
         );
       })}
     </div>
+  );
+}
+
+const COUNT_LABEL: Record<string, string> = {
+  summaries: "summaries", documents_indexed: "documents indexed", new_matches: "new matches", judged: "passages judged",
+  evidence_added: "evidence added", topics_ranked: "topics ranked",
+};
+
+function EnrichRunRow({ r }: { r: EnrichRun }) {
+  const counts = Object.entries(r.counts ?? {}).filter(([, n]) => n).map(([k, n]) => `${n} ${COUNT_LABEL[k] ?? k}`);
+  return (
+    <li className="text-sm">
+      <Link href={`/admin/runs/${r.id}`} className="font-medium hover:underline">{fmtWhen(r.started_at)}</Link>{" "}
+      <StatusBadge status={r.status} />
+      <span className="text-stone-500"> · {r.started_by === "schedule" ? "nightly" : r.started_by ?? "by hand"}</span>
+      {counts.length > 0 && <span className="block text-xs text-stone-500">{counts.join(" · ")}</span>}
+    </li>
   );
 }

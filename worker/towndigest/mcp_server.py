@@ -78,9 +78,14 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True) -> MCPSe
                                  AND finished_at IS NOT NULL ORDER BY finished_at DESC LIMIT 1""", (slug,)).fetchone()
             waiting = topics.status(c, slug)
             decisions = _decisions(c, 30)[:10]
+            week = {r["topic_id"]: r["rank"] for r in c.execute(
+                """SELECT topic_id, rank FROM topic_score_history WHERE town_slug=%s AND day = (SELECT max(day)
+                     FROM topic_score_history WHERE town_slug=%s AND day <= current_date - 7)""", (slug, slug)).fetchall()}
         five = [{k: s[k] for k in ("rank", "topic_id", "title", "score", "base_score", "boost", "boost_reason", "featured",
                                    "trend", "mentions_30d", "boards", "biggest_usd", "strategic", "last_date")}
-                | {"what_it_is": s["what_it_is"], "link": topic_link(s["topic_id"])} for s in scores[:rank.TOP_N]]
+                | {"what_it_is": s["what_it_is"], "rank_a_week_ago": week.get(s["topic_id"]),
+                   "new_to_five": bool(week) and (week.get(s["topic_id"]) or 999) > rank.TOP_N,
+                   "link": topic_link(s["topic_id"])} for s in scores[:rank.TOP_N]]
         return _clean({"today": date.today(), "five": five, "decisions_next_30_days": decisions,
                        "last_run": last, "waiting": waiting, "topics": len(scores)})
 
@@ -530,11 +535,72 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True) -> MCPSe
                     or {}).get("search_terms"):
                 raise ToolError(f"{tid} has no search terms: set them with update_topic first")
             chunked = sweep.chunk_documents(c, slug)
+            chunked.pop("document_ids")
             res = sweep.match_topics(c, slug, topic_ids=[tid])
             waiting = c.execute("SELECT count(*) AS n FROM topic_candidates WHERE topic_id=%s AND status='pending'",
                                 (tid,)).fetchone()["n"]
         return _clean({"topic_id": tid, "passages_indexed": chunked, "new_matches": res.get("new_candidates", 0),
                        "waiting_to_judge": waiting})
+
+    # ---------------- admin: server-mode runs ----------------
+
+    @mcp.tool(annotations=WRITE)
+    def start_enrichment(steps: list[Literal["summaries", "match", "judge", "rank"]] | None = None,
+                         topic_ids: list[str] | None = None) -> dict:
+        """Start a server-mode enrichment run with the API key in .env (ask the user first: it costs API money).
+        Default steps: summaries, match, rank (the nightly ones); add 'judge' to judge waiting matches with the API.
+        It runs in this server's process, so keep the session open until get_run says it finished."""
+        from .enrich import NIGHTLY, EnrichRunning, running, start_in_background
+        with conn() as c:
+            if other := running(c, slug):
+                raise ToolError(f"enrichment run {other} is already running; watch it with get_run({other})")
+        try:
+            start_in_background(settings, town, steps=steps or list(NIGHTLY), trigger="mcp", topic_ids=topic_ids)
+        except EnrichRunning as e:
+            raise ToolError(str(e)) from e
+        import time
+        for _ in range(20):
+            time.sleep(0.25)
+            with conn() as c:
+                if rid := running(c, slug):
+                    return {"started": True, "run_id": rid, "steps": steps or list(NIGHTLY),
+                            "next": f"get_run({rid}) for progress; stop_run({rid}) to stop it"}
+        return {"started": True, "note": "the run has not shown up yet; check list_runs"}
+
+    @mcp.tool(annotations=READ)
+    def get_run(run_id: int) -> dict:
+        """A collection or enrichment run: status, live progress per step or source, counts, errors and new items."""
+        with conn() as c:
+            r = c.execute("""SELECT id, trigger, status, sources, options, started_at, finished_at, progress, counts,
+                                    errors, jsonb_array_length(items) AS new_items, items, stop_requested
+                               FROM runs WHERE id=%s AND town_slug=%s""", (run_id, slug)).fetchone()
+        if not r:
+            raise ToolError(f"no run {run_id}")
+        r["items"] = (r["items"] or [])[:30]
+        r["link"] = f"{web}/admin/runs/{run_id}"
+        return _clean(r)
+
+    @mcp.tool(annotations=READ)
+    def list_runs(kind: Literal["any", "enrich", "collect"] = "any", limit: int = 10) -> dict:
+        """Recent runs, newest first: collection runs (sources) and enrichment runs (steps)."""
+        cond = {"any": "true", "enrich": "trigger = 'enrich'", "collect": "trigger <> 'enrich'"}[kind]
+        with conn() as c:
+            rows = c.execute(f"""SELECT id, trigger, status, sources, started_at, finished_at, counts,
+                                        jsonb_array_length(errors) AS errors FROM runs
+                                  WHERE town_slug=%s AND {cond} ORDER BY started_at DESC LIMIT %s""",
+                             (slug, max(1, min(limit, 50)))).fetchall()
+        return _clean({"runs": rows})
+
+    @mcp.tool(annotations=WRITE)
+    def stop_run(run_id: int) -> dict:
+        """Ask a running collection or enrichment run to stop after the step it is on."""
+        with conn() as c:
+            n = c.execute("UPDATE runs SET stop_requested=true WHERE id=%s AND town_slug=%s AND status='running'",
+                          (run_id, slug)).rowcount
+            c.commit()
+        if not n:
+            raise ToolError(f"run {run_id} is not running")
+        return {"stopping": run_id}
 
     # ---------------- admin: the hand-off ----------------
 

@@ -22,6 +22,8 @@
   towndigest topics validate FILE...       judge-out / reconcile-out / dossier-out files (no database needed)
   towndigest topics import --town X FILE...   store checked judge / reconcile / dossier files
   towndigest enrich status --town X        what the refresh process has waiting (docs/enrichment-design.md)
+  towndigest enrich run --town X [--steps summaries,match,judge,rank] [--topic ID]   server-mode enrichment run
+  towndigest topics rank --town X [--limit DAYS]   snapshot today's topic scores (and rebuild DAYS of history first)
   towndigest mcp --town X [--read-only]    MCP server on stdio: ask questions, run the refresh hand-off
   towndigest digest --town X [--end 2026-12-05] [--no-push]   weekly digest + topic updates (+ ntfy push)
   towndigest catalog --town X [--export DIR] [--import FILE...]   document catalog counts and model triage hand-off
@@ -98,7 +100,7 @@ def main(argv: list[str] | None = None) -> int:
     sm.add_argument("--model", default="claude-haiku", help="model label for imported summaries")
     tp = sub.add_parser("topics", help="topic evidence, review queue and admin edits")
     tp.add_argument("action", choices=["sync", "proposals", "create", "update", "merge", "decide", "chunk", "match",
-                                       "export", "validate", "import"])
+                                       "export", "validate", "import", "rank"])
     tp.add_argument("args", nargs="*")
     tp.add_argument("--town")
     tp.add_argument("--topic", action="append", default=[], help="only this topic (repeatable)")
@@ -123,8 +125,10 @@ def main(argv: list[str] | None = None) -> int:
     tp.add_argument("--unhide", dest="hidden", action="store_false", default=None)
     tp.add_argument("--into")
     en = sub.add_parser("enrich", help="the refresh process (see docs/enrichment-design.md)")
-    en.add_argument("action", choices=["status"])
+    en.add_argument("action", choices=["status", "run"])
     en.add_argument("--town", required=True)
+    en.add_argument("--steps", default=None, help="comma list of summaries,match,judge,rank (default: the nightly steps)")
+    en.add_argument("--topic", action="append", default=[], help="judge/match only this topic (repeatable)")
     mc = sub.add_parser("mcp", help="MCP server on stdio (docs/enrichment-design.md §5)")
     mc.add_argument("--town", help="town slug (default: the only configured town)")
     mc.add_argument("--read-only", action="store_true", help="question tools only, no admin or refresh tools")
@@ -218,6 +222,17 @@ def main(argv: list[str] | None = None) -> int:
 
     if a.cmd == "topics":
         return _topics_cmd(settings, a)
+
+    if a.cmd == "enrich" and a.action == "run":
+        from .enrich import NIGHTLY, STEPS, run_enrich
+
+        steps = [s for s in (a.steps or ",".join(NIGHTLY)).split(",") if s]
+        if any(s not in STEPS for s in steps):
+            print(f"--steps must be some of {', '.join(STEPS)}", file=sys.stderr)
+            return 2
+        print(json.dumps(run_enrich(settings, towns[a.town], steps=steps, trigger="cli", topic_ids=a.topic or None),
+                         indent=2, default=str))
+        return 0
 
     if a.cmd == "enrich":
         from datetime import date as _date
@@ -413,10 +428,18 @@ def _topics_cmd(settings: Settings, a) -> int:
         return 2
     with db.connect(settings.database_url) as conn:
         try:
-            if a.action == "chunk":
+            if a.action == "rank":
+                from .enrich import snapshot
+
+                from .enrich import backfill
+
+                out = {"backfill": backfill(conn, a.town, a.limit)} if a.limit else {}
+                out.update(snapshot(conn, a.town))
+            elif a.action == "chunk":
                 from . import sweep
 
                 out = sweep.chunk_documents(conn, a.town, limit=a.limit)
+                out.pop("document_ids")
             elif a.action == "match":
                 from . import sweep
 

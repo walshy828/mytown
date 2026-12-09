@@ -3,12 +3,12 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { MeetingList, MoneyRow, RiskList, VoteRow } from "@/components/blocks";
 import { DecisionRow } from "@/components/decision-row";
-import { Bodies, EditorNote, HeatBadge, ScoreHelp, ScoreMeter, Sparkline, TrendTag } from "@/components/priority";
+import { Bodies, EditorNote, HeatBadge, NewToFive, ScoreHelp, ScoreMeter, Sparkline, TrendTag } from "@/components/priority";
 import { firstSentence, NextStep, shortDecider } from "@/components/topic-bits";
 import { Empty, fmtDate, Loading, MoreLink, Section, usd } from "@/components/ui";
 import { getMeetingHeadlines, getMeetings, getNews, getVacancies } from "@/lib/data";
 import { getCounts, getFiscalMetrics, getMoneyItems, getRecentVotes, getRisksAndOpportunities } from "@/lib/dashboard";
-import { getRankedDecisions, getTopicScores, TOP_N, type TopicScore } from "@/lib/priority";
+import { getRankedDecisions, getRankHistory, getTopicScores, TOP_N, type TopicScore } from "@/lib/priority";
 import { getView } from "@/lib/view";
 
 export default function Home() {
@@ -91,7 +91,8 @@ async function Overview() {
 // ---------------- The Southborough Five ----------------
 
 async function Five({ research }: { research: boolean }) {
-  const top = (await getTopicScores()).filter((t) => t.status !== "closed").slice(0, TOP_N);
+  const [scores, history] = await Promise.all([getTopicScores(), getRankHistory()]);
+  const top = scores.filter((t) => t.status !== "closed").slice(0, TOP_N);
   if (!top.length) return <Empty>No topics yet. They appear as meetings get AI summaries.</Empty>;
   return (
     <section aria-labelledby="five" className="relative">
@@ -108,13 +109,14 @@ async function Five({ research }: { research: boolean }) {
         <MoreLink href="/topics">See every topic</MoreLink>
       </div>
       <ol className="space-y-4">
-        {top.map((t) => <FiveCard key={t.topic_id} t={t} research={research} />)}
+        {top.map((t) => <FiveCard key={t.topic_id} t={t} research={research}
+          weekAgo={history.known ? history.weekAgo.get(t.topic_id) ?? null : undefined} />)}
       </ol>
     </section>
   );
 }
 
-function FiveCard({ t, research }: { t: TopicScore; research: boolean }) {
+function FiveCard({ t, research, weekAgo }: { t: TopicScore; research: boolean; weekAgo: number | null | undefined }) {
   const decider = shortDecider(t.data.who_decides);
   return (
     <li className="group relative overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition hover:border-stone-300 hover:shadow-md">
@@ -127,6 +129,7 @@ function FiveCard({ t, research }: { t: TopicScore; research: boolean }) {
             <HeatBadge heat={t.heat} score={research ? t.score : undefined} />
             <TrendTag trend={t.trend} />
             {t.strategic && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900">Select Board goal</span>}
+            {weekAgo !== undefined && <NewToFive t={t} weekAgo={weekAgo} />}
             <EditorNote t={t} research={research} />
           </div>
           <h3 className="mt-2 font-display text-2xl font-semibold leading-snug tracking-tight text-stone-900">

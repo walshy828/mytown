@@ -4,6 +4,7 @@
   POST /run?town=<slug>&since_days=&ahead_days=&sources=a,b&trigger=manual|backfill|custom
   POST /run?town=<slug>&since=YYYY-MM-DD&until=YYYY-MM-DD&sources=a,b&label=...   a custom run: exactly those dates
   POST /run/stop?town=<slug>[&run=<id>]   ask running collection runs to stop (they end after the current step)
+  POST /enrich?town=<slug>&steps=summaries,match,judge,rank[&topic=<id>]   start an enrichment run (default: nightly steps)
   POST /ai?town=<slug>&task=summarize|digest
   POST /catalog?town=<slug>&list=<IDs to list>&read=<files to read>   run the document catalog source alone
   POST /catalog?town=<slug>&new_only=1      only look for new files (new IDs, recheck, Archive Center lists)
@@ -62,7 +63,7 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
 
         def do_POST(self):
             u = urlsplit(self.path)
-            if u.path not in ("/run", "/run/stop", "/ai", "/upload", "/catalog", "/catalog/stop", "/topics"):
+            if u.path not in ("/run", "/run/stop", "/ai", "/upload", "/catalog", "/catalog/stop", "/topics", "/enrich"):
                 return self._json(404, {"error": "not found"})
             token = self.headers.get("x-api-token", "")
             if not settings.worker_api_token or not hmac.compare_digest(token, settings.worker_api_token):
@@ -73,6 +74,8 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
                 return self._json(400, {"error": f"unknown town; one of {list(towns)}"})
             if u.path == "/ai":
                 return self._ai(town, q.get("task", "summarize"))
+            if u.path == "/enrich":
+                return self._enrich(town, q)
             if u.path == "/topics":
                 return self._topics(town)
             if u.path == "/upload":
@@ -250,6 +253,19 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
                 log.exception("topics %s failed", action)
                 return self._json(500, {"error": f"{type(e).__name__}: {str(e)[:300]}"})
             self._json(200, {"ok": True, "result": out})
+
+        def _enrich(self, town, q):
+            from .enrich import NIGHTLY, STEPS, EnrichRunning, start_in_background
+
+            steps = [s for s in (q.get("steps") or ",".join(NIGHTLY)).split(",") if s]
+            if not steps or any(s not in STEPS for s in steps):
+                return self._json(400, {"error": f"steps must be some of {', '.join(STEPS)}"})
+            try:
+                start_in_background(settings, town, steps=steps, trigger="admin",
+                                    topic_ids=[q["topic"]] if q.get("topic") else None)
+            except EnrichRunning as e:
+                return self._json(409, {"error": str(e)})
+            self._json(202, {"started": True, "steps": steps})
 
         def _ai(self, town, task):
             from .ai.pipeline import digest_step, summarize_step

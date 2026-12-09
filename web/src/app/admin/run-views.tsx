@@ -1,7 +1,7 @@
 /** Server-rendered pieces shared by the admin pages: the live run panel and run lists. */
 import Link from "next/link";
 import type { RunSummary, SourceInfo, SourceProgress } from "@/lib/admin";
-import { fmtAgo, fmtDay, fmtDuration, fmtWhen, kindLabel, STATUS_STYLE } from "@/lib/sources";
+import { ENRICH_STEPS, fmtAgo, fmtDay, fmtDuration, fmtWhen, kindLabel, STATUS_STYLE } from "@/lib/sources";
 import { AutoRefresh } from "./auto-refresh";
 import { StopButton } from "./run-controls";
 
@@ -9,7 +9,8 @@ export function StatusBadge({ status }: { status: string }) {
   return <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${STATUS_STYLE[status] ?? "bg-stone-100"}`}>{status}</span>;
 }
 
-export const labelFor = (sources: SourceInfo[], id: string) => sources.find((s) => s.id === id)?.label ?? id;
+export const labelFor = (sources: SourceInfo[], id: string) =>
+  sources.find((s) => s.id === id)?.label ?? ENRICH_STEPS.find((s) => s.id === id)?.label ?? id;
 
 /** "All 19 sources", or the chosen ones by name. */
 export function sourcesText(run: RunSummary, sources: SourceInfo[]): string {

@@ -62,11 +62,18 @@ class Scheduler:
                         title="Town Dashboard collect crashed", priority=4, tags=["rotating_light"])
             return
         try:
-            from .ai.pipeline import summarize_step
-            summarize_step(self.settings, town)
+            # Enrichment after collection: summaries, topic matching and the daily score snapshot, as its own run.
+            import os
+
+            from .enrich import NIGHTLY, EnrichRunning, run_enrich
+            steps = [s.strip() for s in os.environ.get("ENRICH_NIGHTLY_STEPS", ",".join(NIGHTLY)).split(",") if s.strip()]
+            if steps:
+                run_enrich(self.settings, town, steps=steps, trigger="schedule")
+        except EnrichRunning:
+            log.info("%s: skipped nightly enrichment, one is already running", town.slug)
         except Exception as e:  # noqa: BLE001
-            log.exception("AI summaries failed for %s", town.slug)
-            notify.send(self.settings, self.settings.ntfy_topic_alerts, f"{town.name}: AI summaries crashed: {e}",
+            log.exception("enrichment failed for %s", town.slug)
+            notify.send(self.settings, self.settings.ntfy_topic_alerts, f"{town.name}: enrichment crashed: {e}",
                         title="Town Dashboard AI step crashed", priority=4, tags=["robot"])
 
     def _digest(self, town: Town) -> None:

@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useMemo, useState } from "react";
-import { DATED_TYPES, GROUPS, INBOX_TYPES, type SourceInfo } from "@/lib/sources";
-import { startCustomRun, startRun, stopRun, type RunState } from "./actions";
+import { DATED_TYPES, ENRICH_STEPS, GROUPS, INBOX_TYPES, type SourceInfo } from "@/lib/sources";
+import { startCustomRun, startEnrich, startRun, stopRun, type RunState } from "./actions";
 
 /** After the worker accepts a run its row appears a moment later: refresh once so the live panel picks it up. */
 function useRefreshAfter(state: RunState) {
@@ -159,6 +159,34 @@ export function CustomRunForm({ sources, busy }: { sources: SourceInfo[]; busy: 
         </button>
         <Message state={state} />
       </div>
+    </form>
+  );
+}
+
+/** Start an enrichment run: the nightly steps are ticked; judging with the API is opt-in. */
+export function EnrichForm({ busy, provider }: { busy: boolean; provider: string | null }) {
+  const [state, action, pending] = useActionState<RunState, FormData>(startEnrich, null);
+  useRefreshAfter(state);
+  return (
+    <form action={action} className="space-y-3">
+      <ul className="space-y-1.5">
+        {ENRICH_STEPS.map((s) => (
+          <li key={s.id}>
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" name="step" value={s.id} defaultChecked={s.nightly} className="mt-1" />
+              <span><span className="font-medium">{s.label}</span>{s.nightly ? "" : " (not in the nightly run)"}
+                <span className="block text-xs text-stone-500">{s.note}</span></span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-stone-500">AI steps use {provider ? <>the <strong>{provider}</strong> API key in .env</> : "the API provider in .env (none is set, so they will be skipped)"}.
+        Reconciling the review queue and rewriting topic pages stay with Claude (&ldquo;refresh the town data&rdquo;).</p>
+      <button disabled={pending || busy}
+        className="rounded-md bg-[var(--brand)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
+        {busy ? "Enrichment is running" : pending ? "Starting…" : "Run enrichment"}
+      </button>
+      <Message state={state} />
     </form>
   );
 }

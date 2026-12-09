@@ -39,8 +39,9 @@ def heat(score: float) -> str:
     return "hot" if score >= 50 else "warm" if score >= 20 else "steady" if score >= 8 else "quiet"
 
 
-def topic_scores(conn, town_slug: str, *, today: date | None = None) -> list[dict]:
-    """Every visible topic, ranked, with the inputs that produced its score."""
+def topic_scores(conn, town_slug: str, *, today: date | None = None, as_of: bool = False) -> list[dict]:
+    """Every visible topic, ranked, with the inputs that produced its score. as_of: score the topics as they stood
+    on `today` (only evidence dated by then; for rebuilding history), not today's evidence seen from that day."""
     today = today or date.today()
     topics = conn.execute(
         """SELECT topic_id, title, status, data, first_seen, origin, featured, brief,
@@ -51,12 +52,13 @@ def topic_scores(conn, town_slug: str, *, today: date | None = None) -> list[dic
     for m in conn.execute(
             """SELECT topic_id, source, relevance, event_date, coalesce(board,'') AS board, coalesce(board_priority,3) AS priority,
                       meeting_id, document_id, coalesce(category,'nice') AS category, tax_level, goal_ids, max_usd
-                 FROM topic_mentions WHERE town_slug=%s AND status='accepted' AND event_date IS NOT NULL""",
-            (town_slug,)).fetchall():
+                 FROM topic_mentions WHERE town_slug=%s AND status='accepted' AND event_date IS NOT NULL
+                  AND (NOT %s OR event_date <= %s)""",
+            (town_slug, as_of, today)).fetchall():
         by.setdefault(m["topic_id"], []).append(m)
     events = {r["topic_id"]: r for r in conn.execute(
-        "SELECT topic_id, min(event_date) AS first, max(event_date) AS last FROM topic_events WHERE town_slug=%s GROUP BY 1",
-        (town_slug,)).fetchall()}
+        """SELECT topic_id, min(event_date) AS first, max(event_date) AS last FROM topic_events
+            WHERE town_slug=%s AND (NOT %s OR event_date <= %s) GROUP BY 1""", (town_slug, as_of, today)).fetchall()}
 
     rows = []
     for t in topics:

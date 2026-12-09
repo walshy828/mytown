@@ -91,7 +91,7 @@ def chunk_documents(conn, town_slug: str, *, doc_ids: list[int] | None = None, l
                           chunked_at=now()""", (r["id"], r["h"], len(parts)))
         conn.commit()
         n_chunks += len(parts)
-    return {"documents": len(rows), "chunks": n_chunks}
+    return {"documents": len(rows), "chunks": n_chunks, "document_ids": [r["id"] for r in rows]}
 
 
 # ---------------- match ----------------
@@ -150,13 +150,8 @@ def match_topics(conn, town_slug: str, *, topic_ids: list[str] | None = None, do
 
 def after_collection(conn, town_slug: str) -> dict:
     """The nightly step: chunk new or changed documents, then match every topic's terms against just those."""
-    before = {r["document_id"] for r in conn.execute(
-        "SELECT document_id FROM doc_chunk_state s JOIN documents d ON d.id=s.document_id WHERE d.town_slug=%s "
-        "AND s.body_md5 = md5(d.body)", (town_slug,))}
     out = chunk_documents(conn, town_slug)
-    changed = [r["document_id"] for r in conn.execute(
-        "SELECT s.document_id FROM doc_chunk_state s JOIN documents d ON d.id=s.document_id WHERE d.town_slug=%s",
-        (town_slug,)) if r["document_id"] not in before]
+    changed = out.pop("document_ids")
     out["match"] = match_topics(conn, town_slug, doc_ids=changed) if changed else {"new_candidates": 0}
     return out
 
@@ -176,9 +171,9 @@ def _source_line(r: dict) -> str:
     return " · ".join(bits)
 
 
-def export_judge(conn, town_slug: str, out_dir: Path, *, topic_ids: list[str] | None = None,
-                 limit: int | None = None, batch: int = JUDGE_BATCH) -> list[str]:
-    """Write judge-in-NNN.json files (one topic per file) for pending candidates, best matches first."""
+def judge_tasks(conn, town_slug: str, *, topic_ids: list[str] | None = None, limit: int | None = None,
+                batch: int = JUDGE_BATCH) -> list[dict]:
+    """Pending candidates as judging tasks (one topic per task, best matches first), without instructions."""
     where, args = ["k.town_slug=%s", "k.status='pending'"], [town_slug]
     if topic_ids:
         where.append("k.topic_id = ANY(%s)")
@@ -193,27 +188,34 @@ def export_judge(conn, town_slug: str, out_dir: Path, *, topic_ids: list[str] | 
     topics = {r["topic_id"]: r for r in conn.execute(
         "SELECT topic_id, title, coalesce(brief, data->>'what_it_is') AS brief, search_terms, exclude_terms FROM topics "
         "WHERE town_slug=%s", (town_slug,))}
-    out_dir.mkdir(parents=True, exist_ok=True)
-    existing = sorted(out_dir.glob("judge-in-*.json"))
-    n = len(existing)
-    written = []
     by_topic: dict[str, list[dict]] = {}
     for r in rows:
         by_topic.setdefault(r["topic_id"], []).append(r)
+    tasks = []
     for tid, cands in by_topic.items():
         t = topics[tid]
         for i in range(0, len(cands), batch):
-            n += 1
-            name = out_dir / f"judge-in-{n:03d}.json"
-            name.write_text(json.dumps({
+            tasks.append({
                 "task": "topic_match_judgement",
-                "instructions": JUDGE_INSTRUCTIONS.format(out=f"judge-out-{n:03d}.json"),
                 "topic": {"topic_id": tid, "title": t["title"], "brief": t["brief"],
                           "search_terms": t["search_terms"], "exclude_terms": t["exclude_terms"]},
                 "candidates": [{"candidate_id": c["id"], "source": _source_line(c), "matched": c["terms"],
-                                "passage": _trim(c["text"], c["terms"])} for c in cands[i:i + batch]],
-            }, indent=1, ensure_ascii=False))
-            written.append(str(name))
+                                "passage": _trim(c["text"], c["terms"])} for c in cands[i:i + batch]]})
+    return tasks
+
+
+def export_judge(conn, town_slug: str, out_dir: Path, *, topic_ids: list[str] | None = None,
+                 limit: int | None = None, batch: int = JUDGE_BATCH) -> list[str]:
+    """Write judge-in-NNN.json files (one topic per file) for pending candidates, best matches first."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    n = len(sorted(out_dir.glob("judge-in-*.json")))
+    written = []
+    for t in judge_tasks(conn, town_slug, topic_ids=topic_ids, limit=limit, batch=batch):
+        n += 1
+        name = out_dir / f"judge-in-{n:03d}.json"
+        name.write_text(json.dumps({"task": t["task"], "instructions": JUDGE_INSTRUCTIONS.format(out=f"judge-out-{n:03d}.json"),
+                                    "topic": t["topic"], "candidates": t["candidates"]}, indent=1, ensure_ascii=False))
+        written.append(str(name))
     return written
 
 
@@ -295,46 +297,54 @@ def validate_judge(path: Path) -> list[str]:
 
 
 def import_judge(conn, town_slug: str, paths: list[Path], *, model: str = "claude-haiku") -> dict:
-    aliases = alias_map(conn, town_slug)
     done, rejected = Counter(), []
     for path in paths:
         try:
             task, out = _pair(path)
-            problems = check_judge(task, out)
-            if problems:
-                raise ValueError("; ".join(problems[:8]))
-            tid = resolve(aliases, task["topic"]["topic_id"])
-            for v in out["verdicts"]:
-                k = conn.execute(
-                    """SELECT k.id, k.document_id, c.seq, c.page, c.locator, d.meeting_id, d.title AS doc_title,
-                              d.published_at, d.meta, m.meeting_date, b.name AS board, b.priority, cat.year, cat.board AS cat_board
-                         FROM topic_candidates k JOIN doc_chunks c ON c.id=k.chunk_id JOIN documents d ON d.id=k.document_id
-                         LEFT JOIN meetings m ON m.id=d.meeting_id LEFT JOIN boards b ON b.id=m.board_id
-                         LEFT JOIN doc_catalog cat ON cat.document_id=d.id
-                        WHERE k.id=%s AND k.town_slug=%s""", (v["candidate_id"], town_slug)).fetchone()
-                if k is None:
-                    continue   # the document changed since export; its passages were rebuilt
-                conn.execute("UPDATE topic_candidates SET status=%s, confidence=%s, judged_by=%s, judged_at=now() WHERE id=%s",
-                             (v["verdict"], v["confidence"], f"model:{model}", k["id"]))
-                done[v["verdict"]] += 1
-                if v["verdict"] == "not":
-                    continue
-                when = k["meeting_date"] or _parse_doc_date(
-                    title_date(k["doc_title"]), k["published_at"] and k["published_at"].date(), (k["meta"] or {}).get("catalog", {}).get("year"), k["year"])
-                conn.execute(
-                    """INSERT INTO topic_mentions (town_slug, ref, topic_id, raw_topic_id, source, relevance, meeting_id,
-                                                   document_id, page, event_date, title, quote, board, board_priority,
-                                                   category, confidence, status, found_by)
-                       VALUES (%s,%s,%s,%s,'sweep',%s,%s,%s,%s,%s,%s,%s,%s,%s,'nice',%s,%s,%s)
-                       ON CONFLICT (town_slug, ref) DO UPDATE SET relevance=EXCLUDED.relevance, quote=EXCLUDED.quote,
-                         title=EXCLUDED.title, confidence=EXCLUDED.confidence, status=EXCLUDED.status
-                       WHERE topic_mentions.found_by <> 'human'""",
-                    (town_slug, f"sweep:{tid}:{k['document_id']}:{k['seq']}", tid, task["topic"]["topic_id"], v["verdict"],
-                     k["meeting_id"], k["document_id"], k["page"], when, (v.get("note") or k["doc_title"] or "")[:300],
-                     v["quote"][:400], k["board"] or k["cat_board"], k["priority"], v["confidence"],
-                     "accepted" if v["confidence"] in ("high", "medium") else "proposed", f"model:{model}"))
-            conn.commit()
+            done.update(store_verdicts(conn, town_slug, task, out, model=model))
         except (KeyError, ValueError, json.JSONDecodeError, FileNotFoundError) as e:
             conn.rollback()
             rejected.append({"file": path.name, "error": f"{type(e).__name__}: {str(e)[:500]}"})
     return {"verdicts": dict(done), "rejected": rejected}
+
+
+def store_verdicts(conn, town_slug: str, task: dict, out: dict, *, model: str) -> Counter:
+    """Check one task's verdicts and store them (raises ValueError with the problems; commits on success).
+    about/mention become sweep evidence: accepted for high/medium confidence, proposed for low."""
+    problems = check_judge(task, out)
+    if problems:
+        raise ValueError("; ".join(problems[:8]))
+    done: Counter = Counter()
+    tid = resolve(alias_map(conn, town_slug), task["topic"]["topic_id"])
+    for v in out["verdicts"]:
+        k = conn.execute(
+            """SELECT k.id, k.document_id, c.seq, c.page, c.locator, d.meeting_id, d.title AS doc_title,
+                      d.published_at, d.meta, m.meeting_date, b.name AS board, b.priority, cat.year, cat.board AS cat_board
+                 FROM topic_candidates k JOIN doc_chunks c ON c.id=k.chunk_id JOIN documents d ON d.id=k.document_id
+                 LEFT JOIN meetings m ON m.id=d.meeting_id LEFT JOIN boards b ON b.id=m.board_id
+                 LEFT JOIN doc_catalog cat ON cat.document_id=d.id
+                WHERE k.id=%s AND k.town_slug=%s""", (v["candidate_id"], town_slug)).fetchone()
+        if k is None:
+            continue   # the document changed since export; its passages were rebuilt
+        conn.execute("UPDATE topic_candidates SET status=%s, confidence=%s, judged_by=%s, judged_at=now() WHERE id=%s",
+                     (v["verdict"], v["confidence"], f"model:{model}", k["id"]))
+        done[v["verdict"]] += 1
+        if v["verdict"] == "not":
+            continue
+        when = k["meeting_date"] or _parse_doc_date(
+            title_date(k["doc_title"]), k["published_at"] and k["published_at"].date(),
+            (k["meta"] or {}).get("catalog", {}).get("year"), k["year"])
+        conn.execute(
+            """INSERT INTO topic_mentions (town_slug, ref, topic_id, raw_topic_id, source, relevance, meeting_id,
+                                           document_id, page, event_date, title, quote, board, board_priority,
+                                           category, confidence, status, found_by)
+               VALUES (%s,%s,%s,%s,'sweep',%s,%s,%s,%s,%s,%s,%s,%s,%s,'nice',%s,%s,%s)
+               ON CONFLICT (town_slug, ref) DO UPDATE SET relevance=EXCLUDED.relevance, quote=EXCLUDED.quote,
+                 title=EXCLUDED.title, confidence=EXCLUDED.confidence, status=EXCLUDED.status
+               WHERE topic_mentions.found_by <> 'human'""",
+            (town_slug, f"sweep:{tid}:{k['document_id']}:{k['seq']}", tid, task["topic"]["topic_id"], v["verdict"],
+             k["meeting_id"], k["document_id"], k["page"], when, (v.get("note") or k["doc_title"] or "")[:300],
+             v["quote"][:400], k["board"] or k["cat_board"], k["priority"], v["confidence"],
+             "accepted" if v["confidence"] in ("high", "medium") else "proposed", f"model:{model}"))
+    conn.commit()
+    return done

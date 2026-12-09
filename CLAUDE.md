@@ -59,7 +59,10 @@ and admin tools for topics and the refresh hand-off. `--read-only` drops the adm
 ## Collection runs (admin page)
 
 - Admin tabs: Overview (what's running, what needs attention), Collection (Run now, custom runs, per-source status,
-  files too large to download), Run history (filter by kind, one page per run), Document catalog, Budget data.
+  files too large to download), Run history (filter by kind, one page per run), Topics (ranking, review queue,
+  "Run enrichment"), Document catalog, Budget data.
+- After the daily collection the worker starts an enrichment run (`ENRICH_NIGHTLY_STEPS`, default
+  `summaries,match,rank`): API summaries, topic matching, and the daily score snapshot (`topic_score_history`).
 - Custom run = chosen sources over exactly the chosen dates: the admin form, or
   `towndigest run --town X --sources agendacenter,youtube --since 2026-01-01 --until 2026-03-31`.
   Only the Agenda Center, YouTube and Drive folder sources use the dates; the rest check their whole page every time.

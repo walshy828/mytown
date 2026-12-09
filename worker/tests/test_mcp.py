@@ -75,7 +75,7 @@ def test_read_only_has_no_admin_tools(settings):  # noqa: F811
             return {t.name for t in (await c.list_tools()).tools}
     ro, full = asyncio.run(names(False)), asyncio.run(names(True))
     assert "search" in ro and not ro & {"create_topic", "merge_topics", "import_work", "submit_work"}
-    assert {"create_topic", "merge_topics", "export_work", "import_work"} <= full
+    assert {"create_topic", "merge_topics", "export_work", "import_work", "start_enrichment", "get_run", "stop_run"} <= full
 
 
 def test_find_judge_submit_import(settings):  # noqa: F811

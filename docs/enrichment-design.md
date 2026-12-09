@@ -256,7 +256,7 @@ the chat uses, so keep that to single topics).
 | **1. Topics foundation** ✅ 2026-12-09 | migration 0014; backfill `topic_mentions` from summaries + cards; aliases; scoring reads mentions + boost; admin Topics tab (rank with working, create, boost/feature, merge, proposals); KNOWN TOPICS with briefs; Issues → Topics rename; `summarize --export/--validate/--import`; `enrich status` | You can define Costco, boost it, and every new summary/card is offered it. Cards count toward ranking. The 249 stray ids get reviewed |
 | **2. Sweeps and dossiers** ✅ 2026-12-09 | `doc_chunks` full-text; `topics match/export/validate/import` for judge, reconcile, dossier; match step in the worker after every collection; `town-writer` agent | "Add Costco and find everything" works end to end; topic pages rebuilt from all evidence |
 | **3. MCP over stdio** ✅ 2026-12-09 | read tools + admin/enrichment tools | Ask Claude questions across the data; run the refresh from Claude Desktop |
-| **4. Server mode + history** | `runs.kind='enrich'`, nightly chain, admin button; `topic_score_history`; "new to the Five" | Hands-off nightly upkeep |
+| **4. Server mode + history** ✅ 2026-12-09 | `runs.kind='enrich'`, nightly chain, admin button; `topic_score_history`; "new to the Five" | Hands-off nightly upkeep |
 | **5. Interest + remote** | view counting, interest points; MCP over HTTP with tokens | Reader interest as a factor; Claude on other devices |
 
 ## 7. Decisions for you
@@ -314,3 +314,21 @@ the chat uses, so keep that to single topics).
 - Claude Desktop: add to `claude_desktop_config.json` under `mcpServers`:
   `"mytown": {"command": "<repo>/worker/.venv/bin/towndigest", "args": ["mcp", "--town", "southborough-ma"]}`
   (absolute path; the server reads `.env` from the repo for the database).
+
+## 11. Phase 4 as built (2026-12-09)
+
+- `worker/towndigest/enrich.py`: an enrichment run is a `runs` row with `trigger='enrich'` and its steps in `sources`,
+  so it gets live progress, Stop and run history like a collection run (admin kind "Enrichment"). Steps: `summaries`
+  (the configured `AI_PROVIDER`, as before), `match` (no AI), `judge` (API, through the same checker and storer as
+  agent files, 12 batches of 25 passages per run; opt-in), `rank`. One enrichment run at a time across processes.
+- Nightly: after the daily collection the scheduler runs `ENRICH_NIGHTLY_STEPS` (default `summaries,match,rank`)
+  instead of calling the summaries step directly. Set it to empty to turn enrichment off.
+- Started by hand: admin Topics tab ("Run enrichment", judge unticked by default), `POST /enrich`,
+  `towndigest enrich run --steps ...`, MCP `start_enrichment` (runs in the MCP process: keep the session open) with
+  `get_run`, `list_runs`, `stop_run`.
+- `db/migrations/0016_topic_score_history.sql`; `towndigest topics rank [--limit DAYS]` snapshots today and can rebuild
+  past days from evidence dates (90 days were rebuilt on 2026-12-09; boosts are today's). A ntfy log message goes out
+  when the Five changes.
+- Site: "New to the Five" on the home page (in the Five now, not a week ago); Research view of a topic shows its rank
+  90/60/30/7 days ago. MCP `town_overview` gives each of the Five's rank a week ago.
+- Still agent mode only: reconcile and dossiers (§3 recommendation), and cards.
