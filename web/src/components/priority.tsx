@@ -115,7 +115,7 @@ export function TopicLink({ id, children, className = "" }: { id: string; childr
 export function NewToFive({ t, weekAgo }: { t: TopicScore; weekAgo: number | undefined | null }) {
   if (t.rank > TOP_N || (weekAgo != null && weekAgo <= TOP_N)) return null;
   return (
-    <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-900"
+    <span className="rounded-full bg-[var(--brand)]/10 px-2 py-0.5 text-xs font-medium text-[var(--brand-ink)]"
       title={weekAgo ? `Ranked #${weekAgo} a week ago` : "Not ranked a week ago"}>New to the Five</span>
   );
 }

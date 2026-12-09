@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Badge, Empty, Loading, PageHeader } from "@/components/ui";
-import { BodyName, Icon } from "@/components/visual";
+import { Icon } from "@/components/visual";
 import { docTypeIcon } from "@/lib/visual";
 import { SearchBox } from "@/components/search-box";
 import { HitList, SortLinks, WholeSiteLink } from "@/components/search-results";
@@ -122,7 +122,8 @@ async function Catalog({ searchParams }: { searchParams: Promise<Record<string, 
                 {r.file_ext && r.file_ext !== "pdf" && <span className="text-xs uppercase text-stone-400">{r.file_ext}</span>}
                 <span className="ml-auto flex flex-wrap gap-1.5">
                   {r.high_value && <Badge tone="brand">must-read</Badge>}
-                  {r.board && <BodyName slug={r.board} name={r.board.replaceAll("-", " ").replace(/^./, (c) => c.toUpperCase())} className="text-xs text-stone-600" />}
+                  {/* One icon per row (the type, at the start); the board stays a word. */}
+                  {r.board && <Badge>{r.board.replaceAll("-", " ")}</Badge>}
                   {r.doc_type ? <Badge tone="stone">{TYPE_LABEL[r.doc_type] ?? r.doc_type}</Badge> : <Badge tone="amber">not sorted</Badge>}
                   {r.collection && <Badge tone="sky">archive</Badge>}
                 </span>

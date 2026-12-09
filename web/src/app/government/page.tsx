@@ -39,7 +39,7 @@ export default function GovernmentPage() {
 }
 
 function Box({ title, sub, tone = "white", icon, children }: { title: string; sub: string; tone?: "brand" | "white" | "accent"; icon?: IconName; children?: React.ReactNode }) {
-  const cls = tone === "brand" ? "bg-[var(--brand)] text-white border-transparent" : tone === "accent" ? "bg-amber-50 border-amber-200" : "bg-white border-stone-200";
+  const cls = tone === "brand" ? "bg-[var(--brand)] text-white border-transparent" : tone === "accent" ? "bg-[color-mix(in_srgb,var(--accent)_12%,white)] border-[color-mix(in_srgb,var(--accent)_35%,white)]" : "bg-white border-stone-200";
   return (
     <div className={`rounded-xl border p-4 ${cls}`}>
       <p className="flex items-center gap-2 font-display text-lg font-semibold">

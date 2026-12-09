@@ -82,7 +82,7 @@ export function AreaMark({ area, size = 28 }: { area: { area_id: string; title: 
 
 const pillStyle = (color: string) => ({
   background: `color-mix(in srgb, ${color} 13%, white)`,
-  color: `color-mix(in srgb, ${color} 78%, black)`,
+  color: `color-mix(in srgb, ${color} 60%, black)`,   // ≥ 4.5:1 on the pill for every status (checked in Phase 5)
 });
 
 /** A status with its color, glyph and word. The label defaults to the status's own ("Done", "Under way"). */

@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { SearchBox } from "@/components/search-box";
 import { Bodies, EditorNote, HeatBadge, ScoreHelp, ScoreWorking, Sparkline, TrendTag } from "@/components/priority";
 import { nextStep, shortDecider } from "@/components/topic-bits";
-import { AreaMark, BodyChain, BodyIcon, BodyName, Icon } from "@/components/visual";
+import { AreaMark, BodyChain, BodyIcon, BodyName, GoalTag, Icon } from "@/components/visual";
 import type { IconName } from "@/lib/visual";
 import { Badge, CATEGORY, fmtDate, Loading, Section, usd } from "@/components/ui";
 import { getTopic, type ItemRow } from "@/lib/dashboard";
@@ -111,8 +111,8 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
         {s && s.goal_ids.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-2">
             {s.goal_ids.map((g) => (
-              <Link key={g} href={`/goals#${g}`} className="rounded-full border border-amber-200 bg-amber-50 px-3 py-0.5 text-xs font-medium text-amber-900 hover:border-amber-400">
-                Select Board goal: {goals.get(g)?.title ?? g}
+              <Link key={g} href={`/goals#${g}`} className="rounded-full hover:underline">
+                <GoalTag>Select Board goal: {goals.get(g)?.title ?? g}</GoalTag>
               </Link>
             ))}
           </div>

@@ -108,7 +108,7 @@ function Hit({ h, view, p }: { h: SearchHit; view: View; p: SearchParams }) {
     <li className="px-4 py-3">
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm">
         {hitDate(h) && <span className="text-stone-500">{hitDate(h)}</span>}
-        {!isMeeting && h.board && <span className="inline-flex items-center gap-1 text-stone-500">· <BodyIcon slug={h.board} size={13} className="text-stone-400" />{h.board.replaceAll("-", " ")}</span>}
+        {!isMeeting && h.board && <span className="text-stone-500">· {h.board.replaceAll("-", " ")}</span>}
         {type && <span className="text-xs text-stone-400">{type}</span>}
         {h.page && h.kind === "page" && <span className="text-xs text-stone-400">p. {h.page}</span>}
         {h.locator && <span className="text-xs text-stone-400">at {h.locator}</span>}

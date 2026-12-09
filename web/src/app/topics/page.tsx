@@ -252,7 +252,7 @@ function Table({ rows, areaTitle }: { rows: TopicScore[]; areaTitle: Map<string,
                 {t.also_area_ids.length > 0 && <span className="block text-stone-400">also {t.also_area_ids.map((a) => areaTitle.get(a) ?? a).join(", ")}</span>}
               </td>
               <td className="px-3 py-2"><ScoreMeter score={t.score} heat={t.heat} /></td>
-              <td className="px-3 py-2">{t.strategic ? <span title={t.goal_ids.join(", ")} className="text-amber-800">●</span> : <span className="text-stone-300">–</span>}</td>
+              <td className="px-3 py-2">{t.strategic ? <span title={t.goal_ids.join(", ")}><Icon name="Target" size={15} className="text-[color-mix(in_srgb,var(--accent)_55%,black)]" label="Select Board goal" /></span> : <span className="text-stone-300">–</span>}</td>
               <td className="px-3 py-2 text-right tabular-nums">{t.biggest_usd ? usd(t.biggest_usd) : "–"}</td>
               <td className="px-3 py-2"><Sparkline weekly={t.weekly} heat={t.heat} /></td>
               <td className="px-3 py-2 text-right tabular-nums">{t.mentions_30d} <span className="text-stone-400">({t.mentions_prev_30d})</span></td>

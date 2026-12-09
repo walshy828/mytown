@@ -1,7 +1,7 @@
 import type { PromiseRow, PromiseStatus, Series } from "@/lib/history";
 import { STATUS_LABEL } from "@/lib/history";
 import { STATUS, type StatusKind } from "@/lib/visual";
-import { Legend } from "./visual";
+import { Legend, StatusPill } from "./visual";
 
 const fmt = (v: number, unit: string) =>
   unit === "usd" ? (v >= 1e6 ? `$${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `$${Math.round(v / 1e3)}K` : `$${Math.round(v)}`)
@@ -43,16 +43,8 @@ export function TrendChart({ s, years }: { s: Series; years: [number, number] })
   );
 }
 
-export const STATUS_STYLE: Record<PromiseStatus, string> = {
-  done: "bg-emerald-50 text-emerald-900 ring-emerald-200",
-  in_progress: "bg-sky-50 text-sky-900 ring-sky-200",
-  repeated: "bg-amber-50 text-amber-900 ring-amber-200",
-  changed: "bg-red-50 text-red-900 ring-red-200",
-  no_word: "bg-stone-50 text-stone-600 ring-stone-200",
-};
-
 export function StatusChip({ status }: { status: PromiseStatus }) {
-  return <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ${STATUS_STYLE[status]}`}>{STATUS_LABEL[status]}</span>;
+  return <StatusPill kind={PROMISE_STATUS[status]}>{STATUS_LABEL[status]}</StatusPill>;
 }
 
 /** Promise outcomes on the site's one status palette (lib/visual.ts). */

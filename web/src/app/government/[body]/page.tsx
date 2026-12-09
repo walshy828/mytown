@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PromiseBar, PromiseItem, StatusChip, TrendChart } from "@/components/history";
+import { BodyIcon } from "@/components/visual";
 import { Loading, Section } from "@/components/ui";
 import { displayName, getBodyHistory, STATUS_LABEL, tally, type PromiseStatus } from "@/lib/history";
 import { getRosters, plainName } from "@/lib/government";
@@ -43,7 +44,7 @@ async function Body({ params }: { params: PageProps<"/government/[body]">["param
     <div className="space-y-10">
       <header>
         <Link href="/government" className="text-sm text-[var(--brand)] hover:underline">← Your government</Link>
-        <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-stone-900 md:text-4xl">{name}</h1>
+        <h1 className="mt-2 flex items-center gap-3 font-display text-3xl font-semibold tracking-tight text-stone-900 md:text-4xl"><BodyIcon slug={h.body} name={name} size={30} />{name}</h1>
         <p className="mt-1 text-stone-600">
           {h.years.length} annual reports, {first}–{last}{lead ? ` · ${lead.name}, ${lead.role}` : ""}
         </p>

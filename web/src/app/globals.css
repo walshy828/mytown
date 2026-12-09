@@ -8,7 +8,7 @@
   /* One status palette, one meaning per color (docs/visual-language.md §3c; registry in src/lib/visual.ts).
      Every use also shows a glyph or word, so color is never the only cue. */
   --status-urgent: #b4442c;     /* trouble, pressing */
-  --status-attention: #d98a2b;  /* soon, slipping */
+  --status-attention: #b8741d;  /* soon, slipping (darkened from #d98a2b for 3:1 against the paper) */
   --status-done: #2f7d4f;       /* done, good */
   --status-active: #4f7a9a;     /* under way, upcoming */
   --status-quiet: #a8a29e;      /* quiet, no data */

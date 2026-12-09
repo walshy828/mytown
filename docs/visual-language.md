@@ -222,8 +222,20 @@ blue, at risk amber, behind red, done green; "Active" activity green with a risi
 (`DOC_TYPE_ICON` / `docTypeIcon` in lib/visual.ts), board icons on documents and search hits (body-icons.json now also
 covers the document catalog's board names). Not done: per-type icons in the documents Type filter.
 
-**Phase 5: review.** Screenshot every page in Simple and Research, desktop and phone; check the "one icon per item" and
-"one meaning per color" rules; remove anything that didn't earn its place.
+**Phase 5: review — done 2026-12-09.** Every public page checked in Simple and Research on desktop, and the main pages on
+a phone; grayscale and a deuteranopia filter on /government, /who-serves and /goals; contrast computed for every status
+color. Changes from the review:
+- **Contrast:** `--status-attention` darkened from #d98a2b to #b8741d (marks now 3.6:1 on the paper, were 2.6:1);
+  `StatusPill` text now mixes 60% of the color with black (all six statuses ≥ 5.5:1 on their pill; amber and grey were
+  3.8 and 3.6). `--status-quiet` stays light (2.4:1) on purpose: it means "nothing here" and always has a word or glyph.
+- **One meaning per color:** promise chips on department pages (`StatusChip`) now use `StatusPill`; topic-page goal links
+  use `GoalTag` (were amber); "New to the Five" uses brand (was blue, which means under way); the "You, the voters" box
+  uses the accent tint (was amber, which means attention); the Research topic table marks goals with the target glyph.
+- **One icon per item:** document rows and document search hits keep the type icon and show the board as a word.
+- **Gaps filled:** department pages (/government/<id>) have their icon in the title; Learn guides each have an icon.
+- **Left as is:** charts that use green/red for better/worse (trend charts, budget changes, levy room) — that is the
+  done/good vs urgent/trouble meaning. Search-term highlights stay amber (`<mark>`). Stacked promise bars depend on color
+  in grayscale, but every bar has "x done of n" beside it, a legend with glyphs, and a tooltip per segment.
 
 ## 8. Open questions
 
