@@ -85,6 +85,10 @@ devices with bearer tokens (`MCP_TOKENS`, scopes read/admin; compose service `mc
   (`getRosters` in `web/src/lib/government.ts`, keyed by board slug = department id). A chair change shows as a run notice;
   people who drop off the page stay on record with `current = false`. To cover another board, add a `board_roster`
   source to the town yaml.
+- Who serves on every board and committee comes from the `roster_pdf` source (the Town Clerk's "Board and Committee Members"
+  PDF, parsed from `pdftotext -layout`): members, roles, term ends and vacant seats go in `roster_snapshots` / `roster_entries`
+  (one snapshot per change of the PDF), shown on `/who-serves` (Library). The Select Board page roster above still wins for the
+  current chair. The annual report's Town Officers page (page 12) is the cross-check.
 - Request pacing to a host is shared by every client in the worker process, so a catalog run beside the daily run
   still keeps the site's 3-second pace.
 

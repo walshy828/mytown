@@ -51,6 +51,7 @@ async function Vacancies() {
             <strong className="text-stone-900">{v.total_open} open seats</strong> on {v.rows.length} boards and committees
             {v.as_of && <> — Town Clerk list as of {fmtDate(v.as_of, { month: "long", day: "numeric", year: "numeric" })}</>}.
             Some listed seats may belong to committees that rarely meet; check with the Town Clerk.
+            See <Link href="/who-serves" className="text-[var(--brand)] hover:underline">who serves now and when each term ends</Link>.
           </p>
           <ul className="grid gap-2 sm:grid-cols-2">
             {v.rows.map((r) => (

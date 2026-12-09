@@ -48,6 +48,11 @@ sources:
     board: select-board
     board_name: Select Board
 
+  - id: board-members
+    label: "Board and Committee Members (Town Clerk list: who serves, term ends, vacancies)"
+    type: roster_pdf
+    url: https://www.southboroughma.gov/DocumentCenter/View/2387
+
   - id: vacancies
     label: "Board vacancies list"
     type: pdf_watch

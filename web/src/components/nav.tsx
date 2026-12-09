@@ -10,12 +10,13 @@ const LINKS = [
   { href: "/topics", label: "Topics", note: "Everything the town is working on, ranked" },
   { href: "/decisions", label: "Decisions", note: "What's being decided, by whom, and when" },
   { href: "/budget", label: "Money", note: "The budget, your tax bill and what's driving costs" },
-  { href: "/government", label: "Government", note: "Boards, who's who and how to take part", also: ["/goals", "/about", "/involved", "/learn"] },
+  { href: "/government", label: "Government", note: "Boards, who's who and how to take part", also: ["/goals", "/about", "/involved", "/learn", "/who-serves"] },
 ];
 
 const LIBRARY = [
   { href: "/meetings", label: "Meetings", note: "Every agenda, summary and video" },
   { href: "/documents", label: "Documents", note: "Everything the town has posted" },
+  { href: "/who-serves", label: "Who serves", note: "Board members, term ends and open seats" },
   { href: "/goals", label: "Select Board goals", note: "The FY27 plan and progress" },
   { href: "/about", label: "Town at a glance", note: "People, homes, schools, spending" },
   { href: "/learn", label: "Learn the terms", note: "Levy, free cash, 40B and more" },
