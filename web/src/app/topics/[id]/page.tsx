@@ -89,8 +89,10 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
     && x.status !== "closed" && inArea(x, area.area_id)).slice(0, 4) : [];
 
   return (
-    <article className="space-y-12">
+    <article className="space-y-8 md:space-y-10">
       <ViewBeacon topicId={topicId} />
+      {/* Above the fold: title, catch me up, next step and the at-a-glance strip, kept close together */}
+      <div className="space-y-4 md:space-y-5">
       <div>
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-x-1.5 text-sm text-stone-500">
           <Link href="/topics" className="hover:underline">Topics</Link>
@@ -107,35 +109,22 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
             <EditorNote t={s} research={research} />
           </div>
         )}
-        <h1 className="mt-2 max-w-4xl font-display text-4xl font-semibold leading-tight tracking-tight text-[var(--brand-ink)]">{title}</h1>
+        <h1 className="mt-2 max-w-4xl font-display text-3xl md:text-4xl font-semibold leading-tight tracking-tight text-[var(--brand-ink)]">{title}</h1>
       </div>
 
       {/* Catch me up */}
-      <section className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-        <div className="rounded-2xl border border-stone-200 bg-white p-6 md:p-8">
+      <section className="grid gap-4 lg:grid-cols-[1fr_20rem]">
+        <div className="rounded-2xl border border-stone-200 bg-white p-5 md:p-6">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">Catch me up</p>
-          {(data.what_it_is ?? t.topic?.brief) && <p className="mt-2 text-lg leading-relaxed text-stone-800">{data.what_it_is ?? t.topic?.brief}</p>}
+          {(data.what_it_is ?? t.topic?.brief) && <p className="mt-2 leading-relaxed text-stone-800 md:text-lg">{data.what_it_is ?? t.topic?.brief}</p>}
           {!data.what_it_is && t.topic?.brief && (
             <p className="mt-2 text-sm text-stone-500">The editor added this topic to follow. A fuller summary appears as meetings and documents about it are read.</p>
           )}
           {data.why_it_matters && (
             <p className="mt-4 leading-relaxed text-stone-700"><span className="font-semibold text-stone-900">Why it matters. </span>{data.why_it_matters}</p>
           )}
-          {s && s.goal_ids.length > 0 && (
-            <div className="mt-6 border-t border-stone-100 pt-4">
-              <p className="text-xs font-medium text-stone-500">May relate to these Select Board goals</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {s.goal_ids.map((g) => (
-                  <Link key={g} href={`/goals#${g}`} className="rounded-full hover:underline">
-                    <GoalTag>{goals.get(g)?.title ?? g}</GoalTag>
-                  </Link>
-                ))}
-              </div>
-              <p className="mt-2 text-xs text-stone-400">Matched by AI from meeting records. The Select Board has not reviewed these links.</p>
-            </div>
-          )}
         </div>
-        <div className="rounded-2xl bg-[var(--brand)] p-6 text-white">
+        <div className="rounded-2xl bg-[var(--brand)] p-5 md:p-6 text-white">
           {next ? (
             <>
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">{next.past ? "Latest step" : "What happens next"}</p>
@@ -151,7 +140,7 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
 
       {/* Status strip */}
       {s && (
-        <section aria-label="At a glance" className="grid gap-px overflow-hidden rounded-2xl border border-stone-200 bg-stone-200 sm:grid-cols-2 lg:grid-cols-4">
+        <section aria-label="At a glance" className="grid gap-px overflow-hidden rounded-2xl border border-stone-200 bg-stone-200 grid-cols-2 lg:grid-cols-4">
           <Tile label="First came up">{s.first_date ? long(s.first_date) : "—"}</Tile>
           <Tile label="Last discussed">{s.last_date ? long(s.last_date) : "—"}</Tile>
           <Tile label="How much talk">
@@ -161,6 +150,7 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
           <Tile label={`Where (${s.bodies.length} boards)`}><Bodies t={s} max={3} /></Tile>
         </section>
       )}
+      </div>
 
       {/* Decision path */}
       {(path.length > 0 || data.who_decides) && (
@@ -290,6 +280,26 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
         </Section>
       )}
 
+      {s && s.goal_ids.length > 0 && (
+        <details className="group rounded-xl border border-stone-200 bg-white px-4 py-3">
+          <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded text-xs font-medium text-stone-500 hover:text-stone-800 [&::-webkit-details-marker]:hidden">
+            <Icon name="ChevronRight" size={14} className="transition-transform group-open:rotate-90" />
+            <Icon name="Target" size={13} />
+            May relate to {s.goal_ids.length} Select Board {s.goal_ids.length === 1 ? "goal" : "goals"}
+            <span className="text-stone-400 group-open:hidden">· show</span>
+            <span className="hidden text-stone-400 group-open:inline">· hide</span>
+          </summary>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {s.goal_ids.map((g) => (
+              <Link key={g} href={`/goals#${g}`} className="rounded-full hover:underline">
+                <GoalTag>{goals.get(g)?.title ?? g}</GoalTag>
+              </Link>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-stone-400">Matched by AI from meeting records. The Select Board has not reviewed these links.</p>
+        </details>
+      )}
+
       {(subs.length > 0 || near.length > 0) && (
         <Section title={subs.length ? "Part of this topic" : `More in ${area?.title ?? "this area"}`}>
           {subs.length > 0 && <RelatedList rows={subs} />}
@@ -337,7 +347,7 @@ function RelatedList({ rows }: { rows: TopicScore[] }) {
 
 function Tile({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="bg-white p-4">
+    <div className="bg-white px-3 py-2.5 md:px-4 md:py-3">
       <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">{label}</p>
       <div className="mt-1 font-medium text-stone-900">{children}</div>
     </div>

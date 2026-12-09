@@ -19,7 +19,7 @@ export const ICON_NAMES = [
   // document types
   "Milestone", "BookOpen", "SearchCheck", "NotebookPen", "Handshake", "Tag", "Megaphone", "PartyPopper", "Newspaper", "Image", "File",
   // meeting attachments and documents
-  "ListChecks", "Files", "FileText", "Video", "Sparkles", "MessagesSquare",
+  "ListChecks", "Files", "FileText", "Video", "Sparkles", "MessagesSquare", "ChevronRight",
 ] as const;
 export type IconName = (typeof ICON_NAMES)[number];
 
