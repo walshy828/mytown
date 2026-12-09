@@ -1,6 +1,6 @@
 # Site search: design
 
-Status: step 1 built 2026-12-09 (see §7); steps 2–5 proposed.
+Status: steps 1–2 built 2026-12-09 (see §7–8); steps 3–5 proposed.
 
 ## 1. What we have today
 
@@ -186,3 +186,26 @@ an admin review step.
 - Timings on the current data: "costco" counts ~200 ms, a results page ~70 ms, topics ~135 ms; a broad word such as
   "budget" (3,800 passages) ~850 ms for counts. Fine for now; denormalizing date/board onto `doc_chunks` is the first
   fix if it gets slow.
+
+## 8. Step 2 as built (2026-12-09)
+
+- `db/migrations/0020_section_search.sql` (safe to run again):
+  - `search_matches` / `search_counts` / `search_hits` take `p_doc_type` and match `p_board` on a board's slug too.
+  - Topic scope (`p_topic`, also used by MCP `search(topic_id=…)`) is page-accurate now. A meeting counts only when one
+    of the topic's own summary items matches. A page counts when it's within one page of a cited page, or when it
+    names the topic (its search terms) and comes from a document or meeting the topic has evidence in. A card counts
+    when it covers a cited page. Before, a 300-page packet or the annual report counted whole.
+  - `search_items(town, query, filter 'decisions'|'money'|NULL, …)`: matching meeting-summary items, newest first.
+- Shared result components: `web/src/components/search-results.tsx` (hit list, topic list, decision/money items,
+  school budget lines, pager, sort, "search the whole site" link). `SearchBox` takes `action` and hidden fields.
+- Sections:
+  - **Topics** `/topics?q=` (keeps `area`): topics by name, description or evidence.
+  - **Topic page**: "Search this topic's records" box → `/search?topic=ID&q=` (banner, no Topics tab).
+  - **Meetings** `/meetings?q=&board=`: meeting summaries, sortable, board filter kept.
+  - **Documents** `/documents?q=`: now searches inside every page (best page per document), with type/board/year
+    filters; `in=titles` keeps the old title search, which also covers files not read yet.
+  - **Decisions** `/decisions?q=`: decisions and votes, past and upcoming, newest first.
+  - **Money** `/budget?q=`: money items from meetings, plus matching school budget lines (newest year per district,
+    with the year before).
+- Known gaps: the Documents facet counts are for the whole catalog, not the search; the Meetings search covers AI
+  summaries only (agendas, minutes and transcripts are on `/search`); budget lines cover only the school budget books.

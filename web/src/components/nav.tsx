@@ -5,12 +5,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Help } from "@/components/help";
 
+// The logo goes home, so Home isn't repeated in the desktop bar; the phone menu lists it.
 const LINKS = [
-  { href: "/", label: "Home" },
-  { href: "/topics", label: "Topics" },
-  { href: "/decisions", label: "Decisions" },
-  { href: "/budget", label: "Money" },
-  { href: "/government", label: "Your government", also: ["/goals", "/about", "/involved", "/learn"] },
+  { href: "/topics", label: "Topics", note: "Everything the town is working on, ranked" },
+  { href: "/decisions", label: "Decisions", note: "What's being decided, by whom, and when" },
+  { href: "/budget", label: "Money", note: "The budget, your tax bill and what's driving costs" },
+  { href: "/government", label: "Government", note: "Boards, who's who and how to take part", also: ["/goals", "/about", "/involved", "/learn"] },
 ];
 
 const LIBRARY = [
@@ -21,6 +21,9 @@ const LIBRARY = [
   { href: "/learn", label: "Learn the terms", note: "Levy, free cash, 40B and more" },
 ];
 
+const isActive = (path: string | null, l: { href: string; also?: string[] }) =>
+  path !== null && (l.href === "/" ? path === "/" : [l.href, ...(l.also ?? [])].some((h) => path.startsWith(h)));
+
 export function NavLinks() {
   return <NavLinksView path={usePathname()} />;
 }
@@ -28,12 +31,12 @@ export function NavLinks() {
 /** Also used as the Suspense fallback (no active highlight) while the pathname streams in. */
 export function NavLinksView({ path }: { path: string | null }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-1 gap-y-1 text-[15px]">
+    <div className="flex items-center gap-0.5 text-[15px]">
       {LINKS.map((l) => {
-        const active = path !== null && (l.href === "/" ? path === "/" : [l.href, ...(l.also ?? [])].some((h) => path.startsWith(h)));
+        const active = isActive(path, l);
         return (
           <Link key={l.href} href={l.href} aria-current={active ? "page" : undefined}
-            className={`relative rounded-md px-3 py-1.5 transition-colors ${active ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10 hover:text-white"}`}>
+            className={`relative whitespace-nowrap rounded-md px-3 py-1.5 transition-colors ${active ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10 hover:text-white"}`}>
             {l.label}
             {active && <span aria-hidden className="absolute inset-x-3 -bottom-[5px] h-0.5 rounded bg-[var(--accent)]" />}
           </Link>
@@ -61,7 +64,7 @@ function Library({ path }: { path: string | null }) {
   return (
     <div ref={ref} className="relative">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
-        className={`rounded-md px-3 py-1.5 ${active ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10 hover:text-white"}`}>
+        className={`whitespace-nowrap rounded-md px-3 py-1.5 ${active ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10 hover:text-white"}`}>
         Library <span aria-hidden className="text-xs">▾</span>
       </button>
       {open && (
@@ -84,7 +87,7 @@ const readView = () => (typeof document !== "undefined" && /(?:^|; )view=(resear
  * Simple / Research. Lives in the header so it is on every page; stored in a cookie so the server renders the
  * chosen depth. Simple: plain language, the so-what, what happens next. Research: scores, timelines, every source.
  */
-export function ViewSwitch({ tone = "dark" }: { tone?: "dark" | "light" }) {
+export function ViewSwitch({ tone = "dark", compact = false }: { tone?: "dark" | "light"; compact?: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [view, setView] = useState<"simple" | "research" | null>(null);
@@ -97,13 +100,13 @@ export function ViewSwitch({ tone = "dark" }: { tone?: "dark" | "light" }) {
   const dark = tone === "dark";
   return (
     <div role="group" aria-label="How much detail"
-      className={`inline-flex items-center rounded-full p-0.5 text-sm ${dark ? "bg-white/10 ring-1 ring-white/20" : "bg-stone-100 ring-1 ring-stone-200"} ${pending ? "opacity-60" : ""}`}>
+      className={`inline-flex items-center rounded-full p-0.5 ${compact ? "text-xs" : "text-sm"} ${dark ? "bg-white/10 ring-1 ring-white/20" : "bg-stone-100 ring-1 ring-stone-200"} ${pending ? "opacity-60" : ""}`}>
       {(["simple", "research"] as const).map((v) => {
         const on = view === v;
         return (
           <button key={v} type="button" onClick={() => set(v)} aria-pressed={on}
             title={v === "simple" ? "The main points in plain language" : "Scores, timelines, sources and every detail"}
-            className={`rounded-full px-3 py-1 transition-colors ${on
+            className={`rounded-full ${compact ? "px-2.5 py-1" : "px-3 py-1"} transition-colors ${on
               ? dark ? "bg-[var(--accent)] font-medium text-[var(--brand)]" : "bg-[var(--brand)] font-medium text-white"
               : dark ? "text-white/80 hover:text-white" : "text-stone-600 hover:text-stone-900"}`}>
             {v === "simple" ? "Simple" : "Research"}
@@ -138,5 +141,85 @@ export function DollarsToggle({ dollars }: { dollars: "nominal" | "real" }) {
         so a line that still climbs is growing faster than prices; a flat or falling line is getting cheaper in real terms. The dashed gray line shows the amount as originally reported.
       </Help>
     </div>
+  );
+}
+
+/**
+ * Phones and tablets: a Menu button that opens a card under the header with search, the sections (with a line
+ * on what each is for), the library and the Simple / Research switch. Closes on navigation, Escape or a tap outside.
+ */
+export function MobileMenu({ search }: { search: React.ReactNode }) {
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => setOpen(false), [path]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("keydown", onKey);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    panel.current?.focus();   // the panel, not the search field: focusing a field would open the phone keyboard
+    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = overflow; };
+  }, [open]);
+  const home = { href: "/", label: "Home", note: "This week's Southborough Five" };
+  return (
+    <>
+      <button type="button" aria-expanded={open} aria-controls="site-menu" onClick={() => setOpen(!open)}
+        className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium text-white/90 ring-1 ring-white/25 hover:bg-white/10">
+        <svg aria-hidden viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          {open ? <path d="M5 5l10 10M15 5 5 15" /> : <path d="M3 6h14M3 10h14M3 14h14" />}
+        </svg>
+        {open ? "Close" : "Menu"}
+      </button>
+      {open && (
+        <div className="fixed inset-x-0 bottom-0 top-14 z-40">
+          <button type="button" aria-label="Close menu" tabIndex={-1} onClick={() => setOpen(false)}
+            className="absolute inset-0 bg-stone-900/40" />
+          <div id="site-menu" ref={panel} role="dialog" aria-modal="true" aria-label="Site menu" tabIndex={-1}
+            className="relative outline-none mx-auto max-h-full max-w-xl overflow-y-auto rounded-b-2xl bg-[var(--paper,#faf8f5)] px-4 pb-6 pt-4 text-stone-800 shadow-2xl">
+            {search}
+            <nav aria-label="Sections" className="mt-4">
+              <ul className="divide-y divide-stone-200 overflow-hidden rounded-xl border border-stone-200 bg-white">
+                {[home, ...LINKS].map((l) => {
+                  const on = isActive(path, l);
+                  return (
+                    <li key={l.href}>
+                      <Link href={l.href} aria-current={on ? "page" : undefined}
+                        className={`flex items-center justify-between gap-3 px-4 py-3 ${on ? "bg-[var(--brand)]/5" : "active:bg-stone-50"}`}>
+                        <span>
+                          <span className={`block font-medium ${on ? "text-[var(--brand)]" : ""}`}>{l.label}</span>
+                          <span className="block text-xs text-stone-500">{l.note}</span>
+                        </span>
+                        <span aria-hidden className="text-stone-300">›</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </nav>
+            <p className="mb-1.5 mt-5 text-xs font-semibold uppercase tracking-wide text-stone-500">Library</p>
+            <ul className="grid grid-cols-2 gap-2">
+              {LIBRARY.map((l) => (
+                <li key={l.href}>
+                  <Link href={l.href} aria-current={isActive(path, l) ? "page" : undefined}
+                    className="block h-full rounded-lg border border-stone-200 bg-white px-3 py-2 active:bg-stone-50">
+                    <span className="block text-sm font-medium">{l.label}</span>
+                    <span className="block text-xs leading-snug text-stone-500">{l.note}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200 bg-white px-4 py-3">
+              <span className="text-sm">
+                <span className="block font-medium">How much detail</span>
+                <span className="block text-xs text-stone-500">Simple: the main points. Research: scores and every source.</span>
+              </span>
+              <ViewSwitch tone="light" />
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

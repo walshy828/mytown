@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Badge, Empty, Loading, PageHeader } from "@/components/ui";
+import { SearchBox } from "@/components/search-box";
+import { HitList, SortLinks, WholeSiteLink } from "@/components/search-results";
 import { getCatalog, getCatalogFacets, type CatalogFilter } from "@/lib/catalog";
+import { type SearchParams, type SearchSort, sectionQuery } from "@/lib/search";
+import { getView } from "@/lib/view";
 
 export const metadata = { title: "Documents" };
 
@@ -35,14 +39,22 @@ async function Catalog({ searchParams }: { searchParams: Promise<Record<string, 
     year: Number(sp.year) || undefined, keep: sp.keep === "yes" || sp.keep === "no" || sp.keep === "high" ? sp.keep : undefined, gone: sp.gone === "1",
   };
   const page = Math.max(0, Number(sp.page ?? 0) || 0);
-  const [rows, facets] = await Promise.all([getCatalog(f, PAGE + 1, page * PAGE), getCatalogFacets(f)]);
+  // With a query, search inside every page unless "titles only" is chosen (the catalog also lists files not yet read).
+  const titles = sp.in === "titles";
+  const text = !!f.q && !titles;
+  const sort: SearchSort = sp.sort === "newest" || sp.sort === "oldest" ? sp.sort : "best";
+  const [rows, facets, view] = await Promise.all([
+    text ? Promise.resolve([]) : getCatalog(f, PAGE + 1, page * PAGE),
+    getCatalogFacets(text ? { ...f, q: undefined } : f), getView(),
+  ]);
   const more = rows.length > PAGE;
   const shown = rows.slice(0, PAGE);
   const t = facets.totals;
 
   const href = (change: Record<string, string | number | undefined>) => {
     const cur: Record<string, string | undefined> = {
-      q: f.q, type: f.type, board: f.board, year: f.year ? String(f.year) : undefined, keep: f.keep, gone: f.gone ? "1" : undefined,
+      q: f.q, in: titles ? "titles" : undefined, sort: text && sort !== "best" ? sort : undefined,
+      type: f.type, board: f.board, year: f.year ? String(f.year) : undefined, keep: f.keep, gone: f.gone ? "1" : undefined,
     };
     const next = { ...cur, ...Object.fromEntries(Object.entries(change).map(([k, v]) => [k, v === undefined ? undefined : String(v)])) };
     const qs = new URLSearchParams(Object.entries(next).filter((e): e is [string, string] => !!e[1]));
@@ -64,11 +76,13 @@ async function Catalog({ searchParams }: { searchParams: Promise<Record<string, 
           {t.gone ? <> {t.gone.toLocaleString()} <Link href={href({ gone: f.gone ? undefined : "1" })} className="underline">removed from the site</Link>.</> : null}
           {t.last_seen && <span className="block text-xs text-stone-400">Last checked {t.last_seen}</span>}
         </p>
-        <form action="/documents" className="flex gap-2">
-          <input name="q" defaultValue={f.q} placeholder="Search titles" className="w-full rounded border border-stone-300 px-2 py-1" />
-          {f.type && <input type="hidden" name="type" value={f.type} />}
-          <button className="rounded border border-stone-300 bg-white px-2 py-1 hover:bg-stone-100">Go</button>
-        </form>
+        <SearchBox action="/documents" defaultValue={f.q} label="Search documents"
+          placeholder={titles ? "Search titles" : "Search inside documents"}
+          hidden={{ in: titles ? "titles" : undefined, type: f.type, board: f.board, year: f.year ? String(f.year) : undefined }} />
+        <p className="-mt-4 text-xs text-stone-500">
+          {titles ? <>Searching titles only · <Link href={href({ in: undefined, page: undefined })} className="underline">search inside documents</Link></>
+            : <>Searching every page · <Link href={href({ in: "titles", page: undefined })} className="underline">titles only</Link></>}
+        </p>
         <div>
           <h2 className="mb-1 font-semibold text-stone-500">Show</h2>
           <ul>
@@ -90,7 +104,12 @@ async function Catalog({ searchParams }: { searchParams: Promise<Record<string, 
       </aside>
 
       <div className="lg:col-span-3">
-        {shown.length === 0 ? <Empty>No files match.</Empty> : (
+        {text ? (
+          <TextResults p={{ q: f.q!, tab: "documents", sort, page, doc: null, topic: null, board: f.board ?? null,
+            docType: f.type && f.type !== "untriaged" ? f.type : null,
+            from: f.year ? `${f.year}-01-01` : null, to: f.year ? `${f.year}-12-31` : null }}
+            view={view} href={href} untriaged={f.type === "untriaged"} />
+        ) : shown.length === 0 ? <Empty>No files match.</Empty> : (
           <ul className="divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white text-sm">
             {shown.map((r) => (
               <li key={`${r.source}:${r.item_id}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2">
@@ -109,11 +128,32 @@ async function Catalog({ searchParams }: { searchParams: Promise<Record<string, 
             ))}
           </ul>
         )}
-        <div className="mt-4 flex justify-between text-sm">
+        {!text && <div className="mt-4 flex justify-between text-sm">
           {page > 0 ? <Link href={href({ page: page - 1 || undefined })} className="text-[var(--brand)] hover:underline">← Newer</Link> : <span />}
           {more && <Link href={href({ page: page + 1 })} className="text-[var(--brand)] hover:underline">Older →</Link>}
-        </div>
+        </div>}
       </div>
+    </div>
+  );
+}
+
+function TextResults({ p, view, href, untriaged }: {
+  p: SearchParams; view: Awaited<ReturnType<typeof getView>>; untriaged: boolean;
+  href: (change: Record<string, string | number | undefined>) => string;
+}) {
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-stone-600">
+          Pages that mention <strong>{p.q}</strong>, best page of each document ·{" "}
+          <Link href={href({ q: undefined, sort: undefined, page: undefined })} className="text-[var(--brand)] hover:underline">clear</Link>
+        </p>
+        <SortLinks sort={p.sort} href={(s) => href({ sort: s === "best" ? undefined : s, page: undefined })} />
+      </div>
+      {untriaged && <p className="text-xs text-stone-500">&ldquo;Not sorted yet&rdquo; doesn&apos;t apply to a search inside documents; showing every type.</p>}
+      <HitList p={p} kind="documents" view={view} pageHref={(page) => href({ page: page || undefined })}
+        empty={<>No document text matches. The file may not have been read yet: try <Link href={href({ in: "titles", page: undefined })} className="underline">titles only</Link>.</>} />
+      <WholeSiteLink q={p.q} />
     </div>
   );
 }

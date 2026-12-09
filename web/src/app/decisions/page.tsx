@@ -6,25 +6,57 @@ import { Badge, Empty, fmtDate, Loading, PageHeader, Section } from "@/component
 import { getMeetings } from "@/lib/data";
 import { getDeadlines, getRecentVotes } from "@/lib/dashboard";
 import { getRankedDecisions } from "@/lib/priority";
+import { SearchBox } from "@/components/search-box";
+import { ItemHits, Pager, WholeSiteLink } from "@/components/search-results";
+import { searchItems, sectionQuery } from "@/lib/search";
 import { getView } from "@/lib/view";
 
 export const metadata = { title: "Decisions" };
 
-export default function DecisionsPage() {
+export default function DecisionsPage({ searchParams }: PageProps<"/decisions">) {
   return (
     <Suspense fallback={<Loading />}>
-      <Decisions />
+      <Decisions searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Decisions() {
-  const view = await getView();
+const ITEMS_PER_PAGE = 25;
+
+async function Decisions({ searchParams }: { searchParams: PageProps<"/decisions">["searchParams"] }) {
+  const [view, sp] = await Promise.all([getView(), searchParams]);
   const deep = view === "research";
-  return (
-    <div className="space-y-10">
+  const query = sectionQuery(sp);
+  const header = (
+    <>
       <PageHeader title="Decisions"
         intro="What's being decided, who decides, and when, with the most important first. Importance weighs how high a priority the issue is, whether it's a Select Board goal, the money at stake, and which body decides." />
+      <div className="-mt-4 max-w-xl">
+        <SearchBox action="/decisions" defaultValue={query} label="Search decisions and votes"
+          placeholder="Search decisions and votes, past and coming up" />
+      </div>
+    </>
+  );
+  if (query) {
+    const page = Math.max(0, Math.floor(Number(sp.page) || 0));
+    const { hits, total } = await searchItems(query, "decisions", { limit: ITEMS_PER_PAGE, offset: page * ITEMS_PER_PAGE });
+    const href = (n: number) => `/decisions?${new URLSearchParams({ q: query, ...(n ? { page: String(n) } : {}) })}`;
+    return (
+      <div className="space-y-6">
+        {header}
+        <p className="text-sm text-stone-600">
+          {total} decision{total === 1 ? "" : "s"} and vote{total === 1 ? "" : "s"} mention <strong>{query}</strong>, newest first ·{" "}
+          <Link href="/decisions" className="text-[var(--brand)] hover:underline">clear</Link>
+        </p>
+        {hits.length ? <ItemHits hits={hits} view={view} /> : <Empty>No decisions or votes in the meeting summaries mention {query}.</Empty>}
+        <Pager page={page} pages={Math.ceil(total / ITEMS_PER_PAGE)} href={href} />
+        <WholeSiteLink q={query} />
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-10">
+      {header}
       <div className="grid gap-10 lg:grid-cols-5">
         <Section title="Decisions ahead, most important first" className="lg:col-span-3">
           <Open research={deep} />

@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { SearchBox } from "@/components/search-box";
+import { TopicList, WholeSiteLink } from "@/components/search-results";
 import { Bodies, EditorNote, HeatBadge, ScoreHelp, ScoreMeter, Sparkline, TrendTag } from "@/components/priority";
 import { firstSentence, nextStep } from "@/components/topic-bits";
 import { Empty, fmtDate, Loading, PageHeader, usd } from "@/components/ui";
 import { type AreaGroup, getAreas, groupByArea, inArea } from "@/lib/areas";
 import { getTopicScores, HEAT_LABEL, type Heat, type TopicScore } from "@/lib/priority";
+import { searchTopics, sectionQuery } from "@/lib/search";
 import { getView } from "@/lib/view";
 
 export const metadata = { title: "Topics" };
@@ -46,9 +49,34 @@ async function List({ searchParams }: { searchParams: PageProps<"/topics">["sear
     return `/topics${u.size ? `?${u}` : ""}`;
   };
   const shown = area ? topics.filter((t) => inArea(t, area.area_id)) : topics;
+  const query = sectionQuery(sp);
+  const box = (
+    <div className="max-w-xl">
+      <SearchBox action="/topics" defaultValue={query} label="Search topics"
+        hidden={{ area: area?.area_id, by: by === "active" ? "active" : undefined }}
+        placeholder={area ? `Search topics in ${area.title}` : "Search topics by name, place, person or anything said about them"} />
+    </div>
+  );
+
+  if (query) {
+    const hits = (await searchTopics(query)).filter((h) => !area || inArea(h.topic, area.area_id));
+    return (
+      <div className="space-y-6">
+        {box}
+        <p className="text-sm text-stone-600">
+          {hits.length} topic{hits.length === 1 ? "" : "s"} match <strong>{query}</strong>{area ? <> in {area.title}</> : null}, by name or
+          through what&apos;s been said about them in meetings and documents ·{" "}
+          <Link href={href({})} className="text-[var(--brand)] hover:underline">clear</Link>
+        </p>
+        <TopicList topics={hits} view={view} />
+        <WholeSiteLink q={query} />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8">
+      {box}
       <AreaNav groups={groups} current={area?.area_id ?? null} by={by} href={href} table={view === "research"} />
       {view === "research" ? <Table rows={shown} areaTitle={areaTitle} />
         : area ? <AreaSection g={groups.find((g) => g.area_id === area.area_id)!} areaTitle={areaTitle} all />

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ViewBeacon } from "@/components/view-beacon";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { SearchBox } from "@/components/search-box";
 import { Bodies, EditorNote, HeatBadge, ScoreHelp, ScoreWorking, Sparkline, TrendTag } from "@/components/priority";
 import { nextStep } from "@/components/topic-bits";
 import { Badge, CATEGORY, fmtDate, Loading, Section, usd } from "@/components/ui";
@@ -226,6 +227,14 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
         {!research && timeline.length > 6 && (
           <p className="mt-4 text-sm text-stone-500">{timeline.length - 6} earlier entries. Switch to Research (top right) to see the full timeline.</p>
         )}
+      </Section>
+
+      <Section title="Search this topic's records">
+        <div className="max-w-xl">
+          <SearchBox hidden={{ topic: t.topic.topic_id }} label={`Search within ${t.topic.title}`}
+            placeholder="A name, a place, a dollar figure…" />
+        </div>
+        <p className="mt-1.5 text-xs text-stone-500">Searches the meetings and documents linked to this topic, every page of them.</p>
       </Section>
 
       {t.docs.length > 0 && (

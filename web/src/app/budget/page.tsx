@@ -17,16 +17,69 @@ import { genericHelp, SERIES_HELP, type ChartHelp } from "@/lib/budget-help";
 import { getFiscalMetrics, getProposedFiscal, getMoneyItems, getSchoolLines, getSchoolStats, getTopics, type FiscalPoint } from "@/lib/dashboard";
 import { q, TOWN } from "@/lib/db";
 import { cpiForFY, isMoney, lastCpiYear, toRealDollars } from "@/lib/inflation";
+import { SearchBox } from "@/components/search-box";
+import { BudgetLineHits, ItemHits, Pager, WholeSiteLink } from "@/components/search-results";
+import { searchBudgetLines, searchItems, sectionQuery } from "@/lib/search";
 import { getDollars, getView } from "@/lib/view";
 import { MoneyStory } from "./story";
 
 export const metadata = { title: "Money" };
 
-export default function BudgetPage() {
+export default function BudgetPage({ searchParams }: PageProps<"/budget">) {
   return (
     <Suspense fallback={<Loading />}>
-      <Budget />
+      <BudgetOrSearch searchParams={searchParams} />
     </Suspense>
+  );
+}
+
+async function BudgetOrSearch({ searchParams }: { searchParams: PageProps<"/budget">["searchParams"] }) {
+  const sp = await searchParams;
+  const query = sectionQuery(sp);
+  return query ? <MoneySearch query={query} page={Math.max(0, Math.floor(Number(sp.page) || 0))} /> : <Budget />;
+}
+
+function MoneySearchBox({ query = "" }: { query?: string }) {
+  return (
+    <div className="max-w-xl">
+      <SearchBox action="/budget" defaultValue={query} label="Search money"
+        placeholder="Search spending, grants, budget lines and tax impacts" />
+    </div>
+  );
+}
+
+const MONEY_PER_PAGE = 25;
+
+/** Money items from meeting summaries (amounts, the money category, tax impact) and matching school budget lines. */
+async function MoneySearch({ query, page }: { query: string; page: number }) {
+  const [view, items, lines] = await Promise.all([
+    getView(), searchItems(query, "money", { limit: MONEY_PER_PAGE, offset: page * MONEY_PER_PAGE }),
+    page ? Promise.resolve([]) : searchBudgetLines(query),
+  ]);
+  const href = (n: number) => `/budget?${new URLSearchParams({ q: query, ...(n ? { page: String(n) } : {}) })}`;
+  return (
+    <div className="space-y-8">
+      <header className="max-w-3xl space-y-4">
+        <div>
+          <p className="text-sm font-medium uppercase tracking-[0.16em] text-[var(--accent)]">Money</p>
+          <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-[var(--brand-ink)]">Money matters that mention &ldquo;{query}&rdquo;</h1>
+          <p className="mt-1 text-sm text-stone-600"><Link href="/budget" className="text-[var(--brand)] hover:underline">← Back to the budget</Link></p>
+        </div>
+        <MoneySearchBox query={query} />
+      </header>
+      <Section title={`In meetings (${items.total})`}>
+        {items.hits.length ? <ItemHits hits={items.hits} view={view} money />
+          : <Empty>No spending, grants or tax items in the meeting summaries mention {query}.</Empty>}
+        <div className="mt-4"><Pager page={page} pages={Math.ceil(items.total / MONEY_PER_PAGE)} href={href} /></div>
+      </Section>
+      {lines.length > 0 && (
+        <Section title="School budget lines">
+          <p className="mb-2 text-sm text-stone-600">From the district budget books: the newest year for each district, with the year before.</p>
+          <BudgetLineHits lines={lines} />
+        </Section>
+      )}
+      <WholeSiteLink q={query} />
+    </div>
   );
 }
 
@@ -157,6 +210,7 @@ async function Budget() {
         <p className="mt-3 text-lg leading-relaxed text-stone-600">
           Your tax bill, how close the town is to its legal limit on property taxes, what&apos;s pushing costs up, and the loans it&apos;s still paying off.
         </p>
+        <div className="mt-5"><MoneySearchBox /></div>
       </header>
 
       <MoneyStory research={deep} />

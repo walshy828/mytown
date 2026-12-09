@@ -1,10 +1,12 @@
 import "server-only";
 import { q, TOWN } from "@/lib/db";
-import { getTopicScores, type TopicScore } from "@/lib/priority";
+import type { SummaryItem } from "@/lib/data";
+import { getTopicAliases, getTopicScores, type TopicScore } from "@/lib/priority";
 
 /**
- * Site search (docs/search-design.md). The ranking lives in SQL (db/migrations/0019_search.sql) and is shared with the
- * MCP server's `search` tool: search_hits / search_counts for meetings and documents, search_topics for topics.
+ * Site search (docs/search-design.md). The ranking lives in SQL (db/migrations/0019_search.sql, 0020_section_search.sql)
+ * and is shared with the MCP server's `search` tool: search_hits / search_counts for meetings and documents,
+ * search_topics for topics, search_items for decisions and money.
  */
 
 export type SearchTab = "all" | "topics" | "meetings" | "documents";
@@ -16,6 +18,12 @@ export type SearchParams = {
   sort: SearchSort;
   page: number;
   doc: number | null;   // limit to one document ("more pages in this document")
+  topic: string | null; // limit to one topic's meetings and documents ("search within this topic")
+  // Section filters (the Meetings and Documents pages pass these; /search doesn't show them yet):
+  board?: string | null;
+  docType?: string | null;
+  from?: string | null; // YYYY-MM-DD
+  to?: string | null;
 };
 
 export const PER_PAGE = 20;
@@ -32,7 +40,19 @@ export function parseSearch(sp: Record<string, string | string[] | undefined>): 
     sort: sort === "newest" || sort === "oldest" ? sort : "best",
     page: Math.max(0, Math.floor(Number(one(sp.page)) || 0)),
     doc: Number.isInteger(doc) && doc > 0 ? doc : null,
+    topic: /^[a-z0-9-]{1,80}$/.test(one(sp.topic) ?? "") ? one(sp.topic)! : null,
   };
+}
+
+/** The search text from a section page's ?q=, or "" (trimmed, capped). */
+export const sectionQuery = (sp: Record<string, string | string[] | undefined>) => (one(sp.q) ?? "").trim().slice(0, 200);
+
+/** A topic id as the reader gave it, resolved through merges; null if there is no such topic. */
+export async function resolveTopic(id: string | null) {
+  if (!id) return null;
+  const [aliases, scores] = await Promise.all([getTopicAliases(), getTopicScores()]);
+  const tid = aliases.get(id) ?? id;
+  return scores.find((t) => t.topic_id === tid) ?? null;
 }
 
 /** A /search URL with these parameters (defaults left out). */
@@ -41,6 +61,7 @@ export function searchHref(p: Partial<SearchParams> & { q: string }) {
   if (p.tab && p.tab !== "all") u.set("tab", p.tab);
   if (p.sort && p.sort !== "best") u.set("sort", p.sort);
   if (p.doc) u.set("doc", String(p.doc));
+  if (p.topic) u.set("topic", p.topic);
   if (p.page) u.set("page", String(p.page));
   return `/search?${u}`;
 }
@@ -74,7 +95,9 @@ export type SearchCounts = { meetings: number; documents: number; pages: number 
 
 export async function searchCounts(p: SearchParams): Promise<SearchCounts> {
   const rows = await q<{ kind: string; hits: string; items: string }>(
-    "SELECT kind, hits, items FROM search_counts($1, $2, NULL, NULL, NULL, NULL, $3)", [TOWN, p.q, p.doc]);
+    `SELECT kind, hits, items FROM search_counts($1, $2, p_board => $3, p_from => $4::date, p_to => $5::date, p_topic => $6,
+                                                 p_document => $7, p_doc_type => $8)`,
+    [TOWN, p.q, p.board ?? null, p.from ?? null, p.to ?? null, p.topic, p.doc, p.docType ?? null]);
   const by = new Map(rows.map((r) => [r.kind, r]));
   return {
     meetings: Number(by.get("meeting")?.items ?? 0),
@@ -89,8 +112,10 @@ export async function searchHits(p: SearchParams, kind: "meetings" | "documents"
   const rows = await q<Omit<SearchHit, "topics" | "ref" | "date"> & { ref: string; date: Date | string | null; doc_hits: string; total: string }>(
     `SELECT kind, ref, document_id, meeting_id, part, page, locator, title, date, year_only, board, doc_type, url, rank,
             doc_hits, total, snippet
-       FROM search_hits($1, $2, $3, NULL, NULL, NULL, NULL, $4, $5, $6, $7, $8)`,
-    [TOWN, p.q, KINDS[kind], p.doc, p.sort, opts.perDoc ?? 3, limit, p.page * limit]);
+       FROM search_hits($1, $2, p_kinds => $3, p_board => $4, p_from => $5::date, p_to => $6::date, p_topic => $7,
+                        p_document => $8, p_sort => $9, p_per_doc => $10, p_limit => $11, p_offset => $12, p_doc_type => $13)`,
+    [TOWN, p.q, KINDS[kind], p.board ?? null, p.from ?? null, p.to ?? null, p.topic, p.doc, p.sort, opts.perDoc ?? 3, limit,
+     p.page * limit, p.docType ?? null]);
   const hits: SearchHit[] = rows.map((r) => ({
     ...r,
     date: r.date ? (r.date instanceof Date ? r.date.toISOString() : String(r.date)).slice(0, 10) : null,
@@ -162,4 +187,63 @@ export async function documentTitle(id: number) {
     `SELECT coalesce(d.title, c.title) AS title FROM documents d LEFT JOIN doc_catalog c ON c.document_id = d.id
       WHERE d.id = $1 AND d.town_slug = $2`, [id, TOWN]);
   return r[0]?.title ?? null;
+}
+
+export type ItemHit = {
+  meeting_id: number; idx: number; meeting_date: string; board: string; priority: number; item: SummaryItem;
+  rank: number; snippet: string; topic_title: string | null;
+};
+
+/** Meeting-summary items that match: decisions and votes ("decisions"), or anything about money ("money"). Newest first. */
+export async function searchItems(query: string, filter: "decisions" | "money" | null, opts: { limit?: number; offset?: number } = {}) {
+  const [rows, aliases, scores] = await Promise.all([
+    q<Omit<ItemHit, "meeting_date" | "topic_title"> & { meeting_date: Date | string; total: string }>(
+      `SELECT meeting_id, idx, meeting_date, board, priority, item, rank, total, snippet
+         FROM search_items($1, $2, p_filter => $3, p_limit => $4, p_offset => $5)`,
+      [TOWN, query, filter, opts.limit ?? 50, opts.offset ?? 0]),
+    getTopicAliases(), getTopicScores(),
+  ]);
+  const titles = new Map(scores.map((t) => [t.topic_id, t.title]));
+  const hits: ItemHit[] = rows.map(({ total: _t, ...r }) => {
+    const tid = aliases.get(r.item.topic_id) ?? r.item.topic_id;
+    return { ...r, item: { ...r.item, topic_id: tid },
+             meeting_date: (r.meeting_date instanceof Date ? r.meeting_date.toISOString() : String(r.meeting_date)).slice(0, 10),
+             topic_title: titles.get(tid) ?? null };
+  });
+  return { hits, total: Number(rows[0]?.total ?? 0) };
+}
+
+export type BudgetLineHit = {
+  entity: string; fiscal_year: number; basis: string; function_name: string; description: string; location: string | null;
+  value: number; prev_value: number | null; doc_url: string;
+};
+
+/**
+ * School budget lines (district budget books) whose account, function or location match: the newest year for each
+ * district, one basis per year as on the Money page (approved, then budget, then actual), with last year beside it.
+ */
+export async function searchBudgetLines(query: string, limit = 25): Promise<BudgetLineHit[]> {
+  const rows = await q<Omit<BudgetLineHit, "value" | "prev_value"> & { value: string; prev_value: string | null }>(
+    `WITH pick AS (
+       SELECT entity, fiscal_year,
+              (array_agg(basis ORDER BY CASE basis WHEN 'approved' THEN 0 WHEN 'budget' THEN 1 ELSE 2 END))[1] AS basis
+         FROM budget_lines WHERE town_slug = $1 GROUP BY entity, fiscal_year),
+     newest AS (SELECT entity, max(fiscal_year) AS fy FROM pick GROUP BY entity),
+     lines AS (
+       SELECT l.entity, l.fiscal_year, l.basis, l.function_name, l.description, l.location, l.value, l.doc_url
+         FROM budget_lines l JOIN pick p ON p.entity = l.entity AND p.fiscal_year = l.fiscal_year AND p.basis = l.basis
+         JOIN newest n ON n.entity = l.entity AND l.fiscal_year IN (n.fy, n.fy - 1)
+        WHERE l.town_slug = $1
+          AND to_tsvector('english', concat_ws(' ', l.description, l.function_name, l.location)) @@ websearch_to_tsquery('english', $2)),
+     cur AS (
+       SELECT l.entity, l.fiscal_year, l.basis, l.function_name, l.description, l.location, sum(l.value) AS value, max(l.doc_url) AS doc_url
+         FROM lines l JOIN newest n ON n.entity = l.entity AND l.fiscal_year = n.fy
+        GROUP BY 1, 2, 3, 4, 5, 6)
+     SELECT c.entity, c.fiscal_year, c.basis, c.function_name, c.description, c.location, c.value::text, c.doc_url,
+            (SELECT sum(p.value) FROM lines p WHERE p.entity = c.entity AND p.fiscal_year = c.fiscal_year - 1
+                AND p.function_name = c.function_name AND p.description = c.description
+                AND p.location IS NOT DISTINCT FROM c.location)::text AS prev_value
+       FROM cur c ORDER BY c.value DESC LIMIT $3`,
+    [TOWN, query, limit]).catch(() => []);
+  return rows.map((r) => ({ ...r, value: Number(r.value), prev_value: r.prev_value === null ? null : Number(r.prev_value) }));
 }

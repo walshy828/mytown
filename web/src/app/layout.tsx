@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { NavLinks, NavLinksView, ViewSwitch } from "@/components/nav";
-import { HeaderSearch } from "@/components/search-box";
+import { MobileMenu, NavLinks, NavLinksView, ViewSwitch } from "@/components/nav";
+import { HeaderSearch, SearchBox } from "@/components/search-box";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -15,26 +15,32 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en">
       <body className="min-h-screen text-stone-900 antialiased">
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-1">Skip to content</a>
-        <header className="z-20 bg-[var(--brand)] md:sticky md:top-0 text-white shadow-sm">
-          <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5">
-            <Link href="/" className="flex items-center gap-2.5">
-              <span aria-hidden className="grid h-9 w-9 place-items-center rounded-full border-2 border-[var(--accent)] font-display text-lg font-bold text-[var(--accent)]">S</span>
+        <header className="sticky top-0 z-30 bg-[var(--brand)] text-white shadow-sm">
+          <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
+            <Link href="/" aria-label="Southborough Town Dashboard, home" className="flex shrink-0 items-center gap-2.5">
+              <span aria-hidden className="grid h-8 w-8 place-items-center rounded-full border-2 border-[var(--accent)] font-display text-base font-bold text-[var(--accent)]">S</span>
               <span className="leading-tight">
-                <span className="block font-display text-lg font-semibold tracking-tight">Southborough</span>
-                <span className="block text-[11px] uppercase tracking-[0.18em] text-white/60">Town Dashboard</span>
+                <span className="block font-display text-[17px] font-semibold tracking-tight">Southborough</span>
+                <span className="block text-[10px] uppercase tracking-[0.18em] text-white/60">Town Dashboard</span>
               </span>
             </Link>
-            <Suspense fallback={<NavLinksView path={null} />}>
-              <NavLinks />
-            </Suspense>
-            <div className="ml-auto flex items-center gap-3">
+            <nav aria-label="Main" className="hidden lg:block">
+              <Suspense fallback={<NavLinksView path={null} />}>
+                <NavLinks />
+              </Suspense>
+            </nav>
+            <div className="ml-auto flex items-center gap-2">
               <Suspense fallback={null}>
                 <HeaderSearch />
               </Suspense>
-              <ViewSwitch />
-              <Link href="/admin" className="text-xs text-white/50 hover:text-white">Admin</Link>
+              <div className="hidden lg:block"><ViewSwitch compact /></div>
+              <div className="lg:hidden">
+                <Suspense fallback={null}>
+                  <MobileMenu search={<SearchBox label="Search the site" placeholder="Search topics, meetings, documents" />} />
+                </Suspense>
+              </div>
             </div>
-          </nav>
+          </div>
         </header>
         <main id="main" className="mx-auto max-w-6xl px-4 py-8">{children}</main>
         <footer className="mt-12 border-t border-stone-200 bg-white/60">
@@ -53,6 +59,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <li><Link href="/decisions" className="hover:underline">Decisions coming up</Link></li>
                 <li><Link href="/budget" className="hover:underline">Money: budget and taxes</Link></li>
                 <li><Link href="/government" className="hover:underline">How your government works</Link></li>
+                <li><Link href="/search" className="hover:underline">Search everything</Link></li>
               </ul>
             </div>
             <div>
@@ -61,6 +68,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <strong>Simple</strong> gives the main points in plain language. <strong>Research</strong> opens up scores, timelines,
                 every source and how each ranking is worked out. Switch any time at the top of the page.
               </p>
+              <Link href="/admin" className="mt-3 inline-block text-xs text-stone-400 hover:text-stone-600">Admin</Link>
             </div>
           </div>
         </footer>

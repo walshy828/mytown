@@ -2,10 +2,11 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { HeatBadge } from "@/components/priority";
 import { SearchBox } from "@/components/search-box";
+import { HitList, Hits, SortLinks, TopicList, why } from "@/components/search-results";
 import { firstSentence } from "@/components/topic-bits";
 import { Badge, Empty, fmtDate, Loading, PageHeader } from "@/components/ui";
 import {
-  documentTitle, parseSearch, PER_PAGE, type SearchCounts, type SearchHit, searchCounts, searchHits, searchHref,
+  documentTitle, parseSearch, resolveTopic, type SearchCounts, searchCounts, searchHits, searchHref,
   type SearchParams, type SearchTab, searchTopics, strongTopic, type TopicHit,
 } from "@/lib/search";
 import { getView, type View } from "@/lib/view";
@@ -25,7 +26,11 @@ export default function SearchPage({ searchParams }: PageProps<"/search">) {
 
 async function Results({ searchParams }: { searchParams: PageProps<"/search">["searchParams"] }) {
   const p = parseSearch(await searchParams);
-  const box = <SearchBox defaultValue={p.q} large autoFocus={!p.q} />;
+  const scope = p.topic ? await resolveTopic(p.topic) : null;
+  if (scope) p.topic = scope.topic_id;
+  else p.topic = null;
+  const box = <SearchBox defaultValue={p.q} large autoFocus={!p.q} hidden={p.topic ? { topic: p.topic } : undefined}
+    placeholder={scope ? `Search within ${scope.title}` : undefined} />;
   if (!p.q) {
     return (
       <div className="max-w-2xl space-y-4">
@@ -35,7 +40,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
     );
   }
   const [view, counts, topics, docTitle] = await Promise.all([
-    getView(), searchCounts(p), p.doc ? Promise.resolve([] as TopicHit[]) : searchTopics(p.q),
+    getView(), searchCounts(p), p.doc || p.topic ? Promise.resolve([] as TopicHit[]) : searchTopics(p.q),
     p.doc ? documentTitle(p.doc) : Promise.resolve(null),
   ]);
   const total = topics.length + counts.meetings + counts.documents;
@@ -43,9 +48,10 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
   return (
     <div className="space-y-6">
       <div className="max-w-2xl">{box}</div>
-      {p.doc && (
+      {(p.doc || scope) && (
         <p className="text-sm text-stone-600">
-          Only in <span className="font-medium">{docTitle ?? `document ${p.doc}`}</span> ·{" "}
+          Only in {p.doc ? <span className="font-medium">{docTitle ?? `document ${p.doc}`}</span>
+            : <>the topic <Link href={`/topics/${scope!.topic_id}`} className="font-medium text-stone-900 hover:underline">{scope!.title}</Link></>} ·{" "}
           <Link href={searchHref({ q: p.q })} className="text-[var(--brand)] hover:underline">search everything</Link>
         </p>
       )}
@@ -57,7 +63,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
       ) : p.tab === "topics" ? (
         <TopicList topics={topics} view={view} />
       ) : (
-        <HitList p={p} kind={p.tab} view={view} />
+        <HitList p={p} kind={p.tab} view={view} pageHref={(page) => searchHref({ ...p, page })} />
       )}
     </div>
   );
@@ -66,7 +72,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
 function Tabs({ p, counts, topics }: { p: SearchParams; counts: SearchCounts; topics: number }) {
   const tabs: { tab: SearchTab; label: string; n?: number }[] = [
     { tab: "all", label: "All" },
-    ...(p.doc ? [] : [{ tab: "topics" as const, label: "Topics", n: topics }]),
+    ...(p.doc || p.topic ? [] : [{ tab: "topics" as const, label: "Topics", n: topics }]),
     ...(p.doc ? [] : [{ tab: "meetings" as const, label: "Meetings", n: counts.meetings }]),
     { tab: "documents", label: "Documents", n: counts.documents },
   ];
@@ -84,15 +90,7 @@ function Tabs({ p, counts, topics }: { p: SearchParams; counts: SearchCounts; to
         })}
       </nav>
       {(p.tab === "meetings" || p.tab === "documents") && (
-        <div className="mb-1.5 flex gap-1 text-xs text-stone-500">
-          <span className="py-1">Sort:</span>
-          {(["best", "newest", "oldest"] as const).map((s) => (
-            <Link key={s} href={searchHref({ ...p, sort: s, page: 0 })} aria-current={p.sort === s ? "true" : undefined}
-              className={`rounded px-2 py-1 ${p.sort === s ? "bg-stone-200 font-medium text-stone-800" : "hover:bg-stone-100"}`}>
-              {s === "best" ? "Best match" : s === "newest" ? "Newest" : "Oldest"}
-            </Link>
-          ))}
-        </div>
+        <div className="mb-1.5"><SortLinks sort={p.sort} href={(sort) => searchHref({ ...p, sort, page: 0 })} /></div>
       )}
     </div>
   );
@@ -127,12 +125,12 @@ async function AllTab({ p, counts, topics, view }: { p: SearchParams; counts: Se
         </section>
       )}
       {meetings && meetings.hits.length > 0 && (
-        <Block title="Meetings" n={counts.meetings} href={searchHref({ q: p.q, tab: "meetings" })}>
+        <Block title="Meetings" n={counts.meetings} href={searchHref({ ...p, tab: "meetings", page: 0 })}>
           <Hits hits={meetings.hits} view={view} p={p} />
         </Block>
       )}
       {documents && documents.hits.length > 0 && (
-        <Block title="Documents" n={counts.documents} href={searchHref({ q: p.q, tab: "documents", doc: p.doc })}>
+        <Block title="Documents" n={counts.documents} href={searchHref({ ...p, tab: "documents", page: 0 })}>
           <Hits hits={documents.hits} view={view} p={p} />
         </Block>
       )}
@@ -150,15 +148,6 @@ function Block({ title, n, href, children }: { title: string; n: number; href: s
       {children}
     </section>
   );
-}
-
-function why(h: TopicHit) {
-  const ev = h.evidence
-    ? `${h.evidence} matching item${h.evidence === 1 ? "" : "s"} in its evidence` +
-      (h.meetings || h.documents ? ` (${[h.meetings && `${h.meetings} meeting${h.meetings === 1 ? "" : "s"}`, h.documents && `${h.documents} document${h.documents === 1 ? "" : "s"}`].filter(Boolean).join(", ")})` : "")
-    : "";
-  if (h.name_match) return ev ? `Matches its name · ${ev}` : "Matches its name";
-  return ev ? `Found through ${ev}` : "Matches its description";
 }
 
 function BestTopic({ hit, view }: { hit: TopicHit; view: View }) {
@@ -179,115 +168,6 @@ function BestTopic({ hit, view }: { hit: TopicHit; view: View }) {
         {view === "research" && <> · {why(hit)}</>}
       </p>
     </Link>
-  );
-}
-
-function TopicList({ topics, view }: { topics: TopicHit[]; view: View }) {
-  if (!topics.length) return <Empty>No topics matched.</Empty>;
-  return (
-    <ul className="divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white">
-      {topics.map((h) => (
-        <li key={h.topic.topic_id} className="px-4 py-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <Link href={`/topics/${h.topic.topic_id}`} className="font-medium text-stone-900 hover:underline">{h.topic.title}</Link>
-            <HeatBadge heat={h.topic.heat} score={view === "research" ? h.topic.score : undefined} />
-            {h.topic.rank <= 5 && <Badge tone="red">#{h.topic.rank} of the Five</Badge>}
-          </div>
-          {firstSentence(h.topic.data.what_it_is ?? h.topic.brief) && (
-            <p className="mt-0.5 text-sm text-stone-600">{firstSentence(h.topic.data.what_it_is ?? h.topic.brief)}</p>
-          )}
-          <p className="mt-0.5 text-xs text-stone-500">{why(h)}</p>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-async function HitList({ p, kind, view }: { p: SearchParams; kind: "meetings" | "documents"; view: View }) {
-  // One row per document (its best page) unless we're inside one document, where every matching page is listed.
-  const { hits, total } = await searchHits(p, kind, { perDoc: p.doc ? 0 : 1 });
-  if (!hits.length) return <Empty>No {kind} matched{p.page ? " on this page" : ""}.</Empty>;
-  const pages = Math.ceil(total / PER_PAGE);
-  return (
-    <div className="space-y-4">
-      <Hits hits={hits} view={view} p={p} />
-      {pages > 1 && (
-        <nav aria-label="Pages" className="flex items-center justify-between text-sm">
-          {p.page > 0 ? <Link href={searchHref({ ...p, page: p.page - 1 })} className="text-[var(--brand)] hover:underline">← Previous</Link> : <span />}
-          <span className="text-stone-500">Page {p.page + 1} of {pages}</span>
-          {p.page + 1 < pages ? <Link href={searchHref({ ...p, page: p.page + 1 })} className="text-[var(--brand)] hover:underline">Next →</Link> : <span />}
-        </nav>
-      )}
-    </div>
-  );
-}
-
-const DOC_TYPE: Record<string, string> = {
-  card: "summary", "meeting summary": "meeting summary", town_doc: "document", agenda: "agenda", minutes: "minutes",
-  packet: "packet", transcript: "video transcript",
-};
-
-function hitDate(h: SearchHit) {
-  if (!h.date) return null;
-  return h.year_only ? h.date.slice(0, 4) : fmtDate(h.date, { month: "short", day: "numeric", year: "numeric" });
-}
-
-function Hits({ hits, view, p }: { hits: SearchHit[]; view: View; p: SearchParams }) {
-  return (
-    <ul className="divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white">
-      {hits.map((h) => <Hit key={`${h.kind}:${h.ref}`} h={h} view={view} p={p} />)}
-    </ul>
-  );
-}
-
-function Hit({ h, view, p }: { h: SearchHit; view: View; p: SearchParams }) {
-  const isMeeting = h.kind === "meeting";
-  const href = isMeeting ? `/meetings/${h.meeting_id}` : h.url ? `${h.url}${h.page ? `#page=${h.page}` : ""}` : null;
-  const external = !isMeeting;
-  const label = isMeeting ? (h.board ? `${h.board} meeting` : "Meeting") : h.title ?? "Untitled document";
-  const type = h.kind === "card" ? "AI summary" : DOC_TYPE[h.doc_type ?? ""] ?? h.doc_type;
-  const more = h.kind === "page" && h.doc_hits > 1 && !p.doc;
-  return (
-    <li className="px-4 py-3">
-      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm">
-        {hitDate(h) && <span className="text-stone-500">{hitDate(h)}</span>}
-        {!isMeeting && h.board && <span className="text-stone-500">· {h.board.replaceAll("-", " ")}</span>}
-        {type && <span className="text-xs text-stone-400">{type}</span>}
-        {h.page && h.kind === "page" && <span className="text-xs text-stone-400">p. {h.page}</span>}
-        {h.locator && <span className="text-xs text-stone-400">at {h.locator}</span>}
-        {view === "research" && <span className="ml-auto text-xs tabular-nums text-stone-400">match {h.rank.toFixed(3)}</span>}
-      </div>
-      <div className="mt-0.5">
-        {href ? (
-          <a href={href} {...(external ? { target: "_blank", rel: "noreferrer" } : {})} className="font-medium text-stone-900 hover:underline">{label}</a>
-        ) : <span className="font-medium text-stone-900">{label}</span>}
-        {isMeeting && h.title && <p className="text-sm text-stone-700">{h.title}</p>}
-      </div>
-      {h.snippet && <Snippet html={h.snippet} />}
-      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-        {h.topics.map((t) => (
-          <Link key={t.topic_id} href={`/topics/${t.topic_id}`} className="rounded-full bg-stone-100 px-2 py-0.5 text-stone-700 hover:bg-stone-200">{t.title}</Link>
-        ))}
-        {!isMeeting && h.meeting_id && <Link href={`/meetings/${h.meeting_id}`} className="text-[var(--brand)] hover:underline">meeting page</Link>}
-        {more && (
-          <Link href={searchHref({ q: p.q, tab: "documents", doc: h.document_id! })} className="text-[var(--brand)] hover:underline">
-            {h.doc_hits - 1} more matching page{h.doc_hits === 2 ? "" : "s"} in this document
-          </Link>
-        )}
-      </div>
-    </li>
-  );
-}
-
-/** ts_headline output: plain text with <mark> around matches. Escape everything, then restore only the marks. */
-function Snippet({ html }: { html: string }) {
-  const parts = html.replace(/\s+/g, " ").split(/(<mark>.*?<\/mark>)/g);
-  return (
-    <p className="mt-1 text-sm leading-relaxed text-stone-600">
-      {parts.map((s, i) => s.startsWith("<mark>")
-        ? <mark key={i} className="rounded-sm bg-amber-100 px-0.5 text-stone-900">{s.slice(6, -7)}</mark>
-        : <span key={i}>{s}</span>)}
-    </p>
   );
 }
 
