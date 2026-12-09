@@ -35,7 +35,7 @@ export async function getAdminTopics(): Promise<AdminTopic[]> {
       `SELECT m.topic_id, m.meeting_id, m.document_id, m.max_usd::float8 AS usd, coalesce(m.board,'') AS board,
               to_char(m.event_date,'YYYY-MM-DD') AS event_date, d.title, d.url
          FROM topic_mentions m LEFT JOIN documents d ON d.id=m.document_id
-        WHERE m.town_slug=$1 AND m.status='accepted' AND m.max_usd > 0 ORDER BY m.max_usd DESC`, [TOWN]),
+        WHERE m.town_slug=$1 AND m.status='accepted' AND m.max_usd > 0 AND m.event_date >= current_date - 400 ORDER BY m.max_usd DESC`, [TOWN]),
   ]);
   const byId = new Map(scores.map((s) => [s.topic_id, s]));
   const figures = new Map<string, UsdFigure[]>();

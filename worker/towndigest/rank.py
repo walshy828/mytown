@@ -48,6 +48,11 @@ def heat(score: float) -> str:
     return "hot" if score >= 50 else "warm" if score >= 20 else "steady" if score >= 8 else "quiet"
 
 
+# Only evidence from the last ~13 months sets a topic's "biggest dollar figure" (old annual reports carry old totals).
+# Keep in step with FIGURE_MAX_AGE_DAYS in web/src/lib/priority.ts.
+FIGURE_MAX_AGE_DAYS = 400
+
+
 def topic_scores(conn, town_slug: str, *, today: date | None = None, as_of: bool = False) -> list[dict]:
     """Every visible topic, ranked, with the inputs that produced its score. as_of: score the topics as they stood
     on `today` (only evidence dated by then; for rebuilding history), not today's evidence seen from that day."""
@@ -93,7 +98,7 @@ def topic_scores(conn, town_slug: str, *, today: date | None = None, as_of: bool
                 prev += 1
             ign = t["usd_ignore"] or []
             key = f"document:{m['document_id']}" if m["document_id"] else f"meeting:{m['meeting_id']}" if m["meeting_id"] else ""
-            if m["max_usd"] and (biggest is None or m["max_usd"] > biggest) and key not in ign:
+            if m["max_usd"] and age <= FIGURE_MAX_AGE_DAYS and (biggest is None or m["max_usd"] > biggest) and key not in ign:
                 biggest = float(m["max_usd"])
             if m["tax_level"] == "high" or (m["tax_level"] == "medium" and not tax):
                 tax = m["tax_level"]

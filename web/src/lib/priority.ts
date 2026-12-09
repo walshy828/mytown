@@ -112,6 +112,10 @@ type TopicRow = {
 export const usdKey = (m: { document_id: number | null; meeting_id: number | null }) =>
   m.document_id ? `document:${m.document_id}` : m.meeting_id ? `meeting:${m.meeting_id}` : "";
 
+/** A topic's "biggest dollar figure" only counts evidence from the last ~13 months: older annual reports carry
+ *  whole-section totals from years ago that say nothing about what is at stake now. Keep in step with worker rank.py. */
+export const FIGURE_MAX_AGE_DAYS = 400;
+
 const DAY = 86_400_000;
 const today = () => new Date(new Date().toISOString().slice(0, 10) + "T12:00:00").getTime();
 const age = (d: string) => Math.max(0, (today() - new Date(d + "T12:00:00").getTime()) / DAY);
@@ -170,7 +174,7 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
       const wk = Math.floor(a / 7);
       if (wk < 16) weekly[15 - wk] += 1;
       if (a <= 30) m30 += 1; else if (a <= 60) mPrev += 1;
-      if (m.max_amount && (!biggest || m.max_amount > biggest) && !t.usd_ignore?.includes(usdKey(m))) {
+      if (m.max_amount && a <= FIGURE_MAX_AGE_DAYS && (!biggest || m.max_amount > biggest) && !t.usd_ignore?.includes(usdKey(m))) {
         biggest = m.max_amount;
         bigSrc = m.document_id && m.doc_url
           ? { href: m.doc_url, label: m.doc_title ?? "Document", external: true }
