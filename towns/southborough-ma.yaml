@@ -40,6 +40,14 @@ sources:
     # Link, webinar ID and passcode per upcoming meeting; stored on the meeting (source_refs.zoom).
     url: https://www.southboroughma.gov/674/Virtual-Meetings
 
+  - id: select-board-roster
+    label: "Select Board members, chair and emails"
+    type: board_roster
+    # Who chairs the board now (replaces the older annual-report name on the government pages) and how to reach them.
+    url: https://www.southboroughma.gov/571/Select-Board
+    board: select-board
+    board_name: Select Board
+
   - id: vacancies
     label: "Board vacancies list"
     type: pdf_watch

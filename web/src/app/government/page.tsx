@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Empty, Loading, Section, usd } from "@/components/ui";
 import { getVacancies } from "@/lib/data";
-import { getBoardCounts, getLatestAnnualReport, type Profile } from "@/lib/government";
+import { getBoardCounts, getLatestAnnualReport, getRosters, plainName, type Profile, type Roster } from "@/lib/government";
 import { getGoals } from "@/lib/goals";
 import { PromiseBar } from "@/components/history";
 import { displayName, getAllHistories, historyId, tally } from "@/lib/history";
@@ -97,7 +97,7 @@ async function Paths() {
 }
 
 async function Departments() {
-  const [r, view] = await Promise.all([getLatestAnnualReport(), getView()]);
+  const [r, view, rosters] = await Promise.all([getLatestAnnualReport(), getView(), getRosters()]);
   if (!r) return <Empty>Department profiles appear once the annual reports have been read.</Empty>;
   const research = view === "research";
   return (
@@ -108,7 +108,7 @@ async function Departments() {
         {!research && " Switch to Research (top right) to see commitments and challenges."}
       </p>
       <ul className="grid gap-4 md:grid-cols-2">
-        {r.profiles.map((p) => <ProfileCard key={p.body} p={p} research={research} url={r.url} hid={historyId(p.body)} />)}
+        {r.profiles.map((p) => <ProfileCard key={p.body} p={p} research={research} url={r.url} hid={historyId(p.body)} roster={rosters.get(p.body)} />)}
       </ul>
     </Section>
   );
@@ -148,8 +148,9 @@ function PromisesKept() {
   );
 }
 
-function ProfileCard({ p, research, url, hid }: { p: Profile; research: boolean; url: string; hid: string | null }) {
-  const lead = p.lead;
+function ProfileCard({ p, research, url, hid, roster }: { p: Profile; research: boolean; url: string; hid: string | null; roster?: Roster }) {
+  // The board's own page says who chairs it today; the annual report only knows the report year.
+  const lead = roster?.chair ? { name: plainName(roster.chair.name), role: roster.chair.role ?? "Chair" } : p.lead;
   return (
     <li className="rounded-2xl border border-stone-200 bg-white p-5">
       <div className="flex items-baseline justify-between gap-3">

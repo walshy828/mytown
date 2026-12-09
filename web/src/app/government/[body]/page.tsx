@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { PromiseBar, PromiseItem, StatusChip, TrendChart } from "@/components/history";
 import { Loading, Section } from "@/components/ui";
 import { displayName, getBodyHistory, STATUS_LABEL, tally, type PromiseStatus } from "@/lib/history";
+import { getRosters, plainName } from "@/lib/government";
 import { getView } from "@/lib/view";
 
 export async function generateMetadata({ params }: PageProps<"/government/[body]">): Promise<Metadata> {
@@ -28,7 +29,9 @@ async function Body({ params }: { params: PageProps<"/government/[body]">["param
   const name = displayName(h);
   const latest = h.timeline.at(-1)!;
   const first = h.years[0], last = h.years.at(-1)!;
-  const lead = latest.staff.find((s) => /\b(chair|chief|director|superintendent|commissioner|administrator|manager|clerk|moderator)\b/i.test(s.role) && !/vice/i.test(s.role));
+  const roster = (await getRosters()).get(body);
+  const reportLead = latest.staff.find((s) => /\b(chair|chief|director|superintendent|commissioner|administrator|manager|clerk|moderator)\b/i.test(s.role) && !/vice/i.test(s.role));
+  const lead = roster?.chair ? { name: plainName(roster.chair.name), role: roster.chair.role ?? "Chair" } : reportLead;
 
   const promises = h.promises ?? [];
   const t = tally(promises);
@@ -46,6 +49,31 @@ async function Body({ params }: { params: PageProps<"/government/[body]">["param
         </p>
         <p className="mt-4 max-w-3xl leading-relaxed text-stone-800">{latest.summary}</p>
       </header>
+
+      {roster && roster.members.length > 0 && (
+        <Section title="Who is on it now">
+          <p className="-mt-1 mb-4 max-w-3xl text-sm text-stone-500">
+            From the town's {roster.url ? <a href={roster.url} className="text-[var(--brand)] hover:underline">{name} page</a> : `${name} page`}, checked {roster.as_of}.
+            The annual reports below name whoever served in each report year.
+          </p>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {roster.members.map((m) => (
+              <li key={m.name} className="rounded-2xl border border-stone-200 bg-white px-4 py-3">
+                <p className="font-medium text-stone-900">{plainName(m.name)}</p>
+                <p className="text-sm text-stone-500">{m.role ?? "Member"}</p>
+                {m.email && <a href={`mailto:${m.email}`} className="text-sm text-[var(--brand)] hover:underline">{m.email}</a>}
+              </li>
+            ))}
+          </ul>
+          {(roster.group_email || roster.office_email) && (
+            <p className="mt-3 text-sm text-stone-600">
+              {roster.group_email && <>Whole board: <a href={`mailto:${roster.group_email}`} className="text-[var(--brand)] hover:underline">{roster.group_email}</a></>}
+              {roster.group_email && roster.office_email && " · "}
+              {roster.office_email && <>Office staff: <a href={`mailto:${roster.office_email}`} className="text-[var(--brand)] hover:underline">{roster.office_email}</a></>}
+            </p>
+          )}
+        </Section>
+      )}
 
       {h.series.length > 0 && (
         <Section title="The numbers, year by year">
