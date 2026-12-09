@@ -71,6 +71,8 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-towndigest}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-towndigest}
       WORKER_URL: http://worker:8077
+      # Server-rendered dates and times (run list, today's date) use the town's time zone, not the container's UTC.
+      TZ: America/New_York
     ports:
       - "${WEB_BIND:-127.0.0.1}:3000:3000"
 
