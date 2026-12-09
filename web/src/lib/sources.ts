@@ -16,7 +16,7 @@ export const GROUPS: { key: SourceGroup; label: string; note: string }[] = [
 ];
 
 const TYPE_GROUP: Record<string, SourceGroup> = {
-  civicplus_agendacenter: "meetings", youtube_channel: "meetings", drive_meeting_folders: "meetings",
+  civicplus_agendacenter: "meetings", youtube_channel: "meetings", drive_meeting_folders: "meetings", zoom_meetings: "meetings",
   page_watch: "documents", pdf_watch: "documents", civicplus_documents: "documents",
   budget_documents: "money", school_budget_books: "money", ma_databank_import: "money",
   dese_profiles: "data", census: "data", census_permits: "data", shi_import: "data",

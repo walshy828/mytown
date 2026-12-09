@@ -78,6 +78,8 @@ devices with bearer tokens (`MCP_TOKENS`, scopes read/admin; compose service `mc
 - Notices (`errors[].level = "notice"`) are things the worker handles on its own: a file over `max_pdf_mb` (noted once in
   `source_state too_large:<key>`, not retried until the limit is raised) and the shared YouTube cool-down after a 429
   (`source_state _youtube/rate_limited`: 2, 6, then 24 hours). They don't make a run partial or send an alert.
+- Zoom details (link, webinar ID, passcode) come from the `zoom` source (the town's Virtual Meetings page) and are stored on
+  the meeting as `source_refs.zoom`; the meeting page and list show them for upcoming, non-canceled meetings.
 - Request pacing to a host is shared by every client in the worker process, so a catalog run beside the daily run
   still keeps the site's 3-second pace.
 

@@ -34,6 +34,12 @@ sources:
     # once on the admin page and not downloaded again until this is raised.
     max_pdf_mb: 100
 
+  - id: zoom
+    label: "Zoom links (Virtual Meetings page)"
+    type: zoom_meetings
+    # Link, webinar ID and passcode per upcoming meeting; stored on the meeting (source_refs.zoom).
+    url: https://www.southboroughma.gov/674/Virtual-Meetings
+
   - id: vacancies
     label: "Board vacancies list"
     type: pdf_watch

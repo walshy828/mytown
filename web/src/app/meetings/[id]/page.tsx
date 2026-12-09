@@ -22,6 +22,7 @@ async function Meeting({ params }: { params: Promise<{ id: string }> }) {
   const date = new Date(m.meeting_date + "T12:00:00").toLocaleDateString("en-US", {
     weekday: "long", month: "long", day: "numeric", year: "numeric",
   });
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
   const transcripts = m.docs.filter((d) => d.kind === "transcript");
   const others = m.docs.filter((d) => d.kind !== "transcript");
 
@@ -52,6 +53,25 @@ async function Meeting({ params }: { params: Promise<{ id: string }> }) {
           </a>
         ))}
       </section>
+
+      {m.zoom && m.status !== "canceled" && m.meeting_date >= today && (
+        <section className="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm">
+          <h2 className="font-medium text-sky-900">Join by Zoom{m.zoom.time ? ` · ${m.zoom.time}` : ""}</h2>
+          <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-2 text-stone-700">
+            {m.zoom.url && (
+              <a href={m.zoom.url} className="rounded-md bg-sky-700 px-3 py-1.5 font-medium text-white hover:bg-sky-800">
+                Open Zoom link
+              </a>
+            )}
+            {m.zoom.webinar_id && <span>Webinar ID <strong className="font-mono">{m.zoom.webinar_id}</strong></span>}
+            {m.zoom.passcode && <span>Passcode <strong className="font-mono">{m.zoom.passcode}</strong></span>}
+          </div>
+          <p className="mt-2 text-xs text-stone-500">
+            From the town&apos;s <a className="underline" href="https://www.southboroughma.gov/674/Virtual-Meetings">Virtual Meetings</a> page.
+            By phone: 312-626-6799, then the ID and passcode (audience only). Public comment is not offered at every meeting.
+          </p>
+        </section>
+      )}
 
       {m.flags.includes("multiple-videos") && (
         <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">

@@ -32,9 +32,10 @@ def registry() -> dict[str, Adapter]:
     from .shi_import import ShiImportAdapter
     from .school_budgets import SchoolBudgetBooksAdapter
     from .youtube_channel import YouTubeChannelAdapter
+    from .zoom_meetings import ZoomMeetingsAdapter
 
     adapters = [AgendaCenterAdapter(), PdfWatchAdapter(), DatabankImportAdapter(), YouTubeChannelAdapter(),
                 PageWatchAdapter(), RssAdapter(), DriveMeetingFoldersAdapter(), BudgetDocumentsAdapter(),
                 SchoolBudgetBooksAdapter(), DeseProfilesAdapter(), CensusAdapter(), CensusPermitsAdapter(), ShiImportAdapter(),
-                CivicPlusDocumentsAdapter()]
+                CivicPlusDocumentsAdapter(), ZoomMeetingsAdapter()]
     return {a.type: a for a in adapters}

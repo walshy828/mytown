@@ -78,6 +78,8 @@ export function RiskList({ rows, empty }: { rows: RiskRow[]; empty: string }) {
   );
 }
 
+const todayET = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+
 export function MeetingList({ rows, headlines, empty }: { rows: MeetingRow[]; headlines?: Map<number, string>; empty: string }) {
   if (!rows.length) return <Empty>{empty}</Empty>;
   return (
@@ -91,6 +93,12 @@ export function MeetingList({ rows, headlines, empty }: { rows: MeetingRow[]; he
             {m.flags.includes("revised") && <Badge tone="amber">revised agenda</Badge>}
             <span className="ml-auto flex gap-3 text-xs text-stone-500">
               {Array.from(new Set(m.docs.map((d) => d.kind))).map((k) => <span key={k}>{k}</span>)}
+              {m.zoom?.url && m.status !== "canceled" && m.meeting_date >= todayET() && (
+                <a href={m.zoom.url} className="font-medium text-sky-700 hover:underline"
+                  title={[m.zoom.webinar_id && `Webinar ID ${m.zoom.webinar_id}`, m.zoom.passcode && `Passcode ${m.zoom.passcode}`].filter(Boolean).join(" · ")}>
+                  Zoom
+                </a>
+              )}
               {m.video_urls.length > 0 && <span>video</span>}
             </span>
           </div>

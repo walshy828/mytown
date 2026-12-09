@@ -11,14 +11,18 @@ export async function getTown() {
   return rows[0] ?? null;
 }
 
+/** Zoom details from the town's Virtual Meetings page (meetings.source_refs.zoom). */
+export type ZoomInfo = { url?: string; webinar_id?: string; passcode?: string; time?: string };
+
 export type MeetingRow = {
+  zoom: ZoomInfo | null;
   id: number; meeting_date: string; status: string; title: string | null; flags: string[];
   video_urls: string[]; board: string; priority: number; docs: { kind: string; url: string; title: string }[];
 };
 
 export async function getMeetings(fromDays: number, toDays: number) {
   return q<MeetingRow>(
-    `SELECT m.id, to_char(m.meeting_date,'YYYY-MM-DD') AS meeting_date, m.status, m.title, m.flags, m.video_urls,
+    `SELECT m.id, to_char(m.meeting_date,'YYYY-MM-DD') AS meeting_date, m.status, m.title, m.flags, m.video_urls, m.source_refs->'zoom' AS zoom,
             b.name AS board, b.priority,
             coalesce((SELECT json_agg(json_build_object('kind',d.kind,'url',d.url,'title',d.title) ORDER BY d.kind)
                       FROM documents d WHERE d.meeting_id=m.id), '[]') AS docs
@@ -78,13 +82,14 @@ export async function getNews(days = 14, limit = 12) {
 }
 
 export type MeetingDetail = {
+  zoom: ZoomInfo | null;
   id: number; meeting_date: string; status: string; title: string | null; flags: string[]; video_urls: string[];
   board: string; docs: { id: number; kind: string; url: string; title: string; chars: number; meta: Record<string, unknown>; body: string | null }[];
 };
 
 export async function getMeeting(id: number) {
   const rows = await q<MeetingDetail>(
-    `SELECT m.id, to_char(m.meeting_date,'YYYY-MM-DD') AS meeting_date, m.status, m.title, m.flags, m.video_urls, b.name AS board,
+    `SELECT m.id, to_char(m.meeting_date,'YYYY-MM-DD') AS meeting_date, m.status, m.title, m.flags, m.video_urls, m.source_refs->'zoom' AS zoom, b.name AS board,
             coalesce((SELECT json_agg(json_build_object('id',d.id,'kind',d.kind,'url',d.url,'title',d.title,'chars',d.chars,'meta',d.meta,
                         'body', CASE WHEN d.kind='transcript' THEN d.body END) ORDER BY d.kind)
                       FROM documents d WHERE d.meeting_id=m.id), '[]') AS docs
