@@ -4,7 +4,9 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { SearchBox } from "@/components/search-box";
 import { Bodies, EditorNote, HeatBadge, ScoreHelp, ScoreWorking, Sparkline, TrendTag } from "@/components/priority";
-import { nextStep } from "@/components/topic-bits";
+import { nextStep, shortDecider } from "@/components/topic-bits";
+import { AreaMark, BodyChain, BodyIcon, BodyName, Icon } from "@/components/visual";
+import type { IconName } from "@/lib/visual";
 import { Badge, CATEGORY, fmtDate, Loading, Section, usd } from "@/components/ui";
 import { getTopic, type ItemRow } from "@/lib/dashboard";
 import { type Area, getAreas, inArea } from "@/lib/areas";
@@ -92,7 +94,7 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
       <div>
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-x-1.5 text-sm text-stone-500">
           <Link href="/topics" className="hover:underline">Topics</Link>
-          {area && <><span aria-hidden>›</span><Link href={`/topics?area=${area.area_id}`} className="hover:underline">{area.title}</Link></>}
+          {area && <><span aria-hidden>›</span><Link href={`/topics?area=${area.area_id}`} className="inline-flex items-center gap-1.5 hover:underline"><AreaMark area={area} size={20} />{area.title}</Link></>}
           {parent && <><span aria-hidden>›</span><Link href={`/topics/${parent.topic_id}`} className="hover:underline">{parent.title}</Link></>}
           {alsoAreas.length > 0 && <span className="text-stone-400">· also in {alsoAreas.map((a, i) => (
             <span key={a.area_id}>{i ? ", " : ""}<Link href={`/topics?area=${a.area_id}`} className="hover:underline">{a.title}</Link></span>))}</span>}
@@ -162,7 +164,8 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
           {data.who_decides && (
             <div className="mb-5 rounded-xl border border-[var(--brand)]/15 bg-sky-50/50 p-4">
               <p className="text-xs font-semibold uppercase tracking-wide text-[var(--brand)]">Who has the final say</p>
-              <p className="mt-1 text-stone-800">{data.who_decides}</p>
+              {shortDecider(data.who_decides) && <BodyChain names={shortDecider(data.who_decides)!.split(" → ")} className="mt-1.5 font-medium text-stone-900" />}
+              <p className="mt-1 text-sm text-stone-700">{data.who_decides}</p>
             </div>
           )}
           <p className="-mt-1 mb-5 text-sm text-stone-500">Steps already taken and the ones ahead, from meeting records.
@@ -175,11 +178,14 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
                   {firstAhead && (
                     <span className="absolute -left-[3px] -top-3 -translate-x-1/2 rounded-full bg-[var(--accent)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--brand-ink)]">Now</span>
                   )}
-                  <span aria-hidden className={`absolute -left-[9px] top-1 grid h-4 w-4 place-items-center rounded-full border-2 ${p.done ? "border-stone-400 bg-stone-400" : "border-[var(--brand)] bg-white"}`}>
-                    {p.done && <span className="text-[9px] leading-none text-white">✓</span>}
+                  {/* Done: green check. Next: blue arrow. Later: grey ring. (STATUS in lib/visual.ts) */}
+                  <span aria-hidden className={`absolute -left-[11px] top-0.5 grid h-5 w-5 place-items-center rounded-full ${
+                    p.done ? "bg-[var(--status-done)] text-white" : firstAhead ? "bg-[var(--status-active)] text-white" : "border-2 border-[var(--status-quiet)] bg-white"}`}>
+                    {p.done ? <Icon name="Check" size={12} strokeWidth={3} /> : firstAhead ? <Icon name="ArrowRight" size={12} strokeWidth={3} /> : null}
                   </span>
-                  <p className={`text-sm ${p.done ? "text-stone-500" : "font-semibold text-[var(--brand)]"}`}>
-                    {p.date ? short(p.date) : "Date not set"}{p.who ? ` · ${p.who}` : ""}
+                  <p className={`flex flex-wrap items-center gap-x-2 text-sm ${p.done ? "text-stone-500" : "font-semibold text-[var(--brand)]"}`}>
+                    <span>{p.date ? short(p.date) : "Date not set"}</span>
+                    {p.who && <BodyName name={p.who} className={p.done ? "font-normal text-stone-500" : "font-medium text-stone-700"} />}
                   </p>
                   <p className={p.done ? "text-stone-600" : "text-stone-900"}>{p.what}</p>
                   {research && p.meeting_id && <Link href={`/meetings/${p.meeting_id}`} className="text-xs text-[var(--brand)] hover:underline">Source meeting →</Link>}
@@ -214,10 +220,12 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
       )}
 
       <Section title="Timeline">
-        <ol className="relative space-y-5 border-l border-stone-300 pl-6">
+        <ol className="relative ml-3 space-y-5 border-l border-stone-300 pl-6">
           {(research ? timeline : timeline.slice(0, 6)).map((e, i) => (
             <li key={i} className="relative">
-              <span className="absolute -left-[29px] mt-1.5 h-2.5 w-2.5 rounded-full bg-[var(--brand)]" aria-hidden />
+              <span className="absolute -left-[37px] grid h-6 w-6 place-items-center rounded-full border border-stone-300 bg-white" aria-hidden>
+                <BodyIcon name={e.body} size={13} />
+              </span>
               <p className="text-sm text-stone-500">{short(e.date)}{e.body ? ` · ${e.body}` : ""}</p>
               <p className="leading-relaxed text-stone-800">{e.entry}</p>
               {e.meeting_id && <Link href={`/meetings/${e.meeting_id}`} className="text-xs text-[var(--brand)] hover:underline">Meeting details →</Link>}
@@ -333,9 +341,9 @@ function Tile({ label, children }: { label: string; children: React.ReactNode })
 }
 
 const TONE = {
-  red: { bar: "border-t-red-700", title: "text-red-900", dot: "bg-red-700" },
-  green: { bar: "border-t-emerald-700", title: "text-emerald-900", dot: "bg-emerald-700" },
-  sky: { bar: "border-t-sky-700", title: "text-sky-900", dot: "bg-sky-700" },
+  red: { bar: "border-t-red-700", title: "text-red-900", dot: "bg-red-700", icon: "TriangleAlert" as IconName },
+  green: { bar: "border-t-emerald-700", title: "text-emerald-900", dot: "bg-emerald-700", icon: "Sprout" as IconName },
+  sky: { bar: "border-t-sky-700", title: "text-sky-900", dot: "bg-sky-700", icon: "CircleHelp" as IconName },
 };
 
 function Column({ title, tone, items, research }: { title: string; tone: keyof typeof TONE; items: string[]; research: boolean }) {
@@ -343,7 +351,7 @@ function Column({ title, tone, items, research }: { title: string; tone: keyof t
   const shown = research ? items : items.slice(0, 3);
   return (
     <div className={`rounded-2xl border border-stone-200 border-t-4 ${c.bar} bg-white p-5`}>
-      <h2 className={`font-display text-xl font-semibold ${c.title}`}>{title}</h2>
+      <h2 className={`flex items-center gap-2 font-display text-xl font-semibold ${c.title}`}><Icon name={c.icon} size={20} />{title}</h2>
       {shown.length ? (
         <ul className="mt-3 space-y-3 text-sm leading-relaxed text-stone-700">
           {shown.map((x, i) => (

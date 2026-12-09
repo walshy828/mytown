@@ -15,7 +15,9 @@ export const ICON_NAMES = [
   // areas
   "PiggyBank", "GraduationCap", "Construction", "Droplets", "ShieldPlus",
   // status and tags
-  "TriangleAlert", "Clock", "Check", "ArrowRight", "Minus", "CircleDashed", "Target", "CircleAlert",
+  "TriangleAlert", "Clock", "Check", "ArrowRight", "Minus", "CircleDashed", "Target", "CircleAlert", "CircleHelp", "Circle", "CalendarDays", "TrendingUp",
+  // document types
+  "Milestone", "BookOpen", "SearchCheck", "NotebookPen", "Handshake", "Tag", "Megaphone", "PartyPopper", "Newspaper", "Image", "File",
   // meeting attachments and documents
   "ListChecks", "Files", "FileText", "Video", "Sparkles", "MessagesSquare",
 ] as const;
@@ -95,3 +97,20 @@ export const STATUS: Record<StatusKind, { color: string; icon: IconName; label: 
 
 /** Badge tones (components/ui.tsx) and what each means. The five status tones follow STATUS; the rest are identity. */
 export const TONE_STATUS = { red: "urgent", amber: "attention", green: "done", sky: "active", stone: "quiet" } as const;
+
+/** "5-0", "4-1 (roll call)", "4-0-1 on …" → counts, when the vote text starts with a tally. Anything else → null. */
+export function parseVote(v: string | null | undefined): { yes: number; no: number; abstain: number } | null {
+  const m = v?.match(/^\s*(\d{1,2})\s*[-–]\s*(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?(?!\d)/);
+  if (!m) return null;
+  const [yes, no, abstain] = [+m[1], +m[2], +(m[3] ?? 0)];
+  return yes + no + abstain > 0 && yes + no + abstain <= 15 ? { yes, no, abstain } : null;
+}
+
+/** Document types (doc_catalog.doc_type) → icon. Identity only, so any repeats with board icons are in another set. */
+export const DOC_TYPE_ICON: Record<string, IconName> = {
+  plan: "Milestone", report: "FileText", study: "BookOpen", budget: "PiggyBank", audit: "SearchCheck", policy: "ScrollText",
+  decision: "Gavel", warrant: "Vote", minutes: "NotebookPen", agenda: "ListChecks", packet: "Files", bid: "Tag",
+  contract: "Handshake", legal_notice: "Megaphone", map: "Map", form: "ClipboardList", flyer: "PartyPopper",
+  newsletter: "Newspaper", log: "Shield", tax_record: "Banknote", image: "Image", other: "File",
+};
+export const docTypeIcon = (t: string | null | undefined): IconName => (t && DOC_TYPE_ICON[t]) || "File";

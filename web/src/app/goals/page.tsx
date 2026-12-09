@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Badge, Card, Empty, fmtDate, Loading, PageHeader, Section } from "@/components/ui";
+import { StatusPill } from "@/components/visual";
+import { STATUS as STATUS_COLORS, type StatusKind } from "@/lib/visual";
 import {
   getGoalActivity, getGoalAiItems, getGoalCounts, getGoalHits, getGoalPlans, getGoals, getTownDocs, getWarrantArticles,
   type Goal, type GoalActivity, type GoalAiItem, type GoalCounts, type GoalHit, type WarrantArticle,
@@ -25,20 +27,22 @@ const KIND: Record<string, string> = {
 const short = (d: string) => fmtDate(d, { month: "short", day: "numeric", year: "numeric" });
 
 type Level = "active" | "steady" | "cooling" | "quiet";
-const LEVEL: Record<Level, { label: string; tone: "green" | "sky" | "amber" | "stone"; bar: string; hint: string }> = {
-  active: { label: "Active", tone: "green", bar: "#059669", hint: "Mentioned in 8 or more meetings in the last 30 days" },
-  steady: { label: "Steady", tone: "sky", bar: "#0284c7", hint: "Mentioned in 3–7 meetings in the last 30 days" },
-  cooling: { label: "Light", tone: "amber", bar: "#d97706", hint: "Mentioned in only 1–2 meetings in the last 30 days" },
-  quiet: { label: "Quiet", tone: "stone", bar: "#a8a29e", hint: "No meeting has mentioned it in the last 30 days" },
+// Activity on the site's status palette (lib/visual.ts): lots of attention is good for a goal, none is quiet.
+const LEVEL: Record<Level, { label: string; kind: StatusKind; bar: string; hint: string }> = {
+  active: { label: "Active", kind: "done", bar: STATUS_COLORS.done.color, hint: "Mentioned in 8 or more meetings in the last 30 days" },
+  steady: { label: "Steady", kind: "active", bar: STATUS_COLORS.active.color, hint: "Mentioned in 3–7 meetings in the last 30 days" },
+  cooling: { label: "Light", kind: "attention", bar: STATUS_COLORS.attention.color, hint: "Mentioned in only 1–2 meetings in the last 30 days" },
+  quiet: { label: "Quiet", kind: "quiet", bar: STATUS_COLORS.quiet.color, hint: "No meeting has mentioned it in the last 30 days" },
 };
 const levelOf = (a?: GoalActivity): Level =>
   !a || a.m30 === 0 ? "quiet" : a.m30 >= 8 ? "active" : a.m30 >= 3 ? "steady" : "cooling";
 
 type Status = NonNullable<Goal["status"]>;
-const STATUS: Record<Status, { label: string; tone: "green" | "sky" | "amber" | "red" | "stone" }> = {
-  on_track: { label: "On track", tone: "green" }, done: { label: "Done", tone: "green" },
-  at_risk: { label: "At risk", tone: "amber" }, behind: { label: "Behind", tone: "red" },
-  not_started: { label: "Not started", tone: "stone" }, deferred: { label: "Deferred", tone: "stone" },
+// The same pills as promises on /government: done green, on track blue (under way), at risk amber, behind red.
+const STATUS: Record<Status, { label: string; kind: StatusKind }> = {
+  on_track: { label: "On track", kind: "active" }, done: { label: "Done", kind: "done" },
+  at_risk: { label: "At risk", kind: "attention" }, behind: { label: "Behind", kind: "urgent" },
+  not_started: { label: "Not started", kind: "quiet" }, deferred: { label: "Deferred", kind: "quiet" },
 };
 const PRIORITY = { high: "High priority", medium: "Medium priority", low: "Low priority" } as const;
 
@@ -49,7 +53,7 @@ function Judgment({ g }: { g: Goal }) {
       {g.priority && <Badge tone={g.priority === "high" ? "brand" : "stone"}>{PRIORITY[g.priority]}</Badge>}
       {g.status && (
         <span title={[g.status_note, g.status_as_of && `Set ${short(g.status_as_of)}`].filter(Boolean).join(" · ") || undefined}>
-          <Badge tone={STATUS[g.status].tone}>{STATUS[g.status].label}</Badge>
+          <StatusPill kind={STATUS[g.status].kind}>{STATUS[g.status].label}</StatusPill>
         </span>
       )}
     </>
@@ -148,7 +152,7 @@ async function Goals() {
               <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 <span className="text-stone-500">Your assessment ({assessed.length} of {leaves.length} set):</span>
                 {(["done", "on_track", "at_risk", "behind", "deferred", "not_started"] as Status[]).filter((k) => stat(k)).map((k) => (
-                  <span key={k}><b>{stat(k)}</b> <Badge tone={STATUS[k].tone}>{STATUS[k].label}</Badge></span>
+                  <span key={k}><b>{stat(k)}</b> <StatusPill kind={STATUS[k].kind}>{STATUS[k].label}</StatusPill></span>
                 ))}
               </p>
             )}
@@ -300,7 +304,7 @@ function Spark({ weeks, color }: { weeks: number[]; color: string }) {
     <svg viewBox="0 0 60 20" className="h-5 w-16 shrink-0" role="img" aria-label={`Meetings per week, last 12 weeks: ${weeks.join(", ")}`}>
       {weeks.map((v, i) => (
         <rect key={i} x={i * 5} y={20 - (v ? Math.max(2, (v / max) * 20) : 1)} width="4" height={v ? Math.max(2, (v / max) * 20) : 1}
-          rx="0.5" fill={v ? color : "#d6d3d1"} />
+          rx="0.5" style={{ fill: v ? color : "#d6d3d1" }} />
       ))}
     </svg>
   );
@@ -308,7 +312,7 @@ function Spark({ weeks, color }: { weeks: number[]; color: string }) {
 
 function LevelBadge({ a }: { a?: GoalActivity }) {
   const l = levelOf(a);
-  return <span title={LEVEL[l].hint}><Badge tone={LEVEL[l].tone}>{LEVEL[l].label}</Badge></span>;
+  return <span title={LEVEL[l].hint}><StatusPill kind={LEVEL[l].kind} icon={l === "active" ? "TrendingUp" : undefined}>{LEVEL[l].label}</StatusPill></span>;
 }
 
 function MiniGoal({ g, a, max, quiet }: { g: Goal; a?: GoalActivity; max: number; quiet?: boolean }) {

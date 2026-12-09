@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SummaryView } from "@/components/summary";
+import { BodyIcon } from "@/components/visual";
 import { getMeeting, getMeetingSummary } from "@/lib/data";
 
 export default function MeetingPage({ params }: PageProps<"/meetings/[id]">) {
@@ -30,7 +31,7 @@ async function Meeting({ params }: { params: Promise<{ id: string }> }) {
     <article className="space-y-6">
       <div>
         <Link href="/" className="text-sm text-stone-500 hover:underline">← Overview</Link>
-        <h1 className="mt-2 text-2xl font-semibold">{m.board}</h1>
+        <h1 className="mt-2 flex items-center gap-2.5 text-2xl font-semibold"><BodyIcon name={m.board} size={24} />{m.board}</h1>
         <p className="text-stone-600">{date}{m.status === "canceled" && " · canceled"}</p>
       </div>
 

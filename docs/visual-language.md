@@ -210,7 +210,17 @@ marked by the board's icon or a clock for deadlines. Home (the Five): the topic 
 from §4.3–4.5: a tint on meetings tied to a top-five topic, and a per-household figure in the tax-impact tooltip (needs
 the household helper from roadmap §1).
 
-**Phase 4: Topic pages, meeting detail, goals, documents, search** (§4.6–4.9).
+**Phase 4: Topic pages, meeting detail, goals, documents, search — done 2026-12-09.** Topic page: area mark in the
+breadcrumb; "Who has the final say" leads with a `BodyChain`; the decision path is a stepper (green check = done, blue
+arrow = next, grey ring = later) with each step's body icon; the timeline rail shows the board's icon for each entry;
+Risks / Opportunities / Open questions headings have icons. Topic cards on /topics ("Most active") carry an `AreaChip`;
+money on cards is ink + banknote. Meeting page: board icon in the title; summary sections get `IconHeading`s; "voted"
+is a done pill, tax impact a `MoneyTag`; each vote is a `VoteDots` row (one dot per member, from tallies like "4-1" via
+`parseVote`; words always beside it). Goals: hand-set status and activity level use `StatusPill` (on track = under way
+blue, at risk amber, behind red, done green; "Active" activity green with a rising-arrow glyph, set by StatusPill's new
+`icon` prop); the activity bars use the `--status-*` colors. Documents and search: document-type icon on each row
+(`DOC_TYPE_ICON` / `docTypeIcon` in lib/visual.ts), board icons on documents and search hits (body-icons.json now also
+covers the document catalog's board names). Not done: per-type icons in the documents Type filter.
 
 **Phase 5: review.** Screenshot every page in Simple and Research, desktop and phone; check the "one icon per item" and
 "one meaning per color" rules; remove anything that didn't earn its place.

@@ -2,7 +2,8 @@ import Link from "next/link";
 import { HeatBadge } from "@/components/priority";
 import { firstSentence } from "@/components/topic-bits";
 import { Badge, CATEGORY, Empty, fmtDate, usd } from "@/components/ui";
-import { MoneyTag } from "@/components/visual";
+import { BodyIcon, Icon, MoneyTag } from "@/components/visual";
+import { docTypeIcon } from "@/lib/visual";
 import { type BudgetLineHit, type ItemHit, PER_PAGE, type SearchHit, searchHits, searchHref, type SearchParams, type SearchSort, type TopicHit } from "@/lib/search";
 import type { View } from "@/lib/view";
 
@@ -107,15 +108,19 @@ function Hit({ h, view, p }: { h: SearchHit; view: View; p: SearchParams }) {
     <li className="px-4 py-3">
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm">
         {hitDate(h) && <span className="text-stone-500">{hitDate(h)}</span>}
-        {!isMeeting && h.board && <span className="text-stone-500">· {h.board.replaceAll("-", " ")}</span>}
+        {!isMeeting && h.board && <span className="inline-flex items-center gap-1 text-stone-500">· <BodyIcon slug={h.board} size={13} className="text-stone-400" />{h.board.replaceAll("-", " ")}</span>}
         {type && <span className="text-xs text-stone-400">{type}</span>}
         {h.page && h.kind === "page" && <span className="text-xs text-stone-400">p. {h.page}</span>}
         {h.locator && <span className="text-xs text-stone-400">at {h.locator}</span>}
         {view === "research" && <span className="ml-auto text-xs tabular-nums text-stone-400">match {h.rank.toFixed(3)}</span>}
       </div>
       <div className="mt-0.5">
+        {/* A meeting shows its board's icon; a document its type's. */}
         {href ? (
-          <a href={href} {...(isMeeting ? {} : { target: "_blank", rel: "noreferrer" })} className="font-medium text-stone-900 hover:underline">{label}</a>
+          <a href={href} {...(isMeeting ? {} : { target: "_blank", rel: "noreferrer" })} className="inline-flex items-start gap-2 font-medium text-stone-900 hover:underline">
+            {isMeeting ? <BodyIcon name={h.board} className="mt-[3px] text-[var(--brand)]" /> : <Icon name={h.kind === "card" ? "Sparkles" : docTypeIcon(h.doc_type)} className="mt-[3px] text-stone-500" />}
+            {label}
+          </a>
         ) : <span className="font-medium text-stone-900">{label}</span>}
         {isMeeting && h.title && <p className="text-sm text-stone-700">{h.title}</p>}
       </div>

@@ -4,19 +4,19 @@
  */
 import Link from "next/link";
 import {
-  Accessibility, ArrowRight, Banknote, Bike, Briefcase, Building, Building2, Bus, Calculator, Check, CircleAlert,
+  Accessibility, ArrowRight, CalendarDays, TrendingUp, Milestone, BookOpen, SearchCheck, NotebookPen, Handshake, Tag, Megaphone, PartyPopper, Newspaper, Image, File, Circle, CircleHelp, Banknote, Bike, Briefcase, Building, Building2, Bus, Calculator, Check, CircleAlert,
   CircleDashed, ClipboardList, Clock, Construction, Droplet, Droplets, FileText, Files, Flag, Flame, Flower, Footprints,
   Gavel, GraduationCap, Hammer, HeartHandshake, HeartPulse, House, IdCard, Landmark, Library, ListChecks, type LucideIcon,
   Map, Medal, MessagesSquare, Minus, Monitor, MonitorPlay, Mountain, Palette, PawPrint, PiggyBank, Scale, School,
   ScrollText, Shield, ShieldPlus, Siren, Sparkles, Sprout, Stamp, Store, Target, Trees, TriangleAlert, Truck, Users, Video, Vote,
 } from "lucide-react";
-import { areaVisual, bodyIcon, bodySlugFromName, type IconName, STATUS, type StatusKind } from "@/lib/visual";
+import { areaVisual, bodyIcon, bodySlugFromName, type IconName, parseVote, STATUS, type StatusKind } from "@/lib/visual";
 
 const ICONS: Record<IconName, LucideIcon> = {
   Landmark, Vote, Gavel, Briefcase, Calculator, Hammer, School, Shield, Flame, Siren, PawPrint, Droplet, Truck, Building2,
   Library, Stamp, Banknote, ClipboardList, Map, Scale, Trees, Footprints, Mountain, Sprout, HeartPulse, HeartHandshake,
   Users, Bike, Flag, House, Store, ScrollText, Flower, IdCard, Medal, Monitor, Palette, Bus, Accessibility, MonitorPlay,
-  Building, PiggyBank, GraduationCap, Construction, Droplets, ShieldPlus, TriangleAlert, Clock, Check, ArrowRight, Minus,
+  Building, CalendarDays, TrendingUp, Milestone, BookOpen, SearchCheck, NotebookPen, Handshake, Tag, Megaphone, PartyPopper, Newspaper, Image, File, Circle, CircleHelp, PiggyBank, GraduationCap, Construction, Droplets, ShieldPlus, TriangleAlert, Clock, Check, ArrowRight, Minus,
   CircleDashed, Target, CircleAlert, ListChecks, Files, FileText, Video, Sparkles, MessagesSquare,
 };
 
@@ -86,12 +86,12 @@ const pillStyle = (color: string) => ({
 });
 
 /** A status with its color, glyph and word. The label defaults to the status's own ("Done", "Under way"). */
-export function StatusPill({ kind, children, className = "" }: { kind: StatusKind; children?: React.ReactNode; className?: string }) {
+export function StatusPill({ kind, children, className = "", icon }: { kind: StatusKind; children?: React.ReactNode; className?: string; icon?: IconName }) {
   const s = STATUS[kind];
   return (
     <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${className}`}
       style={kind === "open" ? { border: `1px dashed ${s.color}`, color: "#57534e" } : pillStyle(s.color)}>
-      <Icon name={s.icon} size={12} strokeWidth={2.25} />
+      <Icon name={icon ?? s.icon} size={12} strokeWidth={2.25} />
       {children ?? s.label}
     </span>
   );
@@ -177,4 +177,28 @@ export function AttachmentLegend({ className = "" }: { className?: string }) {
       <li className="inline-flex items-center gap-1"><Icon name="FileText" size={13} className="text-stone-200" />Faint: not posted</li>
     </ul>
   );
+}
+
+/** A vote as one dot per member (green yes, red no, grey abstain) with the words beside it. Text only if there's no tally. */
+export function VoteDots({ vote, className = "" }: { vote: string; className?: string }) {
+  const v = parseVote(vote);
+  const dot = (c: string, k: string) => <span key={k} className="h-2.5 w-2.5 rounded-full" style={{ background: c }} />;
+  return (
+    <span className={`inline-flex flex-wrap items-center gap-x-2 gap-y-1 ${className}`}>
+      {v && (
+        <span className="inline-flex items-center gap-[3px]" role="img"
+          aria-label={`${v.yes} yes, ${v.no} no${v.abstain ? `, ${v.abstain} abstaining` : ""}`}>
+          {Array.from({ length: v.yes }, (_, i) => dot(STATUS.done.color, `y${i}`))}
+          {Array.from({ length: v.no }, (_, i) => dot(STATUS.urgent.color, `n${i}`))}
+          {Array.from({ length: v.abstain }, (_, i) => dot(STATUS.quiet.color, `a${i}`))}
+        </span>
+      )}
+      <span>{vote}</span>
+    </span>
+  );
+}
+
+/** A small section heading with its icon (meeting pages, summaries). */
+export function IconHeading({ icon, children, className = "" }: { icon: IconName; children: React.ReactNode; className?: string }) {
+  return <h3 className={`flex items-center gap-1.5 font-semibold ${className}`}><Icon name={icon} size={16} className="text-[var(--brand)]" />{children}</h3>;
 }

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Badge, Empty, Loading, PageHeader } from "@/components/ui";
+import { BodyName, Icon } from "@/components/visual";
+import { docTypeIcon } from "@/lib/visual";
 import { SearchBox } from "@/components/search-box";
 import { HitList, SortLinks, WholeSiteLink } from "@/components/search-results";
 import { getCatalog, getCatalogFacets, type CatalogFilter } from "@/lib/catalog";
@@ -114,13 +116,13 @@ async function Catalog({ searchParams }: { searchParams: Promise<Record<string, 
             {shown.map((r) => (
               <li key={`${r.source}:${r.item_id}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2">
                 <span className="w-12 shrink-0 text-stone-500">{r.year ?? ""}</span>
-                <a href={r.url} className={r.status === "gone" ? "text-stone-400 line-through" : "font-medium text-[var(--brand)] hover:underline"}>
-                  {r.title}
+                <a href={r.url} className={`inline-flex items-start gap-2 ${r.status === "gone" ? "text-stone-400 line-through" : "font-medium text-[var(--brand)] hover:underline"}`}>
+                  <Icon name={docTypeIcon(r.doc_type)} size={15} className="mt-[3px] text-stone-500" />{r.title}
                 </a>
                 {r.file_ext && r.file_ext !== "pdf" && <span className="text-xs uppercase text-stone-400">{r.file_ext}</span>}
                 <span className="ml-auto flex flex-wrap gap-1.5">
                   {r.high_value && <Badge tone="brand">must-read</Badge>}
-                  {r.board && <Badge>{r.board.replaceAll("-", " ")}</Badge>}
+                  {r.board && <BodyName slug={r.board} name={r.board.replaceAll("-", " ").replace(/^./, (c) => c.toUpperCase())} className="text-xs text-stone-600" />}
                   {r.doc_type ? <Badge tone="stone">{TYPE_LABEL[r.doc_type] ?? r.doc_type}</Badge> : <Badge tone="amber">not sorted</Badge>}
                   {r.collection && <Badge tone="sky">archive</Badge>}
                 </span>

@@ -5,8 +5,8 @@ import { TopicList, WholeSiteLink } from "@/components/search-results";
 import { Bodies, EditorNote, HeatBadge, ScoreHelp, ScoreMeter, Sparkline, TrendTag } from "@/components/priority";
 import { firstSentence, nextStep } from "@/components/topic-bits";
 import { Empty, fmtDate, Loading, PageHeader, usd } from "@/components/ui";
-import { AreaChip, AreaMark, GoalTag } from "@/components/visual";
-import { type AreaGroup, getAreas, groupByArea, inArea } from "@/lib/areas";
+import { AreaChip, AreaMark, GoalTag, Icon } from "@/components/visual";
+import { type Area, type AreaGroup, getAreas, groupByArea, inArea } from "@/lib/areas";
 import { getTopicScores, HEAT_LABEL, type Heat, type TopicScore } from "@/lib/priority";
 import { searchTopics, sectionQuery } from "@/lib/search";
 import { getView } from "@/lib/view";
@@ -41,6 +41,7 @@ async function List({ searchParams }: { searchParams: PageProps<"/topics">["sear
   const by = sp.by === "active" ? "active" : "area";
   const area = typeof sp.area === "string" ? areas.find((a) => a.area_id === sp.area) ?? null : null;
   const areaTitle = new Map(areas.map((a) => [a.area_id, a.title]));
+  const areaById = new Map(areas.map((a) => [a.area_id, a]));
   const groups = groupByArea(areas, topics);
   const href = (o: { by?: string; area?: string | null }) => {
     const u = new URLSearchParams();
@@ -95,7 +96,7 @@ async function List({ searchParams }: { searchParams: PageProps<"/topics">["sear
                   <h2 className="font-display text-2xl font-semibold text-[var(--brand-ink)]">{g.title}</h2>
                   <p className="mb-4 text-sm text-stone-500">{g.note}</p>
                   <ul className="grid gap-4 md:grid-cols-2">
-                    {rows.map((t) => <TopicCard key={t.topic_id} t={t} area={t.area_id ? areaTitle.get(t.area_id) : undefined} />)}
+                    {rows.map((t) => <TopicCard key={t.topic_id} t={t} areaObj={t.area_id ? areaById.get(t.area_id) : undefined} />)}
                   </ul>
                 </section>
               );
@@ -188,7 +189,7 @@ function AreaSection({ g, areaTitle, all, moreHref }: { g: AreaGroup; areaTitle:
   );
 }
 
-function TopicCard({ t, area, includes }: { t: TopicScore; area?: string; includes?: TopicScore[] }) {
+function TopicCard({ t, area, areaObj, includes }: { t: TopicScore; area?: string; areaObj?: Area; includes?: TopicScore[] }) {
   const n = nextStep(t);
   return (
     <li>
@@ -199,6 +200,7 @@ function TopicCard({ t, area, includes }: { t: TopicScore; area?: string; includ
           <TrendTag trend={t.trend} />
           {t.strategic && <GoalTag />}
           <EditorNote t={t} research={false} />
+          {areaObj && <AreaChip area={areaObj} className="px-2! py-0.5! text-xs!" />}
           {area && <span className="text-xs text-stone-500">{area}</span>}
         </div>
         <p className="mt-2 font-display text-xl font-semibold leading-snug text-stone-900">{t.title}</p>
@@ -212,7 +214,7 @@ function TopicCard({ t, area, includes }: { t: TopicScore; area?: string; includ
           ) : (
             <span className="text-stone-500">{t.last_date ? `Last discussed ${fmtDate(t.last_date, { month: "short", day: "numeric" })}` : ""}</span>
           )}
-          {t.biggest_usd ? <span className="font-medium text-emerald-800">{usd(t.biggest_usd)}</span> : null}
+          {t.biggest_usd ? <span className="inline-flex items-center gap-1 font-medium text-stone-800"><Icon name="Banknote" size={15} className="text-stone-500" />{usd(t.biggest_usd)}</span> : null}
         </div>
       </Link>
     </li>

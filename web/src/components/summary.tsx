@@ -1,4 +1,5 @@
 import type { MeetingSummary, SummaryItem } from "@/lib/data";
+import { Icon, IconHeading, MoneyTag, StatusPill, VoteDots } from "./visual";
 
 const CATEGORY: Record<string, { label: string; cls: string }> = {
   must_know: { label: "Must know", cls: "bg-[var(--brand)]/10 text-[var(--brand-ink)] font-medium" },
@@ -45,10 +46,8 @@ function Item({ it, videoId }: { it: SummaryItem; videoId: string | null }) {
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="font-medium">{it.title}</h3>
         <Badge className={cat.cls}>{cat.label}</Badge>
-        {it.tax_impact.level !== "none" && it.tax_impact.level !== "unknown" && (
-          <Badge className="bg-emerald-50 text-emerald-800">tax impact: {it.tax_impact.level}</Badge>
-        )}
-        {d.status === "voted" && <Badge className="bg-sky-50 text-sky-800">voted</Badge>}
+        {it.tax_impact.level !== "none" && it.tax_impact.level !== "unknown" && <MoneyTag>tax impact: {it.tax_impact.level}</MoneyTag>}
+        {d.status === "voted" && <StatusPill kind="done">voted</StatusPill>}
       </div>
       <p className="mt-1 text-sm text-stone-700">{it.summary}</p>
       {it.amounts.length > 0 && (
@@ -60,9 +59,10 @@ function Item({ it, videoId }: { it: SummaryItem; videoId: string | null }) {
           ))}
         </p>
       )}
-      {(d.outcome || d.vote || d.next_step) && (
-        <p className="mt-2 text-sm text-stone-600">
-          {d.outcome && <>Decided: {d.outcome}{d.vote ? ` (${d.vote})` : ""}. </>}
+      {d.vote && <p className="mt-2 text-sm text-stone-500"><VoteDots vote={d.vote} /></p>}
+      {(d.outcome || d.next_step) && (
+        <p className="mt-1 text-sm text-stone-600">
+          {d.outcome && <>Decided: {d.outcome}. </>}
           {d.next_step && <>Next: {d.next_step}{d.decided_by_body ? ` — ${d.decided_by_body}` : ""}{d.decide_by ? `, by ${d.decide_by}` : ""}.</>}
         </p>
       )}
@@ -91,7 +91,7 @@ export function SummaryView({ s, videoId, credit }: { s: MeetingSummary; videoId
 
       {s.items.length > 0 && (
         <div>
-          <h2 className="mb-2 text-lg font-semibold text-[var(--brand)]">What happened</h2>
+          <h2 className="mb-2 flex items-center gap-2 text-lg font-semibold text-[var(--brand)]"><Icon name="ListChecks" size={19} />What happened</h2>
           <ul className="space-y-3">{s.items.map((it, i) => <Item key={i} it={it} videoId={videoId} />)}</ul>
         </div>
       )}
@@ -99,7 +99,7 @@ export function SummaryView({ s, videoId, credit }: { s: MeetingSummary; videoId
       <div className="grid gap-4 sm:grid-cols-2">
         {s.deadlines.length > 0 && (
           <div>
-            <h3 className="mb-1 font-semibold">Dates mentioned</h3>
+            <IconHeading icon="CalendarDays" className="mb-1">Dates mentioned</IconHeading>
             <ul className="text-sm">
               {s.deadlines.map((d, i) => (
                 <li key={i}><strong>{d.date ?? "TBD"}</strong> {d.what}{d.body ? ` (${d.body})` : ""}</li>
@@ -108,7 +108,7 @@ export function SummaryView({ s, videoId, credit }: { s: MeetingSummary; videoId
           </div>
         )}
         <div>
-          <h3 className="mb-1 font-semibold">Public comment</h3>
+          <IconHeading icon="MessagesSquare" className="mb-1">Public comment</IconHeading>
           <p className="text-sm">
             {s.public_comment.count === 0 ? "No one spoke." : `${s.public_comment.count} ${s.public_comment.count === 1 ? "person" : "people"} spoke`}
             {s.public_comment.themes.length > 0 && `: ${s.public_comment.themes.join("; ")}`}
@@ -116,7 +116,7 @@ export function SummaryView({ s, videoId, credit }: { s: MeetingSummary; videoId
         </div>
         {s.people.length > 0 && (
           <div>
-            <h3 className="mb-1 font-semibold">Who was involved</h3>
+            <IconHeading icon="Users" className="mb-1">Who was involved</IconHeading>
             <ul className="text-sm">
               {s.people.map((p, i) => (
                 <li key={i}>{p.name}{p.name_confidence !== "confirmed" && <span className="text-stone-400"> (spelling {p.name_confidence})</span>} — {p.role}</li>
@@ -126,7 +126,7 @@ export function SummaryView({ s, videoId, credit }: { s: MeetingSummary; videoId
         )}
         {s.volunteer_opportunities.length > 0 && (
           <div>
-            <h3 className="mb-1 font-semibold">Ways to help</h3>
+            <IconHeading icon="HeartHandshake" className="mb-1">Ways to help</IconHeading>
             <ul className="list-disc pl-5 text-sm">{s.volunteer_opportunities.map((v, i) => <li key={i}>{v}</li>)}</ul>
           </div>
         )}
@@ -137,7 +137,7 @@ export function SummaryView({ s, videoId, credit }: { s: MeetingSummary; videoId
         <div className="mt-3 space-y-3 text-sm leading-relaxed text-stone-700"><Paragraphs text={s.detailed_summary} /></div>
         {s.open_questions.length > 0 && (
           <>
-            <h3 className="mt-4 font-semibold">Open questions</h3>
+            <IconHeading icon="CircleHelp" className="mt-4">Open questions</IconHeading>
             <ul className="list-disc pl-5 text-sm">{s.open_questions.map((q, i) => <li key={i}>{q}</li>)}</ul>
           </>
         )}
