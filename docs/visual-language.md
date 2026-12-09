@@ -188,7 +188,17 @@ Original Phase 1 list:
 4. Unify colors: route `Badge`, `CATEGORY`, heat, promise and goal colors through the status palette; money to ink + glyph.
 5. Test: every board with a meeting in the last 12 months has an icon.
 
-**Phase 2: Your government + Who serves + Get involved** (§4.1–4.2). The page that prompted this.
+**Phase 2: Your government + Who serves + Get involved — done 2026-12-09.** /government: the chart has icons on every
+box and the bottom row is now tile grids (15 departments under the Town Administrator, the two finance committees, and
+the main boards grouped under their topic area's mark), each tile linking to its history page or meetings; the tile data
+and one-line descriptions live in [lib/org.ts](../web/src/lib/org.ts). Department cards: icon, chair/lead initials,
+budget bar against the largest department, count pills (did / plans / challenges) that open the lists on tap (open by
+default in Research), and the department's promise bar. "Did they do what they said?" has icons. New
+[components/seats.tsx](../web/src/components/seats.tsx): `SeatGrid` (one square per seat; tap for name and term),
+`SeatLegend`, `seatState`, `TERM_SOON_DAYS` (183, kept from the existing page). /who-serves opens with every board at a
+glance as seat grids; its cards use icons, `StatusPill` for open seats and terms ending soon. /involved: icons on the three
+ways in, each open-seat board with its seat grid (dashed squares when the member list doesn't have it), `BodyName` in
+the directory. On phones the tiles go two-up and drop their description line.
 
 **Phase 3: Meetings, Decisions, Home** (§4.3–4.5). The most-visited lists.
 

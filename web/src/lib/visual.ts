@@ -48,8 +48,15 @@ export function bodySlugFromName(name: string | null | undefined): string | null
   if (!name) return null;
   const n = name.trim();
   for (const [re, slug] of NAME_TO_SLUG) if (re.test(n)) return slug;
-  return null;
+  // Otherwise the name as a slug ("Board of Health" -> "board-of-health"), if a rule knows it.
+  const s = n.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return BODY_RULES.some(([re]) => re.test(s)) ? s : null;
 }
+
+/** "Jane Q. Smith" -> "JS": for a person's initials circle. */
+export const initials = (name: string) =>
+  name.replace(/\(.*?\)/g, "").split(/\s+/).filter((w) => /^[A-Za-z]/.test(w)).map((w) => w[0].toUpperCase())
+    .filter((_, i, a) => i === 0 || i === a.length - 1).join("");
 
 // ---------- topic areas ----------
 

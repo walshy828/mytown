@@ -14,7 +14,7 @@ A place to get ideas out and work out how they fit. Not a commitment list.
 | 3 | [Text from scanned documents, as a service](#3-text-from-scanned-documents-as-a-service) | `shipped` (API vision tier parked) |
 | 4 | [MCP server: let Claude work on the town data directly](#4-mcp-server-let-claude-work-on-the-town-data-directly) | `shaping`: designed in [docs/enrichment-design.md](docs/enrichment-design.md) §5 |
 | 5 | [Refresh process, topics admin (boost, custom topics), ranking from all evidence](docs/enrichment-design.md) | `shaping` |
-| 6 | [Visual language: icons, colors and badges that read at a glance](#6-visual-language-icons-colors-and-badges-that-read-at-a-glance) | `building`: Phase 1 done 2026-12-09, plan in [docs/visual-language.md](docs/visual-language.md) |
+| 6 | [Visual language: icons, colors and badges that read at a glance](#6-visual-language-icons-colors-and-badges-that-read-at-a-glance) | `building`: Phases 1–2 done 2026-12-09, plan in [docs/visual-language.md](docs/visual-language.md) |
 
 ---
 

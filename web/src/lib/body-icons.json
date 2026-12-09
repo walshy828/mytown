@@ -11,7 +11,7 @@
     ["school|^esbc$", "School"],
     ["^police$", "Shield"],
     ["^fire$", "Flame"],
-    ["^emergency-management$", "Siren"],
+    ["emergency", "Siren"],
     ["^animal-control$", "PawPrint"],
     ["wastewater", "Droplet"],
     ["^public-works$", "Truck"],
