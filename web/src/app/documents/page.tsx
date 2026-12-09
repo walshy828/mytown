@@ -119,9 +119,9 @@ async function Catalog({ searchParams }: { searchParams: Promise<Record<string, 
                 </a>
                 {r.file_ext && r.file_ext !== "pdf" && <span className="text-xs uppercase text-stone-400">{r.file_ext}</span>}
                 <span className="ml-auto flex flex-wrap gap-1.5">
-                  {r.high_value && <Badge tone="red">must-read</Badge>}
+                  {r.high_value && <Badge tone="brand">must-read</Badge>}
                   {r.board && <Badge>{r.board.replaceAll("-", " ")}</Badge>}
-                  {r.doc_type ? <Badge tone={r.keep ? "green" : "stone"}>{TYPE_LABEL[r.doc_type] ?? r.doc_type}</Badge> : <Badge tone="amber">not sorted</Badge>}
+                  {r.doc_type ? <Badge tone="stone">{TYPE_LABEL[r.doc_type] ?? r.doc_type}</Badge> : <Badge tone="amber">not sorted</Badge>}
                   {r.collection && <Badge tone="sky">archive</Badge>}
                 </span>
               </li>

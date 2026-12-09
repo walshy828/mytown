@@ -39,17 +39,24 @@ export function Card({ children, className = "" }: { children: React.ReactNode; 
   return <div className={`rounded-lg border border-stone-200 bg-white p-4 ${className}`}>{children}</div>;
 }
 
-export function Badge({ children, tone = "stone" }: { children: React.ReactNode; tone?: "stone" | "red" | "green" | "amber" | "sky" }) {
+/**
+ * A small label. Tones mean the same thing everywhere (docs/visual-language.md §3c, STATUS in lib/visual.ts):
+ * red = urgent/trouble, amber = needs attention/soon, green = done/good, sky = under way/upcoming, stone = quiet/neutral,
+ * brand = emphasis that isn't a status (the Five, must-read). Money uses MoneyTag, a Select Board goal GoalTag.
+ */
+export function Badge({ children, tone = "stone" }: { children: React.ReactNode; tone?: BadgeTone }) {
   const cls = {
     stone: "bg-stone-100 text-stone-700", red: "bg-red-50 text-red-800", green: "bg-emerald-50 text-emerald-800",
-    amber: "bg-amber-50 text-amber-900", sky: "bg-sky-50 text-sky-800",
+    amber: "bg-amber-50 text-amber-900", sky: "bg-sky-50 text-sky-800", brand: "bg-[var(--brand)]/10 text-[var(--brand-ink)] font-medium",
   }[tone];
   return <span className={`whitespace-nowrap rounded px-1.5 py-0.5 text-xs ${cls}`}>{children}</span>;
 }
+export type BadgeTone = "stone" | "red" | "green" | "amber" | "sky" | "brand";
 
-export const CATEGORY: Record<string, { label: string; tone: "red" | "green" | "amber" | "stone" }> = {
-  must_know: { label: "Must know", tone: "red" },
-  money: { label: "Money", tone: "green" },
+// Must know is emphasis, not trouble; money is not "done", so neither borrows red or green.
+export const CATEGORY: Record<string, { label: string; tone: BadgeTone }> = {
+  must_know: { label: "Must know", tone: "brand" },
+  money: { label: "Money", tone: "stone" },
   attention: { label: "Getting attention", tone: "amber" },
   nice: { label: "Good to know", tone: "stone" },
 };

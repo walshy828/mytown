@@ -4,7 +4,7 @@ import { Empty, Loading, Section, usd } from "@/components/ui";
 import { getVacancies } from "@/lib/data";
 import { getBoardCounts, getLatestAnnualReport, getRosters, plainName, type Profile, type Roster } from "@/lib/government";
 import { getGoals } from "@/lib/goals";
-import { PromiseBar } from "@/components/history";
+import { PromiseBar, PromiseLegend } from "@/components/history";
 import { displayName, getAllHistories, historyId, tally } from "@/lib/history";
 import { getView } from "@/lib/view";
 
@@ -143,7 +143,7 @@ function PromisesKept() {
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-xs text-stone-500">Green: done · blue: under way · amber: promised again · red: dropped or changed · grey: not mentioned again.</p>
+      <PromiseLegend className="mt-3" />
     </Section>
   );
 }

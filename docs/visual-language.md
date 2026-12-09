@@ -1,0 +1,207 @@
+# Visual language: icons, colors and badges that read at a glance
+
+Written 2026-12-09 after a pass over Home, Topics, Decisions, Meetings, Your government and the shared components.
+Goal: where a page is mostly text, let people *recognise* before they *read*. Not decoration: every icon, color and badge
+stands for one thing and means the same thing on every page.
+
+## 1. Principles (best practice we'll hold to)
+
+1. **Icon + word, never icon alone.** Icons speed up recognition of something you already know ("that's the police one");
+   they don't explain. The word stays next to it. The only icon-only spots are dense rows (meeting attachments), and
+   those get a tooltip and an `aria-label`.
+2. **One meaning per color, site-wide.** Today red means "Must know", "Hot", "Challenges" and "dropped promise"; amber means
+   "Warm", "Getting attention", "promised again" and the accent. A reader can't learn that. See §3.
+3. **Never color alone.** Every status color also has a glyph or a word (about 1 in 12 men has some color blindness).
+   The heat badge already does this (dot + "Hot"); the promise bar legend does not.
+4. **Identity vs. status.** *What it is* (a board, a topic area, a document type) gets an icon and at most a muted tint.
+   *How it's doing* (hot, done, overdue, vacant) gets a status color. Never mix the two on one element.
+5. **One icon per item, at the start of the row.** Lists line up and the eye scans the left edge. No icons in body text,
+   no icons in headings that already say the same thing.
+6. **Tooltips explain, they never carry.** Nothing you need to understand the page lives only in a tooltip. On phones a
+   tooltip must open on a tap, close on a second tap or a tap outside, and have a 44 px tap target.
+7. **Shapes for amounts, words for meaning.** Small inline bars, dots and seat grids beat a sentence of numbers
+   ("16 done of 28") because you compare them without reading. The number stays beside the shape.
+8. **No stock photos or illustrations for now.** They date fast, need licensing, and say nothing specific. A real photo of
+   a building can come later on its own page (Library, Public Safety Building) if Dan has one to use.
+
+## 2. What's already working (keep and extend)
+
+- `HeatBadge`, `TrendTag`, `Sparkline` ([priority.tsx](../web/src/components/priority.tsx)): color + dot + word, and a
+  16-week shape. Good model for everything else.
+- `PromiseBar` on Your government: the strongest visual on the page; scannable in one look.
+- `Help` / `Term` / `HowToRead` ([help.tsx](../web/src/components/help.tsx)): the right idea, a definition one tap away.
+- Decision date blocks (the blue "JAN 5" tiles on Decisions) and "What happens next" on the Five.
+
+Gaps found:
+
+- **No icons anywhere.** Board and department names repeat as plain text in the meetings list, decisions, calendar, topic
+  cards, government page and search. These are the most-repeated nouns on the site and the easiest win.
+- **Colors collide** (above). `Badge` tones and `CATEGORY` in [ui.tsx](../web/src/components/ui.tsx) pick colors per page.
+- **Topic areas have no identity.** The area chips on /topics carry a heat dot, but the area itself (Schools, Budgets and
+  taxes …) has no icon or tint, so a Schools topic on Home looks like a Water topic.
+- **Tap behaviour of `Help` is unverified on iOS.** It opens on `:focus-within`; iOS Safari doesn't focus a `<button>` on
+  tap, so the "?" may not open on iPhone. Move it to the HTML `popover` attribute (tap to open, tap outside to close, no
+  client JS), and check on a real phone.
+- **Legends are sentences** ("Green: done · blue: under way · …"). Make them swatch + glyph + word.
+
+## 3. The vocabulary (one file: `web/src/lib/visual.ts`)
+
+Three registries, used by every page through small components. Changing an icon or color is then one line.
+
+### 3a. Bodies: one icon per board and department
+
+Keyed by board slug (already the department id on /government). Icons from [Lucide](https://lucide.dev) (`lucide-react`:
+open source, one consistent line style, tree-shaken so only the icons we import ship, `aria-hidden` by default, renders in
+server components). Names below are Lucide's; confirm each exists when building.
+
+| Body | Icon | | Body | Icon |
+|---|---|---|---|---|
+| Town Meeting | `Vote` | | Planning Board | `Map` |
+| Select Board | `Landmark` | | Zoning Board of Appeals | `Scale` |
+| Town Administrator | `Briefcase` | | Conservation Commission | `Trees` |
+| Advisory Committee | `Calculator` | | Open Space Preservation | `Mountain` |
+| Capital Improvement & Planning | `Hammer` | | Community Preservation | `Sprout` |
+| Police | `Shield` | | Board of Health | `HeartPulse` |
+| Fire | `Flame` | | Council on Aging / Senior Center | `HeartHandshake` |
+| Public Works | `Truck` | | Youth and Family Services | `Users` |
+| Facilities | `Building2` | | Recreation | `Bike` |
+| Library | `Library` | | Golf Course | `Flag` |
+| School Committees (local, regional, NSBORO) | `School` | | Housing (Trust, 40B) | `House` |
+| Town Clerk / Registrars | `Stamp` | | Economic Development | `Store` |
+| Treasurer / Collector | `Banknote` | | Historical Commission | `ScrollText` |
+| Assessors | `ClipboardList` | | Personnel Board | `IdCard` |
+| Water / sewer | `Droplet` | | Veterans' Services | `Medal` |
+
+Fallback for anything unmapped: `Building` for departments, `Users` for committees. A test fails if a board that has had
+a meeting in the last year has no mapping, so new boards don't slip by.
+
+Component: `<BodyIcon slug size>` and `<BodyName slug />` (icon + name, links to `/government/<slug>` when there is one).
+
+### 3b. Topic areas: icon + one muted tint
+
+The nine areas from `towns/southborough-ma/topic_areas.yaml` get an icon and a pale identity tint (used only as a chip or
+card-edge background, never as text color, so it can't be confused with status):
+
+Budgets and taxes `PiggyBank` · Schools `GraduationCap` · Development, housing and zoning `Construction` ·
+Water, sewer, roads and trash `Droplets` · Town buildings and property `Building2` · Open space, preservation and recreation
+`Trees` · Public safety and health `ShieldPlus` · How the town is run `Landmark` · Community life `HeartHandshake`.
+
+Put `icon` and `tint` in `topic_areas.yaml` (with the area) so a new town can set its own; `visual.ts` reads them.
+Component: `<AreaChip area>`.
+
+### 3c. Status: one palette, each with a glyph
+
+| Meaning | Color | Glyph | Used for |
+|---|---|---|---|
+| Urgent / trouble | red (`--heat-hot`) | `Flame` or ▲ | Hot topic, challenge, overdue, dropped promise |
+| Needs attention / soon | amber (`--heat-warm`) | `Clock` | Warm topic, deadline within 14 days, promised again, term ending ≤ 90 days |
+| Done / good | green | `Check` | Promise done, vote passed, seat filled |
+| Under way / informational | blue (`--heat-steady`) | `ArrowRight` | Under way, steady, upcoming meeting |
+| Quiet / unknown | grey | `Minus` | Not mentioned again, quiet topic, no data |
+| Vacant / open | dashed outline, no fill | `CircleDashed` | Open seat, missing document |
+
+Rules that follow: **money stops being green** (it gets a `$`/`Banknote` glyph and ink color, because green now means
+"done"); **"Select Board goal" uses the brand accent with a `Target` glyph** everywhere, not amber; **`CATEGORY`
+"Must know" uses red only if it really is urgent**, otherwise brand ink. Component: `<StatusPill kind>` and
+`<Legend kinds>` (swatch + glyph + word, one line, always under a chart or bar that uses status colors).
+
+### 3d. Smaller sets
+
+- **Meeting attachments:** agenda `ListChecks`, packet `Files`, minutes `FileText`, video `Video`, AI summary
+  `Sparkles`, Zoom `MonitorPlay`. Shown as a row of small icons with tooltips; missing ones as a faint dashed outline so
+  "no minutes yet" is visible.
+- **Document types:** the catalog's `doc_type` values (report, budget, minutes, agenda, plan, bylaw, …), one icon each.
+- **Timeline events** on topic pages: vote `Gavel`, discussion `MessagesSquare`, document `FileText`, deadline `Flag`,
+  money `Banknote`.
+
+## 4. Page by page: where the text is busy and what to do
+
+Ordered by payoff.
+
+1. **Your government (/government)**
+   - *Who decides what:* add the body icon to each box, and turn the bottom row of three into grids of icon tiles:
+     the departments under the Town Administrator (Police, Fire, DPW, Library, Senior Center … each a tile linking to its
+     page), the two finance committees, and the boards grouped by area. The org chart then *shows* who's under whom
+     instead of listing it in a sentence. Hover/tap a tile: one line on what it does.
+   - *Departments in their own words:* icon + name header; budget as a small bar scaled to the largest department
+     (with the dollar figure beside it) so size reads instantly; lead as an initials circle; in Simple, replace the hidden
+     Plans/Did/Challenges lists with three count chips (`Check` 5 · `ArrowRight` 3 · `TriangleAlert` 2) that expand on tap;
+     put that department's `PromiseBar` in the card.
+   - *Did they do what they said:* icon before each department name; the sentence legend becomes `<Legend>`; each bar
+     segment gets a tooltip ("6 done").
+2. **Who serves (/who-serves) and Get involved:** a **seat grid** per board: one small square per seat, filled for a
+   member, dashed for vacant, amber edge for a term ending within 90 days, initials on hover/tap. Twenty boards fit on
+   one screen and "where are the gaps" answers itself. The same grid, filtered to vacancies, heads /involved.
+3. **Meetings list:** body icon column on the left (the list becomes scannable by board); attachment icon row instead of
+   the words "agenda · packet"; "upcoming" as a blue pill, canceled struck through with a grey pill; a small area tint
+   on meetings tied to a top-five topic.
+4. **Decisions:** body icon before "decided by …"; the `next step → body → date` chain as a mini path of body icons;
+   tax impact as a `$` chip with the per-household figure in its tooltip; calendar entries typed by icon
+   (meeting / deadline / vote).
+5. **Home (the Five):** area icon under the rank number; "Who decides" as a chain of body icons with names
+   (Select Board → Advisory → Town Meeting); biggest dollar figure with the `Banknote` glyph instead of green text.
+6. **Topics list and topic pages:** `<AreaChip>` on every topic card and the area filter chips; on the topic page the
+   decision path becomes a stepper (done steps green check, next step blue, later steps grey, each with its body icon)
+   and the timeline gets event-type icons in a left rail.
+7. **Meeting detail:** section headers with small icons (Decisions, Votes, Money, Public comment, Next steps); votes as
+   a dot row (one dot per member: green yes, red no, grey absent/abstain) with the tally beside it.
+8. **Goals:** the same `<StatusPill>` set as promises, so "on track / under way / stalled" looks the same as on
+   /government.
+9. **Documents and search results:** document-type icon on each row; search results show the body icon of the meeting or
+   document they came from.
+10. **Money / Budget:** already chart-led. Only add body icons to department lines and swap green money text for ink.
+
+## 5. Tooltips and taps (mobile)
+
+- Rebuild `Help` on the `popover` attribute: `<button popovertarget>` + `<div popover>`. Opens on tap and on keyboard,
+  closes on tap outside or Esc, works in server components. Keep hover-open on desktop with CSS.
+- One tooltip component for all of: `?` help, glossary terms, icon-only meaning (attachment icons, seat squares, bar
+  segments). Same look, same behaviour.
+- Tap targets at least 44 × 44 px (pad the hit area; the visible icon can stay small).
+- Tooltip content: one line on what it is, one on why it matters, optional link "More in Learn →". No paragraphs.
+- Seat squares, bar segments and vote dots: tap shows the detail in the same popover. Never require long-press.
+
+## 6. Accessibility checks
+
+- Icons next to a label: `aria-hidden` (Lucide's default). Icon-only: `aria-label` on the control, not `title` alone.
+- Non-text contrast ≥ 3:1 for icons, bar segments and pill borders against the paper background; text in pills ≥ 4.5:1.
+- Every status color carries a glyph or word (§3c), so the site still reads in grayscale. Check one page per phase in
+  grayscale and with a deuteranopia filter.
+- Don't let icons change reading order: they sit inside the link with the name, not as separate focus stops.
+
+## 7. Plan
+
+**Phase 1: foundation — done 2026-12-09.** `lucide-react`; [lib/visual.ts](../web/src/lib/visual.ts) (icon names,
+area defaults, `STATUS`), [lib/body-icons.json](../web/src/lib/body-icons.json) (slug patterns → icon, all 44 boards and
+35 department histories covered), [components/visual.tsx](../web/src/components/visual.tsx) (`Icon`, `BodyIcon`,
+`BodyName`, `AreaChip`, `AreaMark`, `StatusPill`, `Legend`, `MoneyTag`, `GoalTag`); `--status-*` CSS variables (heat
+aliases them); migration 0026 adds `topic_areas.icon/tint`, filled from `topic_areas.yaml`; `Help` on `popover`; Badge
+tones documented and the collisions fixed (must-know / the Five / must-read → brand, money → `MoneyTag`, Select Board goal
+→ `GoalTag`, canceled → grey, goal "Quiet" → grey, promise bar and legend on `STATUS`); area chips and headings on
+/topics; [test_visual_icons.py](../worker/tests/test_visual_icons.py). Still to check: the "?" on a real iPhone.
+
+Original Phase 1 list:
+1. Add `lucide-react`; create `web/src/lib/visual.ts` with the three registries and `web/src/components/visual.tsx` with
+   `BodyIcon`, `BodyName`, `AreaChip`, `StatusPill`, `Legend`.
+2. Add `icon` / `tint` to `topic_areas.yaml` and load them with the areas.
+3. Rebuild `Help`/`Term` on `popover`; verify tap open/close on an iPhone.
+4. Unify colors: route `Badge`, `CATEGORY`, heat, promise and goal colors through the status palette; money to ink + glyph.
+5. Test: every board with a meeting in the last 12 months has an icon.
+
+**Phase 2: Your government + Who serves + Get involved** (§4.1–4.2). The page that prompted this.
+
+**Phase 3: Meetings, Decisions, Home** (§4.3–4.5). The most-visited lists.
+
+**Phase 4: Topic pages, meeting detail, goals, documents, search** (§4.6–4.9).
+
+**Phase 5: review.** Screenshot every page in Simple and Research, desktop and phone; check the "one icon per item" and
+"one meaning per color" rules; remove anything that didn't earn its place.
+
+## 8. Open questions
+
+1. Lucide's line icons, or something warmer/filled (e.g. Phosphor duotone) to match the serif headings? Recommend Lucide:
+   it's the most common, has every icon above, and reads well at 16 px.
+2. Should Simple show more visuals and Research more numbers, or the same visuals in both? Recommend the same icons and
+   colors in both; Research just adds the numbers behind them.
+3. Area tints: OK to give each of the nine areas a pale color, or keep areas icon-only and leave color for status?
+   Recommend pale tints on chips only.

@@ -4,10 +4,10 @@ import { q, TOWN } from "./db";
 import type { TopicScore } from "./priority";
 
 /** A broad group of topics ("Budgets and taxes", "Schools"); see db/migrations/0018_topic_areas.sql. */
-export type Area = { area_id: string; title: string; blurb: string | null; sort: number };
+export type Area = { area_id: string; title: string; blurb: string | null; sort: number; icon: string | null; tint: string | null };
 
 export const getAreas = cache(async (): Promise<Area[]> =>
-  q<Area>("SELECT area_id, title, blurb, sort FROM topic_areas WHERE town_slug=$1 ORDER BY sort, title", [TOWN]));
+  q<Area>("SELECT area_id, title, blurb, sort, icon, tint FROM topic_areas WHERE town_slug=$1 ORDER BY sort, title", [TOWN]));
 
 /** Is this topic listed under the area (as its home or as an "also")? */
 export const inArea = (t: Pick<TopicScore, "area_id" | "also_area_ids">, areaId: string) =>
@@ -23,7 +23,7 @@ export type AreaGroup = Area & {
  *  listed in the same area, otherwise on its own. Topics without an area go in a last "Other" group. */
 export function groupByArea(areas: Area[], topics: TopicScore[]): AreaGroup[] {
   const open = topics.filter((t) => t.status !== "closed");
-  const groups: AreaGroup[] = [...areas, ...(open.some((t) => !t.area_id) ? [{ area_id: "", title: "Other topics", blurb: null, sort: 1e6 }] : [])]
+  const groups: AreaGroup[] = [...areas, ...(open.some((t) => !t.area_id) ? [{ area_id: "", title: "Other topics", blurb: null, sort: 1e6, icon: null, tint: null }] : [])]
     .map((a) => {
       const listed = open.filter((t) => (a.area_id ? inArea(t, a.area_id) : !t.area_id)).sort((x, y) => x.rank - y.rank);
       const ids = new Set(listed.map((t) => t.topic_id));

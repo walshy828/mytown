@@ -1,21 +1,32 @@
+import { useId } from "react";
 import { GLOSSARY, LEAN_NOTE, type ChartHelp } from "@/lib/budget-help";
 
 /**
- * A small "?" that shows a tooltip on hover, keyboard focus or tap. CSS only (group-hover / focus-within),
- * so it works in server components with no client JavaScript.
+ * A small "?" with an explanation. With a mouse it shows on hover; a tap, click or Enter opens it as a popover card
+ * (the HTML `popover` attribute: tap outside or Esc closes it). No client JavaScript, so it works in server components.
+ * Pass `trigger` to use something other than the "?" (an icon-only row item, a bar segment).
+ * Tooltips explain; they never hold anything a reader needs (docs/visual-language.md §5).
  */
-export function Help({ children, label = "What does this mean?", align = "left" }: {
-  children: React.ReactNode; label?: string; align?: "left" | "right" | "center";
+export function Help({ children, label = "What does this mean?", align = "left", trigger }: {
+  children: React.ReactNode; label?: string; align?: "left" | "right" | "center"; trigger?: React.ReactNode;
 }) {
+  const id = useId();
   const pos = align === "right" ? "right-0" : align === "center" ? "left-1/2 -translate-x-1/2" : "left-0";
+  const card = "whitespace-normal rounded-md border border-stone-200 bg-white p-3 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-stone-700 shadow-lg";
   return (
     <span className="group relative inline-flex align-middle">
-      <button type="button" aria-label={label}
-        className="ml-1 inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-stone-300 bg-white text-[10px] font-semibold leading-none text-stone-500 hover:border-[var(--brand)] hover:text-[var(--brand)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]">
-        ?
+      <button type="button" aria-label={label} popoverTarget={id}
+        className={trigger
+          ? "relative inline-flex cursor-help items-center before:absolute before:-inset-2 before:content-[''] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]"
+          : "relative ml-1 inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-stone-300 bg-white text-[10px] font-semibold leading-none text-stone-500 before:absolute before:-inset-3 before:content-[''] hover:border-[var(--brand)] hover:text-[var(--brand)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]"}>
+        {trigger ?? "?"}
       </button>
-      <span role="tooltip"
-        className={`pointer-events-none absolute top-full hidden z-30 mt-1.5 w-60 whitespace-normal max-w-[80vw] rounded-md border border-stone-200 bg-white p-3 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-stone-700 shadow-lg group-hover:block group-focus-within:block ${pos}`}>
+      {/* Hover preview, for mouse users only (Tailwind's hover variants apply only where the device can hover). */}
+      <span aria-hidden
+        className={`pointer-events-none absolute top-full z-30 mt-1.5 hidden w-60 max-w-[80vw] group-hover:block [.group:has(:popover-open)_&]:hidden ${card} ${pos}`}>
+        {children}
+      </span>
+      <span id={id} popover="auto" role="tooltip" className={`help-pop ${card} text-sm`}>
         {children}
       </span>
     </span>

@@ -14,6 +14,7 @@ A place to get ideas out and work out how they fit. Not a commitment list.
 | 3 | [Text from scanned documents, as a service](#3-text-from-scanned-documents-as-a-service) | `shipped` (API vision tier parked) |
 | 4 | [MCP server: let Claude work on the town data directly](#4-mcp-server-let-claude-work-on-the-town-data-directly) | `shaping`: designed in [docs/enrichment-design.md](docs/enrichment-design.md) §5 |
 | 5 | [Refresh process, topics admin (boost, custom topics), ranking from all evidence](docs/enrichment-design.md) | `shaping` |
+| 6 | [Visual language: icons, colors and badges that read at a glance](#6-visual-language-icons-colors-and-badges-that-read-at-a-glance) | `building`: Phase 1 done 2026-12-09, plan in [docs/visual-language.md](docs/visual-language.md) |
 
 ---
 
@@ -507,6 +508,29 @@ It also lets subagents (Haiku for bulk summarizing) do the same work through too
 
 1. Build after section 3's extractor, since `extract_pdf_text` is one of the tools.
 2. Start with `get_meeting_prompt` + `submit_meeting_summary` + `extract_pdf_text` over stdio, and use it for the next batch of summaries.
+
+---
+
+## 6. Visual language: icons, colors and badges that read at a glance
+
+### Idea
+Text-heavy pages (Your government, meetings, decisions, department cards) should let people recognise before they read:
+an icon per board and department (police, fire, library …), an icon and pale tint per topic area, one status palette with a
+glyph for every color, small shapes for amounts (bars, seat grids, vote dots), and tap-friendly tooltips for meaning.
+
+### Why
+Board names are the most-repeated nouns on the site and have no visual identity; colors mean different things on different
+pages (red = "Must know", "Hot", "Challenges", "dropped"); and the "?" tooltips may not open on an iPhone tap.
+
+### Proposal
+Full plan, principles, icon map, palette and page-by-page changes: [docs/visual-language.md](docs/visual-language.md).
+Phase 1 foundation (Lucide icons, `lib/visual.ts` registries, `BodyIcon` / `AreaChip` / `StatusPill` / `Legend`, `Help`
+on the `popover` attribute, one color palette) → Phase 2 Your government, Who serves, Get involved → Phase 3 Meetings,
+Decisions, Home → Phase 4 topic and meeting pages, goals, documents, search → Phase 5 review on desktop and phone.
+
+### Open questions
+Lucide vs. a warmer icon set; same visuals in Simple and Research; pale tints for topic areas or icons only
+(recommendations in the doc, §8).
 
 ---
 

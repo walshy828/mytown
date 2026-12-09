@@ -2,6 +2,7 @@ import Link from "next/link";
 import { HeatBadge } from "@/components/priority";
 import { firstSentence } from "@/components/topic-bits";
 import { Badge, CATEGORY, Empty, fmtDate, usd } from "@/components/ui";
+import { MoneyTag } from "@/components/visual";
 import { type BudgetLineHit, type ItemHit, PER_PAGE, type SearchHit, searchHits, searchHref, type SearchParams, type SearchSort, type TopicHit } from "@/lib/search";
 import type { View } from "@/lib/view";
 
@@ -26,7 +27,7 @@ export function TopicList({ topics, view }: { topics: TopicHit[]; view: View }) 
           <div className="flex flex-wrap items-center gap-2">
             <Link href={`/topics/${h.topic.topic_id}`} className="font-medium text-stone-900 hover:underline">{h.topic.title}</Link>
             <HeatBadge heat={h.topic.heat} score={view === "research" ? h.topic.score : undefined} />
-            {h.topic.rank <= 5 && <Badge tone="red">#{h.topic.rank} of the Five</Badge>}
+            {h.topic.rank <= 5 && <Badge tone="brand">#{h.topic.rank} of the Five</Badge>}
           </div>
           {firstSentence(h.topic.data.what_it_is ?? h.topic.brief) && (
             <p className="mt-0.5 text-sm text-stone-600">{firstSentence(h.topic.data.what_it_is ?? h.topic.brief)}</p>
@@ -167,8 +168,8 @@ export function ItemHits({ hits, view, money = false }: { hits: ItemHit[]; view:
               <span className="text-stone-500">{fmtDate(h.meeting_date, { month: "short", day: "numeric", year: "numeric" })}</span>
               <Link href={`/meetings/${h.meeting_id}`} className="text-stone-500 hover:underline">· {h.board}</Link>
               {st && <Badge tone={st.tone}>{st.label}</Badge>}
-              {money && h.item.tax_impact.level === "high" && <Badge tone="red">tax impact: high</Badge>}
-              {money && h.item.tax_impact.level === "medium" && <Badge tone="amber">tax impact: medium</Badge>}
+              {money && h.item.tax_impact.level === "high" && <MoneyTag>tax impact: high</MoneyTag>}
+              {money && h.item.tax_impact.level === "medium" && <MoneyTag>tax impact: medium</MoneyTag>}
               {view === "research" && CATEGORY[h.item.category] && <Badge tone={CATEGORY[h.item.category].tone}>{CATEGORY[h.item.category].label}</Badge>}
             </div>
             <p className="mt-0.5 font-medium text-stone-900">{h.item.title}</p>

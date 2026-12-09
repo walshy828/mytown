@@ -92,6 +92,21 @@ devices with bearer tokens (`MCP_TOKENS`, scopes read/admin; compose service `mc
 - Request pacing to a host is shared by every client in the worker process, so a catalog run beside the daily run
   still keeps the site's 3-second pace.
 
+## Visual language (web UI guardrails)
+
+Every new or changed page follows [docs/visual-language.md](docs/visual-language.md). In short:
+
+- Icon + word, never an icon alone (dense rows: icon-only with a `Help` tooltip and `aria-label`). One icon per item, at the
+  start of the row.
+- One meaning per color, site-wide, and every status color also has a glyph or word. Status colors come from
+  `STATUS` in `web/src/lib/visual.ts` via `StatusPill` / `Legend`; don't hand-pick `bg-red-50`-style classes for status.
+- Identity (board, topic area, document type) gets an icon and at most a pale tint; status gets a status color. Money is
+  ink + `$` glyph, not green (green = done).
+- Boards and departments: `BodyIcon` / `BodyName` (slug → Lucide icon in `visual.ts`; add new boards there, a test checks).
+  Topic areas: `AreaChip` (icon and tint from `topic_areas.yaml`).
+- Tooltips explain but never carry what you need to read the page; use `Help` / `Term` (popover, opens on tap).
+- Amounts as small shapes (bars, seat grids, vote dots) with the number beside them. No stock photos.
+
 ## Working notes
 
 - The town site needs a 3-second request pace (`PoliteClient`). Don't burst it.

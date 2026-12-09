@@ -6,6 +6,7 @@ import { DecisionRow } from "@/components/decision-row";
 import { Bodies, EditorNote, HeatBadge, NewToFive, ScoreHelp, ScoreMeter, Sparkline, TrendTag } from "@/components/priority";
 import { firstSentence, NextStep, shortDecider } from "@/components/topic-bits";
 import { Empty, fmtDate, Loading, MoreLink, Section, usd } from "@/components/ui";
+import { GoalTag } from "@/components/visual";
 import { getMeetingHeadlines, getMeetings, getNews, getVacancies } from "@/lib/data";
 import { getCounts, getFiscalMetrics, getMoneyItems, getRecentVotes, getRisksAndOpportunities } from "@/lib/dashboard";
 import { getRankedDecisions, getRankHistory, getTopicScores, TOP_N, type TopicScore } from "@/lib/priority";
@@ -112,7 +113,7 @@ function FiveCard({ t, research, weekAgo }: { t: TopicScore; research: boolean; 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <HeatBadge heat={t.heat} score={research ? t.score : undefined} />
             <TrendTag trend={t.trend} />
-            {t.strategic && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900">Select Board goal</span>}
+            {t.strategic && <GoalTag />}
             {weekAgo !== undefined && <NewToFive t={t} weekAgo={weekAgo} />}
             <EditorNote t={t} research={research} />
           </div>

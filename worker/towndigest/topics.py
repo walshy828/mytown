@@ -482,8 +482,12 @@ def load_areas(conn, town_slug: str, data: dict) -> dict:
     area_ids = [a["id"] for a in data.get("areas") or []]
     for i, a in enumerate(data.get("areas") or []):
         out["areas_added"] += conn.execute(
-            """INSERT INTO topic_areas (town_slug, area_id, title, blurb, sort) VALUES (%s,%s,%s,%s,%s)
-               ON CONFLICT DO NOTHING""", (town_slug, a["id"], a["title"], a.get("blurb"), (i + 1) * 10)).rowcount
+            """INSERT INTO topic_areas (town_slug, area_id, title, blurb, sort, icon, tint) VALUES (%s,%s,%s,%s,%s,%s,%s)
+               ON CONFLICT DO NOTHING""",
+            (town_slug, a["id"], a["title"], a.get("blurb"), (i + 1) * 10, a.get("icon"), a.get("tint"))).rowcount
+        # Icon and tint fill in only where empty, so a later admin choice is kept.
+        conn.execute("""UPDATE topic_areas SET icon=coalesce(icon, %s), tint=coalesce(tint, %s)
+                        WHERE town_slug=%s AND area_id=%s""", (a.get("icon"), a.get("tint"), town_slug, a["id"]))
     for a in data.get("areas") or []:
         for t in a.get("topics") or []:
             t = {"id": t} if isinstance(t, str) else t

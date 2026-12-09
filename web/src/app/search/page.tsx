@@ -157,7 +157,7 @@ function BestTopic({ hit, view }: { hit: TopicHit; view: View }) {
     <Link href={`/topics/${t.topic_id}`} className="block rounded-lg border border-stone-200 border-l-4 border-l-[var(--accent)] bg-white p-4 hover:border-stone-300">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs font-semibold uppercase tracking-wide text-stone-500">Topic</span>
-        {t.rank <= 5 ? <Badge tone="red">#{t.rank} of the Southborough Five</Badge> : <Badge>#{t.rank} by priority</Badge>}
+        {t.rank <= 5 ? <Badge tone="brand">#{t.rank} of the Southborough Five</Badge> : <Badge>#{t.rank} by priority</Badge>}
         <HeatBadge heat={t.heat} score={view === "research" ? t.score : undefined} />
       </div>
       <h2 className="mt-1.5 text-xl font-semibold text-stone-900">{t.title}</h2>

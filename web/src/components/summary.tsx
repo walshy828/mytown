@@ -1,8 +1,8 @@
 import type { MeetingSummary, SummaryItem } from "@/lib/data";
 
 const CATEGORY: Record<string, { label: string; cls: string }> = {
-  must_know: { label: "Must know", cls: "bg-red-50 text-red-800" },
-  money: { label: "Money", cls: "bg-emerald-50 text-emerald-800" },
+  must_know: { label: "Must know", cls: "bg-[var(--brand)]/10 text-[var(--brand-ink)] font-medium" },
+  money: { label: "Money", cls: "bg-stone-100 text-stone-800" },
   attention: { label: "Getting attention", cls: "bg-amber-50 text-amber-900" },
   nice: { label: "Good to know", cls: "bg-stone-100 text-stone-700" },
 };

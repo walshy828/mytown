@@ -25,11 +25,11 @@ const KIND: Record<string, string> = {
 const short = (d: string) => fmtDate(d, { month: "short", day: "numeric", year: "numeric" });
 
 type Level = "active" | "steady" | "cooling" | "quiet";
-const LEVEL: Record<Level, { label: string; tone: "green" | "sky" | "amber" | "red"; bar: string; hint: string }> = {
+const LEVEL: Record<Level, { label: string; tone: "green" | "sky" | "amber" | "stone"; bar: string; hint: string }> = {
   active: { label: "Active", tone: "green", bar: "#059669", hint: "Mentioned in 8 or more meetings in the last 30 days" },
   steady: { label: "Steady", tone: "sky", bar: "#0284c7", hint: "Mentioned in 3–7 meetings in the last 30 days" },
   cooling: { label: "Light", tone: "amber", bar: "#d97706", hint: "Mentioned in only 1–2 meetings in the last 30 days" },
-  quiet: { label: "Quiet", tone: "red", bar: "#dc2626", hint: "No meeting has mentioned it in the last 30 days" },
+  quiet: { label: "Quiet", tone: "stone", bar: "#a8a29e", hint: "No meeting has mentioned it in the last 30 days" },
 };
 const levelOf = (a?: GoalActivity): Level =>
   !a || a.m30 === 0 ? "quiet" : a.m30 >= 8 ? "active" : a.m30 >= 3 ? "steady" : "cooling";
@@ -46,7 +46,7 @@ const PRIORITY = { high: "High priority", medium: "Medium priority", low: "Low p
 function Judgment({ g }: { g: Goal }) {
   return (
     <>
-      {g.priority && <Badge tone={g.priority === "high" ? "red" : "stone"}>{PRIORITY[g.priority]}</Badge>}
+      {g.priority && <Badge tone={g.priority === "high" ? "brand" : "stone"}>{PRIORITY[g.priority]}</Badge>}
       {g.status && (
         <span title={[g.status_note, g.status_as_of && `Set ${short(g.status_as_of)}`].filter(Boolean).join(" · ") || undefined}>
           <Badge tone={STATUS[g.status].tone}>{STATUS[g.status].label}</Badge>

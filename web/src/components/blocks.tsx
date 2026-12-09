@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ItemRow, RiskRow } from "@/lib/dashboard";
 import type { MeetingRow } from "@/lib/data";
 import { Badge, CATEGORY, DecisionNext, Empty, fmtDate, usd } from "./ui";
+import { MoneyTag } from "./visual";
 
 /** One decision that's still ahead. */
 export function DecisionCard({ r }: { r: ItemRow }) {
@@ -15,7 +16,7 @@ export function DecisionCard({ r }: { r: ItemRow }) {
           </span>
         )}
         <Link href={`/topics/${it.topic_id}`} className="font-medium hover:underline">{it.title}</Link>
-        {it.tax_impact.level === "high" && <Badge tone="green">tax impact: high</Badge>}
+        {it.tax_impact.level === "high" && <MoneyTag>tax impact: high</MoneyTag>}
       </div>
       <p className="mt-1 text-sm text-stone-700">{it.summary}</p>
       <p className="mt-1 text-sm text-stone-600"><span className="text-stone-500">Next: </span><DecisionNext d={it.decision} /></p>
@@ -46,7 +47,7 @@ export function MoneyRow({ r }: { r: ItemRow }) {
       <div className="flex flex-wrap items-center gap-2">
         <Link href={`/topics/${it.topic_id}`} className="font-medium hover:underline">{it.title}</Link>
         <Badge tone={cat.tone}>{cat.label}</Badge>
-        {it.tax_impact.level !== "none" && it.tax_impact.level !== "unknown" && <Badge tone="green">tax impact: {it.tax_impact.level}</Badge>}
+        {it.tax_impact.level !== "none" && it.tax_impact.level !== "unknown" && <MoneyTag>tax impact: {it.tax_impact.level}</MoneyTag>}
       </div>
       {it.amounts.length > 0 && (
         <ul className="mt-2 space-y-0.5 text-sm">
@@ -89,7 +90,7 @@ export function MeetingList({ rows, headlines, empty }: { rows: MeetingRow[]; he
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span className="w-24 shrink-0 text-sm text-stone-500">{fmtDate(m.meeting_date)}</span>
             <Link href={`/meetings/${m.id}`} className={m.status === "canceled" ? "text-stone-400 line-through" : "font-medium hover:underline"}>{m.board}</Link>
-            {m.status === "canceled" && <Badge tone="amber">canceled</Badge>}
+            {m.status === "canceled" && <Badge tone="stone">canceled</Badge>}
             {m.flags.includes("revised") && <Badge tone="amber">revised agenda</Badge>}
             <span className="ml-auto flex gap-3 text-xs text-stone-500">
               {Array.from(new Set(m.docs.map((d) => d.kind))).map((k) => <span key={k}>{k}</span>)}

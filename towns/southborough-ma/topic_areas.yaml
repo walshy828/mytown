@@ -5,11 +5,16 @@
 # areas it is "also" listed under, and its parent (a real sub-project), all marked *proposed* until you confirm
 # them in admin (Topics → Grouping). A topic you have already grouped or confirmed by hand is never changed.
 #
+# Each area may set `icon` (a Lucide icon name, https://lucide.dev/icons) and `tint` (a pale CSS color used only
+# as the area's chip background); see docs/visual-language.md §3b. They fill in only where the area has none yet.
+#
 # A topic entry is its id, or {id, also: [areas], parent: topic-id}.
 
 areas:
   - id: budget
     title: Budgets and taxes
+    icon: PiggyBank
+    tint: "#f3ead7"
     blurb: The town and school budgets, the tax rate, overrides and the capital plan.
     topics:
       - fy28-town-budget
@@ -23,6 +28,8 @@ areas:
 
   - id: schools
     title: Schools
+    icon: GraduationCap
+    tint: "#e3ecf7"
     blurb: Southborough's K-8 schools and the Algonquin regional district - buildings, programs and policies.
     topics:
       - {id: elementary-school-facilities, also: [town-buildings]}
@@ -43,6 +50,8 @@ areas:
 
   - id: development
     title: Development, housing and zoning
+    icon: Construction
+    tint: "#f2e6dc"
     blurb: New projects, housing, business growth and the zoning rules that shape them.
     topics:
       - costco-dell-site
@@ -62,6 +71,8 @@ areas:
 
   - id: public-works
     title: Water, sewer, roads and trash
+    icon: Droplets
+    tint: "#dff0f0"
     blurb: Utilities and public works - water, wastewater, stormwater, roads, sidewalks and solid waste.
     topics:
       - water-system
@@ -74,6 +85,8 @@ areas:
 
   - id: town-buildings
     title: Town buildings and property
+    icon: Building2
+    tint: "#ece8f3"
     blurb: Town-owned buildings and land - building projects, repairs, cleanup and what to do with them.
     topics:
       - {id: public-safety-building, also: [safety-health]}
@@ -85,6 +98,8 @@ areas:
 
   - id: open-space
     title: Open space, preservation and recreation
+    icon: Trees
+    tint: "#e4efe2"
     blurb: Conservation land, trails, historic preservation, playing fields and recreation.
     topics:
       - {id: community-preservation-projects, also: [budget]}
@@ -97,6 +112,8 @@ areas:
 
   - id: safety-health
     title: Public safety and health
+    icon: ShieldPlus
+    tint: "#f5e3e3"
     blurb: Police, fire, emergency dispatch and the Board of Health.
     topics:
       - public-health
@@ -105,6 +122,8 @@ areas:
 
   - id: government
     title: How the town is run
+    icon: Landmark
+    tint: "#e6e9ef"
     blurb: Town Meeting, the Select Board, boards and committees, town staff and the town's own technology.
     topics:
       - town-meeting
@@ -118,6 +137,8 @@ areas:
 
   - id: community
     title: Community life
+    icon: HeartHandshake
+    tint: "#f6e8ef"
     blurb: The library, arts and culture, seniors, and the town's 300th anniversary.
     topics:
       - tricentennial-2027

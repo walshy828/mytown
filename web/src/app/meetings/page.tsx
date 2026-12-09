@@ -87,9 +87,9 @@ async function Archive({ searchParams }: { searchParams: Promise<Record<string, 
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <span className="w-28 shrink-0 text-sm text-stone-500">{fmtDate(m.meeting_date, { month: "short", day: "numeric", year: "numeric" })}</span>
                   <Link href={`/meetings/${m.id}`} className={m.status === "canceled" ? "text-stone-400 line-through" : "font-medium hover:underline"}>{m.board}</Link>
-                  {m.status === "canceled" && <Badge tone="amber">canceled</Badge>}
+                  {m.status === "canceled" && <Badge tone="stone">canceled</Badge>}
                   {m.status === "scheduled" && <Badge tone="sky">upcoming</Badge>}
-                  {m.importance === "high" && <Badge tone="red">important</Badge>}
+                  {m.importance === "high" && <Badge tone="brand">important</Badge>}
                   <span className="ml-auto flex gap-2 text-xs text-stone-500">
                     {m.kinds.map((k) => <span key={k}>{k}</span>)}
                     {m.headline && <span className="text-emerald-700">summary</span>}

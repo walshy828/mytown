@@ -5,6 +5,7 @@ import { TopicList, WholeSiteLink } from "@/components/search-results";
 import { Bodies, EditorNote, HeatBadge, ScoreHelp, ScoreMeter, Sparkline, TrendTag } from "@/components/priority";
 import { firstSentence, nextStep } from "@/components/topic-bits";
 import { Empty, fmtDate, Loading, PageHeader, usd } from "@/components/ui";
+import { AreaChip, AreaMark, GoalTag } from "@/components/visual";
 import { type AreaGroup, getAreas, groupByArea, inArea } from "@/lib/areas";
 import { getTopicScores, HEAT_LABEL, type Heat, type TopicScore } from "@/lib/priority";
 import { searchTopics, sectionQuery } from "@/lib/search";
@@ -129,11 +130,9 @@ function AreaNav({ groups, current, by, href, table }: {
           const on = g.area_id === current;
           return (
             <li key={g.area_id}>
-              <Link href={!current && !table && by === "area" ? `#area-${g.area_id}` : href({ area: g.area_id })} aria-current={on ? "page" : undefined}
-                className={`${chip} inline-flex items-center gap-1.5 ${on ? "border-[var(--brand)] bg-[var(--brand)] text-white" : "border-stone-200 bg-white text-stone-700 hover:border-stone-300"}`}>
-                {g.hottest && <span aria-hidden className={`h-2 w-2 rounded-full ${HEAT_DOT[g.hottest.heat]}`} />}
-                {g.title} <span className={on ? "text-white/70" : "text-stone-400"}>{n}</span>
-              </Link>
+              {/* Identity only (icon + tint); how hot an area is shows in its heading, not on the chip. */}
+              <AreaChip area={g} active={on} count={n}
+                href={!current && !table && by === "area" ? `#area-${g.area_id}` : href({ area: g.area_id })} />
             </li>
           );
         })}
@@ -142,7 +141,7 @@ function AreaNav({ groups, current, by, href, table }: {
   );
 }
 
-const HEAT_DOT: Record<Heat, string> = { hot: "bg-red-500", warm: "bg-amber-400", steady: "bg-sky-400", quiet: "bg-stone-300" };
+const HEAT_DOT: Record<Heat, string> = { hot: "bg-[var(--heat-hot)]", warm: "bg-[var(--heat-warm)]", steady: "bg-[var(--heat-steady)]", quiet: "bg-[var(--heat-quiet)]" };
 
 function AreaSection({ g, areaTitle, all, moreHref }: { g: AreaGroup; areaTitle: Map<string, string>; all?: boolean; moreHref?: string | null }) {
   const cards = all ? g.topics : g.topics.slice(0, CARDS_PER_AREA);
@@ -154,7 +153,9 @@ function AreaSection({ g, areaTitle, all, moreHref }: { g: AreaGroup; areaTitle:
   return (
     <section id={g.area_id ? `area-${g.area_id}` : undefined} className="scroll-mt-24">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 className="font-display text-2xl font-semibold text-[var(--brand-ink)]">{g.title}</h2>
+        <h2 className="flex items-center gap-2.5 font-display text-2xl font-semibold text-[var(--brand-ink)]">
+          {g.area_id && <AreaMark area={g} size={32} />}{g.title}
+        </h2>
         <span className="text-sm text-stone-500">
           {total} topic{total === 1 ? "" : "s"}{heat.length ? ` · ${heat.map(([h, n]) => `${n} ${HEAT_LABEL[h].toLowerCase()}`).join(", ")}` : ""}
         </span>
@@ -196,7 +197,7 @@ function TopicCard({ t, area, includes }: { t: TopicScore; area?: string; includ
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <HeatBadge heat={t.heat} />
           <TrendTag trend={t.trend} />
-          {t.strategic && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900">Select Board goal</span>}
+          {t.strategic && <GoalTag />}
           <EditorNote t={t} research={false} />
           {area && <span className="text-xs text-stone-500">{area}</span>}
         </div>

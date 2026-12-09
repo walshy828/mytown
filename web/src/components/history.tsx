@@ -1,5 +1,7 @@
 import type { PromiseRow, PromiseStatus, Series } from "@/lib/history";
 import { STATUS_LABEL } from "@/lib/history";
+import { STATUS, type StatusKind } from "@/lib/visual";
+import { Legend } from "./visual";
 
 const fmt = (v: number, unit: string) =>
   unit === "usd" ? (v >= 1e6 ? `$${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `$${Math.round(v / 1e3)}K` : `$${Math.round(v)}`)
@@ -53,14 +55,25 @@ export function StatusChip({ status }: { status: PromiseStatus }) {
   return <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ${STATUS_STYLE[status]}`}>{STATUS_LABEL[status]}</span>;
 }
 
+/** Promise outcomes on the site's one status palette (lib/visual.ts). */
+export const PROMISE_STATUS: Record<PromiseStatus, StatusKind> = {
+  done: "done", in_progress: "active", repeated: "attention", changed: "urgent", no_word: "quiet",
+};
+
+/** The key for PromiseBar: swatch + glyph + word. */
+export function PromiseLegend({ className = "" }: { className?: string }) {
+  const order: PromiseStatus[] = ["done", "in_progress", "repeated", "changed", "no_word"];
+  return <Legend className={className} items={order.map((k) => ({ kind: PROMISE_STATUS[k], label: STATUS_LABEL[k] }))} />;
+}
+
 /** A stacked bar of promise outcomes. */
 export function PromiseBar({ t, total }: { t: Record<PromiseStatus, number>; total: number }) {
   const order: PromiseStatus[] = ["done", "in_progress", "repeated", "changed", "no_word"];
-  const color: Record<PromiseStatus, string> = { done: "#047857", in_progress: "#0369a1", repeated: "#b45309", changed: "#b91c1c", no_word: "#d6d3d1" };
+  const color = (k: PromiseStatus) => STATUS[PROMISE_STATUS[k]].color;
   return (
     <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-stone-100" role="img"
       aria-label={order.filter((k) => t[k]).map((k) => `${t[k]} ${STATUS_LABEL[k].toLowerCase()}`).join(", ")}>
-      {order.map((k) => t[k] ? <span key={k} style={{ width: `${(t[k] / total) * 100}%`, background: color[k] }} /> : null)}
+      {order.map((k) => t[k] ? <span key={k} title={`${t[k]} ${STATUS_LABEL[k].toLowerCase()}`} style={{ width: `${(t[k] / total) * 100}%`, background: color(k) }} /> : null)}
     </div>
   );
 }

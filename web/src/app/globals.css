@@ -5,10 +5,18 @@
   --brand-ink: #14263f;
   --accent: #c8a23c;
   --paper: #faf8f4;
-  --heat-hot: #b4442c;
-  --heat-warm: #d98a2b;
-  --heat-steady: #4f7a9a;
-  --heat-quiet: #a8a29e;
+  /* One status palette, one meaning per color (docs/visual-language.md §3c; registry in src/lib/visual.ts).
+     Every use also shows a glyph or word, so color is never the only cue. */
+  --status-urgent: #b4442c;     /* trouble, pressing */
+  --status-attention: #d98a2b;  /* soon, slipping */
+  --status-done: #2f7d4f;       /* done, good */
+  --status-active: #4f7a9a;     /* under way, upcoming */
+  --status-quiet: #a8a29e;      /* quiet, no data */
+  --status-open: #78716c;       /* vacant, missing (drawn dashed) */
+  --heat-hot: var(--status-urgent);
+  --heat-warm: var(--status-attention);
+  --heat-steady: var(--status-active);
+  --heat-quiet: var(--status-quiet);
 }
 
 @theme {
@@ -23,3 +31,11 @@ html { font-size: 16.5px; }
 @media (min-width: 1024px) { html { font-size: 17px; } }
 
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+/* Tap-to-open help (components/help.tsx): a popover card pinned near the bottom of the screen, so it never runs off
+   the edge on a phone. Light-dismiss (tap outside or Esc) comes with popover="auto". */
+.help-pop {
+  position: fixed; inset: auto auto 1rem 50%; transform: translateX(-50%); margin: 0;
+  width: min(24rem, calc(100vw - 2rem)); max-height: 60vh; overflow: auto;
+}
+.help-pop::backdrop { background: rgb(28 25 23 / 0.12); }
