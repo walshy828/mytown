@@ -7,6 +7,7 @@ export type AdminTopic = {
   brief: string | null; search_terms: string[]; exclude_terms: string[]; parent_topic_id: string | null;
   boost: number; boost_reason: string | null; boost_until: string | null; boost_expired: boolean;
   featured: boolean; hidden: boolean; aliases: string[]; has_summary: boolean;
+  to_judge: number; swept_at: string | null; dossier_at: string | null;
   score: TopicScore | null;
 };
 
@@ -18,6 +19,8 @@ export async function getAdminTopics(): Promise<AdminTopic[]> {
               t.boost, t.boost_reason, to_char(t.boost_until,'YYYY-MM-DD') AS boost_until,
               coalesce(t.boost_until < current_date, false) AS boost_expired, t.featured, t.hidden,
               t.data <> '{}'::jsonb AS has_summary,
+              (SELECT count(*)::int FROM topic_candidates k WHERE k.town_slug=t.town_slug AND k.topic_id=t.topic_id AND k.status='pending') AS to_judge,
+              to_char(t.swept_at,'YYYY-MM-DD') AS swept_at, to_char(t.dossier_at,'YYYY-MM-DD') AS dossier_at,
               coalesce((SELECT array_agg(a.alias_id ORDER BY a.alias_id) FROM topic_aliases a
                          WHERE a.town_slug=t.town_slug AND a.topic_id=t.topic_id), '{}') AS aliases
          FROM topics t WHERE t.town_slug=$1 ORDER BY t.title`, [TOWN]),
@@ -31,7 +34,10 @@ export async function getAdminTopics(): Promise<AdminTopic[]> {
 
 export type Proposal = {
   id: number; kind: "new_topic" | "merge"; topic_id: string; target_id: string | null; title: string | null;
-  payload: { mentions?: number; documents?: number; last?: string | null; suggested?: string | null; suggested_score?: number };
+  payload: {
+    mentions?: number; documents?: number; last?: string | null; suggested?: string | null; suggested_score?: number;
+    model?: { action: "merge" | "create" | "reject"; into: string | null; title: string | null; brief: string | null; reason: string; by: string };
+  };
   proposed_by: string; created_at: string;
 };
 
@@ -40,16 +46,18 @@ export async function getProposals(limit = 40): Promise<{ rows: Proposal[]; tota
     q<Proposal>(
       `SELECT id::int, kind, topic_id, target_id, title, payload, proposed_by, to_char(created_at,'YYYY-MM-DD') AS created_at
          FROM topic_proposals WHERE town_slug=$1 AND status='pending'
-        ORDER BY kind = 'merge' DESC, (payload->>'mentions')::int DESC NULLS LAST, topic_id LIMIT $2`, [TOWN, limit]),
+        ORDER BY payload ? 'model' DESC, kind = 'merge' DESC, (payload->>'mentions')::int DESC NULLS LAST, topic_id LIMIT $2`, [TOWN, limit]),
     q<{ n: number }>("SELECT count(*)::int AS n FROM topic_proposals WHERE town_slug=$1 AND status='pending'", [TOWN]),
   ]);
   return { rows, total: n };
 }
 
 export async function getEvidenceCounts() {
-  const [r] = await q<{ meeting_items: number; cards: number; sweeps: number; admin: number }>(
+  const [r] = await q<{ meeting_items: number; cards: number; sweeps: number; admin: number; to_judge: number; passages: number }>(
     `SELECT count(*) FILTER (WHERE source='meeting_item')::int AS meeting_items, count(*) FILTER (WHERE source='card')::int AS cards,
-            count(*) FILTER (WHERE source='sweep')::int AS sweeps, count(*) FILTER (WHERE source='admin')::int AS admin
+            count(*) FILTER (WHERE source='sweep')::int AS sweeps, count(*) FILTER (WHERE source='admin')::int AS admin,
+            (SELECT count(*)::int FROM topic_candidates WHERE town_slug=$1 AND status='pending') AS to_judge,
+            (SELECT count(*)::int FROM doc_chunks WHERE town_slug=$1) AS passages
        FROM topic_mentions WHERE town_slug=$1 AND status='accepted'`, [TOWN]);
   return r;
 }

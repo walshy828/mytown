@@ -163,7 +163,21 @@ def _run(settings, town, trigger, sources, since_days, ahead_days, since, until,
               "new_items": len(ctx.items), "counts": dict(ctx.counts), "errors": real,
               "notices": [e for e in ctx.errors if is_notice(e)], "items": ctx.items}
     _notify(settings, town, result, ctx.items)
+    result["topic_search"] = _topic_search(settings, town)
     return result
+
+
+def _topic_search(settings: Settings, town: Town) -> dict:
+    """After collecting: make new or changed documents searchable and match them against every topic's search terms.
+    No AI here; the matches wait for the next refresh to be judged. Never fails the run."""
+    from . import sweep
+
+    try:
+        with db.connect(settings.database_url) as conn:
+            return sweep.after_collection(conn, town.slug)
+    except Exception as e:  # noqa: BLE001
+        log.exception("topic search after collection failed")
+        return {"error": str(e)[:300]}
 
 
 def _notify(settings: Settings, town: Town, result: dict, items: list[dict]) -> None:

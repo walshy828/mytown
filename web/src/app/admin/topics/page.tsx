@@ -30,7 +30,9 @@ async function TopicsAdmin({ searchParams }: { searchParams: PageProps<"/admin/t
     <div className="space-y-10">
       <section className="space-y-2">
         <p className="text-sm text-stone-600">
-          {topics.length} topics from {ev.meeting_items.toLocaleString()} meeting items and {ev.cards.toLocaleString()} document-card mentions.
+          {topics.length} topics from {ev.meeting_items.toLocaleString()} meeting items, {ev.cards.toLocaleString()} document-card mentions
+          and {ev.sweeps.toLocaleString()} matches found by searching {ev.passages.toLocaleString()} document passages.
+          {ev.to_judge > 0 && <> <strong>{ev.to_judge} matched passages are waiting to be judged</strong> (ask Claude to &ldquo;judge the topic matches&rdquo;).</>}
           The ranking is the one the site shows: evidence first, then any editor&apos;s priority you set here.
           Every boost and feature is labeled on the site. See <code>docs/enrichment-design.md</code> §4.
         </p>
@@ -65,13 +67,21 @@ async function TopicsAdmin({ searchParams }: { searchParams: PageProps<"/admin/t
                     {p.payload.mentions ?? 0} mentions in {p.payload.documents ?? 0} document{p.payload.documents === 1 ? "" : "s"}
                     {p.payload.last ? ` · latest ${p.payload.last}` : ""}
                   </span>
-                  {p.payload.suggested && (
+                  {p.payload.model && (
+                    <span className="block w-full text-xs text-sky-900">
+                      AI recommends: <strong>{p.payload.model.action === "merge" ? `merge into ${options.find((o) => o.id === p.payload.model?.into)?.title ?? p.payload.model.into}`
+                        : p.payload.model.action === "create" ? `create “${p.payload.model.title}”` : "not a topic"}</strong>
+                      {p.payload.model.reason ? ` · ${p.payload.model.reason}` : ""}
+                    </span>
+                  )}
+                  {!p.payload.model && p.payload.suggested && (
                     <span className={`text-xs ${p.kind === "merge" ? "text-emerald-800" : "text-stone-400"}`}>
                       looks like {options.find((o) => o.id === p.payload.suggested)?.title ?? p.payload.suggested} ({Math.round(100 * (p.payload.suggested_score ?? 0))}%)
                     </span>
                   )}
                 </div>
-                <ProposalActions id={p.id} title={p.title ?? p.topic_id} suggested={p.kind === "merge" ? p.target_id : null} />
+                <ProposalActions id={p.id} title={p.payload.model?.action === "create" && p.payload.model.title ? p.payload.model.title : p.title ?? p.topic_id}
+                  suggested={p.payload.model?.action === "merge" ? p.payload.model.into : p.kind === "merge" ? p.target_id : null} />
               </li>
             ))}
           </ul>
@@ -114,7 +124,8 @@ function TopicTable({ rows }: { rows: AdminTopic[] }) {
                 {t.featured && <span className="rounded bg-violet-100 px-1.5 text-xs text-violet-900">featured</span>}{" "}
                 {t.hidden && <span className="rounded bg-stone-100 px-1.5 text-xs text-stone-600">hidden</span>}{" "}
                 {!t.has_summary && <span className="rounded bg-stone-100 px-1.5 text-xs text-stone-500" title="No written topic summary yet">no summary</span>}
-                {t.boost_expired && <span className="rounded bg-amber-50 px-1.5 text-xs text-amber-800">boost ended {t.boost_until}</span>}
+                {t.boost_expired && <span className="rounded bg-amber-50 px-1.5 text-xs text-amber-800">boost ended {t.boost_until}</span>}{" "}
+                {t.to_judge > 0 && <span className="rounded bg-sky-50 px-1.5 text-xs text-sky-900">{t.to_judge} to judge</span>}
                 <span className="block truncate text-xs text-stone-500">{t.topic_id}{t.aliases.length ? ` · also ${t.aliases.join(", ")}` : ""}</span>
               </span>
               <span className="hidden md:block">{s ? <HeatBadge heat={s.heat} score={s.score} /> : <span className="text-xs text-stone-400">not ranked</span>}</span>

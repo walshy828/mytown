@@ -193,3 +193,131 @@ def test_suggest_does_not_match_different_years():
     assert score < topics.MERGE_SUGGEST_AT
     best, score = topics.suggest("library-renovation-project", "Library renovation project", ts)
     assert best == "library-renovation" and score >= topics.MERGE_SUGGEST_AT
+
+
+# ---------------- phase 2: passages, sweeps, reconcile, dossiers ----------------
+
+from towndigest import sweep  # noqa: E402
+from towndigest.ai import topic_passes  # noqa: E402
+
+PAGES = ("--- page 1 ---\nPlanning Board hearing on the Costco site plan at 21 Coslin Drive. Traffic study reviewed; "
+         "the applicant estimates 1,200 trips per day.\n--- page 2 ---\nThe board also discussed the library roof.\n"
+         "--- page 3 ---\nOther business: Costco gift card raffle for the PTO.\n")
+
+
+def test_chunks_split_pages_and_long_text():
+    parts = sweep.chunks_of(PAGES)
+    assert [p for p, _, _ in parts] == [1, 2, 3]
+    long = "\n\n".join(f"[0:{i:02d}:00] " + "word " * 120 for i in range(40))
+    parts = sweep.chunks_of(long)
+    assert len(parts) > 5 and all(len(t) <= sweep.CHUNK_CHARS * 1.3 for _, _, t in parts)
+    assert parts[0][1] == "0:00:00"
+
+
+def _costco(conn, town):
+    topics.create_topic(conn, town.slug, {"title": "Costco", "topic_id": "costco", "brief": "The proposed Costco store.",
+                                          "search_terms": ["Costco", "Coslin Drive"], "exclude_terms": ["gift card"]})
+    doc_id, _ = db.upsert_document(conn, town.slug, source_id="town_docs", kind="town_doc", external_key="pb:1",
+                                   url="https://x/pb1", content_hash="p1", body=PAGES, meta={})
+    conn.commit()
+    return doc_id
+
+
+def test_match_judge_import(settings, tmp_path):  # noqa: F811
+    with db.connect(settings.database_url) as conn:
+        town = _town(conn)
+        doc_id = _costco(conn, town)
+        assert sweep.chunk_documents(conn, town.slug) == {"documents": 1, "chunks": 3}
+        assert sweep.chunk_documents(conn, town.slug)["documents"] == 0          # unchanged text isn't redone
+        res = sweep.match_topics(conn, town.slug)
+        assert res["new_candidates"] == 1                                         # page 3 is excluded (gift card)
+        assert sweep.match_topics(conn, town.slug)["new_candidates"] == 0
+
+        files = sweep.export_judge(conn, town.slug, tmp_path)
+        task = json.loads(open(files[0]).read())
+        cid = task["candidates"][0]["candidate_id"]
+        assert task["topic"]["brief"] == "The proposed Costco store." and "page 1" in task["candidates"][0]["source"]
+        out = tmp_path / "judge-out-001.json"
+        out.write_text(json.dumps({"verdicts": [{"candidate_id": cid, "verdict": "about", "confidence": "high",
+                                                 "quote": "Planning Board hearing on the Costco site plan",
+                                                 "note": "The Planning Board held a hearing on the site plan."}]}))
+        assert sweep.validate_judge(out) == []
+        bad = json.loads(out.read_text())
+        bad["verdicts"][0]["quote"] = "The Select Board approved Costco"
+        (tmp_path / "judge-out-002.json").write_text(json.dumps(bad))
+        (tmp_path / "judge-in-002.json").write_text(json.dumps(task))
+        assert any("not in the passage" in p for p in sweep.validate_judge(tmp_path / "judge-out-002.json"))
+
+        res = sweep.import_judge(conn, town.slug, [out])
+        assert res == {"verdicts": {"about": 1}, "rejected": []}
+        m = conn.execute("SELECT * FROM topic_mentions WHERE source='sweep'").fetchone()
+        assert (m["topic_id"], m["document_id"], m["page"], m["status"]) == ("costco", doc_id, 1, "accepted")
+
+        # The text changes: passages are rebuilt, the evidence stays; nothing new to judge for an already-relevant document.
+        conn.execute("UPDATE documents SET body=body || %s WHERE id=%s", ("--- page 4 ---\nCostco parking count.\n", doc_id))
+        conn.commit()
+        out2 = sweep.after_collection(conn, town.slug)
+        assert out2["documents"] == 1 and out2["match"]["new_candidates"] == 0
+        assert conn.execute("SELECT count(*) AS n FROM topic_mentions WHERE source='sweep'").fetchone()["n"] == 1
+
+
+def test_sweep_skips_meetings_already_tagged(settings):  # noqa: F811
+    with db.connect(settings.database_url) as conn:
+        town = _town(conn)
+        mid = _seed(conn, town.slug)
+        store_summary(conn, mid, town.slug, MeetingSummary.model_validate(meeting_summary()),
+                      source="test", provider="fake", model=None, input_hash="h")
+        topics.update_topic(conn, town.slug, "fy28-budget-override", {"search_terms": ["budgets"]})
+        sweep.chunk_documents(conn, town.slug)
+        assert sweep.match_topics(conn, town.slug)["new_candidates"] == 0       # the transcript's meeting already counts
+
+
+def test_reconcile_roundtrip(settings, tmp_path):  # noqa: F811
+    with db.connect(settings.database_url) as conn:
+        town = _town(conn)
+        conn.execute("INSERT INTO topics (town_slug, topic_id, title) VALUES (%s,'library-building','Library building')",
+                     (town.slug,))
+        _card_doc(conn, town, "library-roof", "Library roof")
+        topics.propose_unknown(conn, town.slug)
+        [f] = topic_passes.export_reconcile(conn, town.slug, tmp_path)
+        task = json.loads(open(f).read())
+        pid = task["proposals"][0]["proposal_id"]
+        assert task["proposals"][0]["evidence"][0]["quote"] and any(t["topic_id"] == "library-building" for t in task["known_topics"])
+        bad = {"recommendations": [{"proposal_id": pid, "action": "merge", "into": "nope", "reason": "x"}]}
+        assert topic_passes.check_reconcile(task, bad)
+        good = {"recommendations": [{"proposal_id": pid, "action": "merge", "into": "library-building", "title": None,
+                                     "brief": None, "search_terms": [], "reason": "Same building."}]}
+        assert topic_passes.check_reconcile(task, good) == []
+        topic_passes.import_reconcile(conn, town.slug, task, good, model="test")
+        p = conn.execute("SELECT status, payload FROM topic_proposals WHERE id=%s", (pid,)).fetchone()
+        assert p["status"] == "pending" and p["payload"]["model"]["into"] == "library-building"   # a person still decides
+
+
+def test_dossier_roundtrip(settings, tmp_path):  # noqa: F811
+    with db.connect(settings.database_url) as conn:
+        town = _town(conn)
+        mid = _seed(conn, town.slug)
+        store_summary(conn, mid, town.slug, MeetingSummary.model_validate(meeting_summary()),
+                      source="test", provider="fake", model=None, input_hash="h")
+        conn.commit()
+        [w] = topic_passes.export_dossiers(conn, town.slug, tmp_path)
+        assert w["topic_id"] == "fy28-budget-override"
+        src = (tmp_path / "dossier-in-fy28-budget-override.md").read_text()
+        assert "Projected levy shortfall" in src and "CURRENT TIMELINE" in src
+        page = {"topic_id": "fy28-budget-override", "title": "Ignored", "status": "open",
+                "what_it_is": "The town's next budget.", "why_it_matters": "Tax bills may rise.",
+                "who_decides": "Town Meeting", "next_deadline": {"date": "2027-01-05", "what": "Budget vote", "body": "Select Board"},
+                "key_numbers": [{"label": "Projected levy shortfall", "value": 2610000, "unit": "usd", "as_of": "2026-12", "is_estimate": True}],
+                "timeline": [{"date": "2026-12-02", "body": "Select Board", "entry": "Asked for two budgets.", "meeting_id": mid}],
+                "open_questions": [], "risks": ["Override may fail"], "opportunities": []}
+        out = tmp_path / "dossier-out-fy28-budget-override.json"
+        out.write_text(json.dumps({**page, "key_numbers": [{**page["key_numbers"][0], "value": 9999999}]}))
+        assert any("not printed" in p for p in topic_passes.validate_dossier(out))
+        out.write_text(json.dumps({**page, "timeline": [{**page["timeline"][0], "meeting_id": 424242}]}))
+        assert any("not in the evidence" in p for p in topic_passes.validate_dossier(out))
+        out.write_text(json.dumps(page))
+        assert topic_passes.validate_dossier(out) == []
+        assert topic_passes.import_dossiers(conn, town.slug, [out]) == {"imported": ["fy28-budget-override"], "rejected": []}
+        t = conn.execute("SELECT title, data, dossier_at FROM topics WHERE topic_id='fy28-budget-override'").fetchone()
+        assert t["title"] == "FY28 budget and override" and t["data"]["who_decides"] == "Town Meeting" and t["dossier_at"]
+        assert topic_passes.topics_needing_dossier(conn, town.slug) == []        # nothing new since

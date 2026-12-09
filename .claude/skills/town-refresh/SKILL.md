@@ -19,7 +19,7 @@ pointing at `localhost:5433`. Work folder: `data/southborough-ma/work/<YYYY-MM-D
 | "refresh", "process new content" | everything whose input changed (default) |
 | "reprocess the October meetings", "redo meeting 812" | those meetings, with `--redo` |
 | "card document 6039", "card the 2019 annual report" | those documents |
-| "add a topic for X", "follow X" | create the topic (ask for or propose title, brief, search terms, exclude terms), then sweep it |
+| "add a topic for X", "follow X", "find everything on X" | check it doesn't exist under another name (`topics proposals`, admin Topics tab); create it or set its terms (propose title, brief, search terms, exclude terms and confirm), then steps 4–5 and 7 for that topic only |
 | "boost X", "feature X in the Five" | admin change only: `topics update --id X --boost 20 --reason R [--until D]` or `--featured`; confirm level, reason and end date first. Boosts are shown on the site |
 | "review the topic queue" | `topics proposals`, then `topics decide ID merge --into X` / `create` / `reject` (or the admin Topics tab) |
 
@@ -46,17 +46,30 @@ Importing rebuilds the meeting's topic evidence; an item with a new topic id cre
 `card-out-<doc>-<part>.json` and run `cards --validate` until OK, spot-check, then `cards --import`.
 Importing rebuilds the document's topic evidence; initiative ids that aren't topics go to the review queue.
 
-### 4–5. Match and judge — `town-triage` (Haiku) — *Phase 2*
-`topics match --town southborough-ma [--topic ID]`, then `topics export --judge DIR`; agents write
-`topic-judge-out-*.json` per the guide; `topics validate`, then `topics import`.
+### 4–5. Match and judge — `town-triage` (Haiku) — *built*
+- Passages: `topics chunk --town southborough-ma` (only new or changed text; the worker also does this after every
+  collection run, then matches the new passages against every topic's search terms).
+- Match: `topics match --town southborough-ma [--topic ID]` searches every stored passage (no AI). At most 3 passages per
+  document per topic; passages from a meeting the topic already has a summary item for are skipped.
+- Judge: `topics export --town southborough-ma --judge DIR [--topic ID]` writes `judge-in-NNN.json` (25 passages, one
+  topic each; instructions inside). One `town-triage` agent per 2 files writes `judge-out-NNN.json` and runs
+  `topics validate FILE` until OK (quotes must be in the passage). Spot-check a few "about" and "not" verdicts against
+  the passages, then `topics import --town southborough-ma DIR/judge-out-*.json`. High/medium confidence becomes
+  evidence; low is stored as proposed.
+- A topic with no search terms is never matched: for "find everything on X", set terms first
+  (`topics update --id X --terms "a, b"`; confirm them with the user).
 
-### 6. Reconcile new topic ids — main model
-*Built:* the review queue (`topics proposals`; name-based suggestions only). *Phase 2:* `topics export --reconcile DIR`
-for a model pass. Until then you can draft recommendations yourself from `topics proposals` (it needs the whole topic list
-in view), but **the user decides**: list your recommendations in the report; run `topics decide` only for the ones they approve.
+### 6. Reconcile new topic ids — `town-triage` (Haiku) or main model — *built*
+`topics export --town southborough-ma --reconcile DIR` writes `reconcile-in-NNN.json` (60 queue entries + the topic list).
+Agents write `reconcile-out-NNN.json` (merge / create / reject, each with a reason) and validate; spot-check, then
+`topics import`. This only stores a recommendation on each queue entry: **the user decides** in the admin Topics tab
+(the recommendation is shown and pre-filled) or tells you which to apply with `topics decide`.
 
-### 7. Dossiers — `town-writer` (Sonnet) — *Phase 2*
-`topics export --dossier DIR` for topics with new evidence; one agent per ~5 topics; validate, spot-check one, import.
+### 7. Topic pages — `town-writer` (Sonnet) — *built*
+`topics export --town southborough-ma --dossier DIR [--topic ID]` writes `dossier-in-<topic>.md` for topics with
+evidence newer than their page. One `town-writer` agent per ~4 topics writes `dossier-out-<topic>.json` and validates
+(key numbers must be printed in the evidence; timeline meetings must be in it). Read one whole page yourself against its
+evidence before `topics import`. The title is never changed by the writer.
 
 ### 8. Rank — *Phase 4* (`topics rank`). Until then the site ranks on each request; read the Five from the home page.
 

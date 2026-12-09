@@ -55,3 +55,11 @@ export async function decideProposal(_prev: TopicState, f: FormData): Promise<To
   return send({ action: "decide", id: Number(str(f, "id")), decision: str(f, "decision"), into: str(f, "into"), title: str(f, "title") },
     (r) => r.merged ? `Merged into ${r.into}.` : r.created ? `Created ${r.created}.` : "Rejected.");
 }
+
+export async function matchTopic(_prev: TopicState, f: FormData): Promise<TopicState> {
+  return send({ action: "match", topic_id: str(f, "topic_id") }, (r) => {
+    const n = Number(r.new_candidates ?? 0);
+    return n ? `Found ${n} new passage${n === 1 ? "" : "s"} to check. Ask Claude to "judge the topic matches" (town-refresh).`
+      : "No new passages found (add or change search terms to look for more).";
+  });
+}

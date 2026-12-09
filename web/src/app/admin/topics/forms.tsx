@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { createTopic, decideProposal, mergeTopic, type TopicState, updateTopic } from "./actions";
+import { createTopic, decideProposal, matchTopic, mergeTopic, type TopicState, updateTopic } from "./actions";
 
 const msg = (s: TopicState) => s && <span role="status" className={`text-sm ${s.ok ? "text-green-700" : "text-red-700"}`}>{s.message}</span>;
 const input = "w-full rounded-md border border-stone-300 bg-white px-2 py-1.5 text-sm";
@@ -41,6 +41,7 @@ export function EditableRow({ t, summary, highlight, footer }: {
         <div className="space-y-4 border-t border-stone-100 bg-stone-50/50 p-4">
           <TopicForm t={t} />
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 pt-3">
+            <SearchForm topicId={t.topic_id} hasTerms={!!t.search_terms?.length} />
             <MergeForm from={t.topic_id} />
             {footer}
           </div>
@@ -95,6 +96,20 @@ export function TopicForm({ t }: { t?: TopicFormValues }) {
         <button disabled={pending} className={btn}>{pending ? "Saving…" : editing ? "Save" : "Add topic"}</button>
         {msg(state)}
       </div>
+    </form>
+  );
+}
+
+/** Search every stored document for the topic's search terms (no AI; the matches wait to be judged). */
+export function SearchForm({ topicId, hasTerms }: { topicId: string; hasTerms: boolean }) {
+  const [state, action, pending] = useActionState<TopicState, FormData>(matchTopic, null);
+  return (
+    <form action={action} className="flex flex-wrap items-center gap-2">
+      <input type="hidden" name="topic_id" value={topicId} />
+      <button disabled={pending || !hasTerms} className={btn2} title={hasTerms ? undefined : "Add search terms first"}>
+        {pending ? "Searching…" : "Search stored documents"}
+      </button>
+      {msg(state)}
     </form>
   );
 }

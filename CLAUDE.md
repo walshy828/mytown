@@ -12,6 +12,7 @@ instead of doing it on the main model or spawning subagents that inherit it:
 |---|---|---|
 | Summarize meetings or documents, write document cards, read scanned PDFs / page images | `town-reader` | haiku |
 | Categorize, sort, triage or tag items (document titles, topics, goal tags) | `town-triage` | haiku |
+| Write topic pages (dossiers) from a topic's evidence | `town-writer` | sonnet |
 | Broad read-only code search | `Explore` | haiku or sonnet |
 | Reconcile across batches (merge topic ids, resolve entities), design, code changes, final review | main model | — |
 

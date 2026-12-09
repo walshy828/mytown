@@ -16,6 +16,11 @@
                                        [--featured | --not-featured] [--hide | --unhide] [--status open|watching|closed]
   towndigest topics merge --town X ALIAS INTO   make ALIAS another name for INTO
   towndigest topics decide --town X PROPOSAL merge|create|reject [--into ID] [--title T]
+  towndigest topics chunk --town X [--limit N]   split new/changed document text into searchable passages
+  towndigest topics match --town X [--topic ID ...]   passages matching topics' search terms -> candidates (no AI)
+  towndigest topics export --town X --judge DIR | --reconcile DIR | --dossier DIR [--topic ID ...] [--limit N]
+  towndigest topics validate FILE...       judge-out / reconcile-out / dossier-out files (no database needed)
+  towndigest topics import --town X FILE...   store checked judge / reconcile / dossier files
   towndigest enrich status --town X        what the refresh process has waiting (docs/enrichment-design.md)
   towndigest digest --town X [--end 2026-12-05] [--no-push]   weekly digest + topic updates (+ ntfy push)
   towndigest catalog --town X [--export DIR] [--import FILE...]   document catalog counts and model triage hand-off
@@ -29,6 +34,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import os
 import sys
@@ -90,9 +96,16 @@ def main(argv: list[str] | None = None) -> int:
     sm.add_argument("--import", dest="imports", nargs="+", metavar="FILE", help="summary-out files to store")
     sm.add_argument("--model", default="claude-haiku", help="model label for imported summaries")
     tp = sub.add_parser("topics", help="topic evidence, review queue and admin edits")
-    tp.add_argument("action", choices=["sync", "proposals", "create", "update", "merge", "decide"])
+    tp.add_argument("action", choices=["sync", "proposals", "create", "update", "merge", "decide", "chunk", "match",
+                                       "export", "validate", "import"])
     tp.add_argument("args", nargs="*")
-    tp.add_argument("--town", required=True)
+    tp.add_argument("--town")
+    tp.add_argument("--topic", action="append", default=[], help="only this topic (repeatable)")
+    tp.add_argument("--judge", metavar="DIR")
+    tp.add_argument("--reconcile", metavar="DIR")
+    tp.add_argument("--dossier", metavar="DIR")
+    tp.add_argument("--limit", type=int)
+    tp.add_argument("--model", default=None, help="model label for imported files")
     tp.add_argument("--id")
     tp.add_argument("--title")
     tp.add_argument("--brief")
@@ -180,6 +193,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{f}: " + ("OK" if not problems else f"{len(problems)} problem(s)")
                   + "".join(f"\n  problem: {p}" for p in problems) + "".join(f"\n  warning: {w}" for w in warnings))
         return 1 if bad else 0
+
+    if a.cmd == "topics" and a.action == "validate":
+        return _topics_validate(a.args)
 
     _migrate(settings, towns)
     if a.cmd == "migrate":
@@ -348,6 +364,60 @@ def main(argv: list[str] | None = None) -> int:
     return 2
 
 
+def _topics_validate(files: list[str]) -> int:
+    from pathlib import Path
+
+    from . import sweep
+    from .ai import topic_passes as tpass
+
+    bad = 0
+    for f in files:
+        p = Path(f)
+        if p.name.startswith("judge-out-"):
+            problems = sweep.validate_judge(p)
+        elif p.name.startswith("reconcile-out-"):
+            try:
+                n = p.name.removeprefix("reconcile-out-")
+                problems = tpass.check_reconcile(json.loads((p.parent / f"reconcile-in-{n}").read_text()),
+                                                 json.loads(p.read_text()))
+            except (ValueError, FileNotFoundError) as e:
+                problems = [f"{type(e).__name__}: {e}"]
+        elif p.name.startswith("dossier-out-"):
+            problems = tpass.validate_dossier(p)
+        else:
+            problems = ["expected a judge-out-*, reconcile-out-* or dossier-out-* file"]
+        bad += bool(problems)
+        print(f"{f}: " + ("OK" if not problems else f"{len(problems)} problem(s)\n  " + "\n  ".join(problems)))
+    return 1 if bad else 0
+
+
+def _topics_import(conn, town: str, files: list[str], model: str | None) -> dict:
+    from pathlib import Path
+
+    from . import sweep
+    from .ai import topic_passes as tpass
+
+    paths = [Path(f) for f in files]
+    out: dict = {}
+    judge = [p for p in paths if p.name.startswith("judge-out-")]
+    if judge:
+        out["judge"] = sweep.import_judge(conn, town, judge, model=model or "claude-haiku")
+    recs = [p for p in paths if p.name.startswith("reconcile-out-")]
+    for p in recs:
+        n = p.name.removeprefix("reconcile-out-")
+        task, res = json.loads((p.parent / f"reconcile-in-{n}").read_text()), json.loads(p.read_text())
+        if problems := tpass.check_reconcile(task, res):
+            out.setdefault("rejected", []).append({"file": p.name, "error": "; ".join(problems[:8])})
+        else:
+            out.setdefault("reconcile", []).append(tpass.import_reconcile(conn, town, task, res, model=model or "claude"))
+    dos = [p for p in paths if p.name.startswith("dossier-out-")]
+    if dos:
+        out["dossier"] = tpass.import_dossiers(conn, town, dos)
+    if other := [p.name for p in paths if p not in judge + recs + dos]:
+        out["skipped"] = other
+    return out
+
+
 def _topics_cmd(settings: Settings, a) -> int:
     from . import topics
 
@@ -355,9 +425,38 @@ def _topics_cmd(settings: Settings, a) -> int:
         "topic_id": a.id, "title": a.title, "brief": a.brief, "search_terms": a.terms, "exclude_terms": a.exclude,
         "parent_topic_id": a.parent, "status": a.status, "boost": a.boost, "boost_reason": a.reason,
         "boost_until": a.until, "featured": a.featured, "hidden": a.hidden}.items() if v is not None}
+    if not a.town:
+        print("topics needs --town", file=sys.stderr)
+        return 2
     with db.connect(settings.database_url) as conn:
         try:
-            if a.action == "sync":
+            if a.action == "chunk":
+                from . import sweep
+
+                out = sweep.chunk_documents(conn, a.town, limit=a.limit)
+            elif a.action == "match":
+                from . import sweep
+
+                out = sweep.match_topics(conn, a.town, topic_ids=a.topic or None)
+            elif a.action == "export":
+                from pathlib import Path
+
+                from . import sweep
+                from .ai import topic_passes as tpass
+
+                out = {}
+                if a.judge:
+                    out["judge"] = sweep.export_judge(conn, a.town, Path(a.judge), topic_ids=a.topic or None, limit=a.limit)
+                if a.reconcile:
+                    out["reconcile"] = tpass.export_reconcile(conn, a.town, Path(a.reconcile), limit=a.limit)
+                if a.dossier:
+                    out["dossier"] = tpass.export_dossiers(conn, a.town, Path(a.dossier), topic_ids=a.topic or None,
+                                                           limit=a.limit)
+                if not out:
+                    raise topics.TopicError("export needs --judge DIR, --reconcile DIR or --dossier DIR")
+            elif a.action == "import":
+                out = _topics_import(conn, a.town, a.args, a.model)
+            elif a.action == "sync":
                 out = topics.sync_all(conn, a.town)
             elif a.action == "proposals":
                 out = conn.execute(

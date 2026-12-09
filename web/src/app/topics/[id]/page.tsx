@@ -211,6 +211,29 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
         )}
       </Section>
 
+      {t.docs.length > 0 && (
+        <Section title="In the town's documents">
+          <ul className="space-y-4">
+            {(research ? t.docs : t.docs.filter((d) => d.relevance === "about").slice(0, 5)).map((d, i) => (
+              <li key={i} className="text-sm">
+                {d.title && <p className="text-stone-800">{d.title}</p>}
+                {d.quote && <blockquote className="mt-1 border-l-2 border-stone-300 pl-3 text-stone-600">&ldquo;{d.quote}&rdquo;</blockquote>}
+                <p className="mt-1 text-xs text-stone-500">
+                  <a href={`${d.url}${d.page ? `#page=${d.page}` : ""}`} className="text-[var(--brand)] hover:underline" target="_blank" rel="noreferrer">
+                    {d.doc_title ?? "Document"}{d.page ? `, page ${d.page}` : ""}
+                  </a>
+                  {d.date ? ` · ${short(d.date)}` : ""}
+                  {research && ` · ${d.source === "card" ? "document card" : "search match"}${d.relevance === "mention" ? ", passing mention" : ""}`}
+                </p>
+              </li>
+            ))}
+          </ul>
+          {!research && t.docs.length > 5 && (
+            <p className="mt-4 text-sm text-stone-500">{t.docs.length} passages in all. Switch to Research (top right) to see every one.</p>
+          )}
+        </Section>
+      )}
+
       {research && s && (
         <Section title="How the priority score is worked out">
           <div className="rounded-xl border border-stone-200 bg-white p-4">

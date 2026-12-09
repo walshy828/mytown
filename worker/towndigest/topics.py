@@ -45,7 +45,22 @@ def resolve(aliases: dict[str, str], topic_id: str) -> str:
 
 # ---------------- evidence sync ----------------
 
+TITLE_DATE = re.compile(r"(?<!\d)(20\d{2})[.\-_ ](\d{1,2})[.\-_ ](\d{1,2})(?!\d)")
+
+
+def title_date(title: str | None) -> date | None:
+    """A date written into a document's title, e.g. '2026.10.27 21 Coslin (Costco)-Traffic...'."""
+    if m := TITLE_DATE.search(title or ""):
+        try:
+            return date(int(m[1]), int(m[2]), int(m[3]))
+        except ValueError:
+            return None
+    return None
+
+
 def _parse_doc_date(*candidates) -> date | None:
+    """First usable date. A bare month counts as the 28th; a bare year as July 1 — never later than today, so an
+    undated document from this year doesn't count as newer than everything else."""
     for c in candidates:
         if not c:
             continue
@@ -58,9 +73,9 @@ def _parse_doc_date(*candidates) -> date | None:
             except ValueError:
                 continue
         if m := re.fullmatch(r"(\d{4})-(\d{2})", s):
-            return date(int(m[1]), int(m[2]), 28)
+            return min(date(int(m[1]), int(m[2]), 28), date.today())
         if m := re.search(r"\b(19|20)(\d{2})\b", s):
-            return date(int(m[1] + m[2]), 12, 31)
+            return min(date(int(m[1] + m[2]), 7, 1), date.today())
     return None
 
 
@@ -103,13 +118,14 @@ def sync_document(conn, town_slug: str, document_id: int, aliases: dict[str, str
     conn.execute("""DELETE FROM topic_mentions WHERE town_slug=%s AND document_id=%s AND source='card'
                      AND found_by <> 'human'""", (town_slug, document_id))
     doc = conn.execute(
-        """SELECT d.published_at, c.year FROM documents d LEFT JOIN doc_catalog c ON c.document_id=d.id
+        """SELECT d.published_at, d.title, c.year FROM documents d LEFT JOIN doc_catalog c ON c.document_id=d.id
             WHERE d.id=%s""", (document_id,)).fetchone()
     n = 0
     for card in conn.execute("SELECT part, card FROM document_cards WHERE document_id=%s AND town_slug=%s ORDER BY part",
                              (document_id, town_slug)).fetchall():
         c = card["card"]
-        when = _parse_doc_date(c.get("date"), doc and doc["published_at"] and doc["published_at"].date(),
+        when = _parse_doc_date(c.get("date"), doc and title_date(doc["title"]),
+                               doc and doc["published_at"] and doc["published_at"].date(),
                                c.get("period"), doc and doc["year"])
         importance = c.get("importance")
         for si, s in enumerate(c.get("sections") or []):
@@ -358,6 +374,11 @@ def merge_topics(conn, town_slug: str, alias_id: str, into: str, *, by: str = "h
         conn.execute("UPDATE topics SET parent_topic_id=%s WHERE town_slug=%s AND parent_topic_id=%s",
                      (into, town_slug, alias_id))
         conn.execute("UPDATE topic_aliases SET topic_id=%s WHERE town_slug=%s AND topic_id=%s", (into, town_slug, alias_id))
+        if conn.execute("SELECT to_regclass('topic_candidates') IS NOT NULL AS ok").fetchone()["ok"]:
+            conn.execute("""DELETE FROM topic_candidates a WHERE a.town_slug=%s AND a.topic_id=%s AND EXISTS (
+                              SELECT 1 FROM topic_candidates b WHERE b.topic_id=%s AND b.chunk_id=a.chunk_id)""",
+                         (town_slug, alias_id, into))
+            conn.execute("UPDATE topic_candidates SET topic_id=%s WHERE town_slug=%s AND topic_id=%s", (into, town_slug, alias_id))
         conn.execute("DELETE FROM topics WHERE town_slug=%s AND topic_id=%s", (town_slug, alias_id))
     conn.execute(
         """INSERT INTO topic_aliases (town_slug, alias_id, topic_id, decided_by) VALUES (%s,%s,%s,%s)
@@ -428,6 +449,16 @@ def status(conn, town_slug: str) -> dict:
             """SELECT count(*) AS n FROM doc_catalog c JOIN documents d ON d.id=c.document_id
                 WHERE c.town_slug=%s AND c.keep AND length(coalesce(d.body,'')) > 200
                   AND NOT EXISTS (SELECT 1 FROM document_cards k WHERE k.document_id=d.id)"""),
+        "passages_to_judge": one("SELECT count(*) AS n FROM topic_candidates WHERE town_slug=%s AND status='pending'"),
+        "documents_not_chunked": one(
+            """SELECT count(*) AS n FROM documents d LEFT JOIN doc_chunk_state s ON s.document_id=d.id
+                WHERE d.town_slug=%s AND length(coalesce(d.body,'')) >= 40 AND (s.document_id IS NULL OR s.body_md5 <> md5(d.body))"""),
+        "topics_needing_page": one(
+            """SELECT count(*) AS n FROM topics t WHERE t.town_slug=%s AND NOT t.hidden AND EXISTS (
+                 SELECT 1 FROM topic_mentions m WHERE m.town_slug=t.town_slug AND m.topic_id=t.topic_id AND m.status='accepted'
+                   AND m.created_at > coalesce(t.dossier_at, '-infinity'::timestamptz))"""),
+        "proposals_with_ai_recommendation": one(
+            "SELECT count(*) AS n FROM topic_proposals WHERE town_slug=%s AND status='pending' AND payload ? 'model'"),
         "meetings_without_summary": one(
             """SELECT count(*) AS n FROM meetings m WHERE m.town_slug=%s AND m.status='held'
                  AND EXISTS (SELECT 1 FROM documents d WHERE d.meeting_id=m.id AND d.kind IN ('transcript','minutes'))

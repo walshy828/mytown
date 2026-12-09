@@ -9,7 +9,7 @@
   POST /catalog?town=<slug>&new_only=1      only look for new files (new IDs, recheck, Archive Center lists)
   POST /catalog/stop?town=<slug>                                      ask a catalog run to stop (any process)
   POST /upload?town=<slug>&kind=databank&name=<report>&ext=csv|xlsx   body: the file
-  POST /topics?town=<slug>   body JSON {"action": "create"|"update"|"merge"|"decide"|"sync", ...}   admin Topics tab
+  POST /topics?town=<slug>   body JSON {"action": "create"|"update"|"merge"|"decide"|"sync"|"match", ...}   admin Topics tab
        header x-api-token: WORKER_API_TOKEN      -> 202 {"started": true}
 
 /upload saves a Municipal Databank export into the town inbox (the web container has no data volume)
@@ -238,8 +238,12 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
                                                      target=body.get("into") or None, title=body.get("title") or None)
                     elif action == "sync":
                         out = topics.sync_all(conn, town.slug)
+                    elif action == "match":
+                        from . import sweep
+
+                        out = sweep.match_topics(conn, town.slug, topic_ids=[str(body.get("topic_id", ""))])
                     else:
-                        return self._json(400, {"error": "action must be create, update, merge, decide or sync"})
+                        return self._json(400, {"error": "action must be create, update, merge, decide, sync or match"})
             except (ValueError, json.JSONDecodeError) as e:   # TopicError is a ValueError
                 return self._json(400, {"error": str(e)})
             except Exception as e:  # noqa: BLE001

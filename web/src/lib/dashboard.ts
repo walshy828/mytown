@@ -107,6 +107,11 @@ export type TopicDetail = {
   };
 };
 
+export type DocEvidence = {
+  source: "card" | "sweep"; relevance: "about" | "mention"; title: string | null; quote: string | null; page: number | null;
+  date: string | null; document_id: number; doc_title: string | null; url: string;
+};
+
 export async function getTopic(topicId: string) {
   const [t] = await q<TopicDetail>(
     "SELECT topic_id, title, status, data, brief FROM topics WHERE town_slug=$1 AND topic_id=$2", [TOWN, topicId]);
@@ -118,7 +123,14 @@ export async function getTopic(topicId: string) {
     `${ITEM_SELECT} AND (it->>'topic_id' = $2 OR it->>'topic_id' IN (SELECT alias_id FROM topic_aliases WHERE town_slug=$1 AND topic_id=$2))
       ORDER BY m.meeting_date DESC`, [TOWN, topicId]);
   if (!t && !items.length) return null;
-  return { topic: t ?? null, events, items };
+  // Evidence found in documents (card initiatives and search matches judged relevant), most substantive first.
+  const docs = await q<DocEvidence>(
+    `SELECT m.source, m.relevance, m.title, m.quote, m.page, to_char(m.event_date,'YYYY-MM-DD') AS date,
+            d.id AS document_id, d.title AS doc_title, d.url
+       FROM topic_mentions m JOIN documents d ON d.id = m.document_id
+      WHERE m.town_slug=$1 AND m.topic_id=$2 AND m.status='accepted' AND m.source IN ('card', 'sweep')
+      ORDER BY m.relevance = 'about' DESC, m.event_date DESC NULLS LAST, m.id DESC LIMIT 60`, [TOWN, topicId]);
+  return { topic: t ?? null, events, items, docs };
 }
 
 // ---------------- meetings & boards ----------------

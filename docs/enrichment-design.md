@@ -254,7 +254,7 @@ the chat uses, so keep that to single topics).
 | Phase | Build | You get |
 |---|---|---|
 | **1. Topics foundation** ✅ 2026-12-09 | migration 0014; backfill `topic_mentions` from summaries + cards; aliases; scoring reads mentions + boost; admin Topics tab (rank with working, create, boost/feature, merge, proposals); KNOWN TOPICS with briefs; Issues → Topics rename; `summarize --export/--validate/--import`; `enrich status` | You can define Costco, boost it, and every new summary/card is offered it. Cards count toward ranking. The 249 stray ids get reviewed |
-| **2. Sweeps and dossiers** | `doc_chunks` full-text; `topics match/export/validate/import` for judge, reconcile, dossier; match step in the worker after every collection; `town-writer` agent | "Add Costco and find everything" works end to end; topic pages rebuilt from all evidence |
+| **2. Sweeps and dossiers** ✅ 2026-12-09 | `doc_chunks` full-text; `topics match/export/validate/import` for judge, reconcile, dossier; match step in the worker after every collection; `town-writer` agent | "Add Costco and find everything" works end to end; topic pages rebuilt from all evidence |
 | **3. MCP over stdio** | read tools + admin/enrichment tools | Ask Claude questions across the data; run the refresh from Claude Desktop |
 | **4. Server mode + history** | `runs.kind='enrich'`, nightly chain, admin button; `topic_score_history`; "new to the Five" | Hands-off nightly upkeep |
 | **5. Interest + remote** | view counting, interest points; MCP over HTTP with tokens | Reader interest as a factor; Claude on other devices |
@@ -280,3 +280,17 @@ the chat uses, so keep that to single topics).
   "Editor's priority"). Admin topics with no summary yet show their brief on the topic page.
 - Not done in Phase 1: prompt wording changes (the topic rules in ai-writing-guide.md aren't in `prompts.py` yet;
   changing them means a `PROMPT_VERSION` bump, which re-queues every meeting), and `topic_score_history`.
+
+## 9. Phase 2 as built (2026-12-09)
+
+- `db/migrations/0015_topic_search.sql`: `doc_chunks` (page-sized passages, generated `tsvector` + GIN index),
+  `doc_chunk_state` (rebuild only when the text's md5 changes), `topic_candidates`.
+- `worker/towndigest/sweep.py`: chunk, match (phrase queries per search term, minus exclude terms; at most 3 passages
+  per document per topic; skips meetings and card pages that already count), judge export/validate/import.
+  Runs after every collection run (`runner._topic_search`), never failing the run.
+- `worker/towndigest/ai/topic_passes.py`: reconcile (recommendations stored on the proposal, a person decides) and
+  dossiers (Sonnet `town-writer` agent; key numbers must be printed in the evidence).
+- First chunking: 1,677 documents → 59,366 passages in ~22 s. Costco (`costco-dell-site`, terms Costco / Coslin Drive /
+  Dell campus): 1,226 raw matches → 134 passages in 83 documents after the per-document cap.
+- Topic pages show "In the town's documents" (quote + link to the PDF page); admin rows show passages waiting to be
+  judged and a "Search stored documents" button; the review queue shows the AI's recommendation.
