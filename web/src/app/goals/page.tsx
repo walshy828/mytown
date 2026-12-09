@@ -2,9 +2,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Badge, Card, Empty, fmtDate, Loading, PageHeader, Section } from "@/components/ui";
 import {
-  getGoalAiItems, getGoalCounts, getGoalHits, getGoalPlans, getGoals, getTownDocs, getWarrantArticles,
-  type Goal, type GoalAiItem, type GoalCounts, type GoalHit, type WarrantArticle,
+  getGoalActivity, getGoalAiItems, getGoalCounts, getGoalHits, getGoalPlans, getGoals, getTownDocs, getWarrantArticles,
+  type Goal, type GoalActivity, type GoalAiItem, type GoalCounts, type GoalHit, type WarrantArticle,
 } from "@/lib/goals";
+import { getFlag } from "@/lib/settings";
 import { getView } from "@/lib/view";
 
 export const metadata = { title: "Select Board goals" };
@@ -23,10 +24,53 @@ const KIND: Record<string, string> = {
 
 const short = (d: string) => fmtDate(d, { month: "short", day: "numeric", year: "numeric" });
 
+type Level = "active" | "steady" | "cooling" | "quiet";
+const LEVEL: Record<Level, { label: string; tone: "green" | "sky" | "amber" | "red"; bar: string; hint: string }> = {
+  active: { label: "Active", tone: "green", bar: "#059669", hint: "Mentioned in 8 or more meetings in the last 30 days" },
+  steady: { label: "Steady", tone: "sky", bar: "#0284c7", hint: "Mentioned in 3–7 meetings in the last 30 days" },
+  cooling: { label: "Light", tone: "amber", bar: "#d97706", hint: "Mentioned in only 1–2 meetings in the last 30 days" },
+  quiet: { label: "Quiet", tone: "red", bar: "#dc2626", hint: "No meeting has mentioned it in the last 30 days" },
+};
+const levelOf = (a?: GoalActivity): Level =>
+  !a || a.m30 === 0 ? "quiet" : a.m30 >= 8 ? "active" : a.m30 >= 3 ? "steady" : "cooling";
+
+type Status = NonNullable<Goal["status"]>;
+const STATUS: Record<Status, { label: string; tone: "green" | "sky" | "amber" | "red" | "stone" }> = {
+  on_track: { label: "On track", tone: "green" }, done: { label: "Done", tone: "green" },
+  at_risk: { label: "At risk", tone: "amber" }, behind: { label: "Behind", tone: "red" },
+  not_started: { label: "Not started", tone: "stone" }, deferred: { label: "Deferred", tone: "stone" },
+};
+const PRIORITY = { high: "High priority", medium: "Medium priority", low: "Low priority" } as const;
+
+/** The hand-set judgment: priority and status chips, with the status note and date in the tooltip. */
+function Judgment({ g }: { g: Goal }) {
+  return (
+    <>
+      {g.priority && <Badge tone={g.priority === "high" ? "red" : "stone"}>{PRIORITY[g.priority]}</Badge>}
+      {g.status && (
+        <span title={[g.status_note, g.status_as_of && `Set ${short(g.status_as_of)}`].filter(Boolean).join(" · ") || undefined}>
+          <Badge tone={STATUS[g.status].tone}>{STATUS[g.status].label}</Badge>
+        </span>
+      )}
+    </>
+  );
+}
+
+/** Share of the fiscal year (July 1 – June 30) that has passed. */
+function fyElapsed(fy: number | null) {
+  if (!fy) return null;
+  const start = new Date(fy - 1, 6, 1).getTime(), end = new Date(fy, 6, 1).getTime();
+  return Math.min(1, Math.max(0, (Date.now() - start) / (end - start)));
+}
+
 async function Goals() {
-  const [view, plans, goals, counts, hits, ai, articles, docs] = await Promise.all([
+  const [view, plans, allGoals, counts, hits, ai, articles, docs, activity] = await Promise.all([
     getView(), getGoalPlans(), getGoals(), getGoalCounts(), getGoalHits(4), getGoalAiItems(), getWarrantArticles(), getTownDocs(),
+    getGoalActivity(),
   ]);
+  const showJudgment = await getFlag("goal_judgment");
+  // With the switch off, drop the hand-set priority and status before anything renders.
+  const goals = showJudgment ? allGoals : allGoals.map((g) => ({ ...g, priority: null, status: null, status_note: null, status_as_of: null }));
   const deep = view === "research";
   const plan = plans[0];
   if (!plan) {
@@ -38,7 +82,9 @@ async function Goals() {
     );
   }
 
+  const fy = `FY${String(plan.fiscal_year ?? "").slice(-2)}`;
   const countBy = new Map(counts.map((c) => [c.goal_id, c]));
+  const actBy = new Map(activity.map((a) => [a.goal_id, a]));
   const hitsBy = group(hits, (h) => h.goal_id);
   const aiBy = group(ai, (a) => a.goal_id);
   const articlesBy = new Map<string, WarrantArticle[]>();
@@ -46,46 +92,152 @@ async function Goals() {
   const children = group(goals.filter((g) => g.parent_id), (g) => g.parent_id!);
   const areas = [...group(goals.filter((g) => !g.parent_id), (g) => g.area).entries()];
   const leaves = goals.filter((g) => !children.has(g.goal_id));
-  const quiet = leaves.filter((g) => !(countBy.get(g.goal_id)?.meetings) && !g.sources.length && !g.documents.length).length;
+  const titleOf = new Map(goals.map((g) => [g.goal_id, g.title]));
+  const byLevel = (l: Level) => leaves.filter((g) => levelOf(actBy.get(g.goal_id)) === l);
+  const maxM90 = Math.max(1, ...activity.map((a) => a.m90));
+  const elapsed = fyElapsed(plan.fiscal_year);
   const scanned = docs.filter((d) => d.scanned);
   const ocred = docs.filter((d) => d.ocr);
 
+  const mostActive = [...leaves].sort((a, b) => (actBy.get(b.goal_id)?.m30 ?? 0) - (actBy.get(a.goal_id)?.m30 ?? 0)).slice(0, 5);
+  const needsLook = leaves
+    .filter((g) => ["quiet", "cooling"].includes(levelOf(actBy.get(g.goal_id))))
+    .sort((a, b) => Number(b.priority === "high") - Number(a.priority === "high")
+      || (actBy.get(a.goal_id)?.last_date ?? "").localeCompare(actBy.get(b.goal_id)?.last_date ?? ""));
+  const assessed = leaves.filter((g) => g.status);
+  const stat = (k: Status) => leaves.filter((g) => g.status === k).length;
+  const flagged = leaves.filter((g) => g.priority === "high" && ["cooling", "quiet"].includes(levelOf(actBy.get(g.goal_id))));
+  const tmLinked = articles.filter((a) => a.goal_ids.length);
+  const tmPassed = tmLinked.filter((a) => a.result === "passed").length;
+  const tmFailed = tmLinked.filter((a) => a.result === "failed").length;
+  const latest = ai.slice(0, deep ? 14 : 7);
+
   return (
     <div className="space-y-10">
-      <PageHeader title={`Select Board goals, FY${String(plan.fiscal_year ?? "").slice(-2)}`}
-        intro={<>The Select Board&apos;s goals for this fiscal year, each matched with what meetings, Town Meeting and town
-          reports say about it. Status notes are written by hand from the records (checked {plan.note_as_of ? short(plan.note_as_of) : "recently"}).
-          Mentions are found automatically, so check the source before relying on one.</>}>
-      </PageHeader>
+      <PageHeader title={`Select Board goals, ${fy}`}
+        intro={<>What the Select Board set out to do this fiscal year, and what the town&apos;s records show happening on each goal.
+          Status notes are written by hand from the records (checked {plan.note_as_of ? short(plan.note_as_of) : "recently"}).</>} />
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      {/* Year at a glance */}
+      <section aria-label="The year at a glance" className="space-y-3">
         <Card>
-          <p className="text-sm text-stone-500">Goals</p>
-          <p className="mt-1 text-2xl font-semibold">{leaves.length}</p>
-          <p className="text-xs text-stone-500">in {areas.length} areas · all due in FY{String(plan.fiscal_year ?? "").slice(-2)}</p>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p className="font-medium text-stone-900">
+              {byLevel("active").length} goals are getting heavy attention, {byLevel("cooling").length + byLevel("quiet").length} of {leaves.length} are light or quiet
+            </p>
+            {elapsed !== null && <p className="text-sm text-stone-500">{Math.round(elapsed * 100)}% of {fy} has passed</p>}
+          </div>
+          <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-stone-100" role="img"
+            aria-label={(["active", "steady", "cooling", "quiet"] as Level[]).map((l) => `${byLevel(l).length} ${LEVEL[l].label}`).join(", ")}>
+            {(["active", "steady", "cooling", "quiet"] as Level[]).map((l) => (
+              <div key={l} style={{ width: `${(byLevel(l).length / leaves.length) * 100}%`, background: LEVEL[l].bar }} title={`${LEVEL[l].label}: ${LEVEL[l].hint}`} />
+            ))}
+          </div>
+          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+            {(["active", "steady", "cooling", "quiet"] as Level[]).map((l) => (
+              <span key={l} className="inline-flex items-center gap-1.5 text-stone-700" title={LEVEL[l].hint}>
+                <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: LEVEL[l].bar }} />
+                <b>{byLevel(l).length}</b> {LEVEL[l].label.toLowerCase()}
+              </span>
+            ))}
+          </div>
+          {showJudgment && <div className="mt-3 border-t border-stone-100 pt-3 text-sm">
+            {!showJudgment ? null : assessed.length === 0 ? (
+              <p className="text-stone-500">No goal has a status yet. Set <code>priority</code> and <code>status</code> in goals.yaml to see on-track and behind counts here.</p>
+            ) : (
+              <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <span className="text-stone-500">Your assessment ({assessed.length} of {leaves.length} set):</span>
+                {(["done", "on_track", "at_risk", "behind", "deferred", "not_started"] as Status[]).filter((k) => stat(k)).map((k) => (
+                  <span key={k}><b>{stat(k)}</b> <Badge tone={STATUS[k].tone}>{STATUS[k].label}</Badge></span>
+                ))}
+              </p>
+            )}
+            {flagged.length > 0 && (
+              <p className="mt-2 text-red-800">
+                {flagged.length} high-priority goal{flagged.length === 1 ? " is" : "s are"} light or quiet: {flagged.map((g) => shortTitle(g.title)).join("; ")}.
+              </p>
+            )}
+          </div>}
         </Card>
-        <Card>
-          <p className="text-sm text-stone-500">With activity in the records</p>
-          <p className="mt-1 text-2xl font-semibold">{leaves.length - quiet}</p>
-          <p className="text-xs text-stone-500">{quiet} not mentioned anywhere yet</p>
-        </Card>
-        <Card>
-          <p className="text-sm text-stone-500">Town Meeting articles tied to a goal</p>
-          <p className="mt-1 text-2xl font-semibold">{articles.filter((a) => a.goal_ids.length).length} of {articles.length}</p>
-          <p className="text-xs text-stone-500"><a href="#town-meeting" className="text-[var(--brand)] hover:underline">October 17 Special Town Meeting →</a></p>
-        </Card>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Card>
+            <p className="text-sm text-stone-500">Town Meeting follow-through</p>
+            <p className="mt-1 text-2xl font-semibold">{tmPassed} of {tmLinked.length}</p>
+            <p className="text-xs text-stone-500">
+              goal-linked articles passed at the Oct 17 Special Town Meeting{tmFailed ? `, ${tmFailed} failed` : ""}.{" "}
+              <a href="#town-meeting" className="text-[var(--brand)] hover:underline">See articles →</a>
+            </p>
+          </Card>
+          <Card>
+            <p className="text-sm text-stone-500">Most recent meeting on a goal</p>
+            <p className="mt-1 text-2xl font-semibold">{activity.map((a) => a.last_date).filter(Boolean).sort().at(-1) ? short(activity.map((a) => a.last_date!).filter(Boolean).sort().at(-1)!) : "—"}</p>
+            <p className="text-xs text-stone-500">across {leaves.length} goals in {areas.length} areas</p>
+          </Card>
+          <Card>
+            <p className="text-sm text-stone-500">Hand-written status notes</p>
+            <p className="mt-1 text-2xl font-semibold">{leaves.filter((g) => g.note).length} of {leaves.length}</p>
+            <p className="text-xs text-stone-500">goals have a note with cited meetings</p>
+          </Card>
+        </div>
+        <p className="text-xs text-stone-500">
+          Activity counts the past meetings whose agenda, packet, minutes or transcript mention a goal&apos;s key terms.
+          It shows attention, not completion: the Board&apos;s goals document sets no targets or priorities, and some goals
+          (like the website) match common words, so open the source before relying on a count.
+        </p>
+      </section>
+
+      {/* Where to look */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Section title="Getting the most attention">
+          <ol className="space-y-2">
+            {mostActive.map((g) => <MiniGoal key={g.goal_id} g={g} a={actBy.get(g.goal_id)} max={maxM90} />)}
+          </ol>
+        </Section>
+        <Section title="Light or quiet: worth a look" action={<span className="text-xs text-stone-500">{needsLook.length} goals</span>}>
+          {needsLook.length === 0 ? <Empty>Every goal has had steady attention.</Empty> : (
+            <ol className="space-y-2">
+              {needsLook.slice(0, 6).map((g) => <MiniGoal key={g.goal_id} g={g} a={actBy.get(g.goal_id)} max={maxM90} quiet />)}
+            </ol>
+          )}
+          {needsLook.length > 6 && <p className="mt-2 text-xs text-stone-500">+ {needsLook.length - 6} more in the scorecard below.</p>}
+        </Section>
       </div>
+
+      {/* Latest updates */}
+      <Section title="Latest updates on the goals" action={<span className="text-xs text-stone-500">from AI meeting summaries</span>}>
+        {latest.length === 0 ? <Empty>No meeting summaries have been tagged to a goal yet.</Empty> : (
+          <ul className="divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white">
+            {latest.map((a, i) => (
+              <li key={i} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
+                <span className="w-24 shrink-0 text-xs text-stone-500">{short(a.meeting_date)}</span>
+                <div className="min-w-0 flex-1">
+                  <Link href={`/meetings/${a.meeting_id}`} className="font-medium hover:underline">{a.title}</Link>
+                  <span className="text-stone-500"> · {a.board}</span>
+                  {deep && <p className="text-stone-600">{a.summary}</p>}
+                </div>
+                <a href={`#${a.goal_id}`} className="max-w-xs truncate rounded bg-stone-100 px-1.5 py-0.5 text-xs text-[var(--brand)] hover:underline">{titleOf.get(a.goal_id)}</a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
 
       <p className="text-sm text-stone-600">
         {plan.members}{" "}
         <a href={plan.source_url ?? "#"} className="text-[var(--brand)] hover:underline">Read the goals document (PDF)</a>.
-        The &ldquo;SB&rdquo; liaison is the Select Board member leading the goal; &ldquo;Dept&rdquo; names the staff or committee working on it.
+        &ldquo;SB&rdquo; is the Select Board member leading a goal; &ldquo;Dept&rdquo; is the staff or committee working on it.
       </p>
 
       <nav aria-label="Goal areas" className="flex flex-wrap gap-2 text-sm">
-        {areas.map(([area], i) => (
-          <a key={area} href={`#area-${i}`} className="rounded-full border border-stone-300 bg-white px-3 py-1 hover:bg-stone-100">{area}</a>
-        ))}
+        {areas.map(([area, top], i) => {
+          const ids = top.flatMap((g) => children.get(g.goal_id) ?? [g]);
+          const live = ids.filter((g) => ["active", "steady"].includes(levelOf(actBy.get(g.goal_id)))).length;
+          return (
+            <a key={area} href={`#area-${i}`} className="rounded-full border border-stone-300 bg-white px-3 py-1 hover:bg-stone-100">
+              {area} <span className="text-xs text-stone-500">{live}/{ids.length} active</span>
+            </a>
+          );
+        })}
       </nav>
 
       {areas.map(([area, top], i) => (
@@ -94,14 +246,15 @@ async function Goals() {
           <ul className="space-y-3">
             {top.map((g) => (
               <li key={g.goal_id}>
-                <GoalCard g={g} deep={deep} counts={countBy.get(g.goal_id)} hits={hitsBy.get(g.goal_id) ?? []}
-                  ai={aiBy.get(g.goal_id) ?? []} articles={articlesBy.get(g.goal_id) ?? []} />
+                <GoalCard g={g} deep={deep} counts={countBy.get(g.goal_id)} act={actBy.get(g.goal_id)} max={maxM90}
+                  hits={hitsBy.get(g.goal_id) ?? []} ai={aiBy.get(g.goal_id) ?? []} articles={articlesBy.get(g.goal_id) ?? []}
+                  rollup={children.get(g.goal_id)} actBy={actBy} />
                 {children.has(g.goal_id) && (
                   <ul className="mt-3 space-y-3 border-l-2 border-stone-200 pl-4">
                     {children.get(g.goal_id)!.map((c) => (
                       <li key={c.goal_id}>
-                        <GoalCard g={c} deep={deep} counts={countBy.get(c.goal_id)} hits={hitsBy.get(c.goal_id) ?? []}
-                          ai={aiBy.get(c.goal_id) ?? []} articles={articlesBy.get(c.goal_id) ?? []} />
+                        <GoalCard g={c} deep={deep} counts={countBy.get(c.goal_id)} act={actBy.get(c.goal_id)} max={maxM90}
+                          hits={hitsBy.get(c.goal_id) ?? []} ai={aiBy.get(c.goal_id) ?? []} articles={articlesBy.get(c.goal_id) ?? []} />
                       </li>
                     ))}
                   </ul>
@@ -140,22 +293,90 @@ async function Goals() {
   );
 }
 
-function GoalCard({ g, deep, counts, hits, ai, articles }: {
-  g: Goal; deep: boolean; counts?: GoalCounts; hits: GoalHit[]; ai: GoalAiItem[]; articles: WarrantArticle[];
+/** 12 weekly bars: distinct meetings mentioning the goal per week, oldest to newest. */
+function Spark({ weeks, color }: { weeks: number[]; color: string }) {
+  const max = Math.max(1, ...weeks);
+  return (
+    <svg viewBox="0 0 60 20" className="h-5 w-16 shrink-0" role="img" aria-label={`Meetings per week, last 12 weeks: ${weeks.join(", ")}`}>
+      {weeks.map((v, i) => (
+        <rect key={i} x={i * 5} y={20 - (v ? Math.max(2, (v / max) * 20) : 1)} width="4" height={v ? Math.max(2, (v / max) * 20) : 1}
+          rx="0.5" fill={v ? color : "#d6d3d1"} />
+      ))}
+    </svg>
+  );
+}
+
+function LevelBadge({ a }: { a?: GoalActivity }) {
+  const l = levelOf(a);
+  return <span title={LEVEL[l].hint}><Badge tone={LEVEL[l].tone}>{LEVEL[l].label}</Badge></span>;
+}
+
+function MiniGoal({ g, a, max, quiet }: { g: Goal; a?: GoalActivity; max: number; quiet?: boolean }) {
+  const l = levelOf(a);
+  return (
+    <li className="rounded-lg border border-stone-200 bg-white px-3 py-2">
+      <div className="flex items-start justify-between gap-3">
+        <a href={`#${g.goal_id}`} className="text-sm font-medium text-stone-900 hover:underline">{shortTitle(g.title)}</a>
+        <span className="flex shrink-0 gap-1"><Judgment g={g} /><LevelBadge a={a} /></span>
+      </div>
+      <div className="mt-1 flex items-center gap-3 text-xs text-stone-500">
+        <Spark weeks={a?.weeks ?? Array(12).fill(0)} color={LEVEL[l].bar} />
+        <span>
+          {quiet
+            ? (a?.last_date ? `Last mentioned ${short(a.last_date)}` : "Not mentioned in any collected meeting")
+            : `${a?.m30 ?? 0} meetings in 30 days · ${a?.m90 ?? 0} in 90`}
+        </span>
+        <span className="ml-auto hidden h-1.5 w-20 overflow-hidden rounded-full bg-stone-100 sm:block" aria-hidden>
+          <span className="block h-full" style={{ width: `${((a?.m90 ?? 0) / max) * 100}%`, background: LEVEL[l].bar }} />
+        </span>
+      </div>
+    </li>
+  );
+}
+
+function shortTitle(t: string) {
+  return t.length > 110 ? t.slice(0, 107).replace(/\s+\S*$/, "") + "…" : t;
+}
+
+function GoalCard({ g, deep, counts, act, max, hits, ai, articles, rollup, actBy }: {
+  g: Goal; deep: boolean; counts?: GoalCounts; act?: GoalActivity; max: number; hits: GoalHit[]; ai: GoalAiItem[];
+  articles: WarrantArticle[]; rollup?: Goal[]; actBy?: Map<string, GoalActivity>;
 }) {
   const nothing = !counts?.meetings && !g.sources.length && !g.documents.length && !articles.length;
+  const l = levelOf(act);
+  const kids = rollup?.map((c) => levelOf(actBy?.get(c.goal_id)));
+  const latestSource = [...g.sources].sort((a, b) => b.date.localeCompare(a.date))[0];
   return (
-    <div id={g.goal_id} className="scroll-mt-24 rounded-lg border border-stone-200 bg-white p-4">
+    <div id={g.goal_id} className="scroll-mt-24 rounded-lg border border-stone-200 bg-white p-4" style={{ borderLeft: `4px solid ${LEVEL[l].bar}` }}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h3 className="max-w-3xl font-medium text-stone-900">{g.title}</h3>
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap items-center gap-1">
           {g.sb_liaison && <Badge tone="sky">SB: {g.sb_liaison}</Badge>}
           {g.dept_liaison && <Badge>Dept: {g.dept_liaison}</Badge>}
           {g.comment && <Badge>{g.comment}</Badge>}
           {g.timeline && <Badge>{g.timeline}</Badge>}
+          <Judgment g={g} />
+          {!rollup && <LevelBadge a={act} />}
         </div>
       </div>
 
+      {rollup ? (
+        <p className="mt-2 text-xs text-stone-500">
+          {rollup.length} sub-goals: {(["active", "steady", "cooling", "quiet"] as Level[])
+            .map((k) => [k, kids!.filter((x) => x === k).length] as const).filter(([, n]) => n)
+            .map(([k, n]) => `${n} ${LEVEL[k].label.toLowerCase()}`).join(", ")}.
+        </p>
+      ) : (
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-stone-500">
+          <Spark weeks={act?.weeks ?? Array(12).fill(0)} color={LEVEL[l].bar} />
+          <span><b className="text-stone-700">{act?.m30 ?? 0}</b> meetings in 30 days · <b className="text-stone-700">{act?.m90 ?? 0}</b> in 90 · {act?.total ?? 0} all time</span>
+          {act?.last_date && <span>Last mentioned {short(act.last_date)}</span>}
+          {latestSource && <span>Latest note source: {latestSource.board}, {short(latestSource.date)}</span>}
+          {articles.length > 0 && <span>{articles.length} Town Meeting article{articles.length === 1 ? "" : "s"}</span>}
+        </div>
+      )}
+
+      {g.status_note && <p className="mt-2 text-sm font-medium text-stone-800">Status: {g.status_note}{g.status_as_of && <span className="font-normal text-stone-500"> (as of {short(g.status_as_of)})</span>}</p>}
       {g.note && <p className={`mt-2 text-sm ${nothing ? "text-stone-500" : "text-stone-700"}`}>{g.note}</p>}
 
       {articles.length > 0 && (
@@ -182,15 +403,15 @@ function GoalCard({ g, deep, counts, hits, ai, articles }: {
           {g.documents.map((d) => (
             <a key={d.url} href={d.url} className="rounded border border-stone-300 px-2 py-1 hover:bg-stone-100">📄 {d.label}</a>
           ))}
-          {g.links.map((l) => (
-            <Link key={l.href} href={l.href} className="rounded bg-stone-100 px-2 py-1 text-[var(--brand)] hover:underline">{l.label} →</Link>
+          {g.links.map((l2) => (
+            <Link key={l2.href} href={l2.href} className="rounded bg-stone-100 px-2 py-1 text-[var(--brand)] hover:underline">{l2.label} →</Link>
           ))}
         </div>
       )}
 
       {ai.length > 0 && (
         <div className="mt-3">
-          <p className="text-xs font-medium uppercase tracking-wide text-stone-500">From meeting summaries</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-stone-500">Latest from meeting summaries</p>
           <ul className="mt-1 space-y-1 text-sm">
             {ai.slice(0, deep ? 8 : 3).map((a, i) => (
               <li key={i}>
@@ -200,16 +421,6 @@ function GoalCard({ g, deep, counts, hits, ai, articles }: {
               </li>
             ))}
           </ul>
-        </div>
-      )}
-
-      {g.has_search && (
-        <div className="mt-3 text-xs text-stone-500">
-          {counts?.docs
-            ? <>Mentioned in {counts.docs} document{counts.docs === 1 ? "" : "s"}
-                {counts.meetings ? ` across ${counts.meetings} meeting${counts.meetings === 1 ? "" : "s"}` : ""}
-                {counts.last_date ? `, most recently ${short(counts.last_date)}` : ""}.</>
-            : "No mentions found in collected documents yet."}
         </div>
       )}
 

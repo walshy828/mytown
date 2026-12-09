@@ -11,6 +11,9 @@ export type GoalSource = { board: string; date: string; what?: string; meeting_i
 export type Goal = {
   goal_id: string; plan_id: string; area: string; area_ord: number; ord: number; parent_id: string | null; title: string;
   sb_liaison: string | null; dept_liaison: string | null; comment: string | null; timeline: string | null;
+  priority: "high" | "medium" | "low" | null;
+  status: "not_started" | "on_track" | "at_risk" | "behind" | "done" | "deferred" | null;
+  status_note: string | null; status_as_of: string | null;
   has_search: boolean; note: string | null; sources: GoalSource[];
   links: { label: string; href: string }[]; documents: { label: string; url: string }[];
 };
@@ -42,7 +45,8 @@ export async function getGoalPlans() {
 export async function getGoals() {
   return q<Goal>(
     `SELECT g.goal_id, g.plan_id, g.area, g.area_ord, g.ord, g.parent_id, g.title, g.sb_liaison, g.dept_liaison, g.comment,
-            g.timeline, g.search IS NOT NULL AS has_search, g.note, g.links, g.documents,
+            g.timeline, g.priority, g.status, g.status_note, to_char(g.status_as_of,'YYYY-MM-DD') AS status_as_of,
+            g.search IS NOT NULL AS has_search, g.note, g.links, g.documents,
             coalesce((SELECT json_agg(json_build_object('board', s->>'board', 'date', s->>'date', 'what', s->>'what',
                         'meeting_id', (SELECT m.id FROM meetings m JOIN boards b ON b.id=m.board_id
                                         WHERE m.town_slug=g.town_slug AND m.meeting_date=(s->>'date')::date
@@ -127,6 +131,42 @@ export async function getTownDocs() {
             coalesce(meta->>'text_method' IN ('ocr','mixed'), false) AS ocr,
             to_char(fetched_at,'YYYY-MM-DD') AS fetched_at
        FROM documents WHERE town_slug=$1 AND kind='town_doc' ORDER BY fetched_at DESC, title`,
+    [TOWN],
+  );
+}
+
+export type GoalActivity = {
+  goal_id: string; m30: number; m90: number; total: number; last_date: string | null;
+  /** Distinct meetings mentioning the goal in each of the last 12 weeks, oldest first. */
+  weeks: number[];
+};
+
+/**
+ * Per-goal activity: distinct past meetings whose documents match the goal's search terms (news and the goals PDF
+ * excluded), in the last 30 and 90 days and per week for the last 12 weeks.
+ */
+export async function getGoalActivity() {
+  return q<GoalActivity>(
+    `WITH hit AS (
+       SELECT g.goal_id, m.id AS mid, m.meeting_date
+         FROM goals g
+         JOIN documents d ON d.town_slug=g.town_slug AND d.kind <> 'news' AND d.search @@ websearch_to_tsquery('english', g.search)
+                        AND d.url NOT IN (SELECT source_url FROM goal_plans WHERE town_slug=$1 AND source_url IS NOT NULL)
+         JOIN meetings m ON m.id=d.meeting_id AND m.meeting_date <= current_date
+        WHERE g.town_slug=$1 AND g.search IS NOT NULL
+        GROUP BY g.goal_id, m.id, m.meeting_date
+     )
+     SELECT g.goal_id,
+            count(*) FILTER (WHERE h.meeting_date > current_date-30)::int AS m30,
+            count(*) FILTER (WHERE h.meeting_date > current_date-90)::int AS m90,
+            count(h.mid)::int AS total,
+            to_char(max(h.meeting_date),'YYYY-MM-DD') AS last_date,
+            ARRAY(SELECT count(h2.mid)::int FROM generate_series(11,0,-1) w
+                    LEFT JOIN hit h2 ON h2.goal_id=g.goal_id AND h2.meeting_date > current_date-(w+1)*7 AND h2.meeting_date <= current_date-w*7
+                   GROUP BY w ORDER BY w DESC) AS weeks
+       FROM goals g LEFT JOIN hit h ON h.goal_id=g.goal_id
+      WHERE g.town_slug=$1
+      GROUP BY g.goal_id`,
     [TOWN],
   );
 }

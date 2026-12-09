@@ -6,6 +6,9 @@
 #            Leave it out when the words are too common to be useful.
 #   note     what the collected records say so far, written by hand; cite meetings in `sources`.
 #            `sources` are matched to meetings by board name + date.
+#   priority    high | medium | low (your judgment; shown on /goals, never inferred).
+#   status      not_started | on_track | at_risk | behind | done | deferred.
+#   status_note one line on why; status_as_of the date you last checked (YYYY-MM-DD).
 #   The AI meeting summaries receive the goal ids and titles, and tag summary items with `goal_ids`.
 
 plans:
@@ -20,6 +23,10 @@ plans:
       - title: Financial Planning
         goals:
           - id: budget-process-reform
+            priority: high
+            status: at_risk
+            status_note: "Annual Budget Process policy tabled Sept 15; who prepares the budget is unsettled while FY28 override budgets are being built."
+            status_as_of: 2026-12-09
             title: Reform the budget development process with improved transparency, accountability and data-driven decision-making
             sb_liaison: Pfaff
             dept_liaison: Ballantine
@@ -36,6 +43,7 @@ plans:
               - {board: Select Board, date: 2026-09-15, what: "Budget Process policy tabled"}
               - {board: Select Board, date: 2026-12-02, what: "FY28 budget process; likely override"}
           - id: long-range-financial-planning
+            priority: high
             title: Develop long-range financial planning
             search: '"long-range" OR "long range" OR "five-year" OR forecast OR "financial outlook"'
             note: >-
@@ -45,6 +53,10 @@ plans:
             sources:
               - {board: Select Board, date: 2026-09-15, what: "Financial policies reviewed"}
           - id: capital-planning-20yr
+            priority: high
+            status: at_risk
+            status_note: "Capital Planning policy deferred Sept 15, though CIPC is reviewing FY28 requests."
+            status_as_of: 2026-12-09
             parent: long-range-financial-planning
             title: 20+ year capital planning
             comment: CIPC
@@ -60,6 +72,10 @@ plans:
               - {board: Capital Improvement & Planning Committee, date: 2026-11-02, what: "FY28 requests (DPW, water, Atwood)"}
               - {board: Capital Improvement & Planning Committee, date: 2026-11-16, what: "FY28 requests"}
           - id: debt-management
+            priority: medium
+            status: on_track
+            status_note: "$1.1M of unused borrowing rescinded (STM Art. 6), but debt service is rising about $1M a year."
+            status_as_of: 2026-12-09
             parent: long-range-financial-planning
             title: Debt management
             dept_liaison: Ballantine
@@ -73,6 +89,10 @@ plans:
               - {board: Select Board, date: 2026-11-04, what: "Debt service up ~$1M/yr"}
               - {board: Regional School Committee Operational Budget Subcommittee, date: 2026-10-07, what: "Athletic complex debt"}
           - id: school-facility-planning
+            priority: high
+            status: on_track
+            status_note: "K-8 FY28-FY37 facilities plan drafted; approval due Dec 9."
+            status_as_of: 2026-12-09
             parent: long-range-financial-planning
             title: School facility planning
             comment: CIPC
@@ -85,6 +105,10 @@ plans:
               - {board: Southborough School Committee, date: 2026-11-09, what: "FY28–FY37 facilities capital plan"}
               - {board: Recreation Commission, date: 2026-09-17, what: "Capital plan shifted for Neary"}
           - id: opeb-pension
+            priority: medium
+            status: behind
+            status_note: "OPEB policy not adopted; nothing yet done on retiree health insurance."
+            status_as_of: 2026-12-09
             parent: long-range-financial-planning
             title: OPEB and pension liability management
             sb_liaison: Stivers
@@ -100,6 +124,10 @@ plans:
               - {board: Select Board, date: 2026-11-04, what: "Benefits lines: pensions vs health"}
               - {board: Northborough-Southborough Regional School Committee, date: 2026-11-18, what: "Retirement assessment +10%"}
           - id: health-insurance
+            priority: high
+            status: on_track
+            status_note: "Plan changes in place; roughly $1M of savings being realized over two years. Retiree health not yet addressed."
+            status_as_of: 2026-12-09
             title: Review and reduce health insurance costs for employees and retirees
             sb_liaison: Cook
             dept_liaison: Ballantine, Russell
@@ -115,6 +143,10 @@ plans:
               - {board: Select Board, date: 2026-11-04, what: "Deductibles on all plans; retiree health not yet"}
               - {board: Regional School Committee Operational Budget Subcommittee, date: 2026-10-07, what: "GIC-like plan, ~$600K"}
           - id: grants-management
+            priority: medium
+            status: behind
+            status_note: "No town-wide grants program in the records, only one-off efforts."
+            status_as_of: 2026-12-09
             parent: long-range-financial-planning
             title: Grants management
             sb_liaison: Pfaff
@@ -129,6 +161,10 @@ plans:
               - {board: Select Board, date: 2026-12-02, what: "Atwood funding guide"}
               - {board: Capital Improvement & Planning Committee, date: 2026-11-16, what: "Grant leads"}
           - id: stormwater-enterprise
+            priority: high
+            status: on_track
+            status_note: "Fund created at STM (Art. 5); starts July 1, 2027. FY28 budget and any fee go to spring Town Meeting."
+            status_as_of: 2026-12-09
             parent: long-range-financial-planning
             title: Stormwater enterprise fund
             sb_liaison: Pfaff
@@ -146,6 +182,10 @@ plans:
       - title: Government Efficiency & Accountability
         goals:
           - id: org-chart
+            priority: low
+            status: not_started
+            status_note: "Consultant promised a current chart with the Governance Study recommendations."
+            status_as_of: 2026-12-09
             title: Create and maintain a comprehensive town organizational chart
             sb_liaison: Fling
             dept_liaison: Montijo, Russell, Hale
@@ -158,6 +198,10 @@ plans:
               - {board: Governance Study, date: 2026-11-12, what: "Org chart questions"}
               - {board: Governance Study, date: 2026-11-30, what: "Chart promised with recommendations"}
           - id: boards-consolidation
+            priority: medium
+            status: on_track
+            status_note: "Governance Study recommendations will cover committee structure."
+            status_as_of: 2026-12-09
             title: Review boards, committees and commissions for consolidation or restructuring
             sb_liaison: Fling
             dept_liaison: Hegarty, Purple
@@ -170,6 +214,10 @@ plans:
               - {board: Governance Study, date: 2026-11-30, what: "Committee structure recommendations coming"}
               - {board: Governance Study, date: 2026-11-12, what: "Many boards report to one person"}
           - id: charter-review
+            priority: high
+            status: on_track
+            status_note: "Study sessions held Nov 12 and 30; recommendations due in a few weeks. Town Clerk article passed; ballot vote May 11, 2027."
+            status_as_of: 2026-12-09
             title: Conduct broader governance and charter reviews; evaluate government structure, implementation plan and roles
             sb_liaison: Dennington, Stivers
             dept_liaison: Town Counsel
@@ -184,6 +232,10 @@ plans:
               - {board: Governance Study, date: 2026-11-30, what: "Recommendations due in weeks"}
               - {board: Personnel Board, date: 2026-10-30, what: "Forms of government"}
           - id: meeting-modernization
+            priority: medium
+            status: on_track
+            status_note: "Technology Committee set priorities from the resident survey."
+            status_as_of: 2026-12-09
             title: Modernize meeting management, scheduling, document handling and administrative workflows (AI)
             sb_liaison: Fling
             dept_liaison: Montijo, Russell, Hale
@@ -196,6 +248,10 @@ plans:
               - {board: Select Board, date: 2026-09-15, what: "Technology priorities"}
               - {board: Municipal Technology Committee, date: 2026-11-17}
           - id: state-financial-reviews
+            priority: medium
+            status: at_risk
+            status_note: "Purchasing adopted; Financial Reserves, Budget Process and Capital Planning not adopted."
+            status_as_of: 2026-12-09
             title: Implement recommendations from state-issued financial reviews
             sb_liaison: Pfaff
             dept_liaison: Ballantine, Advisory
@@ -213,6 +269,10 @@ plans:
       - title: Technology, Cybersecurity & Innovation
         goals:
           - id: ai-automation
+            priority: low
+            status: not_started
+            status_note: "No town AI policy or staff training in the records."
+            status_as_of: 2026-12-09
             title: Expand responsible use of AI and automation across town operations, including training for all staff
             sb_liaison: Pfaff, Fling
             dept_liaison: Montijo
@@ -228,6 +288,10 @@ plans:
       - title: Community Engagement, Transparency & Communications
         goals:
           - id: town-meeting-modernization
+            priority: medium
+            status: on_track
+            status_note: "Clickers used Oct 17; limit-debate article being drafted for March 20, 2027."
+            status_as_of: 2026-12-09
             title: Modernize Town Meeting and improve participation; expand family-friendly accommodations and accessibility
             sb_liaison: Fling
             dept_liaison: Hegarty, Cimino
@@ -240,6 +304,10 @@ plans:
             sources:
               - {board: Select Board, date: 2026-10-17, what: "Article to limit debate"}
           - id: social-media-website
+            priority: medium
+            status: on_track
+            status_note: "Website named a resident priority; staff say it is being worked on."
+            status_as_of: 2026-12-09
             title: Improve social media strategy and update the website
             sb_liaison: Dennington
             dept_liaison: Hale, Montijo
@@ -252,10 +320,18 @@ plans:
               - {board: Select Board, date: 2026-09-15, what: "Survey: website a priority"}
               - {board: Governance Study, date: 2026-11-12, what: "Website feedback"}
           - id: hearing-room-naming
+            priority: low
+            status: not_started
+            status_note: "Nothing in the records."
+            status_as_of: 2026-12-09
             title: Naming of the Public Safety Building hearing room
             sb_liaison: Purple
             note: Nothing found in the collected records yet.
           - id: lundblad-field
+            priority: low
+            status: not_started
+            status_note: "Spring rededication planned; not yet discussed."
+            status_as_of: 2026-12-09
             title: Rededication of Lundblad Field
             sb_liaison: Purple
             search: Lundblad
@@ -266,6 +342,10 @@ plans:
             documents:
               - {label: "2025 Annual Town Report", url: "https://southboroughma.gov/DocumentCenter/View/5647"}
           - id: opencheckbook
+            priority: medium
+            status: not_started
+            status_note: "Nothing in the records."
+            status_as_of: 2026-12-09
             title: Increase transparency through OpenCheckbook
             sb_liaison: Pfaff
             dept_liaison: Ballantine
@@ -277,6 +357,10 @@ plans:
       - title: Human Services & Senior Services
         goals:
           - id: means-tested-relief
+            priority: medium
+            status: on_track
+            status_note: "Discussed at Nov 4 and Nov 17 meetings; no proposal yet."
+            status_as_of: 2026-12-09
             title: Explore all versions of means-tested relief, including expanding the senior tax work-off (STWO)
             sb_liaison: Cook, Pfaff
             dept_liaison: Cassell, Leonard
@@ -293,6 +377,10 @@ plans:
       - title: Economic Development & Tax Base Growth
         goals:
           - id: econ-dev-committee
+            priority: low
+            status: not_started
+            status_note: "Revival or restructuring has not come up."
+            status_as_of: 2026-12-09
             title: Evaluate reviving or restructuring the Economic Development Committee
             sb_liaison: Select Board
             search: '"economic development"'
@@ -304,10 +392,15 @@ plans:
             documents:
               - {label: "2024 Annual Town Report", url: "https://southboroughma.gov/DocumentCenter/View/4601"}
           - id: redevelopment
+            priority: medium
             title: Advance redevelopment opportunities
             search: 'redevelopment OR "tax base"'
             note: Tracked through the sites below.
           - id: 21-highland
+            priority: low
+            status: not_started
+            status_note: "Used by Recreation; no redevelopment proposal."
+            status_as_of: 2026-12-09
             parent: redevelopment
             title: 21 Highland
             sb_liaison: Cook
@@ -320,6 +413,10 @@ plans:
               - {board: Recreation Commission, date: 2026-11-12, what: "Building updates"}
               - {board: Select Board, date: 2026-12-02, what: "Community spot"}
           - id: dell-property
+            priority: medium
+            status: on_track
+            status_note: "New project before Conservation Commission (Oct 29)."
+            status_as_of: 2026-12-09
             parent: redevelopment
             title: Dell property opportunities
             sb_liaison: Cook
@@ -334,6 +431,10 @@ plans:
               - {board: Planning Board, date: 2026-11-02, what: "Best tax-base opportunity"}
               - {board: Wastewater Study Committee, date: 2026-10-22, what: "Westborough sewer permit to EMC"}
           - id: downtown-zoning
+            priority: medium
+            status: behind
+            status_note: "STM Art. 2 (two-family) failed 85-80, short of two-thirds."
+            status_as_of: 2026-12-09
             parent: redevelopment
             title: Downtown zoning adjustments
             sb_liaison: Dennington, Braccio
@@ -350,6 +451,10 @@ plans:
       - title: Educational Facilities
         goals:
           - id: neary-project
+            priority: high
+            status: at_risk
+            status_note: "Renovation now at least about $32M vs $15M discussed; Statement of Interest decision due in December."
+            status_as_of: 2026-12-09
             title: Secure approval and implementation of the Neary School project
             sb_liaison: Select Board, School Comm
             search: 'Neary renovation OR Neary MSBA OR "Neary roof" OR "Neary School project" OR "statement of interest" OR "building committee"'
@@ -364,6 +469,10 @@ plans:
               - {board: Southborough School Committee, date: 2026-12-09, what: "SOI decision due"}
               - {board: Select Board, date: 2026-11-04, what: "Neary roof and sidewalks"}
           - id: elementary-facilities-plan
+            priority: medium
+            status: on_track
+            status_note: "Enrollment projections steady; Finn and Woodward in the FY28-FY37 plan."
+            status_as_of: 2026-12-09
             title: Develop a long-term plan for Neary and all elementary school facilities
             dept_liaison: School Comm, Capital Planning
             search: '"elementary school" OR "elementary schools" OR "enrollment projections" OR NESDEC OR "30-year"'
@@ -376,6 +485,10 @@ plans:
       - title: Infrastructure & Public Assets
         goals:
           - id: route9-wastewater
+            priority: high
+            status: on_track
+            status_note: "Wastewater Study Committee working on permits, capacity and grants."
+            status_as_of: 2026-12-09
             title: Implement the long-range plan for Route 9 wastewater infrastructure
             sb_liaison: Stivers
             dept_liaison: Cundiff
@@ -388,6 +501,10 @@ plans:
               - {board: Wastewater Study Committee, date: 2026-10-22, what: "Permits, capacity, grants"}
               - {board: Affordable Housing Trust, date: 2026-10-29, what: "Route 9 sewer effort"}
           - id: atwood-tower
+            priority: high
+            status: at_risk
+            status_note: "Design complete but construction money not secured and interim protections not in place; Board must decide on cleanup."
+            status_as_of: 2026-12-09
             title: Fund and complete the Atwood water tower remediation; options for future use, including disposition
             sb_liaison: Dennington
             dept_liaison: Cundiff
@@ -405,6 +522,10 @@ plans:
               - {board: Capital Improvement & Planning Committee, date: 2026-11-02, what: "Atwood in FY28 capital"}
               - {board: Select Board, date: 2026-09-15, what: "Dennington named liaison"}
           - id: sidewalks
+            priority: medium
+            status: on_track
+            status_note: "$2.745M authorized for four projects; contract before the Board Sept 15."
+            status_as_of: 2026-12-09
             title: Advance funded sidewalk construction projects
             sb_liaison: Pfaff
             dept_liaison: Cundiff
@@ -415,6 +536,10 @@ plans:
             sources:
               - {board: Select Board, date: 2026-09-15, what: "Contract 2026-09"}
           - id: golf-course
+            priority: medium
+            status: on_track
+            status_note: "Irrigation funded (STM Art. 3); Audubon consultant hired. Contract renewal not yet seen."
+            status_as_of: 2026-12-09
             title: Evaluate the golf course contract renewal; complete the golf course irrigation improvement
             sb_liaison: Cook, Stivers
             dept_liaison: Purple
@@ -429,12 +554,20 @@ plans:
               - {board: Golf Committee, date: 2026-11-10, what: "Audubon consultant hired"}
               - {board: Community Preservation Committee, date: 2026-10-08, what: "Irrigation presentation for STM"}
           - id: scenic-roads-signs
+            priority: low
+            status: not_started
+            status_note: "Only a passing mention."
+            status_as_of: 2026-12-09
             title: Address the scenic roads policy, historic town signs and maintenance
             sb_liaison: Pfaff
             dept_liaison: Cundiff
             search: '"scenic road" OR "scenic roads" OR "historic sign" OR "historic signs"'
             note: Only a passing mention so far. At the Planning Board (Nov 2), members worried that development traffic would be routed onto old scenic roads.
           - id: trash-wheelabrator
+            priority: medium
+            status: not_started
+            status_note: "Contract has not come up; transfer-station automation under review."
+            status_as_of: 2026-12-09
             title: Address how Southborough manages trash; the Wheelabrator contract
             sb_liaison: Stivers
             dept_liaison: Cundiff, Capital Planning
@@ -451,6 +584,10 @@ plans:
       - title: Strategic Projects & Intergovernmental Initiatives
         goals:
           - id: hopkinton-ima
+            priority: medium
+            status: not_started
+            status_note: "Not in the meetings collected."
+            status_as_of: 2026-12-09
             title: Execute the Hopkinton inter-municipal agreement (IMA)
             sb_liaison: Cook
             dept_liaison: Cundiff
@@ -465,6 +602,10 @@ plans:
               - {label: "2023 Annual Town Report", url: "https://southboroughma.gov/DocumentCenter/View/3197"}
               - {label: "2025 Annual Town Report", url: "https://southboroughma.gov/DocumentCenter/View/5647"}
           - id: recc
+            priority: medium
+            status: at_risk
+            status_note: "Center formed, but no status reports in the records."
+            status_as_of: 2026-12-09
             title: Monitor and implement Regional Emergency Communications Center (RECC) initiatives, with regular status reports
             sb_liaison: Select Board
             dept_liaison: Purple
@@ -483,6 +624,10 @@ plans:
             sources:
               - {board: Governance Study, date: 2026-11-30, what: "Regional dispatch mentioned"}
           - id: asset-disposition
+            priority: medium
+            status: on_track
+            status_note: "Cemetery Expansion Committee scoring parcels; Atwood grants depend on land use."
+            status_as_of: 2026-12-09
             title: Evaluate disposition and redevelopment opportunities for key town assets
             sb_liaison: Pfaff
             dept_liaison: Cimino

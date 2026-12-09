@@ -10,6 +10,7 @@ export const TABS = [
   { href: "/admin/topics", label: "Topics", note: "Ranking, editor's priority, new topics, review queue" },
   { href: "/admin/documents", label: "Document catalog", note: "Listing, sorting and reading files" },
   { href: "/admin/budget", label: "Budget data", note: "Databank uploads and budget PDFs" },
+  { href: "/admin/settings", label: "Settings", note: "Switches for what the public pages show" },
 ];
 
 export function AdminTabs() {

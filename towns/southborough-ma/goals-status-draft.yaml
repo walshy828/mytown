@@ -1,0 +1,41 @@
+# DRAFT priority/status for each FY27 goal, proposed by Claude from the status notes in goals.yaml on 2026-12-09.
+# Not applied. Priority is inferred from money at stake, pending decisions and Board attention, not from the Board's own ranking.
+# Edit freely; when happy, copy each entry's four fields onto the goal in goals.yaml (or ask Claude to apply this file).
+# Status uses only what the notes say: "not_started" means nothing in the collected records, which may just mean not collected.
+budget-process-reform:        {priority: high,   status: at_risk,     status_note: "Annual Budget Process policy tabled Sept 15; who prepares the budget is unsettled while FY28 override budgets are being built."}
+long-range-financial-planning: {priority: high}
+capital-planning-20yr:        {priority: high,   status: at_risk,     status_note: "Capital Planning policy deferred Sept 15, though CIPC is reviewing FY28 requests."}
+debt-management:              {priority: medium, status: on_track,    status_note: "$1.1M of unused borrowing rescinded (STM Art. 6), but debt service is rising about $1M a year."}
+school-facility-planning:     {priority: high,   status: on_track,    status_note: "K-8 FY28-FY37 facilities plan drafted; approval due Dec 9."}
+opeb-pension:                 {priority: medium, status: behind,      status_note: "OPEB policy not adopted; nothing yet done on retiree health insurance."}
+health-insurance:             {priority: high,   status: on_track,    status_note: "Plan changes in place; roughly $1M of savings being realized over two years. Retiree health not yet addressed."}
+grants-management:            {priority: medium, status: behind,      status_note: "No town-wide grants program in the records, only one-off efforts."}
+stormwater-enterprise:        {priority: high,   status: on_track,    status_note: "Fund created at STM (Art. 5); starts July 1, 2027. FY28 budget and any fee go to spring Town Meeting."}
+org-chart:                    {priority: low,    status: not_started, status_note: "Consultant promised a current chart with the Governance Study recommendations."}
+boards-consolidation:         {priority: medium, status: on_track,    status_note: "Governance Study recommendations will cover committee structure."}
+charter-review:               {priority: high,   status: on_track,    status_note: "Study sessions held Nov 12 and 30; recommendations due in a few weeks. Town Clerk article passed; ballot vote May 11, 2027."}
+meeting-modernization:        {priority: medium, status: on_track,    status_note: "Technology Committee set priorities from the resident survey."}
+state-financial-reviews:      {priority: medium, status: at_risk,     status_note: "Purchasing adopted; Financial Reserves, Budget Process and Capital Planning not adopted."}
+ai-automation:                {priority: low,    status: not_started, status_note: "No town AI policy or staff training in the records."}
+town-meeting-modernization:   {priority: medium, status: on_track,    status_note: "Clickers used Oct 17; limit-debate article being drafted for March 20, 2027."}
+social-media-website:         {priority: medium, status: on_track,    status_note: "Website named a resident priority; staff say it is being worked on."}
+hearing-room-naming:          {priority: low,    status: not_started, status_note: "Nothing in the records."}
+lundblad-field:               {priority: low,    status: not_started, status_note: "Spring rededication planned; not yet discussed."}
+opencheckbook:                {priority: medium, status: not_started, status_note: "Nothing in the records."}
+means-tested-relief:          {priority: medium, status: on_track,    status_note: "Discussed at Nov 4 and Nov 17 meetings; no proposal yet."}
+econ-dev-committee:           {priority: low,    status: not_started, status_note: "Revival or restructuring has not come up."}
+redevelopment:                {priority: medium}
+21-highland:                  {priority: low,    status: not_started, status_note: "Used by Recreation; no redevelopment proposal."}
+dell-property:                {priority: medium, status: on_track,    status_note: "New project before Conservation Commission (Oct 29)."}
+downtown-zoning:              {priority: medium, status: behind,      status_note: "STM Art. 2 (two-family) failed 85-80, short of two-thirds."}
+neary-project:                {priority: high,   status: at_risk,     status_note: "Renovation now at least about $32M vs $15M discussed; Statement of Interest decision due in December."}
+elementary-facilities-plan:   {priority: medium, status: on_track,    status_note: "Enrollment projections steady; Finn and Woodward in the FY28-FY37 plan."}
+route9-wastewater:            {priority: high,   status: on_track,    status_note: "Wastewater Study Committee working on permits, capacity and grants."}
+atwood-tower:                 {priority: high,   status: at_risk,     status_note: "Design complete but construction money not secured and interim protections not in place; Board must decide on cleanup."}
+sidewalks:                    {priority: medium, status: on_track,    status_note: "$2.745M authorized for four projects; contract before the Board Sept 15."}
+golf-course:                  {priority: medium, status: on_track,    status_note: "Irrigation funded (STM Art. 3); Audubon consultant hired. Contract renewal not yet seen."}
+scenic-roads-signs:           {priority: low,    status: not_started, status_note: "Only a passing mention."}
+trash-wheelabrator:           {priority: medium, status: not_started, status_note: "Contract has not come up; transfer-station automation under review."}
+hopkinton-ima:                {priority: medium, status: not_started, status_note: "Not in the meetings collected."}
+recc:                         {priority: medium, status: at_risk,     status_note: "Center formed, but no status reports in the records."}
+asset-disposition:            {priority: medium, status: on_track,    status_note: "Cemetery Expansion Committee scoring parcels; Atwood grants depend on land use."}

@@ -20,6 +20,10 @@ def load_goals(towns_dir: Path, slug: str) -> dict | None:
     return yaml.safe_load(p.read_text()) if p.is_file() else None
 
 
+PRIORITIES = {"high", "medium", "low"}
+STATUSES = {"not_started", "on_track", "at_risk", "behind", "done", "deferred"}
+
+
 def flatten(data: dict) -> tuple[list[dict], list[dict], list[dict]]:
     """(plans, goals, articles) as flat rows. Raises ValueError on duplicate ids or unknown references."""
     plans, goals, articles = [], [], []
@@ -36,7 +40,15 @@ def flatten(data: dict) -> tuple[list[dict], list[dict], list[dict]]:
                     "search": g.get("search"), "note": " ".join((g.get("note") or "").split()) or None,
                     "sources": [{**s, "date": str(s["date"])} for s in g.get("sources") or []],
                     "links": g.get("links") or [], "documents": g.get("documents") or [],
+                    "priority": g.get("priority"), "status": g.get("status"),
+                    "status_note": " ".join((g.get("status_note") or "").split()) or None,
+                    "status_as_of": str(g["status_as_of"]) if g.get("status_as_of") else None,
                 })
+                row = goals[-1]
+                if row["priority"] not in PRIORITIES | {None}:
+                    raise ValueError(f"goal {row['goal_id']}: priority must be one of {sorted(PRIORITIES)}, got {row['priority']!r}")
+                if row["status"] not in STATUSES | {None}:
+                    raise ValueError(f"goal {row['goal_id']}: status must be one of {sorted(STATUSES)}, got {row['status']!r}")
     ids = [g["goal_id"] for g in goals]
     if dupes := sorted({i for i in ids if ids.count(i) > 1}):
         raise ValueError(f"duplicate goal ids: {dupes}")
@@ -71,9 +83,11 @@ def sync_goals(conn, town_slug: str, data: dict | None) -> int:
     for g in goals:
         conn.execute(
             """INSERT INTO goals (town_slug, goal_id, plan_id, area, area_ord, ord, parent_id, title, sb_liaison, dept_liaison,
-                                  comment, timeline, search, note, sources, links, documents)
+                                  comment, timeline, search, note, sources, links, documents,
+                                  priority, status, status_note, status_as_of)
                VALUES (%(t)s, %(goal_id)s, %(plan_id)s, %(area)s, %(area_ord)s, %(ord)s, %(parent_id)s, %(title)s, %(sb_liaison)s,
-                       %(dept_liaison)s, %(comment)s, %(timeline)s, %(search)s, %(note)s, %(sources)s, %(links)s, %(documents)s)""",
+                       %(dept_liaison)s, %(comment)s, %(timeline)s, %(search)s, %(note)s, %(sources)s, %(links)s, %(documents)s,
+                       %(priority)s, %(status)s, %(status_note)s, %(status_as_of)s)""",
             {**g, "t": town_slug, "sources": Jsonb(g["sources"]), "links": Jsonb(g["links"]), "documents": Jsonb(g["documents"])})
     for a in articles:
         conn.execute(
