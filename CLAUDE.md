@@ -48,6 +48,13 @@ Ask for it in plain words ("refresh the town data", "reprocess the October meeti
 `town-refresh` skill runs it. Design: [docs/enrichment-design.md](docs/enrichment-design.md). Every agent that writes
 content follows [docs/ai-writing-guide.md](docs/ai-writing-guide.md).
 
+## Topic areas (grouping)
+
+Every topic has a home `area_id` (topic_areas: Budgets and taxes, Schools, ...), optional `also_area_ids`, and
+`parent_topic_id` only for real sub-projects. Starter areas and groupings: `towns/<slug>/topic_areas.yaml`, loaded with
+`towndigest topics areas --town X` (marks them `grouping_by='proposed'`; never overwrites `human`). New topics get a
+proposed area from the topics beside them (`topics.propose_areas`, run in sync). Admin: Topics → Grouping (areas).
+
 ## Asking questions (MCP server)
 
 `.mcp.json` registers the `mytown` MCP server (`towndigest mcp --town southborough-ma`, stdio): topics and the Five,

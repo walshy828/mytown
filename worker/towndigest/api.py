@@ -239,6 +239,13 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
                     elif action == "decide":
                         out = topics.decide_proposal(conn, town.slug, int(body.get("id", 0)), str(body.get("decision", "")),
                                                      target=body.get("into") or None, title=body.get("title") or None)
+                    elif action == "area":
+                        out = topics.save_area(conn, town.slug, body)
+                    elif action == "area_delete":
+                        out = topics.delete_area(conn, town.slug, str(body.get("area_id", "")), body.get("move_to") or None)
+                    elif action == "confirm_grouping":
+                        out = topics.confirm_grouping(conn, town.slug, list(body.get("topic_ids") or []) or None,
+                                                      body.get("area_id") or None)
                     elif action == "sync":
                         out = topics.sync_all(conn, town.slug)
                     elif action == "match":
@@ -246,7 +253,7 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
 
                         out = sweep.match_topics(conn, town.slug, topic_ids=[str(body.get("topic_id", ""))])
                     else:
-                        return self._json(400, {"error": "action must be create, update, merge, decide, sync or match"})
+                        return self._json(400, {"error": "action must be create, update, merge, decide, area, area_delete, confirm_grouping, sync or match"})
             except (ValueError, json.JSONDecodeError) as e:   # TopicError is a ValueError
                 return self._json(400, {"error": str(e)})
             except Exception as e:  # noqa: BLE001

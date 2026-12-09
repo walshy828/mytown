@@ -34,6 +34,10 @@ function fields(f: FormData) {
     boost: Number(str(f, "boost") || 0), boost_reason: str(f, "boost_reason"),
   };
   if (str(f, "boost_until")) out.boost_until = str(f, "boost_until");
+  if (f.has("area_id")) {
+    out.area_id = str(f, "area_id") || null;
+    out.also_area_ids = f.getAll("also_area_ids").map(String).filter(Boolean);
+  }
   return out;
 }
 
@@ -62,4 +66,28 @@ export async function matchTopic(_prev: TopicState, f: FormData): Promise<TopicS
     return n ? `Found ${n} new passage${n === 1 ? "" : "s"} to check. Ask Claude to "judge the topic matches" (town-refresh).`
       : "No new passages found (add or change search terms to look for more).";
   });
+}
+
+/** Area, other areas and parent of one topic (marks the grouping as yours when any of them changes). */
+export async function setGrouping(_prev: TopicState, f: FormData): Promise<TopicState> {
+  return send({ action: "update", topic_id: str(f, "topic_id"), area_id: str(f, "area_id") || null,
+    also_area_ids: f.getAll("also_area_ids").map(String).filter(Boolean), parent_topic_id: str(f, "parent_topic_id") || null },
+    () => "Saved.");
+}
+
+/** Accept proposed groupings as they are: one topic, or every proposed topic in an area. */
+export async function confirmGrouping(_prev: TopicState, f: FormData): Promise<TopicState> {
+  const topicIds = f.getAll("topic_id").map(String).filter(Boolean);
+  return send({ action: "confirm_grouping", topic_ids: topicIds, area_id: str(f, "area_id") || null },
+    (r) => `Confirmed ${r.confirmed}.`);
+}
+
+export async function saveArea(_prev: TopicState, f: FormData): Promise<TopicState> {
+  return send({ action: "area", area_id: str(f, "area_id"), title: str(f, "title"), blurb: str(f, "blurb"), sort: str(f, "sort") },
+    (r) => `Saved ${r.area_id}.`);
+}
+
+export async function deleteArea(_prev: TopicState, f: FormData): Promise<TopicState> {
+  return send({ action: "area_delete", area_id: str(f, "area_id"), move_to: str(f, "move_to") || null },
+    (r) => `Deleted. ${r.moved} topic${r.moved === 1 ? "" : "s"} ${r.to ? `moved to ${r.to}` : "left without an area"}.`);
 }

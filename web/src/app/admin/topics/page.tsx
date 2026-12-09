@@ -7,7 +7,9 @@ import { type AdminTopic, type EnrichRun, getAdminTopics, getEnrichRuns, getEvid
 import { FreshBadge, Span } from "./review-bits";
 import { EnrichForm } from "../run-controls";
 import { StatusBadge } from "../run-views";
+import { getAreas } from "@/lib/areas";
 import { EditableRow, ProposalActions, TopicForm, TopicList } from "./forms";
+import { TopicsSubnav } from "./subnav";
 
 export const metadata = { title: "Topics" };
 
@@ -31,8 +33,11 @@ async function TopicsAdmin({ searchParams }: { searchParams: PageProps<"/admin/t
     if ((o.sort ?? sort) !== "default") u.set("sort", o.sort ?? sort);
     return `/admin/topics${u.size ? `?${u}` : ""}#review`;
   };
-  const [topics, { rows: proposals, total }, ev, runs] = await Promise.all([getAdminTopics(), getQueue(all ? 1000 : 40, sort),
-    getEvidenceCounts(), getEnrichRuns()]);
+  const [topics, { rows: proposals, total }, ev, runs, areas] = await Promise.all([getAdminTopics(), getQueue(all ? 1000 : 40, sort),
+    getEvidenceCounts(), getEnrichRuns(), getAreas()]);
+  const areaOpts = areas.map((a) => ({ area_id: a.area_id, title: a.title }));
+  const areaTitle = new Map(areas.map((a) => [a.area_id, a.title]));
+  const proposedGroups = topics.filter((t) => t.grouping_by === "proposed").length;
   const enriching = runs.some((r) => r.status === "running" && !r.finished_at);
   const options = topics.filter((t) => !t.hidden).map((t) => ({ id: t.topic_id, title: t.title }))
     .sort((a, b) => a.title.localeCompare(b.title));
@@ -41,6 +46,8 @@ async function TopicsAdmin({ searchParams }: { searchParams: PageProps<"/admin/t
 
   return (
     <div className="space-y-10">
+      <TopicsSubnav current="main" note={proposedGroups > 0 && (
+        <Link href="/admin/topics/grouping" className="text-sky-900 hover:underline">{proposedGroups} proposed groupings to confirm →</Link>)} />
       <section className="space-y-2">
         <p className="text-sm text-stone-600">
           {topics.length} topics from {ev.meeting_items.toLocaleString()} meeting items, {ev.cards.toLocaleString()} document-card mentions
@@ -75,7 +82,7 @@ async function TopicsAdmin({ searchParams }: { searchParams: PageProps<"/admin/t
           ask Claude to &ldquo;find everything on &lt;topic&gt;&rdquo; (the town-refresh skill).
         </p>
         <TopicList options={options} />
-        <div className="rounded-lg border border-stone-200 bg-white p-4"><TopicForm /></div>
+        <div className="rounded-lg border border-stone-200 bg-white p-4"><TopicForm areas={areaOpts} /></div>
       </section>
 
       <section className="space-y-3">
@@ -135,27 +142,27 @@ async function TopicsAdmin({ searchParams }: { searchParams: PageProps<"/admin/t
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Ranking</h2>
         <p className="text-sm text-stone-600">The first {TOP_N} are the Southborough Five. Open a topic to edit it, boost it or merge it.</p>
-        <TopicTable rows={ranked} />
+        <TopicTable rows={ranked} areas={areaOpts} areaTitle={areaTitle} />
       </section>
 
       {rest.length > 0 && (
         <section className="space-y-3">
           <h2 className="text-lg font-semibold">Closed and hidden</h2>
-          <TopicTable rows={rest} />
+          <TopicTable rows={rest} areas={areaOpts} areaTitle={areaTitle} />
         </section>
       )}
     </div>
   );
 }
 
-function TopicTable({ rows }: { rows: AdminTopic[] }) {
+function TopicTable({ rows, areas, areaTitle }: { rows: AdminTopic[]; areas: { area_id: string; title: string }[]; areaTitle: Map<string, string> }) {
   return (
     <div className="divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white">
       {rows.map((t) => {
         const s = t.score;
         const { score: _score, ...values } = t;
         return (
-          <EditableRow key={t.topic_id} t={values} highlight={!!s && s.rank <= TOP_N}
+          <EditableRow key={t.topic_id} t={values} areas={areas} highlight={!!s && s.rank <= TOP_N}
             footer={<Link href={`/topics/${t.topic_id}`} className="text-sm text-[var(--brand)] hover:underline">Open the topic page →</Link>}
             summary={<>
               <span className="tabular-nums text-stone-500">{s ? s.rank : "–"}</span>
@@ -167,7 +174,7 @@ function TopicTable({ rows }: { rows: AdminTopic[] }) {
                 {!t.has_summary && <span className="rounded bg-stone-100 px-1.5 text-xs text-stone-500" title="No written topic summary yet">no summary</span>}
                 {t.boost_expired && <span className="rounded bg-amber-50 px-1.5 text-xs text-amber-800">boost ended {t.boost_until}</span>}{" "}
                 {t.to_judge > 0 && <span className="rounded bg-sky-50 px-1.5 text-xs text-sky-900">{t.to_judge} to judge</span>}
-                <span className="block truncate text-xs text-stone-500">{t.topic_id}{t.aliases.length ? ` · also ${t.aliases.join(", ")}` : ""}</span>
+                <span className="block truncate text-xs text-stone-500">{t.topic_id}{t.area_id ? ` · ${areaTitle.get(t.area_id) ?? t.area_id}` : " · no area"}{t.aliases.length ? ` · also ${t.aliases.join(", ")}` : ""}</span>
               </span>
               <span className="hidden md:block">{s ? <HeatBadge heat={s.heat} score={s.score} /> : <span className="text-xs text-stone-400">not ranked</span>}</span>
               <span className="hidden text-xs tabular-nums text-stone-500 md:block">

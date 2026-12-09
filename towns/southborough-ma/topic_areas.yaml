@@ -1,0 +1,125 @@
+# Topic areas: the broad groups readers browse topics by, and a starting grouping of the topics.
+#
+# Load with:  towndigest topics areas --town southborough-ma
+# Areas are added if missing (titles you edit in admin are kept). Each topic listed here gets its area, any other
+# areas it is "also" listed under, and its parent (a real sub-project), all marked *proposed* until you confirm
+# them in admin (Topics → Grouping). A topic you have already grouped or confirmed by hand is never changed.
+#
+# A topic entry is its id, or {id, also: [areas], parent: topic-id}.
+
+areas:
+  - id: budget
+    title: Budgets and taxes
+    blurb: The town and school budgets, the tax rate, overrides and the capital plan.
+    topics:
+      - fy28-town-budget
+      - fy25-town-budget
+      - {id: regional-school-budget, also: [schools]}
+      - {id: southborough-school-budget, also: [schools]}
+      - {id: capital-plan, also: [town-buildings]}
+      - tax-rate-and-classification
+      - {id: senior-tax-relief, also: [community]}
+      - {id: budget-process-policy, also: [government]}
+
+  - id: schools
+    title: Schools
+    blurb: Southborough's K-8 schools and the Algonquin regional district - buildings, programs and policies.
+    topics:
+      - {id: elementary-school-facilities, also: [town-buildings]}
+      - {id: neary-school-project, also: [town-buildings], parent: elementary-school-facilities}
+      - school-programs-and-curriculum
+      - school-committee-policies
+      - {id: student-cell-phone-policy, parent: school-committee-policies}
+      - school-committee-general
+      - school-health-services
+      - school-food-services
+      - school-transportation
+      - school-calendar
+      - school-technology-and-ai
+      - school-solar-roof-lease
+      - student-travel
+      - regional-school-operations
+      - algonquin-athletics
+
+  - id: development
+    title: Development, housing and zoning
+    blurb: New projects, housing, business growth and the zoning rules that shape them.
+    topics:
+      - costco-dell-site
+      - affordable-housing
+      - {id: comprehensive-permits-40b, parent: affordable-housing}
+      - mbta-communities-housing
+      - zoning-bylaw-updates
+      - zoning-cases
+      - 21-highland
+      - economic-development
+      - downtown-initiative
+      - {id: downtown-wayfinding, parent: downtown-initiative}
+      - fay-school
+      - {id: nefc-fay-athletic-fields, also: [open-space]}
+      - clean-energy-permitting
+      - amazon-drone-delivery
+
+  - id: public-works
+    title: Water, sewer, roads and trash
+    blurb: Utilities and public works - water, wastewater, stormwater, roads, sidewalks and solid waste.
+    topics:
+      - water-system
+      - {id: route-9-wastewater, also: [development]}
+      - stormwater
+      - sidewalks-and-roads
+      - {id: scenic-roads-and-trees, also: [open-space]}
+      - transfer-station
+      - {id: trash-disposal-contract, parent: transfer-station}
+
+  - id: town-buildings
+    title: Town buildings and property
+    blurb: Town-owned buildings and land - building projects, repairs, cleanup and what to do with them.
+    topics:
+      - {id: public-safety-building, also: [safety-health]}
+      - {id: library-building, also: [community]}
+      - {id: senior-center-renovation, also: [community]}
+      - {id: atwood-water-tower, also: [public-works]}
+      - cemetery-expansion
+      - {id: golf-course, also: [open-space]}
+
+  - id: open-space
+    title: Open space, preservation and recreation
+    blurb: Conservation land, trails, historic preservation, playing fields and recreation.
+    topics:
+      - {id: community-preservation-projects, also: [budget]}
+      - trails-and-open-space
+      - breakneck-hill-farm
+      - stewardship-committee-general
+      - wetlands-permitting
+      - recreation-fields
+      - burnett-house-preservation
+
+  - id: safety-health
+    title: Public safety and health
+    blurb: Police, fire, emergency dispatch and the Board of Health.
+    topics:
+      - public-health
+      - regional-dispatch
+      - police-drone-program
+
+  - id: government
+    title: How the town is run
+    blurb: Town Meeting, the Select Board, boards and committees, town staff and the town's own technology.
+    topics:
+      - town-meeting
+      - governance-study
+      - select-board-general
+      - {id: select-board-schedule, parent: select-board-general}
+      - board-appointments
+      - {id: personnel-and-pay, also: [budget]}
+      - municipal-technology
+      - vision-2032-strategic-plan
+
+  - id: community
+    title: Community life
+    blurb: The library, arts and culture, seniors, and the town's 300th anniversary.
+    topics:
+      - tricentennial-2027
+      - library-operations
+      - cultural-arts-grants

@@ -222,6 +222,7 @@ def sync_all(conn, town_slug: str) -> dict:
     out = {"meeting_items": sum(sync_meeting(conn, town_slug, m, aliases) for m in meetings),
            "card_initiatives": sum(sync_document(conn, town_slug, d, aliases) for d in docs)}
     out["proposals"] = propose_unknown(conn, town_slug)
+    out.update(propose_areas(conn, town_slug))
     conn.commit()
     return out
 
@@ -287,14 +288,16 @@ def _boost_fields(data: dict, today: date) -> dict:
     return out
 
 
-EDITABLE = {"title", "brief", "search_terms", "exclude_terms", "parent_topic_id", "status", "featured", "hidden"}
+EDITABLE = {"title", "brief", "search_terms", "exclude_terms", "parent_topic_id", "status", "featured", "hidden",
+            "area_id", "also_area_ids"}
+GROUPING = {"area_id", "also_area_ids", "parent_topic_id"}
 
 
 def _fields(data: dict, today: date) -> dict:
     out = {}
     for k in EDITABLE & data.keys():
         v = data[k]
-        if k in ("search_terms", "exclude_terms"):
+        if k in ("search_terms", "exclude_terms", "also_area_ids"):
             v = _clean_terms(v)
         elif k in ("featured", "hidden"):
             v = bool(v)
@@ -321,6 +324,9 @@ def create_topic(conn, town_slug: str, data: dict, *, today: date | None = None)
         raise TopicError(f"{tid} is already another name for {a}")
     f = _fields({"status": "watching", **data, "title": title}, today)
     _check_parent(conn, town_slug, tid, f.get("parent_topic_id"))
+    _check_areas(conn, town_slug, f)
+    if GROUPING & f.keys() and (f.get("area_id") or f.get("parent_topic_id")):
+        f["grouping_by"] = "human"
     cols = ["town_slug", "topic_id", "origin", "first_seen"] + list(f)
     conn.execute(f"INSERT INTO topics ({', '.join(cols)}) VALUES ({', '.join(['%s'] * len(cols))})",
                  [town_slug, tid, "admin", today] + list(f.values()))
@@ -333,10 +339,16 @@ def update_topic(conn, town_slug: str, topic_id: str, data: dict, *, today: date
     f = _fields(data, today or date.today())
     if not f:
         raise TopicError("nothing to change")
-    if not conn.execute("SELECT 1 FROM topics WHERE town_slug=%s AND topic_id=%s", (town_slug, topic_id)).fetchone():
+    cur = conn.execute("SELECT area_id, also_area_ids, parent_topic_id FROM topics WHERE town_slug=%s AND topic_id=%s",
+                       (town_slug, topic_id)).fetchone()
+    if not cur:
         raise TopicError(f"no topic {topic_id}")
     if "parent_topic_id" in f:
         _check_parent(conn, town_slug, topic_id, f["parent_topic_id"])
+    _check_areas(conn, town_slug, f)
+    # Changing the area, the other areas or the parent makes the grouping yours; saving other fields leaves it as it was.
+    if any(k in f and f[k] != cur[k] for k in GROUPING):
+        f["grouping_by"] = "human"
     if f.get("featured"):   # one featured topic at a time
         conn.execute("UPDATE topics SET featured=false WHERE town_slug=%s AND topic_id<>%s", (town_slug, topic_id))
     sets = ", ".join(f"{k}=%s" for k in f)
@@ -353,6 +365,16 @@ def _check_parent(conn, town_slug: str, topic_id: str, parent: str | None) -> No
         raise TopicError("a topic can't be its own parent")
     if not conn.execute("SELECT 1 FROM topics WHERE town_slug=%s AND topic_id=%s", (town_slug, parent)).fetchone():
         raise TopicError(f"no parent topic {parent}")
+
+
+def _check_areas(conn, town_slug: str, f: dict) -> None:
+    known = {r["area_id"] for r in conn.execute("SELECT area_id FROM topic_areas WHERE town_slug=%s", (town_slug,))}
+    if f.get("area_id") and f["area_id"] not in known:
+        raise TopicError(f"no area {f['area_id']}")
+    if "also_area_ids" in f:
+        if bad := [a for a in f["also_area_ids"] if a not in known]:
+            raise TopicError(f"no area {', '.join(bad)}")
+        f["also_area_ids"] = [a for a in dict.fromkeys(f["also_area_ids"]) if a != f.get("area_id")]
 
 
 def merge_topics(conn, town_slug: str, alias_id: str, into: str, *, by: str = "human") -> dict:
@@ -422,6 +444,7 @@ def decide_proposal(conn, town_slug: str, proposal_id: int, action: str, *, targ
                      (town_slug, p["topic_id"], (title or p["title"] or p["topic_id"]).strip(), first))
         _settle_proposal(conn, town_slug, p["topic_id"], "approved")
         propose_unknown(conn, town_slug)   # other card ids may now look like the new topic
+        propose_areas(conn, town_slug)
         conn.commit()
         return {"created": p["topic_id"]}
     if action == "reject":
@@ -434,9 +457,122 @@ def decide_proposal(conn, town_slug: str, proposal_id: int, action: str, *, targ
 def get_topic_admin(conn, town_slug: str, topic_id: str) -> dict:
     t = conn.execute(
         """SELECT topic_id, title, status, origin, brief, search_terms, exclude_terms, parent_topic_id, boost,
-                  boost_reason, boost_until, featured, hidden FROM topics WHERE town_slug=%s AND topic_id=%s""",
+                  boost_reason, boost_until, featured, hidden, area_id, also_area_ids, grouping_by
+             FROM topics WHERE town_slug=%s AND topic_id=%s""",
         (town_slug, topic_id)).fetchone()
     return dict(t) if t else {}
+
+
+# ---------------- areas (grouping) ----------------
+
+def areas_path(towns_dir, slug: str):
+    return towns_dir / slug / "topic_areas.yaml"
+
+
+def load_areas(conn, town_slug: str, data: dict) -> dict:
+    """Add the starter areas (titles edited in admin are kept) and propose each listed topic's grouping.
+    A topic grouped by hand (grouping_by='human') is never changed."""
+    aliases = alias_map(conn, town_slug)
+    topics = {r["topic_id"]: r["grouping_by"] for r in conn.execute(
+        "SELECT topic_id, grouping_by FROM topics WHERE town_slug=%s", (town_slug,))}
+    out = Counter()
+    unknown = []
+    area_ids = [a["id"] for a in data.get("areas") or []]
+    for i, a in enumerate(data.get("areas") or []):
+        out["areas_added"] += conn.execute(
+            """INSERT INTO topic_areas (town_slug, area_id, title, blurb, sort) VALUES (%s,%s,%s,%s,%s)
+               ON CONFLICT DO NOTHING""", (town_slug, a["id"], a["title"], a.get("blurb"), (i + 1) * 10)).rowcount
+    for a in data.get("areas") or []:
+        for t in a.get("topics") or []:
+            t = {"id": t} if isinstance(t, str) else t
+            tid = resolve(aliases, t["id"])
+            if tid not in topics:
+                unknown.append(t["id"])
+                continue
+            if topics[tid] == "human":
+                out["kept_human"] += 1
+                continue
+            also = [x for x in t.get("also") or [] if x != a["id"]]
+            if bad := [x for x in also if x not in area_ids]:
+                raise TopicError(f"{t['id']}: unknown areas {bad}")
+            parent = resolve(aliases, t["parent"]) if t.get("parent") else None
+            if parent and parent not in topics:
+                unknown.append(t["parent"])
+                parent = None
+            conn.execute(
+                """UPDATE topics SET area_id=%s, also_area_ids=%s, parent_topic_id=coalesce(%s, parent_topic_id),
+                          grouping_by='proposed', updated_at=now() WHERE town_slug=%s AND topic_id=%s""",
+                (a["id"], also, parent, town_slug, tid))
+            out["proposed"] += 1
+    out.update(propose_areas(conn, town_slug))
+    conn.commit()
+    return {**dict(out), "unknown_topics": unknown}
+
+
+def propose_areas(conn, town_slug: str) -> dict:
+    """Give every topic with no area a proposed one: the home area most common among topics whose evidence sits on
+    the same pages or in the same meetings. No AI; the admin confirms or moves it."""
+    rows = conn.execute(
+        """WITH loose AS (SELECT topic_id FROM topics WHERE town_slug=%(t)s AND area_id IS NULL AND grouping_by IS NULL),
+                near AS (
+                  SELECT l.topic_id, o.area_id, count(*) AS n
+                    FROM loose l
+                    JOIN topic_mentions a ON a.town_slug=%(t)s AND a.topic_id=l.topic_id AND a.status='accepted'
+                    JOIN topic_mentions b ON b.town_slug=%(t)s AND b.status='accepted' AND b.topic_id <> a.topic_id
+                         AND ((a.meeting_id IS NOT NULL AND b.meeting_id = a.meeting_id)
+                           OR (a.document_id IS NOT NULL AND b.document_id = a.document_id
+                               AND (a.page IS NULL OR b.page IS NULL OR abs(a.page - b.page) <= 1)))
+                    JOIN topics o ON o.town_slug=%(t)s AND o.topic_id=b.topic_id AND o.area_id IS NOT NULL
+                   GROUP BY 1, 2)
+           SELECT DISTINCT ON (topic_id) topic_id, area_id FROM near ORDER BY topic_id, n DESC, area_id""",
+        {"t": town_slug}).fetchall()
+    for r in rows:
+        conn.execute("""UPDATE topics SET area_id=%s, grouping_by='proposed' WHERE town_slug=%s AND topic_id=%s
+                         AND area_id IS NULL AND grouping_by IS NULL""", (r["area_id"], town_slug, r["topic_id"]))
+    return {"areas_guessed": len(rows)}
+
+
+def save_area(conn, town_slug: str, data: dict) -> dict:
+    """Create or edit an area (title, blurb, sort)."""
+    title = (data.get("title") or "").strip()
+    aid = (data.get("area_id") or "").strip() or slugify(title)
+    if not title or not TOPIC_ID.match(aid):
+        raise TopicError("give the area a title")
+    sort = int(data.get("sort") or 0) or None
+    conn.execute(
+        """INSERT INTO topic_areas (town_slug, area_id, title, blurb, sort)
+           VALUES (%s,%s,%s,%s, coalesce(%s, (SELECT coalesce(max(sort),0) + 10 FROM topic_areas WHERE town_slug=%s)))
+           ON CONFLICT (town_slug, area_id) DO UPDATE SET title=EXCLUDED.title, blurb=EXCLUDED.blurb,
+             sort=coalesce(%s, topic_areas.sort), updated_at=now()""",
+        (town_slug, aid, title, (data.get("blurb") or "").strip() or None, sort, town_slug, sort))
+    conn.commit()
+    return {"area_id": aid}
+
+
+def delete_area(conn, town_slug: str, area_id: str, move_to: str | None = None) -> dict:
+    """Remove an area. Its topics move to move_to (or become ungrouped); it is dropped from every 'also' list."""
+    if move_to == area_id:
+        move_to = None
+    if move_to and not conn.execute("SELECT 1 FROM topic_areas WHERE town_slug=%s AND area_id=%s", (town_slug, move_to)).fetchone():
+        raise TopicError(f"no area {move_to}")
+    n = conn.execute("UPDATE topics SET area_id=%s, grouping_by=CASE WHEN %s::text IS NULL THEN NULL ELSE 'human' END "
+                     "WHERE town_slug=%s AND area_id=%s", (move_to, move_to, town_slug, area_id)).rowcount
+    conn.execute("UPDATE topics SET also_area_ids=array_remove(also_area_ids, %s) WHERE town_slug=%s", (area_id, town_slug))
+    if not conn.execute("DELETE FROM topic_areas WHERE town_slug=%s AND area_id=%s", (town_slug, area_id)).rowcount:
+        raise TopicError(f"no area {area_id}")
+    conn.commit()
+    return {"deleted": area_id, "moved": n, "to": move_to}
+
+
+def confirm_grouping(conn, town_slug: str, topic_ids: list[str] | None = None, area_id: str | None = None) -> dict:
+    """Accept proposed groupings as they are: given topics, or every proposed topic in an area."""
+    if not topic_ids and not area_id:
+        raise TopicError("give topic ids or an area")
+    n = conn.execute(
+        """UPDATE topics SET grouping_by='human' WHERE town_slug=%s AND grouping_by='proposed'
+             AND (topic_id = ANY(%s) OR area_id = %s)""", (town_slug, topic_ids or [], area_id)).rowcount
+    conn.commit()
+    return {"confirmed": n}
 
 
 # ---------------- status ----------------

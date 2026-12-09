@@ -7,6 +7,7 @@ export type AdminTopic = {
   brief: string | null; search_terms: string[]; exclude_terms: string[]; parent_topic_id: string | null;
   boost: number; boost_reason: string | null; boost_until: string | null; boost_expired: boolean;
   featured: boolean; hidden: boolean; aliases: string[]; has_summary: boolean;
+  area_id: string | null; also_area_ids: string[]; grouping_by: "proposed" | "human" | null;
   to_judge: number; swept_at: string | null; dossier_at: string | null;
   score: TopicScore | null;
 };
@@ -18,6 +19,7 @@ export async function getAdminTopics(): Promise<AdminTopic[]> {
       `SELECT t.topic_id, t.title, t.status, t.origin, t.brief, t.search_terms, t.exclude_terms, t.parent_topic_id,
               t.boost, t.boost_reason, to_char(t.boost_until,'YYYY-MM-DD') AS boost_until,
               coalesce(t.boost_until < current_date, false) AS boost_expired, t.featured, t.hidden,
+              t.area_id, t.also_area_ids, t.grouping_by,
               t.data <> '{}'::jsonb AS has_summary,
               (SELECT count(*)::int FROM topic_candidates k WHERE k.town_slug=t.town_slug AND k.topic_id=t.topic_id AND k.status='pending') AS to_judge,
               to_char(t.swept_at,'YYYY-MM-DD') AS swept_at, to_char(t.dossier_at,'YYYY-MM-DD') AS dossier_at,
@@ -224,4 +226,22 @@ export async function getProposalResearch(id: number, query: string | null, sort
     first: dates[0] ?? null, last: dates.at(-1) ?? null,
     documents: new Set(mentions.map((m) => m.document_id).filter(Boolean)).size,
   };
+}
+
+// ---------------- grouping (areas and parents) ----------------
+
+export type GroupingTopic = {
+  topic_id: string; title: string; status: string; hidden: boolean; area_id: string | null; also_area_ids: string[];
+  parent_topic_id: string | null; grouping_by: "proposed" | "human" | null; mentions: number; last: string | null;
+};
+
+/** Every topic with its grouping, for the admin Grouping page. */
+export async function getGrouping() {
+  return q<GroupingTopic>(
+    `SELECT t.topic_id, t.title, t.status, t.hidden, t.area_id, t.also_area_ids, t.parent_topic_id, t.grouping_by,
+            coalesce(e.n, 0) AS mentions, to_char(e.last,'YYYY-MM-DD') AS last
+       FROM topics t
+       LEFT JOIN LATERAL (SELECT count(*)::int AS n, max(event_date) AS last FROM topic_mentions m
+                           WHERE m.town_slug=t.town_slug AND m.topic_id=t.topic_id AND m.status='accepted') e ON true
+      WHERE t.town_slug=$1 ORDER BY t.title`, [TOWN]);
 }

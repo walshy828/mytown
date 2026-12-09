@@ -3,19 +3,20 @@ import { Suspense } from "react";
 import { Bodies, EditorNote, HeatBadge, ScoreHelp, ScoreMeter, Sparkline, TrendTag } from "@/components/priority";
 import { firstSentence, nextStep } from "@/components/topic-bits";
 import { Empty, fmtDate, Loading, PageHeader, usd } from "@/components/ui";
-import { getTopicScores, type Heat, type TopicScore } from "@/lib/priority";
+import { type AreaGroup, getAreas, groupByArea, inArea } from "@/lib/areas";
+import { getTopicScores, HEAT_LABEL, type Heat, type TopicScore } from "@/lib/priority";
 import { getView } from "@/lib/view";
 
 export const metadata = { title: "Topics" };
 
-export default function TopicsPage() {
+export default function TopicsPage({ searchParams }: PageProps<"/topics">) {
   return (
     <div>
       <PageHeader title="Topics"
-        intro={<>Everything the town is working on, ranked by priority: how much it&apos;s being discussed (and where),
-          whether it&apos;s a Select Board goal, and how much money is at stake. <ScoreHelp /></>} />
+        intro={<>Everything the town is working on, grouped by area and ranked by priority: how much it&apos;s being
+          discussed (and where), whether it&apos;s a Select Board goal, and how much money is at stake. <ScoreHelp /></>} />
       <Suspense fallback={<Loading />}>
-        <List />
+        <List searchParams={searchParams} />
       </Suspense>
     </div>
   );
@@ -27,30 +28,138 @@ const GROUPS: { heat: Heat[]; title: string; note: string }[] = [
   { heat: ["quiet"], title: "Quiet lately", note: "Not much discussion in the last couple of months." },
 ];
 
-async function List() {
-  const [topics, view] = await Promise.all([getTopicScores(), getView()]);
+/** How many topics an area shows as cards before the rest go in a short list. */
+const CARDS_PER_AREA = 4;
+
+async function List({ searchParams }: { searchParams: PageProps<"/topics">["searchParams"] }) {
+  const [topics, view, areas, sp] = await Promise.all([getTopicScores(), getView(), getAreas(), searchParams]);
   if (!topics.length) return <Empty>No topics yet. They appear as meetings get AI summaries.</Empty>;
-  if (view === "research") return <Table rows={topics} />;
+  const by = sp.by === "active" ? "active" : "area";
+  const area = typeof sp.area === "string" ? areas.find((a) => a.area_id === sp.area) ?? null : null;
+  const areaTitle = new Map(areas.map((a) => [a.area_id, a.title]));
+  const groups = groupByArea(areas, topics);
+  const href = (o: { by?: string; area?: string | null }) => {
+    const u = new URLSearchParams();
+    if ((o.by ?? by) === "active") u.set("by", "active");
+    const a = o.area === undefined ? area?.area_id : o.area;
+    if (a) u.set("area", a);
+    return `/topics${u.size ? `?${u}` : ""}`;
+  };
+  const shown = area ? topics.filter((t) => inArea(t, area.area_id)) : topics;
+
   return (
-    <div className="space-y-12">
-      {GROUPS.map((g) => {
-        const rows = topics.filter((t) => g.heat.includes(t.heat) && t.status !== "closed");
-        if (!rows.length) return null;
-        return (
-          <section key={g.title}>
-            <h2 className="font-display text-2xl font-semibold text-[var(--brand-ink)]">{g.title}</h2>
-            <p className="mb-4 text-sm text-stone-500">{g.note}</p>
-            <ul className="grid gap-4 md:grid-cols-2">
-              {rows.map((t) => <TopicCard key={t.topic_id} t={t} />)}
-            </ul>
-          </section>
-        );
-      })}
+    <div className="space-y-8">
+      <AreaNav groups={groups} current={area?.area_id ?? null} by={by} href={href} table={view === "research"} />
+      {view === "research" ? <Table rows={shown} areaTitle={areaTitle} />
+        : area ? <AreaSection g={groups.find((g) => g.area_id === area.area_id)!} areaTitle={areaTitle} all />
+        : by === "area" ? (
+          <div className="space-y-14">
+            {groups.map((g) => <AreaSection key={g.area_id || "other"} g={g} areaTitle={areaTitle} moreHref={g.area_id ? href({ area: g.area_id, by: "area" }) : null} />)}
+          </div>
+        ) : (
+          <div className="space-y-12">
+            {GROUPS.map((g) => {
+              const rows = topics.filter((t) => g.heat.includes(t.heat) && t.status !== "closed");
+              if (!rows.length) return null;
+              return (
+                <section key={g.title}>
+                  <h2 className="font-display text-2xl font-semibold text-[var(--brand-ink)]">{g.title}</h2>
+                  <p className="mb-4 text-sm text-stone-500">{g.note}</p>
+                  <ul className="grid gap-4 md:grid-cols-2">
+                    {rows.map((t) => <TopicCard key={t.topic_id} t={t} area={t.area_id ? areaTitle.get(t.area_id) : undefined} />)}
+                  </ul>
+                </section>
+              );
+            })}
+          </div>
+        )}
     </div>
   );
 }
 
-function TopicCard({ t }: { t: TopicScore }) {
+/** "By area / Most active", then one chip per area (with how many topics and how hot its hottest one is). */
+function AreaNav({ groups, current, by, href, table }: {
+  groups: AreaGroup[]; current: string | null; by: string; href: (o: { by?: string; area?: string | null }) => string; table: boolean;
+}) {
+  const chip = "rounded-full border px-3 py-1 text-sm transition";
+  return (
+    <nav aria-label="Browse topics" className="space-y-3">
+      {!current && !table && (
+        <div className="inline-flex rounded-full border border-stone-200 bg-white p-0.5 text-sm">
+          {(["area", "active"] as const).map((v) => (
+            <Link key={v} href={href({ by: v, area: null })} aria-current={by === v ? "page" : undefined}
+              className={`rounded-full px-3 py-1 ${by === v ? "bg-[var(--brand)] text-white" : "text-stone-600 hover:text-stone-900"}`}>
+              {v === "area" ? "By area" : "Most active"}
+            </Link>
+          ))}
+        </div>
+      )}
+      <ul className="flex flex-wrap gap-2">
+        {current && <li><Link href={href({ area: null })} className={`${chip} border-stone-200 bg-white text-stone-600 hover:border-stone-300`}>← All areas</Link></li>}
+        {groups.filter((g) => g.area_id).map((g) => {
+          const n = g.topics.length + [...g.children.values()].reduce((k, c) => k + c.length, 0);
+          const on = g.area_id === current;
+          return (
+            <li key={g.area_id}>
+              <Link href={!current && !table && by === "area" ? `#area-${g.area_id}` : href({ area: g.area_id })} aria-current={on ? "page" : undefined}
+                className={`${chip} inline-flex items-center gap-1.5 ${on ? "border-[var(--brand)] bg-[var(--brand)] text-white" : "border-stone-200 bg-white text-stone-700 hover:border-stone-300"}`}>
+                {g.hottest && <span aria-hidden className={`h-2 w-2 rounded-full ${HEAT_DOT[g.hottest.heat]}`} />}
+                {g.title} <span className={on ? "text-white/70" : "text-stone-400"}>{n}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+const HEAT_DOT: Record<Heat, string> = { hot: "bg-red-500", warm: "bg-amber-400", steady: "bg-sky-400", quiet: "bg-stone-300" };
+
+function AreaSection({ g, areaTitle, all, moreHref }: { g: AreaGroup; areaTitle: Map<string, string>; all?: boolean; moreHref?: string | null }) {
+  const cards = all ? g.topics : g.topics.slice(0, CARDS_PER_AREA);
+  const rest = all ? [] : g.topics.slice(CARDS_PER_AREA);
+  const total = g.topics.length + [...g.children.values()].reduce((k, c) => k + c.length, 0);
+  const heat = (["hot", "warm"] as Heat[]).map((h) => [h, g.topics.filter((t) => t.heat === h).length] as const).filter(([, n]) => n);
+  // A topic whose home is another area says so, so the same card in two places isn't confusing.
+  const from = (t: TopicScore) => (t.area_id && t.area_id !== g.area_id ? `Main area: ${areaTitle.get(t.area_id) ?? t.area_id}` : undefined);
+  return (
+    <section id={g.area_id ? `area-${g.area_id}` : undefined} className="scroll-mt-24">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 className="font-display text-2xl font-semibold text-[var(--brand-ink)]">{g.title}</h2>
+        <span className="text-sm text-stone-500">
+          {total} topic{total === 1 ? "" : "s"}{heat.length ? ` · ${heat.map(([h, n]) => `${n} ${HEAT_LABEL[h].toLowerCase()}`).join(", ")}` : ""}
+        </span>
+      </div>
+      {g.blurb && <p className="mb-4 text-sm text-stone-500">{g.blurb}</p>}
+      <ul className="grid gap-4 md:grid-cols-2">
+        {cards.map((t) => <TopicCard key={t.topic_id} t={t} area={from(t)} includes={g.children.get(t.topic_id)} />)}
+      </ul>
+      {rest.length > 0 && (
+        <ul className="mt-3 divide-y divide-stone-100 rounded-2xl border border-stone-200 bg-white">
+          {rest.map((t) => (
+            <li key={t.topic_id}>
+              <Link href={`/topics/${t.topic_id}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2.5 hover:bg-stone-50">
+                <span className="flex min-w-0 items-center gap-2">
+                  <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${HEAT_DOT[t.heat]}`} title={HEAT_LABEL[t.heat]} />
+                  <span className="font-medium text-stone-900">{t.title}</span>
+                  {g.children.get(t.topic_id)?.length ? <span className="text-xs text-stone-400">+ {g.children.get(t.topic_id)!.length} related</span> : null}
+                  {from(t) && <span className="text-xs text-stone-400">{from(t)}</span>}
+                </span>
+                <span className="text-xs text-stone-500">{t.last_date ? `Last discussed ${fmtDate(t.last_date, { month: "short", day: "numeric", year: "numeric" })}` : ""}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {moreHref && rest.length > 0 && (
+        <Link href={moreHref} className="mt-2 inline-block text-sm text-[var(--brand)] hover:underline">See all {total} as cards →</Link>
+      )}
+    </section>
+  );
+}
+
+function TopicCard({ t, area, includes }: { t: TopicScore; area?: string; includes?: TopicScore[] }) {
   const n = nextStep(t);
   return (
     <li>
@@ -61,9 +170,13 @@ function TopicCard({ t }: { t: TopicScore }) {
           <TrendTag trend={t.trend} />
           {t.strategic && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900">Select Board goal</span>}
           <EditorNote t={t} research={false} />
+          {area && <span className="text-xs text-stone-500">{area}</span>}
         </div>
         <p className="mt-2 font-display text-xl font-semibold leading-snug text-stone-900">{t.title}</p>
         <p className="mt-1 flex-1 text-sm leading-relaxed text-stone-600">{firstSentence(t.data.what_it_is ?? t.brief ?? undefined, 200)}</p>
+        {includes?.length ? (
+          <p className="mt-2 text-xs text-stone-500">Includes: {includes.map((c) => c.title).join(" · ")}</p>
+        ) : null}
         <div className="mt-3 flex flex-wrap items-end justify-between gap-2 border-t border-stone-100 pt-3 text-sm">
           {n && !n.past && n.date ? (
             <span><span className="text-stone-500">Next: </span><span className="font-medium text-[var(--brand)]">{fmtDate(n.date, { month: "short", day: "numeric" })}</span></span>
@@ -77,7 +190,7 @@ function TopicCard({ t }: { t: TopicScore }) {
   );
 }
 
-function Table({ rows }: { rows: TopicScore[] }) {
+function Table({ rows, areaTitle }: { rows: TopicScore[]; areaTitle: Map<string, string> }) {
   return (
     <div className="overflow-x-auto rounded-xl border border-stone-200 bg-white">
       <table className="w-full text-sm">
@@ -85,6 +198,7 @@ function Table({ rows }: { rows: TopicScore[] }) {
           <tr>
             <th className="px-3 py-2">#</th>
             <th className="px-3 py-2">Topic</th>
+            <th className="px-3 py-2">Area</th>
             <th className="px-3 py-2">Priority</th>
             <th className="px-3 py-2">Goal</th>
             <th className="px-3 py-2 text-right">Biggest $</th>
@@ -102,6 +216,9 @@ function Table({ rows }: { rows: TopicScore[] }) {
                 <Link href={`/topics/${t.topic_id}`} className="font-medium hover:underline">{t.title}</Link>
                 {(t.boost > 0 || t.featured) && <> <EditorNote t={t} research /></>}
                 <div><Bodies t={t} max={3} /></div>
+              </td>
+              <td className="px-3 py-2 text-xs text-stone-600">{t.area_id ? areaTitle.get(t.area_id) : "–"}
+                {t.also_area_ids.length > 0 && <span className="block text-stone-400">also {t.also_area_ids.map((a) => areaTitle.get(a) ?? a).join(", ")}</span>}
               </td>
               <td className="px-3 py-2"><ScoreMeter score={t.score} heat={t.heat} /></td>
               <td className="px-3 py-2">{t.strategic ? <span title={t.goal_ids.join(", ")} className="text-amber-800">●</span> : <span className="text-stone-300">–</span>}</td>

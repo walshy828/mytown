@@ -90,6 +90,9 @@ export type TopicScore = {
   heat: Heat;
   trend: "rising" | "falling" | "flat" | "new";
   tax_level: "high" | "medium" | null;
+  area_id: string | null;        // home area (topic_areas)
+  also_area_ids: string[];       // other areas it is listed under
+  parent_topic_id: string | null;
 };
 
 type MentionRow = {
@@ -101,6 +104,7 @@ type MentionRow = {
 type TopicRow = {
   topic_id: string; title: string; status: string; data: TopicDetail["data"]; first_seen: string | null;
   origin: "discovered" | "admin"; brief: string | null; boost: number; boost_reason: string | null; boost_until: string | null; featured: boolean;
+  area_id: string | null; also_area_ids: string[]; parent_topic_id: string | null;
 };
 
 const DAY = 86_400_000;
@@ -118,7 +122,7 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
     q<TopicRow>(
       `SELECT topic_id, title, status, data, to_char(first_seen,'YYYY-MM-DD') AS first_seen, origin, featured, brief,
               CASE WHEN boost_until IS NULL OR boost_until >= current_date THEN boost ELSE 0 END AS boost,
-              boost_reason, to_char(boost_until,'YYYY-MM-DD') AS boost_until
+              boost_reason, to_char(boost_until,'YYYY-MM-DD') AS boost_until, area_id, also_area_ids, parent_topic_id
          FROM topics WHERE town_slug=$1 AND NOT hidden`, [TOWN]),
     q<MentionRow>(
       `SELECT topic_id, source, relevance, to_char(event_date,'YYYY-MM-DD') AS meeting_date, coalesce(board,'') AS board,
@@ -189,7 +193,7 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
       bodies: bodyList, top_body: bodyList[0]?.name ?? null,
       first_date: first, last_date: last, weekly, heat: "quiet" as Heat,
       trend: (firstAge <= 30 ? "new" : m30 > mPrev * 1.25 ? "rising" : m30 < mPrev * 0.75 ? "falling" : "flat") as TopicScore["trend"],
-      tax_level: tax,
+      tax_level: tax, area_id: t.area_id, also_area_ids: t.also_area_ids ?? [], parent_topic_id: t.parent_topic_id,
     };
   });
 

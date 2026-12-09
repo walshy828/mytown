@@ -6,7 +6,8 @@ import { Bodies, EditorNote, HeatBadge, ScoreHelp, ScoreWorking, Sparkline, Tren
 import { nextStep } from "@/components/topic-bits";
 import { Badge, CATEGORY, fmtDate, Loading, Section, usd } from "@/components/ui";
 import { getTopic, type ItemRow } from "@/lib/dashboard";
-import { getGoalTitles, getTopicAliases, getTopicRankHistory, getTopicScore, getTopicScores } from "@/lib/priority";
+import { type Area, getAreas, inArea } from "@/lib/areas";
+import { getGoalTitles, getTopicAliases, getTopicRankHistory, getTopicScore, getTopicScores, type TopicScore } from "@/lib/priority";
 import { getView } from "@/lib/view";
 
 export default function TopicPage({ params }: PageProps<"/topics/[id]">) {
@@ -56,8 +57,8 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
   const topicId = decodeURIComponent(id);
   const merged = (await getTopicAliases()).get(topicId);
   if (merged) redirect(`/topics/${encodeURIComponent(merged)}`);
-  const [t, s, all, goals, view, history] = await Promise.all([getTopic(topicId), getTopicScore(topicId), getTopicScores(),
-    getGoalTitles(), getView(), getTopicRankHistory(topicId)]);
+  const [t, s, all, goals, view, history, areas] = await Promise.all([getTopic(topicId), getTopicScore(topicId), getTopicScores(),
+    getGoalTitles(), getView(), getTopicRankHistory(topicId), getAreas()]);
   if (!t) notFound();
   const research = view === "research";
   const data = t.topic?.data ?? {};
@@ -76,12 +77,25 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
   const path = decisionPath(t.items, next, research);
   const done = path.filter((p) => p.done), ahead = path.filter((p) => !p.done);
   const shownDone = research ? done : done.slice(-3);
+  // Where it sits: its area (and others it is listed under), its parent project, its sub-projects, its neighbours.
+  const area = s?.area_id ? areas.find((a) => a.area_id === s.area_id) ?? null : null;
+  const alsoAreas = (s?.also_area_ids ?? []).map((a) => areas.find((x) => x.area_id === a)).filter((a): a is Area => !!a);
+  const parent = s?.parent_topic_id ? all.find((x) => x.topic_id === s.parent_topic_id) ?? null : null;
+  const subs = all.filter((x) => x.parent_topic_id === topicId && x.status !== "closed");
+  const near = area ? all.filter((x) => x.topic_id !== topicId && x.topic_id !== parent?.topic_id && !subs.includes(x)
+    && x.status !== "closed" && inArea(x, area.area_id)).slice(0, 4) : [];
 
   return (
     <article className="space-y-12">
       <ViewBeacon topicId={topicId} />
       <div>
-        <Link href="/topics" className="text-sm text-stone-500 hover:underline">← All topics</Link>
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-x-1.5 text-sm text-stone-500">
+          <Link href="/topics" className="hover:underline">Topics</Link>
+          {area && <><span aria-hidden>›</span><Link href={`/topics?area=${area.area_id}`} className="hover:underline">{area.title}</Link></>}
+          {parent && <><span aria-hidden>›</span><Link href={`/topics/${parent.topic_id}`} className="hover:underline">{parent.title}</Link></>}
+          {alsoAreas.length > 0 && <span className="text-stone-400">· also in {alsoAreas.map((a, i) => (
+            <span key={a.area_id}>{i ? ", " : ""}<Link href={`/topics?area=${a.area_id}`} className="hover:underline">{a.title}</Link></span>))}</span>}
+        </nav>
         {s && (
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
             <HeatBadge heat={s.heat} score={research ? s.score : undefined} />
@@ -255,6 +269,15 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
         </Section>
       )}
 
+      {(subs.length > 0 || near.length > 0) && (
+        <Section title={subs.length ? "Part of this topic" : `More in ${area?.title ?? "this area"}`}>
+          {subs.length > 0 && <RelatedList rows={subs} />}
+          {subs.length > 0 && near.length > 0 && <h3 className="mb-3 mt-8 font-display text-xl font-semibold text-[var(--brand-ink)]">More in {area?.title}</h3>}
+          {near.length > 0 && <RelatedList rows={near} />}
+          {area && <Link href={`/topics?area=${area.area_id}`} className="mt-3 inline-block text-sm text-[var(--brand)] hover:underline">Every topic in {area.title} →</Link>}
+        </Section>
+      )}
+
       {research && t.items.length > 0 && (
         <Section title="Every mention in meeting summaries">
           <ul className="space-y-2">
@@ -272,6 +295,22 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
         </Section>
       )}
     </article>
+  );
+}
+
+function RelatedList({ rows }: { rows: TopicScore[] }) {
+  return (
+    <ul className="grid gap-3 sm:grid-cols-2">
+      {rows.map((x) => (
+        <li key={x.topic_id}>
+          <Link href={`/topics/${x.topic_id}`} className="flex h-full flex-col gap-1 rounded-xl border border-stone-200 bg-white p-4 hover:border-stone-300">
+            <span><HeatBadge heat={x.heat} /></span>
+            <span className="font-medium text-stone-900">{x.title}</span>
+            {x.last_date && <span className="text-xs text-stone-500">Last discussed {fmtDate(x.last_date, { month: "short", day: "numeric", year: "numeric" })}</span>}
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 

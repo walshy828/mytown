@@ -321,3 +321,39 @@ def test_dossier_roundtrip(settings, tmp_path):  # noqa: F811
         t = conn.execute("SELECT title, data, dossier_at FROM topics WHERE topic_id='fy28-budget-override'").fetchone()
         assert t["title"] == "FY28 budget and override" and t["data"]["who_decides"] == "Town Meeting" and t["dossier_at"]
         assert topic_passes.topics_needing_dossier(conn, town.slug) == []        # nothing new since
+
+
+def test_areas_load_propose_confirm_and_delete(settings):  # noqa: F811
+    with db.connect(settings.database_url) as conn:
+        town = _town(conn)
+        for tid in ("town-budget", "school-budget", "neary", "elementary", "loose"):
+            conn.execute("INSERT INTO topics (town_slug, topic_id, title) VALUES (%s,%s,%s)", (town.slug, tid, tid))
+        data = {"areas": [
+            {"id": "budget", "title": "Budgets", "topics": ["town-budget", {"id": "school-budget", "also": ["schools"]}]},
+            {"id": "schools", "title": "Schools", "topics": ["elementary", {"id": "neary", "parent": "elementary"}, "gone"]},
+        ]}
+        out = topics.load_areas(conn, town.slug, data)
+        assert out["areas_added"] == 2 and out["proposed"] == 4 and out["unknown_topics"] == ["gone"]
+        row = lambda tid: conn.execute("SELECT * FROM topics WHERE topic_id=%s", (tid,)).fetchone()  # noqa: E731
+        assert (row("school-budget")["area_id"], row("school-budget")["also_area_ids"]) == ("budget", ["schools"])
+        assert row("neary")["parent_topic_id"] == "elementary" and row("neary")["grouping_by"] == "proposed"
+
+        # Saving other fields (the form also sends the unchanged parent) doesn't confirm a proposed grouping.
+        topics.update_topic(conn, town.slug, "neary", {"title": "Neary School", "parent_topic_id": "elementary"})
+        assert row("neary")["grouping_by"] == "proposed"
+        # An edit by hand is kept when the file is loaded again; a title edited in admin too.
+        topics.update_topic(conn, town.slug, "town-budget", {"area_id": "schools", "also_area_ids": "budget, schools"})
+        assert row("town-budget")["grouping_by"] == "human" and row("town-budget")["also_area_ids"] == ["budget"]
+        topics.save_area(conn, town.slug, {"area_id": "budget", "title": "Budgets and taxes"})
+        out = topics.load_areas(conn, town.slug, data)
+        assert out["kept_human"] == 1 and row("town-budget")["area_id"] == "schools"
+        assert conn.execute("SELECT title FROM topic_areas WHERE area_id='budget'").fetchone()["title"] == "Budgets and taxes"
+        with pytest.raises(topics.TopicError):
+            topics.update_topic(conn, town.slug, "loose", {"area_id": "nowhere"})
+
+        assert topics.confirm_grouping(conn, town.slug, area_id="schools") == {"confirmed": 2}   # elementary, neary
+        assert topics.save_area(conn, town.slug, {"title": "Public works"}) == {"area_id": "public-works"}
+
+        out = topics.delete_area(conn, town.slug, "schools", move_to="public-works")
+        assert out["moved"] == 3 and row("neary")["area_id"] == "public-works"
+        assert row("school-budget")["also_area_ids"] == []

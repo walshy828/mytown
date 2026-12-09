@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { createTopic, decideProposal, matchTopic, mergeTopic, type TopicState, updateTopic } from "./actions";
+import { AreaPicker } from "./grouping-forms";
 
 const msg = (s: TopicState) => s && <span role="status" className={`text-sm ${s.ok ? "text-green-700" : "text-red-700"}`}>{s.message}</span>;
 const input = "w-full rounded-md border border-stone-300 bg-white px-2 py-1.5 text-sm";
@@ -13,8 +14,9 @@ const btn2 = "rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm fo
 export type TopicFormValues = {
   topic_id?: string; title?: string; brief?: string | null; search_terms?: string[]; exclude_terms?: string[];
   parent_topic_id?: string | null; status?: string; boost?: number; boost_reason?: string | null; boost_until?: string | null;
-  featured?: boolean; hidden?: boolean;
+  featured?: boolean; hidden?: boolean; area_id?: string | null; also_area_ids?: string[];
 };
+type AreaOpt = { area_id: string; title: string };
 
 export const BOOSTS = [
   { v: 0, label: "None" }, { v: 10, label: "Nudge · +10" }, { v: 20, label: "Raise · +20" }, { v: 35, label: "Priority · +35" },
@@ -29,8 +31,8 @@ export function TopicList({ options }: { options: { id: string; title: string }[
 }
 
 /** A topic row whose edit forms are only rendered once it is opened. */
-export function EditableRow({ t, summary, highlight, footer }: {
-  t: TopicFormValues & { topic_id: string }; summary: React.ReactNode; highlight: boolean; footer: React.ReactNode;
+export function EditableRow({ t, summary, highlight, footer, areas }: {
+  t: TopicFormValues & { topic_id: string }; summary: React.ReactNode; highlight: boolean; footer: React.ReactNode; areas?: AreaOpt[];
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -40,7 +42,7 @@ export function EditableRow({ t, summary, highlight, footer }: {
       </summary>
       {open && (
         <div className="space-y-4 border-t border-stone-100 bg-stone-50/50 p-4">
-          <TopicForm t={t} />
+          <TopicForm t={t} areas={areas} />
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 pt-3">
             <SearchForm topicId={t.topic_id} hasTerms={!!t.search_terms?.length} />
             <MergeForm from={t.topic_id} />
@@ -52,7 +54,7 @@ export function EditableRow({ t, summary, highlight, footer }: {
   );
 }
 
-export function TopicForm({ t }: { t?: TopicFormValues }) {
+export function TopicForm({ t, areas }: { t?: TopicFormValues; areas?: AreaOpt[] }) {
   const editing = !!t?.topic_id;
   const [state, action, pending] = useActionState<TopicState, FormData>(editing ? updateTopic : createTopic, null);
   return (
@@ -79,8 +81,13 @@ export function TopicForm({ t }: { t?: TopicFormValues }) {
         <input name="search_terms" defaultValue={(t?.search_terms ?? []).join(", ")} className={input} placeholder="names, places, addresses people use for it" /></label>
       <label><span className={label}>Exclude terms</span>
         <input name="exclude_terms" defaultValue={(t?.exclude_terms ?? []).join(", ")} className={input} /></label>
-      <label><span className={label}>Part of (parent topic id, optional)</span>
+      <label><span className={label}>Part of (parent topic id, optional: only for a sub-project)</span>
         <input name="parent_topic_id" list={TOPIC_LIST} defaultValue={t?.parent_topic_id ?? ""} className={input} /></label>
+      {areas && areas.length > 0 && (
+        <div><span className={label}>Area (where readers find it) and any others to list it under</span>
+          <div className="flex flex-wrap items-center gap-2"><AreaPicker areas={areas} area={t?.area_id ?? null} also={t?.also_area_ids ?? []} /></div>
+        </div>
+      )}
       <fieldset className="grid grid-cols-[8rem_1fr_9rem] gap-2 md:col-span-2">
         <legend className={label}>Editor&apos;s priority (shown on the site; ends after 30 days unless you set a date)</legend>
         <select name="boost" defaultValue={String(t?.boost ?? 0)} className={input} aria-label="Boost">

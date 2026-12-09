@@ -11,6 +11,7 @@
   towndigest summarize --validate FILE...  check summary-out files
   towndigest summarize --town X --import FILE...   store checked meeting summaries
   towndigest topics sync|proposals --town X   rebuild topic evidence from summaries + cards; list the review queue
+  towndigest topics areas --town X            add the starter topic areas and propose groupings (towns/X/topic_areas.yaml)
   towndigest topics create --town X --title T [--id ID] [--brief B] [--terms "a, b"] [--exclude "c"] [--parent P]
   towndigest topics update --town X --id ID [--title ..] [--brief ..] [--terms ..] [--boost 0|10|20|35 --reason R --until D]
                                        [--featured | --not-featured] [--hide | --unhide] [--status open|watching|closed]
@@ -100,7 +101,7 @@ def main(argv: list[str] | None = None) -> int:
     sm.add_argument("--model", default="claude-haiku", help="model label for imported summaries")
     tp = sub.add_parser("topics", help="topic evidence, review queue and admin edits")
     tp.add_argument("action", choices=["sync", "proposals", "create", "update", "merge", "decide", "chunk", "match",
-                                       "export", "validate", "import", "rank"])
+                                       "export", "validate", "import", "rank", "areas"])
     tp.add_argument("args", nargs="*")
     tp.add_argument("--town")
     tp.add_argument("--topic", action="append", default=[], help="only this topic (repeatable)")
@@ -124,6 +125,8 @@ def main(argv: list[str] | None = None) -> int:
     tp.add_argument("--hide", dest="hidden", action="store_true", default=None)
     tp.add_argument("--unhide", dest="hidden", action="store_false", default=None)
     tp.add_argument("--into")
+    tp.add_argument("--area", help="home area id (update/create)")
+    tp.add_argument("--also", help="other area ids, comma-separated (update/create)")
     en = sub.add_parser("enrich", help="the refresh process (see docs/enrichment-design.md)")
     en.add_argument("action", choices=["status", "run"])
     en.add_argument("--town", required=True)
@@ -440,7 +443,8 @@ def _topics_cmd(settings: Settings, a) -> int:
     fields = {k: v for k, v in {
         "topic_id": a.id, "title": a.title, "brief": a.brief, "search_terms": a.terms, "exclude_terms": a.exclude,
         "parent_topic_id": a.parent, "status": a.status, "boost": a.boost, "boost_reason": a.reason,
-        "boost_until": a.until, "featured": a.featured, "hidden": a.hidden}.items() if v is not None}
+        "boost_until": a.until, "featured": a.featured, "hidden": a.hidden, "area_id": a.area,
+        "also_area_ids": a.also}.items() if v is not None}
     if not a.town:
         print("topics needs --town", file=sys.stderr)
         return 2
@@ -482,6 +486,13 @@ def _topics_cmd(settings: Settings, a) -> int:
                 out = _topics_import(conn, a.town, a.args, a.model)
             elif a.action == "sync":
                 out = topics.sync_all(conn, a.town)
+            elif a.action == "areas":
+                import yaml
+
+                path = topics.areas_path(settings.towns_dir, a.town)
+                if not path.is_file():
+                    raise topics.TopicError(f"no {path}")
+                out = topics.load_areas(conn, a.town, yaml.safe_load(path.read_text()))
             elif a.action == "proposals":
                 out = conn.execute(
                     """SELECT id, kind, topic_id, target_id, title, payload FROM topic_proposals
