@@ -379,6 +379,12 @@ def merge_topics(conn, town_slug: str, alias_id: str, into: str, *, by: str = "h
                               SELECT 1 FROM topic_candidates b WHERE b.topic_id=%s AND b.chunk_id=a.chunk_id)""",
                          (town_slug, alias_id, into))
             conn.execute("UPDATE topic_candidates SET topic_id=%s WHERE town_slug=%s AND topic_id=%s", (into, town_slug, alias_id))
+        if conn.execute("SELECT to_regclass('topic_views_daily') IS NOT NULL AS ok").fetchone()["ok"]:
+            # Readers of the merged topic count for the topic it joins (an upper bound: one reader may have read both).
+            conn.execute("""INSERT INTO topic_views_daily (town_slug, topic_id, day, uniques)
+                            SELECT town_slug, %s, day, uniques FROM topic_views_daily WHERE town_slug=%s AND topic_id=%s
+                            ON CONFLICT (town_slug, topic_id, day) DO UPDATE
+                              SET uniques = topic_views_daily.uniques + EXCLUDED.uniques""", (into, town_slug, alias_id))
         conn.execute("DELETE FROM topics WHERE town_slug=%s AND topic_id=%s", (town_slug, alias_id))
     conn.execute(
         """INSERT INTO topic_aliases (town_slug, alias_id, topic_id, decided_by) VALUES (%s,%s,%s,%s)

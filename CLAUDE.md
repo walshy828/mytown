@@ -52,9 +52,10 @@ content follows [docs/ai-writing-guide.md](docs/ai-writing-guide.md).
 
 `.mcp.json` registers the `mytown` MCP server (`towndigest mcp --town southborough-ma`, stdio): topics and the Five,
 full-text search over document pages, meeting summaries and cards, meetings, documents by page, goals, decisions, money,
-and admin tools for topics and the refresh hand-off. `--read-only` drops the admin tools. Design and tool list:
+and admin tools for topics and the refresh hand-off. `--read-only` drops the admin tools. `--http` serves it to other
+devices with bearer tokens (`MCP_TOKENS`, scopes read/admin; compose service `mcp`, profile `mcp`). Design and tool list:
 [docs/enrichment-design.md](docs/enrichment-design.md) §5 and §10. `worker/towndigest/rank.py` must stay in step with
-`web/src/lib/priority.ts`.
+`web/src/lib/priority.ts` (activity, boosts, reader interest).
 
 ## Collection runs (admin page)
 

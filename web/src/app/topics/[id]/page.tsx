@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ViewBeacon } from "@/components/view-beacon";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Bodies, EditorNote, HeatBadge, ScoreHelp, ScoreWorking, Sparkline, TrendTag } from "@/components/priority";
@@ -78,6 +79,7 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <article className="space-y-12">
+      <ViewBeacon topicId={topicId} />
       <div>
         <Link href="/topics" className="text-sm text-stone-500 hover:underline">← All topics</Link>
         {s && (

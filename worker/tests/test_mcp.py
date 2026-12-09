@@ -114,3 +114,38 @@ def test_rank_featured_and_boost(settings):  # noqa: F811
         topics.update_topic(conn, town.slug, "quiet-5", {"featured": True, "boost": 10})
         r = {x["topic_id"]: x for x in rank.topic_scores(conn, town.slug)}
         assert r["quiet-5"]["rank"] <= rank.TOP_N and r["quiet-5"]["score"] == 10 and r["quiet-5"]["base_score"] == 0
+
+
+def test_interest_points_and_merge(settings):  # noqa: F811
+    assert rank.interest_points(24, 5) == 0 and rank.interest_points(25, 0) == 0
+    assert rank.interest_points(25, 25) == 3 and rank.interest_points(1000, 10) == 10
+    with db.connect(settings.database_url) as conn:
+        town = _town(conn)
+        _data(conn, town)
+        for i in range(3):
+            topics.create_topic(conn, town.slug, {"title": f"Read {i}", "topic_id": f"read-{i}"})
+        for tid, n in (("read-0", 10), ("read-1", 10), ("costco", 60)):
+            conn.execute("INSERT INTO topic_views_daily (town_slug, topic_id, day, uniques) VALUES (%s,%s,current_date,%s)",
+                         (town.slug, tid, n))
+        conn.commit()
+        r = {x["topic_id"]: x for x in rank.topic_scores(conn, town.slug)}
+        assert r["costco"]["readers_14d"] == 60 and r["costco"]["interest"] == 9          # median 10 → 10·log2(7)/3 = 9.4
+        assert r["read-0"]["interest"] == 0                                               # under 25 readers
+        assert r["costco"]["score"] == r["costco"]["base_score"] + 9
+        topics.merge_topics(conn, town.slug, "read-0", "costco")
+        n = conn.execute("SELECT uniques FROM topic_views_daily WHERE topic_id='costco'").fetchone()["uniques"]
+        assert n == 70
+
+
+def test_static_tokens():
+    from towndigest.mcp_server import ADMIN_SCOPE, READ_SCOPE, StaticTokens
+    t = StaticTokens("me=" + "a" * 32 + ":admin, phone=" + "b" * 32 + ":read")
+    admin, reader = asyncio.run(t.verify_token("a" * 32)), asyncio.run(t.verify_token("b" * 32))
+    assert admin.client_id == "me" and ADMIN_SCOPE in admin.scopes
+    assert reader.scopes == [READ_SCOPE] and asyncio.run(t.verify_token("c" * 32)) is None
+    for bad in ("", "x=short:read", "x=" + "a" * 32 + ":write"):
+        try:
+            StaticTokens(bad)
+            raise AssertionError(bad)
+        except ValueError:
+            pass

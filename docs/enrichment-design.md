@@ -257,7 +257,7 @@ the chat uses, so keep that to single topics).
 | **2. Sweeps and dossiers** ✅ 2026-12-09 | `doc_chunks` full-text; `topics match/export/validate/import` for judge, reconcile, dossier; match step in the worker after every collection; `town-writer` agent | "Add Costco and find everything" works end to end; topic pages rebuilt from all evidence |
 | **3. MCP over stdio** ✅ 2026-12-09 | read tools + admin/enrichment tools | Ask Claude questions across the data; run the refresh from Claude Desktop |
 | **4. Server mode + history** ✅ 2026-12-09 | `runs.kind='enrich'`, nightly chain, admin button; `topic_score_history`; "new to the Five" | Hands-off nightly upkeep |
-| **5. Interest + remote** | view counting, interest points; MCP over HTTP with tokens | Reader interest as a factor; Claude on other devices |
+| **5. Interest + remote** ✅ 2026-12-09 | view counting, interest points; MCP over HTTP with tokens | Reader interest as a factor; Claude on other devices |
 
 ## 7. Decisions for you
 
@@ -332,3 +332,27 @@ the chat uses, so keep that to single topics).
 - Site: "New to the Five" on the home page (in the Five now, not a week ago); Research view of a topic shows its rank
   90/60/30/7 days ago. MCP `town_overview` gives each of the Five's rank a week ago.
 - Still agent mode only: reconcile and dossiers (§3 recommendation), and cards.
+
+## 12. Phase 5 as built (2026-12-09)
+
+**Reader interest** (§4.3)
+- `db/migrations/0017_topic_views.sql`: `view_salts`, `topic_view_hits` (hashes, kept 2 days), `topic_views_daily`.
+- Topic pages call `POST /api/view` once per load (`web/src/components/view-beacon.tsx`, `web/src/lib/views.ts`).
+  A reader is a random `vid` cookie (httpOnly, first-party), stored only as sha256(day salt, id, topic). Not counted:
+  Global Privacy Control or Do Not Track, bots by user agent, browsers that have opened an admin page (`noview`
+  cookie), and clicks from the home page. That last one stands in for §4.3's "30 minutes after featuring": the Five's
+  own clicks never feed the Five.
+- `interest = min(10, round(10 × log2(1 + readers_14d / median) / 3))` with at least 25 readers in 14 days; median over
+  topics with any readers. In `priority.ts` and `rank.py`; shown in the Research view's score working, the help text
+  and the admin ranking. Merging a topic adds its daily counts to the target.
+- It changes nothing until the site has readers: today every topic has 0.
+
+**MCP over HTTP** (§5.3 step 2)
+- `towndigest mcp --http [--host --port]`: streamable HTTP at `/mcp`, an OAuth resource server that checks bearer
+  tokens from `MCP_TOKENS` (`name=token:read|admin`, compared by SHA-256 in constant time). Every request needs
+  `town:read`; admin tools refuse a token without `town:admin` (stdio has no token and keeps every tool).
+  DNS-rebinding protection allows only localhost, `MCP_PUBLIC_URL`'s host and `MCP_ALLOWED_HOSTS`.
+- Compose service `mcp` (profile `mcp`, so it only starts when asked): `docker compose --profile mcp up -d mcp`,
+  listening on `MCP_BIND` (default 127.0.0.1) port 8078. For other devices set `MCP_BIND` to the Tailscale address.
+- Client config (Claude Code): `{"type": "http", "url": "<MCP_PUBLIC_URL>/mcp", "headers": {"Authorization": "Bearer <token>"}}`.
+- Not built: public access for residents (§5.3 step 3: OAuth, rate limits), which waits for the site to go public.

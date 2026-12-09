@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BOARD_WEIGHT_NOTE, BOOST_LABEL, HALF_LIFE_DAYS, HEAT_LABEL, type Heat, TOP_N, type TopicScore } from "@/lib/priority";
+import { BOARD_WEIGHT_NOTE, BOOST_LABEL, HALF_LIFE_DAYS, HEAT_LABEL, type Heat, INTEREST_MAX, INTEREST_MIN_READERS, TOP_N, type TopicScore } from "@/lib/priority";
 import { usd } from "@/lib/fmt";
 import { Help } from "./help";
 
@@ -68,7 +68,9 @@ export function ScoreWorking({ t }: { t: TopicScore }) {
       <div><dt className="text-xs text-stone-500">Score</dt><dd className="tabular-nums">{t.raw.toFixed(1)} → {t.base_score}/100</dd></div>
       <div><dt className="text-xs text-stone-500">Evidence</dt><dd>{t.meetings} meetings · {t.documents} documents</dd></div>
       <div><dt className="text-xs text-stone-500">Editor&apos;s priority</dt><dd>{t.boost ? `+${t.boost}` : "None"}{t.featured ? " · featured" : ""}</dd></div>
-      <div className="col-span-2"><dt className="text-xs text-stone-500">Final</dt><dd className="tabular-nums">{t.score}/100 · #{t.rank}</dd></div>
+      <div><dt className="text-xs text-stone-500">Reader interest</dt><dd>{t.interest ? `+${t.interest}` : "None"}
+        <span className="text-stone-500"> · {t.readers_14d} reader{t.readers_14d === 1 ? "" : "s"} in 14 days</span></dd></div>
+      <div><dt className="text-xs text-stone-500">Final</dt><dd className="tabular-nums">{t.score}/100 · #{t.rank}</dd></div>
     </dl>
   );
 }
@@ -84,6 +86,9 @@ export function ScoreHelp({ align = "left" }: { align?: "left" | "right" }) {
       <span className="mt-1 block">Topics tied to a <strong>Select Board goal</strong> get up to +50%, and topics with <strong>big dollars</strong> at stake up to +50% more.
         The top topic is 100; the rest are scaled to it.</span>
       <span className="mt-1 block"><strong>Documents</strong> (reports, plans) that discuss a topic count half as much as a meeting.</span>
+      <span className="mt-1 block"><strong>Reader interest:</strong> once at least {INTEREST_MIN_READERS} people have read a topic&apos;s page in two weeks, it can earn
+        up to +{INTEREST_MAX} points. Readers are counted anonymously (a random id, scrambled differently each day; no IP addresses),
+        browsers that ask not to be tracked aren&apos;t counted, and clicks from the home page&apos;s five don&apos;t count.</span>
       <span className="mt-1 block"><strong>Editor&apos;s priority:</strong> the site&apos;s editor can add points to a topic for a limited time, or feature one in the top five,
         when something new matters before the record shows it. It is always labeled on the topic.</span>
     </Help>

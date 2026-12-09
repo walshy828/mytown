@@ -132,6 +132,9 @@ def main(argv: list[str] | None = None) -> int:
     mc = sub.add_parser("mcp", help="MCP server on stdio (docs/enrichment-design.md §5)")
     mc.add_argument("--town", help="town slug (default: the only configured town)")
     mc.add_argument("--read-only", action="store_true", help="question tools only, no admin or refresh tools")
+    mc.add_argument("--http", action="store_true", help="streamable HTTP with bearer tokens from MCP_TOKENS")
+    mc.add_argument("--host", default="127.0.0.1")
+    mc.add_argument("--port", type=int, default=8078)
     dg = sub.add_parser("digest")
     dg.add_argument("--town", required=True)
     dg.add_argument("--end", help="last day of the week (YYYY-MM-DD); default today")
@@ -213,7 +216,22 @@ def main(argv: list[str] | None = None) -> int:
             print(f"--town is needed: {', '.join(towns)}", file=sys.stderr)
             return 2
         town = towns[a.town] if a.town else next(iter(towns.values()))
-        build_server(settings, town, admin=not a.read_only).run()
+        if not a.http:
+            build_server(settings, town, admin=not a.read_only).run()
+            return 0
+        from mcp.server.transport_security import TransportSecuritySettings
+
+        from .mcp_server import StaticTokens
+
+        url = (os.environ.get("MCP_PUBLIC_URL") or f"http://{a.host}:{a.port}").rstrip("/")
+        hosts = [h.strip() for h in os.environ.get("MCP_ALLOWED_HOSTS", "").split(",") if h.strip()]
+        hosts += [f"localhost:{a.port}", f"127.0.0.1:{a.port}", url.split("://", 1)[-1].split("/", 1)[0]]
+        server = build_server(settings, town, admin=not a.read_only, http_url=url,
+                              tokens=StaticTokens(os.environ.get("MCP_TOKENS", "")))
+        logging.info("MCP over HTTP at %s/mcp (allowed hosts: %s)", url, ", ".join(sorted(set(hosts))))
+        server.run(transport="streamable-http", host=a.host, port=a.port,
+                   transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=True,
+                                                                allowed_hosts=sorted(set(hosts)), allowed_origins=[]))
         return 0
 
     _migrate(settings, towns)

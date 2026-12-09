@@ -151,7 +151,8 @@ function TopicTable({ rows }: { rows: AdminTopic[] }) {
               </span>
               <span className="hidden md:block">{s ? <HeatBadge heat={s.heat} score={s.score} /> : <span className="text-xs text-stone-400">not ranked</span>}</span>
               <span className="hidden text-xs tabular-nums text-stone-500 md:block">
-                {s ? <>base {s.base_score}{t.boost && !t.boost_expired ? <span className="text-violet-800"> +{t.boost}</span> : null}</> : null}
+                {s ? <>base {s.base_score}{t.boost && !t.boost_expired ? <span className="text-violet-800"> +{t.boost}</span> : null}
+                  {s.interest ? <span className="text-sky-800" title={`${s.readers_14d} readers in 14 days`}> +{s.interest} readers</span> : null}</> : null}
               </span>
               <span className="text-right text-xs text-stone-500">{s ? `${s.meetings} mtg · ${s.documents} doc` : ""}</span>
             </>} />

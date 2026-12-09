@@ -21,7 +21,19 @@ import { getOpenDecisions, type ItemRow, type TopicDetail } from "./dashboard";
  *
  * The score is 0–100 relative to the top topic. An admin boost then adds points (disclosed on the page, and it
  * expires), and a featured topic is always in the top five. Every input is kept so the Research view can show its working.
+ *
+ * Reader interest adds up to 10 points once a topic has at least 25 unique readers in 14 days:
+ *   interest = min(10, 10 × log2(1 + readers / median readers) / 3)      (median over topics with any readers)
+ * Small on purpose: interest nudges, evidence decides. worker/towndigest/rank.py is the Python copy of all this.
  */
+
+export const INTEREST_MIN_READERS = 25;
+export const INTEREST_MAX = 10;
+
+export function interestPoints(readers: number, median: number) {
+  if (readers < INTEREST_MIN_READERS || median <= 0) return 0;
+  return Math.min(INTEREST_MAX, Math.round((10 * Math.log2(1 + readers / median)) / 3));
+}
 
 export const HALF_LIFE_DAYS = 30;
 export const TOP_N = 5;   // The Southborough Five
@@ -54,6 +66,8 @@ export type TopicScore = {
   boost: number;          // admin points in effect (0 when none or expired)
   boost_reason: string | null;
   boost_until: string | null;
+  interest: number;       // reader-interest points (0–10)
+  readers_14d: number;    // unique readers of the topic page in the last 14 days
   featured: boolean;
   origin: "discovered" | "admin";
   brief: string | null;   // admin description, shown until the topic has a written summary
@@ -100,7 +114,7 @@ function moneyFactor(usd: number | null) {
 
 /** Every topic, ranked. Cached per request. */
 export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
-  const [topics, mentions, events] = await Promise.all([
+  const [topics, mentions, events, views] = await Promise.all([
     q<TopicRow>(
       `SELECT topic_id, title, status, data, to_char(first_seen,'YYYY-MM-DD') AS first_seen, origin, featured, brief,
               CASE WHEN boost_until IS NULL OR boost_until >= current_date THEN boost ELSE 0 END AS boost,
@@ -114,7 +128,13 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
     q<{ topic_id: string; first: string; last: string }>(
       `SELECT topic_id, to_char(min(event_date),'YYYY-MM-DD') AS first, to_char(max(event_date),'YYYY-MM-DD') AS last
          FROM topic_events WHERE town_slug=$1 GROUP BY topic_id`, [TOWN]),
+    q<{ topic_id: string; readers: number }>(
+      `SELECT topic_id, sum(uniques)::int AS readers FROM topic_views_daily
+        WHERE town_slug=$1 AND day > current_date - 14 GROUP BY topic_id`, [TOWN]),
   ]);
+  const readers = new Map(views.map((v) => [v.topic_id, v.readers]));
+  const counts = views.map((v) => v.readers).filter((n) => n > 0).sort((a, b) => a - b);
+  const median = counts.length ? (counts[(counts.length - 1) >> 1] + counts[counts.length >> 1]) / 2 : 0;
 
   const byTopic = new Map<string, MentionRow[]>();
   for (const m of mentions) byTopic.set(m.topic_id, [...(byTopic.get(m.topic_id) ?? []), m]);
@@ -161,6 +181,7 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
     return {
       topic_id: t.topic_id, title: t.title, status: t.status, data: t.data,
       rank: 0, score: 0, base_score: 0, boost: Number(t.boost) || 0, boost_reason: t.boost_reason, boost_until: t.boost_until,
+      readers_14d: readers.get(t.topic_id) ?? 0, interest: interestPoints(readers.get(t.topic_id) ?? 0, median),
       featured: t.featured, origin: t.origin, brief: t.brief,
       raw, activity, strategic, money, biggest_usd: biggest, goal_ids: [...goals],
       mentions: ms.length, documents: docs.size, mentions_30d: m30, mentions_prev_30d: mPrev,
@@ -175,7 +196,7 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
   const max = Math.max(0, ...rows.filter((r) => r.status !== "closed").map((r) => r.raw)) || 1;
   for (const r of rows) {
     r.base_score = Math.min(100, Math.round((100 * r.raw) / max));
-    r.score = Math.min(100, r.base_score + r.boost);
+    r.score = Math.min(100, r.base_score + r.boost + r.interest);
     r.heat = r.score >= 50 ? "hot" : r.score >= 20 ? "warm" : r.score >= 8 ? "steady" : "quiet";
   }
   rows.sort((a, b) => (a.status === "closed" ? 1 : 0) - (b.status === "closed" ? 1 : 0) || b.score - a.score || b.raw - a.raw);

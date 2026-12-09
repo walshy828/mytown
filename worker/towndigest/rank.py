@@ -3,7 +3,8 @@
   activity = Σ over accepted mentions of  board weight × category weight × tax weight × source weight × 0.5^(age/30)
   raw      = activity × (1 + 0.5·strategic + 0.5·money)
   base     = 100 × raw / max raw among topics that aren't closed
-  score    = min(100, base + admin boost in effect); a featured topic is always in the top five.
+  score    = min(100, base + admin boost in effect + reader interest); a featured topic is always in the top five.
+  interest = min(10, 10 × log2(1 + readers_14d / median) / 3), only with at least 25 unique readers in 14 days.
 """
 from __future__ import annotations
 
@@ -16,6 +17,8 @@ TOP_N = 5
 CATEGORY_WEIGHT = {"must_know": 2, "money": 1.5, "attention": 1.2, "nice": 0.7}
 SOURCE_WEIGHT = {"meeting_item": 1, "card": 0.5, "sweep": 0.5, "admin": 1}
 TAX_WEIGHT = {"high": 1.5, "medium": 1.2}
+INTEREST_MIN_READERS = 25
+INTEREST_MAX = 10
 SELECT_BOARD = re.compile(r"^(select[ -]board|town[ -]meeting)", re.I)
 
 
@@ -33,6 +36,12 @@ def money_factor(usd: float | None) -> float:
     if not usd or usd < 10_000:
         return 0
     return min(1, (math.log10(usd) - 4) / 3)
+
+
+def interest_points(readers: int, median: float) -> int:
+    if readers < INTEREST_MIN_READERS or median <= 0:
+        return 0
+    return min(INTEREST_MAX, math.floor(10 * math.log2(1 + readers / median) / 3 + 0.5))   # Math.round, as the site
 
 
 def heat(score: float) -> str:
@@ -56,6 +65,12 @@ def topic_scores(conn, town_slug: str, *, today: date | None = None, as_of: bool
                   AND (NOT %s OR event_date <= %s)""",
             (town_slug, as_of, today)).fetchall():
         by.setdefault(m["topic_id"], []).append(m)
+    readers = {r["topic_id"]: int(r["n"]) for r in conn.execute(
+        """SELECT topic_id, sum(uniques) AS n FROM topic_views_daily WHERE town_slug=%s AND day > %s::date - 14
+            AND (NOT %s OR day <= %s) GROUP BY 1""", (town_slug, today, as_of, today)).fetchall()} \
+        if conn.execute("SELECT to_regclass('topic_views_daily') IS NOT NULL AS ok").fetchone()["ok"] else {}
+    counts = sorted(n for n in readers.values() if n > 0)
+    median = (counts[(len(counts) - 1) // 2] + counts[len(counts) // 2]) / 2 if counts else 0
     events = {r["topic_id"]: r for r in conn.execute(
         """SELECT topic_id, min(event_date) AS first, max(event_date) AS last FROM topic_events
             WHERE town_slug=%s AND (NOT %s OR event_date <= %s) GROUP BY 1""", (town_slug, as_of, today)).fetchall()}
@@ -97,6 +112,7 @@ def topic_scores(conn, town_slug: str, *, today: date | None = None, as_of: bool
             "topic_id": t["topic_id"], "title": t["title"], "status": t["status"], "origin": t["origin"],
             "brief": t["brief"], "what_it_is": (t["data"] or {}).get("what_it_is") or t["brief"], "featured": t["featured"], "boost": int(t["boost"] or 0), "boost_reason": t["boost_reason"],
             "boost_until": str(t["boost_until"]) if t["boost_until"] else None,
+            "readers_14d": readers.get(t["topic_id"], 0), "interest": interest_points(readers.get(t["topic_id"], 0), median),
             "raw": raw, "activity": round(activity, 3), "strategic": bool(goals), "money": round(money, 2),
             "biggest_usd": biggest, "tax_level": tax, "goal_ids": sorted(goals),
             "mentions": len(ms), "meetings": len({m["meeting_id"] for m in ms if m["meeting_id"]}),
@@ -109,7 +125,7 @@ def topic_scores(conn, town_slug: str, *, today: date | None = None, as_of: bool
     top = max([r["raw"] for r in rows if r["status"] != "closed"] or [0]) or 1
     for r in rows:
         r["base_score"] = min(100, round(100 * r["raw"] / top))
-        r["score"] = min(100, r["base_score"] + r["boost"])
+        r["score"] = min(100, r["base_score"] + r["boost"] + r["interest"])
         r["heat"] = heat(r["score"])
     rows.sort(key=lambda r: (r["status"] == "closed", -r["score"], -r["raw"]))
     f = next((i for i, r in enumerate(rows) if r["featured"] and r["status"] != "closed"), None)
