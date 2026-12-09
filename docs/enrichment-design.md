@@ -255,7 +255,7 @@ the chat uses, so keep that to single topics).
 |---|---|---|
 | **1. Topics foundation** ✅ 2026-12-09 | migration 0014; backfill `topic_mentions` from summaries + cards; aliases; scoring reads mentions + boost; admin Topics tab (rank with working, create, boost/feature, merge, proposals); KNOWN TOPICS with briefs; Issues → Topics rename; `summarize --export/--validate/--import`; `enrich status` | You can define Costco, boost it, and every new summary/card is offered it. Cards count toward ranking. The 249 stray ids get reviewed |
 | **2. Sweeps and dossiers** ✅ 2026-12-09 | `doc_chunks` full-text; `topics match/export/validate/import` for judge, reconcile, dossier; match step in the worker after every collection; `town-writer` agent | "Add Costco and find everything" works end to end; topic pages rebuilt from all evidence |
-| **3. MCP over stdio** | read tools + admin/enrichment tools | Ask Claude questions across the data; run the refresh from Claude Desktop |
+| **3. MCP over stdio** ✅ 2026-12-09 | read tools + admin/enrichment tools | Ask Claude questions across the data; run the refresh from Claude Desktop |
 | **4. Server mode + history** | `runs.kind='enrich'`, nightly chain, admin button; `topic_score_history`; "new to the Five" | Hands-off nightly upkeep |
 | **5. Interest + remote** | view counting, interest points; MCP over HTTP with tokens | Reader interest as a factor; Claude on other devices |
 
@@ -294,3 +294,23 @@ the chat uses, so keep that to single topics).
   Dell campus): 1,226 raw matches → 134 passages in 83 documents after the per-document cap.
 - Topic pages show "In the town's documents" (quote + link to the PDF page); admin rows show passages waiting to be
   judged and a "Search stored documents" button; the review queue shows the AI's recommendation.
+
+## 10. Phase 3 as built (2026-12-09)
+
+- `worker/towndigest/mcp_server.py` on the official MCP Python SDK 2.3 (`MCPServer`, formerly `FastMCP`), stdio.
+  `towndigest mcp --town southborough-ma [--read-only]`. Registered for Claude Code in `.mcp.json` (server `mytown`).
+- Question tools: `town_overview`, `list_topics`, `get_topic`, `related`, `connect`, `search` (document pages, meeting
+  summaries and cards; web-search syntax; board/date/topic filters), `get_meeting`, `get_document` (by page),
+  `get_goals`, `get_decisions`, `get_money`; resource `town://topic/{id}`; prompt `catch_me_up`.
+- Admin tools: `enrichment_status`, `create_topic`, `update_topic`, `merge_topics`, `list_proposals`, `decide_proposal`,
+  `find_topic_content` (chunk + match one topic), and the hand-off: `export_work` (summaries, cards, judge, reconcile,
+  dossier) → agents or `read_work_file` + `submit_work` inline → `validate_work` → `import_work`. Work files can only
+  be read or written under `data/<town>/work/`.
+- `worker/towndigest/rank.py` is the Python copy of the site's priority score (`web/src/lib/priority.ts`); the two
+  must change together. It gives the same order as the site.
+- `worker/towndigest/work.py` holds export/validate/import for every kind of hand-off file; the CLI uses it too.
+- Not in this phase: `start_enrichment` / server mode (Phase 4), HTTP with tokens (Phase 5). The inline
+  `submit_work` path replaces the separate `submit_*` tools in §5.2.
+- Claude Desktop: add to `claude_desktop_config.json` under `mcpServers`:
+  `"mytown": {"command": "<repo>/worker/.venv/bin/towndigest", "args": ["mcp", "--town", "southborough-ma"]}`
+  (absolute path; the server reads `.env` from the repo for the database).

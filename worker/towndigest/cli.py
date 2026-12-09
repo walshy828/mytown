@@ -22,6 +22,7 @@
   towndigest topics validate FILE...       judge-out / reconcile-out / dossier-out files (no database needed)
   towndigest topics import --town X FILE...   store checked judge / reconcile / dossier files
   towndigest enrich status --town X        what the refresh process has waiting (docs/enrichment-design.md)
+  towndigest mcp --town X [--read-only]    MCP server on stdio: ask questions, run the refresh hand-off
   towndigest digest --town X [--end 2026-12-05] [--no-push]   weekly digest + topic updates (+ ntfy push)
   towndigest catalog --town X [--export DIR] [--import FILE...]   document catalog counts and model triage hand-off
   towndigest cards --town X --export DIR [--doc ID] [--doc-type T] [--high-value]   document cards (Pass A) hand-off
@@ -124,6 +125,9 @@ def main(argv: list[str] | None = None) -> int:
     en = sub.add_parser("enrich", help="the refresh process (see docs/enrichment-design.md)")
     en.add_argument("action", choices=["status"])
     en.add_argument("--town", required=True)
+    mc = sub.add_parser("mcp", help="MCP server on stdio (docs/enrichment-design.md §5)")
+    mc.add_argument("--town", help="town slug (default: the only configured town)")
+    mc.add_argument("--read-only", action="store_true", help="question tools only, no admin or refresh tools")
     dg = sub.add_parser("digest")
     dg.add_argument("--town", required=True)
     dg.add_argument("--end", help="last day of the week (YYYY-MM-DD); default today")
@@ -196,6 +200,17 @@ def main(argv: list[str] | None = None) -> int:
 
     if a.cmd == "topics" and a.action == "validate":
         return _topics_validate(a.args)
+
+    if a.cmd == "mcp":
+        # stdout carries the protocol: no migrations or prints here (the worker container migrates on start).
+        from .mcp_server import build_server
+
+        if not a.town and len(towns) != 1:
+            print(f"--town is needed: {', '.join(towns)}", file=sys.stderr)
+            return 2
+        town = towns[a.town] if a.town else next(iter(towns.values()))
+        build_server(settings, town, admin=not a.read_only).run()
+        return 0
 
     _migrate(settings, towns)
     if a.cmd == "migrate":
@@ -367,55 +382,23 @@ def main(argv: list[str] | None = None) -> int:
 def _topics_validate(files: list[str]) -> int:
     from pathlib import Path
 
-    from . import sweep
-    from .ai import topic_passes as tpass
+    from . import work
 
     bad = 0
     for f in files:
-        p = Path(f)
-        if p.name.startswith("judge-out-"):
-            problems = sweep.validate_judge(p)
-        elif p.name.startswith("reconcile-out-"):
-            try:
-                n = p.name.removeprefix("reconcile-out-")
-                problems = tpass.check_reconcile(json.loads((p.parent / f"reconcile-in-{n}").read_text()),
-                                                 json.loads(p.read_text()))
-            except (ValueError, FileNotFoundError) as e:
-                problems = [f"{type(e).__name__}: {e}"]
-        elif p.name.startswith("dossier-out-"):
-            problems = tpass.validate_dossier(p)
-        else:
-            problems = ["expected a judge-out-*, reconcile-out-* or dossier-out-* file"]
+        problems, warnings = work.validate(Path(f))
         bad += bool(problems)
-        print(f"{f}: " + ("OK" if not problems else f"{len(problems)} problem(s)\n  " + "\n  ".join(problems)))
+        print(f"{f}: " + ("OK" if not problems else f"{len(problems)} problem(s)\n  " + "\n  ".join(problems))
+              + "".join(f"\n  warning: {w}" for w in warnings))
     return 1 if bad else 0
 
 
 def _topics_import(conn, town: str, files: list[str], model: str | None) -> dict:
     from pathlib import Path
 
-    from . import sweep
-    from .ai import topic_passes as tpass
+    from . import work
 
-    paths = [Path(f) for f in files]
-    out: dict = {}
-    judge = [p for p in paths if p.name.startswith("judge-out-")]
-    if judge:
-        out["judge"] = sweep.import_judge(conn, town, judge, model=model or "claude-haiku")
-    recs = [p for p in paths if p.name.startswith("reconcile-out-")]
-    for p in recs:
-        n = p.name.removeprefix("reconcile-out-")
-        task, res = json.loads((p.parent / f"reconcile-in-{n}").read_text()), json.loads(p.read_text())
-        if problems := tpass.check_reconcile(task, res):
-            out.setdefault("rejected", []).append({"file": p.name, "error": "; ".join(problems[:8])})
-        else:
-            out.setdefault("reconcile", []).append(tpass.import_reconcile(conn, town, task, res, model=model or "claude"))
-    dos = [p for p in paths if p.name.startswith("dossier-out-")]
-    if dos:
-        out["dossier"] = tpass.import_dossiers(conn, town, dos)
-    if other := [p.name for p in paths if p not in judge + recs + dos]:
-        out["skipped"] = other
-    return out
+    return work.import_files(conn, town, [Path(f) for f in files], model=model)
 
 
 def _topics_cmd(settings: Settings, a) -> int:

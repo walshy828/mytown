@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "mytown": {
+      "type": "stdio",
+      "command": "worker/.venv/bin/towndigest",
+      "args": ["mcp", "--town", "southborough-ma"]
+    }
+  }
+}

@@ -48,6 +48,14 @@ Ask for it in plain words ("refresh the town data", "reprocess the October meeti
 `town-refresh` skill runs it. Design: [docs/enrichment-design.md](docs/enrichment-design.md). Every agent that writes
 content follows [docs/ai-writing-guide.md](docs/ai-writing-guide.md).
 
+## Asking questions (MCP server)
+
+`.mcp.json` registers the `mytown` MCP server (`towndigest mcp --town southborough-ma`, stdio): topics and the Five,
+full-text search over document pages, meeting summaries and cards, meetings, documents by page, goals, decisions, money,
+and admin tools for topics and the refresh hand-off. `--read-only` drops the admin tools. Design and tool list:
+[docs/enrichment-design.md](docs/enrichment-design.md) §5 and §10. `worker/towndigest/rank.py` must stay in step with
+`web/src/lib/priority.ts`.
+
 ## Collection runs (admin page)
 
 - Admin tabs: Overview (what's running, what needs attention), Collection (Run now, custom runs, per-source status,

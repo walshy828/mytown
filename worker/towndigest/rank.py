@@ -1,0 +1,119 @@
+"""Topic priority scores, the same formula as web/src/lib/priority.ts (keep the two in step).
+
+  activity = Σ over accepted mentions of  board weight × category weight × tax weight × source weight × 0.5^(age/30)
+  raw      = activity × (1 + 0.5·strategic + 0.5·money)
+  base     = 100 × raw / max raw among topics that aren't closed
+  score    = min(100, base + admin boost in effect); a featured topic is always in the top five.
+"""
+from __future__ import annotations
+
+import math
+import re
+from datetime import date
+
+HALF_LIFE_DAYS = 30
+TOP_N = 5
+CATEGORY_WEIGHT = {"must_know": 2, "money": 1.5, "attention": 1.2, "nice": 0.7}
+SOURCE_WEIGHT = {"meeting_item": 1, "card": 0.5, "sweep": 0.5, "admin": 1}
+TAX_WEIGHT = {"high": 1.5, "medium": 1.2}
+SELECT_BOARD = re.compile(r"^(select[ -]board|town[ -]meeting)", re.I)
+
+
+def board_weight(board: str, priority: int) -> float:
+    if SELECT_BOARD.match(board or ""):
+        return 3
+    if priority <= 1:
+        return 2
+    if priority == 2:
+        return 1.5
+    return 1
+
+
+def money_factor(usd: float | None) -> float:
+    if not usd or usd < 10_000:
+        return 0
+    return min(1, (math.log10(usd) - 4) / 3)
+
+
+def heat(score: float) -> str:
+    return "hot" if score >= 50 else "warm" if score >= 20 else "steady" if score >= 8 else "quiet"
+
+
+def topic_scores(conn, town_slug: str, *, today: date | None = None) -> list[dict]:
+    """Every visible topic, ranked, with the inputs that produced its score."""
+    today = today or date.today()
+    topics = conn.execute(
+        """SELECT topic_id, title, status, data, first_seen, origin, featured, brief,
+                  CASE WHEN boost_until IS NULL OR boost_until >= current_date THEN boost ELSE 0 END AS boost,
+                  boost_reason, boost_until
+             FROM topics WHERE town_slug=%s AND NOT hidden""", (town_slug,)).fetchall()
+    by: dict[str, list[dict]] = {}
+    for m in conn.execute(
+            """SELECT topic_id, source, relevance, event_date, coalesce(board,'') AS board, coalesce(board_priority,3) AS priority,
+                      meeting_id, document_id, coalesce(category,'nice') AS category, tax_level, goal_ids, max_usd
+                 FROM topic_mentions WHERE town_slug=%s AND status='accepted' AND event_date IS NOT NULL""",
+            (town_slug,)).fetchall():
+        by.setdefault(m["topic_id"], []).append(m)
+    events = {r["topic_id"]: r for r in conn.execute(
+        "SELECT topic_id, min(event_date) AS first, max(event_date) AS last FROM topic_events WHERE town_slug=%s GROUP BY 1",
+        (town_slug,)).fetchall()}
+
+    rows = []
+    for t in topics:
+        ms = by.get(t["topic_id"], [])
+        activity, m30, prev, biggest, tax, goals, bodies = 0.0, 0, 0, None, None, set(), {}
+        for m in ms:
+            age = max(0, (today - m["event_date"]).days)
+            bw = board_weight(m["board"], m["priority"])
+            sw = 0.2 if m["source"] == "sweep" and m["relevance"] == "mention" else SOURCE_WEIGHT.get(m["source"], 0.5)
+            activity += bw * CATEGORY_WEIGHT.get(m["category"], 0.7) * TAX_WEIGHT.get(m["tax_level"] or "", 1) * sw \
+                * 0.5 ** (age / HALF_LIFE_DAYS)
+            if m["source"] == "meeting_item":
+                bodies[m["board"]] = bodies.get(m["board"], 0) + 1
+            if age <= 30:
+                m30 += 1
+            elif age <= 60:
+                prev += 1
+            if m["max_usd"] and (biggest is None or m["max_usd"] > biggest):
+                biggest = float(m["max_usd"])
+            if m["tax_level"] == "high" or (m["tax_level"] == "medium" and not tax):
+                tax = m["tax_level"]
+            goals.update(m["goal_ids"] or [])
+        for k in (t["data"] or {}).get("key_numbers") or []:
+            if k.get("unit") == "usd" and (biggest is None or k["value"] > biggest):
+                biggest = float(k["value"])
+        money = money_factor(biggest)
+        raw = activity * (1 + 0.5 * bool(goals) + 0.5 * money)
+        ev = events.get(t["topic_id"])
+        dates = sorted(m["event_date"] for m in ms)
+        firsts = [d for d in (t["first_seen"] and t["first_seen"].date() if hasattr(t["first_seen"], "date") else t["first_seen"],
+                              ev and ev["first"], dates[0] if dates else None) if d]
+        lasts = [d for d in (ev and ev["last"], dates[-1] if dates else None) if d]
+        first = min(firsts) if firsts else None
+        first_age = (today - first).days if first else 999
+        rows.append({
+            "topic_id": t["topic_id"], "title": t["title"], "status": t["status"], "origin": t["origin"],
+            "brief": t["brief"], "what_it_is": (t["data"] or {}).get("what_it_is") or t["brief"], "featured": t["featured"], "boost": int(t["boost"] or 0), "boost_reason": t["boost_reason"],
+            "boost_until": str(t["boost_until"]) if t["boost_until"] else None,
+            "raw": raw, "activity": round(activity, 3), "strategic": bool(goals), "money": round(money, 2),
+            "biggest_usd": biggest, "tax_level": tax, "goal_ids": sorted(goals),
+            "mentions": len(ms), "meetings": len({m["meeting_id"] for m in ms if m["meeting_id"]}),
+            "documents": len({m["document_id"] for m in ms if m["document_id"]}),
+            "mentions_30d": m30, "mentions_prev_30d": prev,
+            "boards": [b for b, _ in sorted(bodies.items(), key=lambda kv: -board_weight(kv[0], 3) * kv[1])][:4],
+            "first_date": str(first) if first else None, "last_date": str(max(lasts)) if lasts else None,
+            "trend": "new" if first_age <= 30 else "rising" if m30 > prev * 1.25 else "falling" if m30 < prev * 0.75 else "flat",
+        })
+    top = max([r["raw"] for r in rows if r["status"] != "closed"] or [0]) or 1
+    for r in rows:
+        r["base_score"] = min(100, round(100 * r["raw"] / top))
+        r["score"] = min(100, r["base_score"] + r["boost"])
+        r["heat"] = heat(r["score"])
+    rows.sort(key=lambda r: (r["status"] == "closed", -r["score"], -r["raw"]))
+    f = next((i for i, r in enumerate(rows) if r["featured"] and r["status"] != "closed"), None)
+    if f is not None and f >= TOP_N:
+        rows.insert(TOP_N - 1, rows.pop(f))
+    for i, r in enumerate(rows, 1):
+        r["rank"] = i
+        r["raw"] = round(r["raw"], 3)
+    return rows

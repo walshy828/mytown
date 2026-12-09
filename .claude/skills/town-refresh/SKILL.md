@@ -12,6 +12,10 @@ in [docs/ai-writing-guide.md](../../../docs/ai-writing-guide.md). Each step belo
 Town: `southborough-ma`. Commands run from `worker/` as `.venv/bin/python -m towndigest.cli ...` with `DATABASE_URL`
 pointing at `localhost:5433`. Work folder: `data/southborough-ma/work/<YYYY-MM-DD-HHMM>/` (one per refresh).
 
+The same steps are MCP tools on the `mytown` server (`.mcp.json`): `enrichment_status`, `find_topic_content`,
+`export_work`, `validate_work`, `import_work`, topic edits. Either way works; the CLI is used below. Where you can't
+start subagents (Claude Desktop), do a few tasks inline with `read_work_file` + `submit_work`.
+
 ## Decide the scope first
 
 | The user says | Scope |
