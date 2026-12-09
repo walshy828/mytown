@@ -68,6 +68,13 @@ export async function matchTopic(_prev: TopicState, f: FormData): Promise<TopicS
   });
 }
 
+/** Set aside dollar figures that are wrong or off-topic: the topic's "biggest figure" then comes from the next one down. */
+export async function setIgnoredFigures(_prev: TopicState, f: FormData): Promise<TopicState> {
+  const ignore = f.getAll("ignore").map(String).filter(Boolean);
+  return send({ action: "update", topic_id: str(f, "topic_id"), usd_ignore: ignore },
+    () => ignore.length ? `Saved. ${ignore.length} figure${ignore.length === 1 ? "" : "s"} set aside.` : "Saved. All figures count.");
+}
+
 /** Area, other areas and parent of one topic (marks the grouping as yours when any of them changes). */
 export async function setGrouping(_prev: TopicState, f: FormData): Promise<TopicState> {
   return send({ action: "update", topic_id: str(f, "topic_id"), area_id: str(f, "area_id") || null,

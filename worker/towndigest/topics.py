@@ -289,7 +289,7 @@ def _boost_fields(data: dict, today: date) -> dict:
 
 
 EDITABLE = {"title", "brief", "search_terms", "exclude_terms", "parent_topic_id", "status", "featured", "hidden",
-            "area_id", "also_area_ids"}
+            "area_id", "also_area_ids", "usd_ignore"}
 GROUPING = {"area_id", "also_area_ids", "parent_topic_id"}
 
 
@@ -299,6 +299,8 @@ def _fields(data: dict, today: date) -> dict:
         v = data[k]
         if k in ("search_terms", "exclude_terms", "also_area_ids"):
             v = _clean_terms(v)
+        elif k == "usd_ignore":
+            v = [x.strip()[:200] for x in (v or []) if isinstance(x, str) and x.strip()][:50]
         elif k in ("featured", "hidden"):
             v = bool(v)
         elif k == "status" and v not in ("open", "watching", "closed"):
@@ -457,7 +459,7 @@ def decide_proposal(conn, town_slug: str, proposal_id: int, action: str, *, targ
 def get_topic_admin(conn, town_slug: str, topic_id: str) -> dict:
     t = conn.execute(
         """SELECT topic_id, title, status, origin, brief, search_terms, exclude_terms, parent_topic_id, boost,
-                  boost_reason, boost_until, featured, hidden, area_id, also_area_ids, grouping_by
+                  boost_reason, boost_until, featured, hidden, area_id, also_area_ids, grouping_by, usd_ignore
              FROM topics WHERE town_slug=%s AND topic_id=%s""",
         (town_slug, topic_id)).fetchone()
     return dict(t) if t else {}

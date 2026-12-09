@@ -32,7 +32,7 @@ export function NextStep({ t, compact = false }: { t: Pick<TopicScore, "data">; 
           {fmtDate(n.date, { weekday: "short", month: "long", day: "numeric" })}
         </p>
       )}
-      <p className={`text-sm text-stone-700 ${compact ? "line-clamp-3" : ""}`}>{n.what}</p>
+      <p className={`text-sm text-stone-700 ${compact ? "line-clamp-2 md:line-clamp-3" : ""}`}>{n.what}</p>
     </div>
   );
 }

@@ -24,21 +24,7 @@ async function Overview() {
   const view = await getView();
   const research = view === "research";
   return (
-    <div className="space-y-14">
-      <header className="max-w-3xl">
-        <p className="text-sm font-medium uppercase tracking-[0.16em] text-[var(--accent)]">
-          {new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}
-        </p>
-        <h1 className="mt-1 font-display text-4xl font-semibold tracking-tight text-[var(--brand-ink)] md:text-5xl">
-          What&apos;s happening in Southborough
-        </h1>
-        <p className="mt-3 text-lg leading-relaxed text-stone-600">
-          {research
-            ? "Every topic the town is working on, ranked by how much it's being discussed, whether it's a Select Board goal, and how much money is at stake. Open any topic for its full record."
-            : "The five things worth knowing about your town government right now: what they are, why they matter, and what happens next."}
-        </p>
-      </header>
-
+    <div className="space-y-8 md:space-y-10">
       <Five research={research} />
 
       <div className="grid gap-12 lg:grid-cols-3">
@@ -96,19 +82,17 @@ async function Five({ research }: { research: boolean }) {
   if (!top.length) return <Empty>No topics yet. They appear as meetings get AI summaries.</Empty>;
   return (
     <section aria-labelledby="five" className="relative">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <div className="mb-3 flex items-baseline justify-between gap-3">
         <div>
-          <h2 id="five" className="font-display text-3xl font-semibold tracking-tight text-[var(--brand-ink)]">
+          <h1 id="five" className="whitespace-nowrap font-display text-2xl font-semibold tracking-tight text-[var(--brand-ink)] md:text-3xl">
             The Southborough Five
-          </h2>
-          <p className="mt-1 text-stone-600">
-            The topics the town is spending the most time and money on, and that tie to its goals.
-            <ScoreHelp />
-          </p>
+            <span className="ml-1 align-middle"><ScoreHelp /></span>
+          </h1>
+          <p className="mt-0.5 hidden text-stone-600 sm:block">The topics the town is spending the most time and money on, and that tie to its goals.</p>
         </div>
-        <MoreLink href="/topics">See every topic</MoreLink>
+        <span className="whitespace-nowrap"><MoreLink href="/topics"><span className="max-sm:hidden">See every topic</span><span className="sm:hidden">All topics</span></MoreLink></span>
       </div>
-      <ol className="space-y-4">
+      <ol className="space-y-3">
         {top.map((t) => <FiveCard key={t.topic_id} t={t} research={research}
           weekAgo={history.known ? history.weekAgo.get(t.topic_id) ?? null : undefined} />)}
       </ol>
@@ -120,11 +104,11 @@ function FiveCard({ t, research, weekAgo }: { t: TopicScore; research: boolean; 
   const decider = shortDecider(t.data.who_decides);
   return (
     <li className="group relative overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition hover:border-stone-300 hover:shadow-md">
-      <div className="grid grid-cols-[2.75rem_1fr] md:grid-cols-[4.5rem_1fr_17rem]">
-        <div className="flex items-start justify-center bg-[var(--brand)] pt-5 md:pt-6" aria-hidden>
-          <span className="font-display text-2xl font-semibold text-[var(--accent)] md:text-4xl">{t.rank}</span>
+      <div className="grid grid-cols-[2.25rem_1fr] md:grid-cols-[3.5rem_1fr_16rem]">
+        <div className="flex items-start justify-center bg-[var(--brand)] pt-4" aria-hidden>
+          <span className="font-display text-xl font-semibold text-[var(--accent)] md:text-3xl">{t.rank}</span>
         </div>
-        <div className="p-5 md:p-6">
+        <div className="p-4 md:p-5">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <HeatBadge heat={t.heat} score={research ? t.score : undefined} />
             <TrendTag trend={t.trend} />
@@ -132,12 +116,12 @@ function FiveCard({ t, research, weekAgo }: { t: TopicScore; research: boolean; 
             {weekAgo !== undefined && <NewToFive t={t} weekAgo={weekAgo} />}
             <EditorNote t={t} research={research} />
           </div>
-          <h3 className="mt-2 font-display text-2xl font-semibold leading-snug tracking-tight text-stone-900">
+          <h3 className="mt-1.5 font-display text-xl font-semibold leading-snug md:text-[1.4rem] tracking-tight text-stone-900">
             <Link href={`/topics/${t.topic_id}`} className="after:absolute after:inset-0 hover:underline">{t.title}</Link>
           </h3>
-          <p className="mt-2 leading-relaxed text-stone-700">{firstSentence(t.data.what_it_is ?? t.brief ?? undefined, 260)}</p>
+          <p className="mt-1.5 leading-snug text-stone-700"><span className="line-clamp-3 sm:line-clamp-none">{firstSentence(t.data.what_it_is ?? t.brief ?? undefined, 260)}</span></p>
           {t.data.why_it_matters && (
-            <p className="mt-2 leading-relaxed text-stone-700">
+            <p className="mt-1.5 hidden leading-snug text-stone-700 sm:block">
               <span className="font-semibold text-stone-900">Why it matters: </span>{firstSentence(t.data.why_it_matters, 280)}
             </p>
           )}
@@ -150,18 +134,24 @@ function FiveCard({ t, research, weekAgo }: { t: TopicScore; research: boolean; 
             </div>
           )}
         </div>
-        <aside className="col-span-2 space-y-4 border-t border-stone-100 bg-stone-50/70 p-5 md:col-span-1 md:border-l md:border-t-0 md:p-6">
+        <aside className="col-span-2 space-y-3 border-t border-stone-100 bg-stone-50/70 px-4 py-3 md:col-span-1 md:space-y-4 md:border-l md:border-t-0 md:p-5">
           <NextStep t={t} compact />
           {decider && (
-            <div>
+            <div className="hidden md:block">
               <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">Who decides</p>
               <p className="text-sm text-stone-800">{decider}</p>
             </div>
           )}
           {t.biggest_usd && (
-            <div>
+            <div className="hidden md:block">
               <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">Biggest dollar figure</p>
-              <p className="font-display text-lg font-semibold text-emerald-800">{usd(t.biggest_usd)}</p>
+              {t.biggest_src ? (
+                <Link href={t.biggest_src.href} {...(t.biggest_src.external ? { target: "_blank", rel: "noreferrer" } : {})} title={`Where this comes from: ${t.biggest_src.label}`}
+                  className="relative z-10 block hover:underline">
+                  <span className="font-display text-lg font-semibold text-emerald-800">{usd(t.biggest_usd)}</span>
+                  <span className="block text-xs text-stone-500 underline decoration-dotted">Source: {t.biggest_src.label}</span>
+                </Link>
+              ) : <p className="font-display text-lg font-semibold text-emerald-800">{usd(t.biggest_usd)}</p>}
             </div>
           )}
         </aside>

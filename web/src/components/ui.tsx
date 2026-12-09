@@ -23,9 +23,9 @@ export function PageHeader({ title, intro, children }: { title: string; intro?: 
   );
 }
 
-export function Section({ title, action, children, className = "" }: { title: string; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
+export function Section({ title, action, children, className = "", id }: { id?: string; title: string; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
-    <section className={className}>
+    <section id={id} className={`${className} scroll-mt-20`}>
       <div className="mb-3 flex items-baseline justify-between gap-3 border-b border-stone-200 pb-1">
         <h2 className="text-lg font-semibold text-[var(--brand)]">{title}</h2>
         {action}

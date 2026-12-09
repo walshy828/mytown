@@ -55,7 +55,7 @@ def topic_scores(conn, town_slug: str, *, today: date | None = None, as_of: bool
     topics = conn.execute(
         """SELECT topic_id, title, status, data, first_seen, origin, featured, brief,
                   CASE WHEN boost_until IS NULL OR boost_until >= current_date THEN boost ELSE 0 END AS boost,
-                  boost_reason, boost_until
+                  boost_reason, boost_until, usd_ignore
              FROM topics WHERE town_slug=%s AND NOT hidden""", (town_slug,)).fetchall()
     by: dict[str, list[dict]] = {}
     for m in conn.execute(
@@ -91,13 +91,16 @@ def topic_scores(conn, town_slug: str, *, today: date | None = None, as_of: bool
                 m30 += 1
             elif age <= 60:
                 prev += 1
-            if m["max_usd"] and (biggest is None or m["max_usd"] > biggest):
+            ign = t["usd_ignore"] or []
+            key = f"document:{m['document_id']}" if m["document_id"] else f"meeting:{m['meeting_id']}" if m["meeting_id"] else ""
+            if m["max_usd"] and (biggest is None or m["max_usd"] > biggest) and key not in ign:
                 biggest = float(m["max_usd"])
             if m["tax_level"] == "high" or (m["tax_level"] == "medium" and not tax):
                 tax = m["tax_level"]
             goals.update(m["goal_ids"] or [])
         for k in (t["data"] or {}).get("key_numbers") or []:
-            if k.get("unit") == "usd" and (biggest is None or k["value"] > biggest):
+            if k.get("unit") == "usd" and (biggest is None or k["value"] > biggest) \
+                    and f"key:{k.get('label')}" not in (t["usd_ignore"] or []):
                 biggest = float(k["value"])
         money = money_factor(biggest)
         raw = activity * (1 + 0.5 * bool(goals) + 0.5 * money)

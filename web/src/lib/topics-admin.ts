@@ -1,6 +1,9 @@
 import "server-only";
 import { q, TOWN } from "./db";
-import { getTopicScores, type TopicScore } from "./priority";
+import { getTopicScores, type TopicScore, usdKey } from "./priority";
+
+/** One dollar figure a topic's "biggest figure" could come from. key matches topics.usd_ignore. */
+export type UsdFigure = { key: string; usd: number; label: string; href: string; external: boolean };
 
 export type AdminTopic = {
   topic_id: string; title: string; status: "open" | "watching" | "closed"; origin: "discovered" | "admin";
@@ -9,17 +12,18 @@ export type AdminTopic = {
   featured: boolean; hidden: boolean; aliases: string[]; has_summary: boolean;
   area_id: string | null; also_area_ids: string[]; grouping_by: "proposed" | "human" | null;
   to_judge: number; swept_at: string | null; dossier_at: string | null;
+  usd_ignore: string[]; figures: UsdFigure[];
   score: TopicScore | null;
 };
 
 /** Every topic, hidden ones too, with its ranking (when it has one). Ranked topics first, by rank. */
 export async function getAdminTopics(): Promise<AdminTopic[]> {
-  const [rows, scores] = await Promise.all([
-    q<Omit<AdminTopic, "score">>(
+  const [rows, scores, usd] = await Promise.all([
+    q<Omit<AdminTopic, "score" | "figures">>(
       `SELECT t.topic_id, t.title, t.status, t.origin, t.brief, t.search_terms, t.exclude_terms, t.parent_topic_id,
               t.boost, t.boost_reason, to_char(t.boost_until,'YYYY-MM-DD') AS boost_until,
               coalesce(t.boost_until < current_date, false) AS boost_expired, t.featured, t.hidden,
-              t.area_id, t.also_area_ids, t.grouping_by,
+              t.area_id, t.also_area_ids, t.grouping_by, t.usd_ignore,
               t.data <> '{}'::jsonb AS has_summary,
               (SELECT count(*)::int FROM topic_candidates k WHERE k.town_slug=t.town_slug AND k.topic_id=t.topic_id AND k.status='pending') AS to_judge,
               to_char(t.swept_at,'YYYY-MM-DD') AS swept_at, to_char(t.dossier_at,'YYYY-MM-DD') AS dossier_at,
@@ -27,10 +31,29 @@ export async function getAdminTopics(): Promise<AdminTopic[]> {
                          WHERE a.town_slug=t.town_slug AND a.topic_id=t.topic_id), '{}') AS aliases
          FROM topics t WHERE t.town_slug=$1 ORDER BY t.title`, [TOWN]),
     getTopicScores(),
+    q<{ topic_id: string; meeting_id: number | null; document_id: number | null; usd: number; board: string; event_date: string; title: string | null; url: string | null }>(
+      `SELECT m.topic_id, m.meeting_id, m.document_id, m.max_usd::float8 AS usd, coalesce(m.board,'') AS board,
+              to_char(m.event_date,'YYYY-MM-DD') AS event_date, d.title, d.url
+         FROM topic_mentions m LEFT JOIN documents d ON d.id=m.document_id
+        WHERE m.town_slug=$1 AND m.status='accepted' AND m.max_usd > 0 ORDER BY m.max_usd DESC`, [TOWN]),
   ]);
   const byId = new Map(scores.map((s) => [s.topic_id, s]));
+  const figures = new Map<string, UsdFigure[]>();
+  const add = (topic: string, f: UsdFigure) => {
+    const list = figures.get(topic) ?? [];
+    if (f.key && !list.some((x) => x.key === f.key) && list.length < 8) figures.set(topic, [...list, f]);
+  };
+  for (const m of usd) {
+    const key = usdKey(m);
+    if (!key) continue;
+    add(m.topic_id, m.document_id && m.url
+      ? { key, usd: m.usd, label: m.title ?? "Document", href: m.url, external: true }
+      : { key, usd: m.usd, label: `${m.board}, ${m.event_date}`, href: `/meetings/${m.meeting_id}`, external: false });
+  }
+  for (const s of scores) for (const k of s.data.key_numbers ?? [])
+    if (k.unit === "usd") add(s.topic_id, { key: `key:${k.label}`, usd: k.value, label: k.label, href: `/topics/${s.topic_id}#key-numbers`, external: false });
   return rows
-    .map((r) => ({ ...r, score: byId.get(r.topic_id) ?? null }))
+    .map((r) => ({ ...r, figures: (figures.get(r.topic_id) ?? []).sort((a, b) => b.usd - a.usd), score: byId.get(r.topic_id) ?? null }))
     .sort((a, b) => (a.score?.rank ?? 1e9) - (b.score?.rank ?? 1e9) || a.title.localeCompare(b.title));
 }
 

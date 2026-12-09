@@ -76,6 +76,7 @@ export type TopicScore = {
   strategic: boolean;
   money: number;          // 0–1
   biggest_usd: number | null;
+  biggest_src: { href: string; label: string; external?: boolean } | null;  // where the biggest figure comes from
   goal_ids: string[];
   mentions: number;
   documents: number;      // documents with evidence (cards, search matches)
@@ -97,15 +98,19 @@ export type TopicScore = {
 
 type MentionRow = {
   topic_id: string; source: string; relevance: string; meeting_date: string; board: string; priority: number;
-  meeting_id: number | null; document_id: number | null;
+  meeting_id: number | null; document_id: number | null; doc_title: string | null; doc_url: string | null;
   category: string; tax_level: string | null; goal_ids: string[]; max_amount: number | null;
 };
 
 type TopicRow = {
   topic_id: string; title: string; status: string; data: TopicDetail["data"]; first_seen: string | null;
-  origin: "discovered" | "admin"; brief: string | null; boost: number; boost_reason: string | null; boost_until: string | null; featured: boolean;
+  origin: "discovered" | "admin"; brief: string | null; boost: number; boost_reason: string | null; boost_until: string | null; featured: boolean; usd_ignore: string[];
   area_id: string | null; also_area_ids: string[]; parent_topic_id: string | null;
 };
+
+/** Names where a mention's dollar figure comes from, so an editor can set it aside (topics.usd_ignore). */
+export const usdKey = (m: { document_id: number | null; meeting_id: number | null }) =>
+  m.document_id ? `document:${m.document_id}` : m.meeting_id ? `meeting:${m.meeting_id}` : "";
 
 const DAY = 86_400_000;
 const today = () => new Date(new Date().toISOString().slice(0, 10) + "T12:00:00").getTime();
@@ -122,13 +127,14 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
     q<TopicRow>(
       `SELECT topic_id, title, status, data, to_char(first_seen,'YYYY-MM-DD') AS first_seen, origin, featured, brief,
               CASE WHEN boost_until IS NULL OR boost_until >= current_date THEN boost ELSE 0 END AS boost,
-              boost_reason, to_char(boost_until,'YYYY-MM-DD') AS boost_until, area_id, also_area_ids, parent_topic_id
+              boost_reason, to_char(boost_until,'YYYY-MM-DD') AS boost_until, usd_ignore, area_id, also_area_ids, parent_topic_id
          FROM topics WHERE town_slug=$1 AND NOT hidden`, [TOWN]),
     q<MentionRow>(
-      `SELECT topic_id, source, relevance, to_char(event_date,'YYYY-MM-DD') AS meeting_date, coalesce(board,'') AS board,
-              coalesce(board_priority, 3) AS priority, meeting_id, document_id, coalesce(category,'nice') AS category,
-              tax_level, goal_ids, max_usd AS max_amount
-         FROM topic_mentions WHERE town_slug=$1 AND status='accepted' AND event_date IS NOT NULL`, [TOWN]),
+      `SELECT m.topic_id, m.source, m.relevance, to_char(m.event_date,'YYYY-MM-DD') AS meeting_date, coalesce(m.board,'') AS board,
+              coalesce(m.board_priority, 3) AS priority, m.meeting_id, m.document_id, d.title AS doc_title, d.url AS doc_url,
+              coalesce(m.category,'nice') AS category, m.tax_level, m.goal_ids, m.max_usd AS max_amount
+         FROM topic_mentions m LEFT JOIN documents d ON d.id = m.document_id
+        WHERE m.town_slug=$1 AND m.status='accepted' AND m.event_date IS NOT NULL`, [TOWN]),
     q<{ topic_id: string; first: string; last: string }>(
       `SELECT topic_id, to_char(min(event_date),'YYYY-MM-DD') AS first, to_char(max(event_date),'YYYY-MM-DD') AS last
          FROM topic_events WHERE town_slug=$1 GROUP BY topic_id`, [TOWN]),
@@ -149,7 +155,7 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
     let activity = 0;
     const bodies = new Map<string, { n: number; weight: number }>();
     const weekly = Array(16).fill(0) as number[];
-    let m30 = 0, mPrev = 0, biggest: number | null = null, tax: "high" | "medium" | null = null;
+    let m30 = 0, mPrev = 0, biggest: number | null = null, bigSrc: TopicScore["biggest_src"] = null, tax: "high" | "medium" | null = null;
     const goals = new Set<string>();
     for (const m of ms) {
       const a = age(m.meeting_date);
@@ -164,12 +170,22 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
       const wk = Math.floor(a / 7);
       if (wk < 16) weekly[15 - wk] += 1;
       if (a <= 30) m30 += 1; else if (a <= 60) mPrev += 1;
-      if (m.max_amount && (!biggest || m.max_amount > biggest)) biggest = m.max_amount;
+      if (m.max_amount && (!biggest || m.max_amount > biggest) && !t.usd_ignore?.includes(usdKey(m))) {
+        biggest = m.max_amount;
+        bigSrc = m.document_id && m.doc_url
+          ? { href: m.doc_url, label: m.doc_title ?? "Document", external: true }
+          : m.meeting_id
+            ? { href: `/meetings/${m.meeting_id}`, label: `${m.board}, ${m.meeting_date}` }
+            : { href: `/topics/${t.topic_id}#mentions`, label: "Topic sources" };
+      }
       if (m.tax_level === "high") tax = "high"; else if (m.tax_level === "medium" && !tax) tax = "medium";
       m.goal_ids.forEach((g) => goals.add(g));
     }
     for (const k of t.data.key_numbers ?? [])
-      if (k.unit === "usd" && (!biggest || k.value > biggest)) biggest = k.value;
+      if (k.unit === "usd" && (!biggest || k.value > biggest) && !t.usd_ignore?.includes(`key:${k.label}`)) {
+        biggest = k.value;
+        bigSrc = { href: `/topics/${t.topic_id}#key-numbers`, label: k.label };
+      }
 
     const money = moneyFactor(biggest);
     const strategic = goals.size > 0;
@@ -187,7 +203,7 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
       rank: 0, score: 0, base_score: 0, boost: Number(t.boost) || 0, boost_reason: t.boost_reason, boost_until: t.boost_until,
       readers_14d: readers.get(t.topic_id) ?? 0, interest: interestPoints(readers.get(t.topic_id) ?? 0, median),
       featured: t.featured, origin: t.origin, brief: t.brief,
-      raw, activity, strategic, money, biggest_usd: biggest, goal_ids: [...goals],
+      raw, activity, strategic, money, biggest_usd: biggest, biggest_src: bigSrc, goal_ids: [...goals],
       mentions: ms.length, documents: docs.size, mentions_30d: m30, mentions_prev_30d: mPrev,
       meetings: new Set(ms.filter((m) => m.meeting_id).map((m) => m.meeting_id)).size,
       bodies: bodyList, top_body: bodyList[0]?.name ?? null,

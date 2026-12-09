@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { createTopic, decideProposal, matchTopic, mergeTopic, type TopicState, updateTopic } from "./actions";
+import { createTopic, decideProposal, matchTopic, mergeTopic, setIgnoredFigures, type TopicState, updateTopic } from "./actions";
+import type { UsdFigure } from "@/lib/topics-admin";
 import { AreaPicker } from "./grouping-forms";
 
 const msg = (s: TopicState) => s && <span role="status" className={`text-sm ${s.ok ? "text-green-700" : "text-red-700"}`}>{s.message}</span>;
@@ -15,6 +16,7 @@ export type TopicFormValues = {
   topic_id?: string; title?: string; brief?: string | null; search_terms?: string[]; exclude_terms?: string[];
   parent_topic_id?: string | null; status?: string; boost?: number; boost_reason?: string | null; boost_until?: string | null;
   featured?: boolean; hidden?: boolean; area_id?: string | null; also_area_ids?: string[];
+  usd_ignore?: string[]; figures?: UsdFigure[];
 };
 type AreaOpt = { area_id: string; title: string };
 
@@ -43,6 +45,7 @@ export function EditableRow({ t, summary, highlight, footer, areas }: {
       {open && (
         <div className="space-y-4 border-t border-stone-100 bg-stone-50/50 p-4">
           <TopicForm t={t} areas={areas} />
+          {!!t.figures?.length && <FiguresForm topicId={t.topic_id} figures={t.figures} ignored={t.usd_ignore ?? []} />}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 pt-3">
             <SearchForm topicId={t.topic_id} hasTerms={!!t.search_terms?.length} />
             <MergeForm from={t.topic_id} />
@@ -104,6 +107,32 @@ export function TopicForm({ t, areas }: { t?: TopicFormValues; areas?: AreaOpt[]
         <button disabled={pending} className={btn}>{pending ? "Saving…" : editing ? "Save" : "Add topic"}</button>
         {msg(state)}
       </div>
+    </form>
+  );
+}
+
+/** The dollar figures a topic's "biggest figure" can come from. Tick one to set it aside (wrong, or about something else). */
+export function FiguresForm({ topicId, figures, ignored }: { topicId: string; figures: UsdFigure[]; ignored: string[] }) {
+  const [state, action, pending] = useActionState<TopicState, FormData>(setIgnoredFigures, null);
+  const known = new Set(figures.map((x) => x.key));
+  const fmt = (n: number) => n >= 1e6 ? `$${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : `$${Math.round(n).toLocaleString()}`;
+  return (
+    <form action={action} className="space-y-2 rounded-md border border-stone-200 bg-white p-3">
+      <input type="hidden" name="topic_id" value={topicId} />
+      {ignored.filter((k) => !known.has(k)).map((k) => <input key={k} type="hidden" name="ignore" value={k} />)}
+      <p className={label}>Dollar figures found for this topic. Tick one to set it aside if it is wrong or about something else (the card shows the next biggest).</p>
+      <ul className="space-y-1">
+        {figures.map((x) => (
+          <li key={x.key} className="flex items-baseline gap-2 text-sm">
+            <label className="inline-flex items-baseline gap-2">
+              <input type="checkbox" name="ignore" value={x.key} defaultChecked={ignored.includes(x.key)} />
+              <span className="w-16 font-medium tabular-nums">{fmt(x.usd)}</span>
+            </label>
+            <a href={x.href} {...(x.external ? { target: "_blank", rel: "noreferrer" } : {})} className="text-[var(--brand)] hover:underline">{x.label}</a>
+          </li>
+        ))}
+      </ul>
+      <div className="flex items-center gap-3"><button disabled={pending} className={btn2}>{pending ? "Saving…" : "Save figures"}</button>{msg(state)}</div>
     </form>
   );
 }

@@ -200,7 +200,7 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
       )}
 
       {numbers.length > 0 && (
-        <Section title="Key numbers">
+        <Section title="Key numbers" id="key-numbers">
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {(research ? numbers : numbers.slice(0, 6)).map((n, i) => (
               <li key={i} className="rounded-xl border border-stone-200 bg-white p-4">
@@ -288,7 +288,7 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
       )}
 
       {research && t.items.length > 0 && (
-        <Section title="Every mention in meeting summaries">
+        <Section title="Every mention in meeting summaries" id="mentions">
           <ul className="space-y-2">
             {t.items.map((r, i) => {
               const cat = CATEGORY[r.item.category] ?? CATEGORY.nice;
