@@ -24,6 +24,7 @@ from ..goals import goal_lines
 from ..textutil import sha256
 from .prompts import CARD_SYSTEM
 from .schemas import CARD_PROMPT_VERSION, DocumentCard, strict_schema
+from ..topics import propose_unknown, sync_document, topic_lines
 from .summarize import known_topics
 
 PART_CHARS = 60_000
@@ -150,7 +151,7 @@ def build_card_input(doc: dict, part: int, parts: int, first: int, last: int, te
             head.append("SCANNED: " + (f"pages {', '.join(map(str, ocr))} of this part were" if ocr else "this document was")
                         + " read by OCR, so names and numbers there may contain reading errors."
                         + (f" Low-confidence pages: {', '.join(map(str, low))}." if low else ""))
-    head.append("KNOWN TOPICS: " + (", ".join(f"{t['topic_id']} ({t['title']})" for t in topics) or "none yet"))
+    head.append("KNOWN TOPICS: " + topic_lines(topics))
     head.append("TOWN GOALS (adopted by the Select Board; use these ids in goal_ids):\n" + ("\n".join(goals) or "none"))
     return "\n".join(head) + f"\n\n===== TEXT (pages {first}-{last}) =====\n{text}"
 
@@ -357,6 +358,9 @@ def import_cards(conn, town_slug: str, paths: list[Path], *, model: str | None =
         except (KeyError, ValueError, ValidationError, json.JSONDecodeError, FileNotFoundError) as e:
             conn.rollback()
             rejected.append({"file": path.name, "error": f"{type(e).__name__}: {str(e)[:500]}"})
+    if done:
+        propose_unknown(conn, town_slug)
+        conn.commit()
     return {"imported": done, "rejected": rejected}
 
 
@@ -375,3 +379,4 @@ def store_card(conn, town_slug: str, document_id: int, part: int, parts: int, fi
          Jsonb(card.model_dump(mode="json")), Jsonb(usage or {})))
     # parts beyond the current split (the document got shorter) are stale
     conn.execute("DELETE FROM document_cards WHERE document_id=%s AND part > %s", (document_id, parts))
+    sync_document(conn, town_slug, document_id)

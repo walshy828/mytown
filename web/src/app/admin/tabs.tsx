@@ -7,6 +7,7 @@ export const TABS = [
   { href: "/admin", label: "Overview", note: "What's running, what needs you" },
   { href: "/admin/collection", label: "Collection", note: "Run now, custom runs, sources" },
   { href: "/admin/runs", label: "Run history", note: "Every run and what it found" },
+  { href: "/admin/topics", label: "Topics", note: "Ranking, editor's priority, new topics, review queue" },
   { href: "/admin/documents", label: "Document catalog", note: "Listing, sorting and reading files" },
   { href: "/admin/budget", label: "Budget data", note: "Databank uploads and budget PDFs" },
 ];

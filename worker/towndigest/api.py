@@ -9,6 +9,7 @@
   POST /catalog?town=<slug>&new_only=1      only look for new files (new IDs, recheck, Archive Center lists)
   POST /catalog/stop?town=<slug>                                      ask a catalog run to stop (any process)
   POST /upload?town=<slug>&kind=databank&name=<report>&ext=csv|xlsx   body: the file
+  POST /topics?town=<slug>   body JSON {"action": "create"|"update"|"merge"|"decide"|"sync", ...}   admin Topics tab
        header x-api-token: WORKER_API_TOKEN      -> 202 {"started": true}
 
 /upload saves a Municipal Databank export into the town inbox (the web container has no data volume)
@@ -61,7 +62,7 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
 
         def do_POST(self):
             u = urlsplit(self.path)
-            if u.path not in ("/run", "/run/stop", "/ai", "/upload", "/catalog", "/catalog/stop"):
+            if u.path not in ("/run", "/run/stop", "/ai", "/upload", "/catalog", "/catalog/stop", "/topics"):
                 return self._json(404, {"error": "not found"})
             token = self.headers.get("x-api-token", "")
             if not settings.worker_api_token or not hmac.compare_digest(token, settings.worker_api_token):
@@ -72,6 +73,8 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
                 return self._json(400, {"error": f"unknown town; one of {list(towns)}"})
             if u.path == "/ai":
                 return self._ai(town, q.get("task", "summarize"))
+            if u.path == "/topics":
+                return self._topics(town)
             if u.path == "/upload":
                 return self._upload(town, q)
             if u.path == "/catalog":
@@ -211,6 +214,38 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
                 db.set_state(conn, town.slug, src.id, "stop_requested", True)
                 conn.commit()
             self._json(202, {"stopping": True})
+
+        def _topics(self, town):
+            """Admin edits to topics, synchronously (they are small): see towndigest.topics."""
+            from . import db, topics
+
+            size = int(self.headers.get("content-length") or 0)
+            if not 0 < size <= 64_000:
+                return self._json(400, {"error": "send a JSON body"})
+            action = ""
+            try:
+                body = json.loads(self.rfile.read(size))
+                action = body.pop("action", "")
+                with db.connect(settings.database_url) as conn:
+                    if action == "create":
+                        out = topics.create_topic(conn, town.slug, body)
+                    elif action == "update":
+                        out = topics.update_topic(conn, town.slug, str(body.pop("topic_id", "")), body)
+                    elif action == "merge":
+                        out = topics.merge_topics(conn, town.slug, str(body.get("from", "")), str(body.get("into", "")))
+                    elif action == "decide":
+                        out = topics.decide_proposal(conn, town.slug, int(body.get("id", 0)), str(body.get("decision", "")),
+                                                     target=body.get("into") or None, title=body.get("title") or None)
+                    elif action == "sync":
+                        out = topics.sync_all(conn, town.slug)
+                    else:
+                        return self._json(400, {"error": "action must be create, update, merge, decide or sync"})
+            except (ValueError, json.JSONDecodeError) as e:   # TopicError is a ValueError
+                return self._json(400, {"error": str(e)})
+            except Exception as e:  # noqa: BLE001
+                log.exception("topics %s failed", action)
+                return self._json(500, {"error": f"{type(e).__name__}: {str(e)[:300]}"})
+            self._json(200, {"ok": True, "result": out})
 
         def _ai(self, town, task):
             from .ai.pipeline import digest_step, summarize_step

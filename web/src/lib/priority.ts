@@ -16,21 +16,28 @@ import { getOpenDecisions, type ItemRow, type TopicDetail } from "./dashboard";
  * strategic: 1 if any mention is tagged with a Select Board goal, else 0
  * money:    0–1 on a log scale of the largest dollar figure ($10K → 0, $10M+ → 1)
  *
- * The score is shown as 0–100 relative to the top topic. Every input is kept so the Research view can show its working.
+ * Evidence comes from topic_mentions: meeting items count in full; document cards (×0.5) and search matches
+ * (×0.5, or ×0.2 for a passing mention) count less, since a report repeats what meetings already covered.
+ *
+ * The score is 0–100 relative to the top topic. An admin boost then adds points (disclosed on the page, and it
+ * expires), and a featured topic is always in the top five. Every input is kept so the Research view can show its working.
  */
 
 export const HALF_LIFE_DAYS = 30;
+export const TOP_N = 5;   // The Southborough Five
 
 export const BOARD_WEIGHT_NOTE = "Select Board & Town Meeting ×3 · finance, capital & school committees ×2 · Planning, ZBA, ConCom, Health & similar ×1.5 · other boards ×1";
 
 export function boardWeight(board: string, priority: number) {
-  if (/^(select board|town meeting)/i.test(board)) return 3;
+  if (/^(select[ -]board|town[ -]meeting)/i.test(board)) return 3;
   if (priority <= 1) return 2;
   if (priority === 2) return 1.5;
   return 1;
 }
 
 const CATEGORY_WEIGHT: Record<string, number> = { must_know: 2, money: 1.5, attention: 1.2, nice: 0.7 };
+const SOURCE_WEIGHT: Record<string, number> = { meeting_item: 1, card: 0.5, sweep: 0.5, admin: 1 };
+export const BOOST_LABEL: Record<number, string> = { 10: "Nudge", 20: "Raise", 35: "Priority" };
 const TAX_WEIGHT: Record<string, number> = { high: 1.5, medium: 1.2 };
 
 export type Heat = "hot" | "warm" | "steady" | "quiet";
@@ -42,7 +49,14 @@ export type TopicScore = {
   status: string;
   data: TopicDetail["data"];
   rank: number;
-  score: number;          // 0–100, relative to the top topic
+  score: number;          // 0–100: base score + admin boost, capped at 100
+  base_score: number;     // 0–100, relative to the top topic, from the evidence alone
+  boost: number;          // admin points in effect (0 when none or expired)
+  boost_reason: string | null;
+  boost_until: string | null;
+  featured: boolean;
+  origin: "discovered" | "admin";
+  brief: string | null;   // admin description, shown until the topic has a written summary
   raw: number;
   activity: number;
   strategic: boolean;
@@ -50,6 +64,7 @@ export type TopicScore = {
   biggest_usd: number | null;
   goal_ids: string[];
   mentions: number;
+  documents: number;      // documents with evidence (cards, search matches)
   mentions_30d: number;
   mentions_prev_30d: number;
   meetings: number;
@@ -64,8 +79,14 @@ export type TopicScore = {
 };
 
 type MentionRow = {
-  topic_id: string; meeting_date: string; board: string; priority: number; meeting_id: number;
+  topic_id: string; source: string; relevance: string; meeting_date: string; board: string; priority: number;
+  meeting_id: number | null; document_id: number | null;
   category: string; tax_level: string | null; goal_ids: string[]; max_amount: number | null;
+};
+
+type TopicRow = {
+  topic_id: string; title: string; status: string; data: TopicDetail["data"]; first_seen: string | null;
+  origin: "discovered" | "admin"; brief: string | null; boost: number; boost_reason: string | null; boost_until: string | null; featured: boolean;
 };
 
 const DAY = 86_400_000;
@@ -80,18 +101,16 @@ function moneyFactor(usd: number | null) {
 /** Every topic, ranked. Cached per request. */
 export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
   const [topics, mentions, events] = await Promise.all([
-    q<{ topic_id: string; title: string; status: string; data: TopicDetail["data"]; first_seen: string | null }>(
-      "SELECT topic_id, title, status, data, to_char(first_seen,'YYYY-MM-DD') AS first_seen FROM topics WHERE town_slug=$1", [TOWN]),
+    q<TopicRow>(
+      `SELECT topic_id, title, status, data, to_char(first_seen,'YYYY-MM-DD') AS first_seen, origin, featured, brief,
+              CASE WHEN boost_until IS NULL OR boost_until >= current_date THEN boost ELSE 0 END AS boost,
+              boost_reason, to_char(boost_until,'YYYY-MM-DD') AS boost_until
+         FROM topics WHERE town_slug=$1 AND NOT hidden`, [TOWN]),
     q<MentionRow>(
-      `SELECT it->>'topic_id' AS topic_id, to_char(m.meeting_date,'YYYY-MM-DD') AS meeting_date, b.name AS board, b.priority,
-              s.meeting_id, coalesce(it->>'category','nice') AS category, it->'tax_impact'->>'level' AS tax_level,
-              coalesce((SELECT array_agg(g) FROM jsonb_array_elements_text(coalesce(it->'goal_ids','[]'::jsonb)) g), '{}') AS goal_ids,
-              (SELECT max((a->>'amount_usd')::numeric) FROM jsonb_array_elements(coalesce(it->'amounts','[]'::jsonb)) a)::float8 AS max_amount
-         FROM meeting_summaries s
-         JOIN meetings m ON m.id = s.meeting_id
-         JOIN boards b ON b.id = m.board_id
-         CROSS JOIN LATERAL jsonb_array_elements(s.summary->'items') it
-        WHERE s.town_slug = $1 AND it->>'topic_id' IS NOT NULL`, [TOWN]),
+      `SELECT topic_id, source, relevance, to_char(event_date,'YYYY-MM-DD') AS meeting_date, coalesce(board,'') AS board,
+              coalesce(board_priority, 3) AS priority, meeting_id, document_id, coalesce(category,'nice') AS category,
+              tax_level, goal_ids, max_usd AS max_amount
+         FROM topic_mentions WHERE town_slug=$1 AND status='accepted' AND event_date IS NOT NULL`, [TOWN]),
     q<{ topic_id: string; first: string; last: string }>(
       `SELECT topic_id, to_char(min(event_date),'YYYY-MM-DD') AS first, to_char(max(event_date),'YYYY-MM-DD') AS last
          FROM topic_events WHERE town_slug=$1 GROUP BY topic_id`, [TOWN]),
@@ -111,10 +130,13 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
     for (const m of ms) {
       const a = age(m.meeting_date);
       const bw = boardWeight(m.board, m.priority);
-      const w = (CATEGORY_WEIGHT[m.category] ?? 0.7) * (TAX_WEIGHT[m.tax_level ?? ""] ?? 1);
+      const sw = m.source === "sweep" && m.relevance === "mention" ? 0.2 : SOURCE_WEIGHT[m.source] ?? 0.5;
+      const w = (CATEGORY_WEIGHT[m.category] ?? 0.7) * (TAX_WEIGHT[m.tax_level ?? ""] ?? 1) * sw;
       activity += bw * w * Math.pow(0.5, a / HALF_LIFE_DAYS);
-      const b = bodies.get(m.board) ?? { n: 0, weight: bw };
-      b.n += 1; bodies.set(m.board, b);
+      if (m.source === "meeting_item") {
+        const b = bodies.get(m.board) ?? { n: 0, weight: bw };
+        b.n += 1; bodies.set(m.board, b);
+      }
       const wk = Math.floor(a / 7);
       if (wk < 16) weekly[15 - wk] += 1;
       if (a <= 30) m30 += 1; else if (a <= 60) mPrev += 1;
@@ -129,6 +151,7 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
     const strategic = goals.size > 0;
     const raw = activity * (1 + 0.5 * (strategic ? 1 : 0) + 0.5 * money);
     const dates = ms.map((m) => m.meeting_date).sort();
+    const docs = new Set(ms.filter((m) => m.document_id).map((m) => m.document_id));
     const ev = evBy.get(t.topic_id);
     const first = [t.first_seen, ev?.first, dates[0]].filter(Boolean).sort()[0] ?? null;
     const last = [ev?.last, dates.at(-1)].filter(Boolean).sort().at(-1) ?? null;
@@ -137,9 +160,11 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
     const firstAge = first ? age(first) : 999;
     return {
       topic_id: t.topic_id, title: t.title, status: t.status, data: t.data,
-      rank: 0, score: 0, raw, activity, strategic, money, biggest_usd: biggest, goal_ids: [...goals],
-      mentions: ms.length, mentions_30d: m30, mentions_prev_30d: mPrev,
-      meetings: new Set(ms.map((m) => m.meeting_id)).size,
+      rank: 0, score: 0, base_score: 0, boost: Number(t.boost) || 0, boost_reason: t.boost_reason, boost_until: t.boost_until,
+      featured: t.featured, origin: t.origin, brief: t.brief,
+      raw, activity, strategic, money, biggest_usd: biggest, goal_ids: [...goals],
+      mentions: ms.length, documents: docs.size, mentions_30d: m30, mentions_prev_30d: mPrev,
+      meetings: new Set(ms.filter((m) => m.meeting_id).map((m) => m.meeting_id)).size,
       bodies: bodyList, top_body: bodyList[0]?.name ?? null,
       first_date: first, last_date: last, weekly, heat: "quiet" as Heat,
       trend: (firstAge <= 30 ? "new" : m30 > mPrev * 1.25 ? "rising" : m30 < mPrev * 0.75 ? "falling" : "flat") as TopicScore["trend"],
@@ -147,14 +172,25 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
     };
   });
 
-  rows.sort((a, b) => (a.status === "closed" ? 1 : 0) - (b.status === "closed" ? 1 : 0) || b.raw - a.raw);
-  const max = rows[0]?.raw || 1;
-  rows.forEach((r, i) => {
-    r.rank = i + 1;
-    r.score = Math.round((100 * r.raw) / max);
+  const max = Math.max(0, ...rows.filter((r) => r.status !== "closed").map((r) => r.raw)) || 1;
+  for (const r of rows) {
+    r.base_score = Math.min(100, Math.round((100 * r.raw) / max));
+    r.score = Math.min(100, r.base_score + r.boost);
     r.heat = r.score >= 50 ? "hot" : r.score >= 20 ? "warm" : r.score >= 8 ? "steady" : "quiet";
-  });
+  }
+  rows.sort((a, b) => (a.status === "closed" ? 1 : 0) - (b.status === "closed" ? 1 : 0) || b.score - a.score || b.raw - a.raw);
+  // A featured topic is always in the top five: it takes the fifth place unless it ranks higher on its own.
+  const f = rows.findIndex((r) => r.featured && r.status !== "closed");
+  if (f >= TOP_N) rows.splice(TOP_N - 1, 0, ...rows.splice(f, 1));
+  rows.forEach((r, i) => { r.rank = i + 1; });
   return rows;
+});
+
+/** Ids a model made up that were merged into a topic: alias → topic. */
+export const getTopicAliases = cache(async () => {
+  const rows = await q<{ alias_id: string; topic_id: string }>(
+    "SELECT alias_id, topic_id FROM topic_aliases WHERE town_slug=$1", [TOWN]);
+  return new Map(rows.map((r) => [r.alias_id, r.topic_id]));
 });
 
 export async function getTopicScore(topicId: string) {
@@ -185,9 +221,10 @@ export type RankedDecision = ItemRow & {
  *   15% which body decides (Select Board / Town Meeting highest)
  */
 export async function getRankedDecisions(days = 90): Promise<RankedDecision[]> {
-  const [rows, scores] = await Promise.all([getOpenDecisions(days), getTopicScores()]);
+  const [rows, scores, aliases] = await Promise.all([getOpenDecisions(days), getTopicScores(), getTopicAliases()]);
   const byId = new Map(scores.map((s) => [s.topic_id, s]));
   const ranked = rows.map((r) => {
+    r.item.topic_id = aliases.get(r.item.topic_id) ?? r.item.topic_id;
     const t = byId.get(r.item.topic_id);
     const goalIds = r.item.goal_ids ?? [];
     const strategic = goalIds.length > 0 || !!t?.strategic;

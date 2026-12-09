@@ -1,0 +1,435 @@
+"""Topics: evidence (topic_mentions), aliases, the review queue, and the admin operations behind the Topics tab.
+
+Evidence is copied from where it is written:
+  meeting summaries  -> one mention per item              (ref mi:<meeting>:<item index>)
+  document cards     -> one mention per section initiative (ref card:<doc>:<part>:<section>:<n>)
+Ids are resolved through topic_aliases. A meeting item with an id that isn't a topic yet creates a `discovered` topic
+(as the weekly digest always has); a card initiative with an unknown id goes to topic_proposals instead, because card
+ids are noisier. Rows found_by 'human' are never overwritten.
+
+See docs/enrichment-design.md §2 and §4.
+"""
+from __future__ import annotations
+
+import re
+from collections import Counter, defaultdict
+from datetime import date, timedelta
+from difflib import SequenceMatcher
+
+from psycopg.types.json import Jsonb
+
+TOPIC_ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+BOOST_LEVELS = {0: "none", 10: "nudge", 20: "raise", 35: "priority"}
+DEFAULT_BOOST_DAYS = 30
+MERGE_SUGGEST_AT = 0.72     # suggestion score at which a card id is proposed as a merge rather than a new topic
+
+
+def slugify(title: str) -> str:
+    return "-".join(re.findall(r"[a-z0-9]+", title.lower()))[:60].strip("-")
+
+
+# ---------------- aliases ----------------
+
+def alias_map(conn, town_slug: str) -> dict[str, str]:
+    return {r["alias_id"]: r["topic_id"] for r in conn.execute(
+        "SELECT alias_id, topic_id FROM topic_aliases WHERE town_slug=%s", (town_slug,))}
+
+
+def resolve(aliases: dict[str, str], topic_id: str) -> str:
+    seen = set()
+    while topic_id in aliases and topic_id not in seen:
+        seen.add(topic_id)
+        topic_id = aliases[topic_id]
+    return topic_id
+
+
+# ---------------- evidence sync ----------------
+
+def _parse_doc_date(*candidates) -> date | None:
+    for c in candidates:
+        if not c:
+            continue
+        if isinstance(c, date):
+            return c
+        s = str(c)
+        if m := re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", s):
+            try:
+                return date(int(m[1]), int(m[2]), int(m[3]))
+            except ValueError:
+                continue
+        if m := re.fullmatch(r"(\d{4})-(\d{2})", s):
+            return date(int(m[1]), int(m[2]), 28)
+        if m := re.search(r"\b(19|20)(\d{2})\b", s):
+            return date(int(m[1] + m[2]), 12, 31)
+    return None
+
+
+def sync_meeting(conn, town_slug: str, meeting_id: int, aliases: dict[str, str] | None = None) -> int:
+    """Rebuild the meeting-item mentions of one meeting from its stored summary; create discovered topics."""
+    aliases = alias_map(conn, town_slug) if aliases is None else aliases
+    conn.execute("""DELETE FROM topic_mentions WHERE town_slug=%s AND meeting_id=%s AND source='meeting_item'
+                     AND found_by <> 'human'""", (town_slug, meeting_id))
+    row = conn.execute(
+        """SELECT s.summary, m.meeting_date, b.name AS board, b.priority FROM meeting_summaries s
+             JOIN meetings m ON m.id=s.meeting_id JOIN boards b ON b.id=m.board_id
+            WHERE s.meeting_id=%s AND s.town_slug=%s""", (meeting_id, town_slug)).fetchone()
+    if row is None:
+        return 0
+    n = 0
+    for i, it in enumerate(row["summary"].get("items") or []):
+        raw = (it.get("topic_id") or "").strip()
+        if not raw:
+            continue
+        tid = resolve(aliases, raw)
+        conn.execute(
+            """INSERT INTO topics (town_slug, topic_id, title, status, origin, first_seen)
+               VALUES (%s,%s,%s,'open','discovered',%s) ON CONFLICT DO NOTHING""",
+            (town_slug, tid, it.get("topic") or it.get("title") or tid, row["meeting_date"]))
+        amounts = [a.get("amount_usd") for a in it.get("amounts") or [] if a.get("amount_usd") is not None]
+        conn.execute(
+            """INSERT INTO topic_mentions (town_slug, ref, topic_id, raw_topic_id, source, meeting_id, event_date, title,
+                                           board, board_priority, category, tax_level, max_usd, goal_ids, found_by)
+               VALUES (%s,%s,%s,%s,'meeting_item',%s,%s,%s,%s,%s,%s,%s,%s,%s,'summary') ON CONFLICT (town_slug, ref) DO NOTHING""",
+            (town_slug, f"mi:{meeting_id}:{i}", tid, raw, meeting_id, row["meeting_date"], it.get("title"),
+             row["board"], row["priority"], it.get("category") or "nice", (it.get("tax_impact") or {}).get("level"),
+             max(amounts) if amounts else None, list(it.get("goal_ids") or [])))
+        n += 1
+    return n
+
+
+def sync_document(conn, town_slug: str, document_id: int, aliases: dict[str, str] | None = None) -> int:
+    """Rebuild the card mentions of one document from its stored cards; propose unknown ids."""
+    aliases = alias_map(conn, town_slug) if aliases is None else aliases
+    conn.execute("""DELETE FROM topic_mentions WHERE town_slug=%s AND document_id=%s AND source='card'
+                     AND found_by <> 'human'""", (town_slug, document_id))
+    doc = conn.execute(
+        """SELECT d.published_at, c.year FROM documents d LEFT JOIN doc_catalog c ON c.document_id=d.id
+            WHERE d.id=%s""", (document_id,)).fetchone()
+    n = 0
+    for card in conn.execute("SELECT part, card FROM document_cards WHERE document_id=%s AND town_slug=%s ORDER BY part",
+                             (document_id, town_slug)).fetchall():
+        c = card["card"]
+        when = _parse_doc_date(c.get("date"), doc and doc["published_at"] and doc["published_at"].date(),
+                               c.get("period"), doc and doc["year"])
+        importance = c.get("importance")
+        for si, s in enumerate(c.get("sections") or []):
+            money = [m.get("amount_usd") for m in s.get("money") or [] if m.get("amount_usd") is not None]
+            for ii, ini in enumerate(s.get("initiatives") or []):
+                raw = (ini.get("topic_id") or "").strip()
+                if not raw:
+                    continue
+                src = ini.get("source") or {}
+                conn.execute(
+                    """INSERT INTO topic_mentions (town_slug, ref, topic_id, raw_topic_id, source, document_id, page,
+                                                   event_date, title, quote, board, category, max_usd, goal_ids, found_by)
+                       VALUES (%s,%s,%s,%s,'card',%s,%s,%s,%s,%s,%s,%s,%s,%s,'card') ON CONFLICT (town_slug, ref) DO NOTHING""",
+                    (town_slug, f"card:{document_id}:{card['part']}:{si}:{ii}", resolve(aliases, raw), raw, document_id,
+                     src.get("page"), when, ini.get("topic"), src.get("quote"), s.get("body") or s.get("name"),
+                     "must_know" if importance == "high" else "nice", max(money) if money else None,
+                     list(s.get("goal_ids") or [])))
+                n += 1
+    return n
+
+
+def propose_unknown(conn, town_slug: str) -> dict:
+    """Queue every card-mention id that is neither a topic nor an alias (and was never decided) for review,
+    with a suggested existing topic when one looks like the same thing."""
+    topics = conn.execute("SELECT topic_id, title FROM topics WHERE town_slug=%s", (town_slug,)).fetchall()
+    aliases = alias_map(conn, town_slug)
+    rows = conn.execute(
+        """SELECT m.topic_id, array_agg(m.title) AS titles, count(*)::int AS n,
+                  count(DISTINCT m.document_id)::int AS docs, max(m.event_date) AS last
+             FROM topic_mentions m
+            WHERE m.town_slug=%s AND m.source='card' AND m.status='accepted'
+              AND NOT EXISTS (SELECT 1 FROM topics t WHERE t.town_slug=m.town_slug AND t.topic_id=m.topic_id)
+              AND NOT EXISTS (SELECT 1 FROM topic_proposals p WHERE p.town_slug=m.town_slug AND p.topic_id=m.topic_id
+                                AND p.status <> 'pending')
+            GROUP BY m.topic_id""", (town_slug,)).fetchall()
+    made = Counter()
+    for r in rows:
+        if r["topic_id"] in aliases:
+            continue
+        title = Counter(t for t in r["titles"] if t).most_common(1)[0][0] if any(r["titles"]) else r["topic_id"]
+        best, score = suggest(r["topic_id"], title, topics, aliases)
+        kind = "merge" if best and score >= MERGE_SUGGEST_AT else "new_topic"
+        payload = {"mentions": r["n"], "documents": r["docs"], "last": str(r["last"]) if r["last"] else None,
+                   "suggested": best, "suggested_score": round(score, 2)}
+        conn.execute(
+            """INSERT INTO topic_proposals (town_slug, kind, topic_id, target_id, title, payload, proposed_by)
+               VALUES (%s,%s,%s,%s,%s,%s,'rule:card-ids')
+               ON CONFLICT (town_slug, topic_id) WHERE status='pending'
+               DO UPDATE SET kind=EXCLUDED.kind, target_id=EXCLUDED.target_id, title=EXCLUDED.title, payload=EXCLUDED.payload""",
+            (town_slug, kind, r["topic_id"], best if kind == "merge" else None, title, Jsonb(payload)))
+        made[kind] += 1
+    return dict(made)
+
+
+def _tokens(s: str) -> set[str]:
+    stop = {"the", "and", "of", "for", "a", "to", "in", "on", "project", "program", "town", "southborough"}
+    return {w for w in re.findall(r"[a-z0-9]+", s.lower()) if w not in stop and len(w) > 1}
+
+
+def suggest(topic_id: str, title: str, topics: list[dict], aliases: dict[str, str] | None = None) -> tuple[str | None, float]:
+    """The existing topic that most looks like this id/title, and how much (0-1)."""
+    names: dict[str, list[str]] = defaultdict(list)
+    for t in topics:
+        names[t["topic_id"]] += [t["topic_id"].replace("-", " "), t["title"]]
+    for a, t in (aliases or {}).items():
+        if t in names:
+            names[t].append(a.replace("-", " "))
+    mine = [topic_id.replace("-", " "), title]
+    best, score = None, 0.0
+    for tid, theirs in names.items():
+        for x in mine:
+            for y in theirs:
+                tx, ty = _tokens(x), _tokens(y)
+                jac = len(tx & ty) / len(tx | ty) if tx and ty else 0.0
+                s = max(SequenceMatcher(None, x.lower(), y.lower()).ratio() * 0.8, jac)
+                nx, ny = _numbered(tx), _numbered(ty)
+                if nx and ny and not nx & ny:
+                    s *= 0.3            # FY17 budget is not the FY28 budget; 2019 report is not 2025's
+                if s > score:
+                    best, score = tid, s
+    return best, score
+
+
+def _numbered(tokens: set[str]) -> set[str]:
+    return {t for t in tokens if any(c.isdigit() for c in t)}
+
+
+def sync_all(conn, town_slug: str) -> dict:
+    aliases = alias_map(conn, town_slug)
+    meetings = [r["meeting_id"] for r in conn.execute(
+        "SELECT meeting_id FROM meeting_summaries WHERE town_slug=%s", (town_slug,))]
+    docs = [r["document_id"] for r in conn.execute(
+        "SELECT DISTINCT document_id FROM document_cards WHERE town_slug=%s", (town_slug,))]
+    out = {"meeting_items": sum(sync_meeting(conn, town_slug, m, aliases) for m in meetings),
+           "card_initiatives": sum(sync_document(conn, town_slug, d, aliases) for d in docs)}
+    out["proposals"] = propose_unknown(conn, town_slug)
+    conn.commit()
+    return out
+
+
+# ---------------- what the models are told ----------------
+
+def known_topics(conn, town_slug: str, limit: int = 80) -> list[dict]:
+    """Topics to offer the model, most relevant first: every admin, featured or boosted topic, then by evidence in
+    the last 120 days, then recently updated. Hidden and closed topics are left out."""
+    return conn.execute(
+        """SELECT t.topic_id, t.title, t.brief, t.search_terms, t.origin
+             FROM topics t
+             LEFT JOIN LATERAL (SELECT count(*) AS n FROM topic_mentions m
+                                 WHERE m.town_slug=t.town_slug AND m.topic_id=t.topic_id AND m.status='accepted'
+                                   AND m.event_date >= current_date - 120) r ON true
+            WHERE t.town_slug=%s AND t.status <> 'closed' AND NOT t.hidden
+            ORDER BY (t.origin='admin' OR t.featured OR t.boost > 0) DESC, r.n DESC, t.updated_at DESC
+            LIMIT %s""", (town_slug, limit)).fetchall()
+
+
+def topic_lines(topics: list[dict]) -> str:
+    """KNOWN TOPICS, one per line: id (title), plus the brief and search terms when the topic has them."""
+    if not topics:
+        return "none yet"
+    lines = []
+    for t in topics:
+        s = f"- {t['topic_id']} ({t['title']})"
+        if t.get("brief"):
+            s += f": {t['brief']}"
+        if t.get("search_terms"):
+            s += f" [look for: {', '.join(t['search_terms'])}]"
+        lines.append(s)
+    return "\n" + "\n".join(lines)
+
+
+# ---------------- admin operations ----------------
+
+class TopicError(ValueError):
+    pass
+
+
+def _clean_terms(v) -> list[str]:
+    if isinstance(v, str):
+        v = re.split(r"[,\n]", v)
+    return [t.strip() for t in (v or []) if t and t.strip()][:30]
+
+
+def _boost_fields(data: dict, today: date) -> dict:
+    out = {}
+    if "boost" in data:
+        b = int(data["boost"] or 0)
+        if not 0 <= b <= 50:
+            raise TopicError("boost must be 0-50 points")
+        out["boost"] = b
+        if b and not data.get("boost_until"):
+            out["boost_until"] = today + timedelta(days=DEFAULT_BOOST_DAYS)
+        if not b:
+            out["boost_until"], out["boost_reason"] = None, None
+    if data.get("boost_until"):
+        out["boost_until"] = date.fromisoformat(str(data["boost_until"]))
+    if "boost_reason" in data and out.get("boost", 1):
+        out["boost_reason"] = (data["boost_reason"] or "").strip()[:300] or None
+    return out
+
+
+EDITABLE = {"title", "brief", "search_terms", "exclude_terms", "parent_topic_id", "status", "featured", "hidden"}
+
+
+def _fields(data: dict, today: date) -> dict:
+    out = {}
+    for k in EDITABLE & data.keys():
+        v = data[k]
+        if k in ("search_terms", "exclude_terms"):
+            v = _clean_terms(v)
+        elif k in ("featured", "hidden"):
+            v = bool(v)
+        elif k == "status" and v not in ("open", "watching", "closed"):
+            raise TopicError("status must be open, watching or closed")
+        elif isinstance(v, str):
+            v = v.strip() or None
+        out[k] = v
+    if "title" in out and not out["title"]:
+        raise TopicError("a topic needs a title")
+    out.update(_boost_fields(data, today))
+    return out
+
+
+def create_topic(conn, town_slug: str, data: dict, *, today: date | None = None) -> dict:
+    today = today or date.today()
+    title = (data.get("title") or "").strip()
+    tid = (data.get("topic_id") or "").strip() or slugify(title)
+    if not title or not TOPIC_ID.match(tid):
+        raise TopicError("give a title and a lowercase kebab-case id (letters, numbers, dashes)")
+    if conn.execute("SELECT 1 FROM topics WHERE town_slug=%s AND topic_id=%s", (town_slug, tid)).fetchone():
+        raise TopicError(f"topic {tid} already exists")
+    if (a := alias_map(conn, town_slug).get(tid)):
+        raise TopicError(f"{tid} is already another name for {a}")
+    f = _fields({"status": "watching", **data, "title": title}, today)
+    _check_parent(conn, town_slug, tid, f.get("parent_topic_id"))
+    cols = ["town_slug", "topic_id", "origin", "first_seen"] + list(f)
+    conn.execute(f"INSERT INTO topics ({', '.join(cols)}) VALUES ({', '.join(['%s'] * len(cols))})",
+                 [town_slug, tid, "admin", today] + list(f.values()))
+    _settle_proposal(conn, town_slug, tid, "approved")
+    conn.commit()
+    return get_topic_admin(conn, town_slug, tid)
+
+
+def update_topic(conn, town_slug: str, topic_id: str, data: dict, *, today: date | None = None) -> dict:
+    f = _fields(data, today or date.today())
+    if not f:
+        raise TopicError("nothing to change")
+    if not conn.execute("SELECT 1 FROM topics WHERE town_slug=%s AND topic_id=%s", (town_slug, topic_id)).fetchone():
+        raise TopicError(f"no topic {topic_id}")
+    if "parent_topic_id" in f:
+        _check_parent(conn, town_slug, topic_id, f["parent_topic_id"])
+    if f.get("featured"):   # one featured topic at a time
+        conn.execute("UPDATE topics SET featured=false WHERE town_slug=%s AND topic_id<>%s", (town_slug, topic_id))
+    sets = ", ".join(f"{k}=%s" for k in f)
+    conn.execute(f"UPDATE topics SET {sets}, updated_at=now() WHERE town_slug=%s AND topic_id=%s",
+                 list(f.values()) + [town_slug, topic_id])
+    conn.commit()
+    return get_topic_admin(conn, town_slug, topic_id)
+
+
+def _check_parent(conn, town_slug: str, topic_id: str, parent: str | None) -> None:
+    if not parent:
+        return
+    if parent == topic_id:
+        raise TopicError("a topic can't be its own parent")
+    if not conn.execute("SELECT 1 FROM topics WHERE town_slug=%s AND topic_id=%s", (town_slug, parent)).fetchone():
+        raise TopicError(f"no parent topic {parent}")
+
+
+def merge_topics(conn, town_slug: str, alias_id: str, into: str, *, by: str = "human") -> dict:
+    """Make alias_id another name for `into`: its evidence, timeline and children move over; nothing is lost."""
+    aliases = alias_map(conn, town_slug)
+    into = resolve(aliases, into)
+    if alias_id == into:
+        raise TopicError("can't merge a topic into itself")
+    if not conn.execute("SELECT 1 FROM topics WHERE town_slug=%s AND topic_id=%s", (town_slug, into)).fetchone():
+        raise TopicError(f"no topic {into}")
+    old = conn.execute("SELECT first_seen FROM topics WHERE town_slug=%s AND topic_id=%s", (town_slug, alias_id)).fetchone()
+    if old:
+        conn.execute(
+            """INSERT INTO topic_events (town_slug, topic_id, event_date, body, entry, meeting_id, week, created_at)
+               SELECT town_slug, %s, event_date, body, entry, meeting_id, week, created_at FROM topic_events
+                WHERE town_slug=%s AND topic_id=%s ON CONFLICT DO NOTHING""", (into, town_slug, alias_id))
+        conn.execute("""UPDATE topics SET first_seen=LEAST(first_seen, %s), updated_at=now()
+                         WHERE town_slug=%s AND topic_id=%s""", (old["first_seen"], town_slug, into))
+        conn.execute("UPDATE topics SET parent_topic_id=%s WHERE town_slug=%s AND parent_topic_id=%s",
+                     (into, town_slug, alias_id))
+        conn.execute("UPDATE topic_aliases SET topic_id=%s WHERE town_slug=%s AND topic_id=%s", (into, town_slug, alias_id))
+        conn.execute("DELETE FROM topics WHERE town_slug=%s AND topic_id=%s", (town_slug, alias_id))
+    conn.execute(
+        """INSERT INTO topic_aliases (town_slug, alias_id, topic_id, decided_by) VALUES (%s,%s,%s,%s)
+           ON CONFLICT (town_slug, alias_id) DO UPDATE SET topic_id=EXCLUDED.topic_id, decided_by=EXCLUDED.decided_by,
+             decided_at=now()""", (town_slug, alias_id, into, by))
+    n = conn.execute("UPDATE topic_mentions SET topic_id=%s WHERE town_slug=%s AND topic_id=%s",
+                     (into, town_slug, alias_id)).rowcount
+    _settle_proposal(conn, town_slug, alias_id, "approved", by=by)
+    conn.commit()
+    return {"merged": alias_id, "into": into, "mentions_moved": n}
+
+
+def _settle_proposal(conn, town_slug: str, topic_id: str, status: str, by: str = "human") -> None:
+    conn.execute("""UPDATE topic_proposals SET status=%s, decided_by=%s, decided_at=now()
+                     WHERE town_slug=%s AND topic_id=%s AND status='pending'""", (status, by, town_slug, topic_id))
+
+
+def decide_proposal(conn, town_slug: str, proposal_id: int, action: str, *, target: str | None = None,
+                    title: str | None = None) -> dict:
+    """action: merge (into target, or the suggested topic), create (a new discovered topic), reject."""
+    p = conn.execute("SELECT * FROM topic_proposals WHERE id=%s AND town_slug=%s AND status='pending'",
+                     (proposal_id, town_slug)).fetchone()
+    if p is None:
+        raise TopicError("no pending proposal with that id")
+    if action == "merge":
+        into = target or p["target_id"] or (p["payload"] or {}).get("suggested")
+        if not into:
+            raise TopicError("choose the topic to merge into")
+        return merge_topics(conn, town_slug, p["topic_id"], into)
+    if action == "create":
+        first = conn.execute("SELECT min(event_date) AS d FROM topic_mentions WHERE town_slug=%s AND topic_id=%s",
+                             (town_slug, p["topic_id"])).fetchone()["d"]
+        conn.execute("""INSERT INTO topics (town_slug, topic_id, title, status, origin, first_seen)
+                        VALUES (%s,%s,%s,'open','discovered',%s) ON CONFLICT DO NOTHING""",
+                     (town_slug, p["topic_id"], (title or p["title"] or p["topic_id"]).strip(), first))
+        _settle_proposal(conn, town_slug, p["topic_id"], "approved")
+        propose_unknown(conn, town_slug)   # other card ids may now look like the new topic
+        conn.commit()
+        return {"created": p["topic_id"]}
+    if action == "reject":
+        _settle_proposal(conn, town_slug, p["topic_id"], "rejected")
+        conn.commit()
+        return {"rejected": p["topic_id"]}
+    raise TopicError("action must be merge, create or reject")
+
+
+def get_topic_admin(conn, town_slug: str, topic_id: str) -> dict:
+    t = conn.execute(
+        """SELECT topic_id, title, status, origin, brief, search_terms, exclude_terms, parent_topic_id, boost,
+                  boost_reason, boost_until, featured, hidden FROM topics WHERE town_slug=%s AND topic_id=%s""",
+        (town_slug, topic_id)).fetchone()
+    return dict(t) if t else {}
+
+
+# ---------------- status ----------------
+
+def status(conn, town_slug: str) -> dict:
+    """What's waiting for the refresh process (step 0)."""
+    one = lambda sql, *a: conn.execute(sql, (town_slug, *a)).fetchone()["n"]  # noqa: E731
+    return {
+        "topics": one("SELECT count(*) AS n FROM topics WHERE town_slug=%s AND NOT hidden"),
+        "admin_topics": one("SELECT count(*) AS n FROM topics WHERE town_slug=%s AND origin='admin'"),
+        "boosted": one("SELECT count(*) AS n FROM topics WHERE town_slug=%s AND boost>0 AND (boost_until IS NULL OR boost_until >= current_date)"),
+        "mentions": one("SELECT count(*) AS n FROM topic_mentions WHERE town_slug=%s AND status='accepted'"),
+        "proposals_pending": one("SELECT count(*) AS n FROM topic_proposals WHERE town_slug=%s AND status='pending'"),
+        "card_parts": one("SELECT count(*) AS n FROM document_cards WHERE town_slug=%s"),
+        "kept_documents_without_cards": one(
+            """SELECT count(*) AS n FROM doc_catalog c JOIN documents d ON d.id=c.document_id
+                WHERE c.town_slug=%s AND c.keep AND length(coalesce(d.body,'')) > 200
+                  AND NOT EXISTS (SELECT 1 FROM document_cards k WHERE k.document_id=d.id)"""),
+        "meetings_without_summary": one(
+            """SELECT count(*) AS n FROM meetings m WHERE m.town_slug=%s AND m.status='held'
+                 AND EXISTS (SELECT 1 FROM documents d WHERE d.meeting_id=m.id AND d.kind IN ('transcript','minutes'))
+                 AND NOT EXISTS (SELECT 1 FROM meeting_summaries s WHERE s.meeting_id=m.id)"""),
+    }

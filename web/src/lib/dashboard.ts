@@ -80,32 +80,25 @@ export type TopicListRow = {
   mentions: number; meetings: number; last_date: string | null; from_digest: boolean;
 };
 
-/** Topics from the weekly digest, plus topics that so far appear only in meeting summaries. */
+/** Every visible topic with its meeting evidence (meeting items create their topic when they are stored). */
 export async function getTopics() {
   return q<TopicListRow>(
-    `WITH items AS (
-       SELECT it->>'topic_id' AS topic_id, it->>'topic' AS topic, s.meeting_id, m.meeting_date
-         FROM meeting_summaries s JOIN meetings m ON m.id = s.meeting_id
-         CROSS JOIN LATERAL jsonb_array_elements(s.summary->'items') it
-        WHERE s.town_slug = $1),
-     agg AS (
-       SELECT topic_id, (array_agg(topic ORDER BY meeting_date DESC))[1] AS topic, count(*)::int AS mentions,
-              count(DISTINCT meeting_id)::int AS meetings, max(meeting_date) AS last_date
-         FROM items GROUP BY topic_id)
-     SELECT coalesce(t.topic_id, a.topic_id) AS topic_id, coalesce(t.title, a.topic) AS title,
-            coalesce(t.status, 'open') AS status, t.data->>'what_it_is' AS what_it_is,
+    `WITH agg AS (
+       SELECT topic_id, count(*)::int AS mentions, count(DISTINCT meeting_id)::int AS meetings, max(event_date) AS last_date
+         FROM topic_mentions WHERE town_slug = $1 AND source = 'meeting_item' AND status = 'accepted' GROUP BY topic_id)
+     SELECT t.topic_id, t.title, t.status, coalesce(t.data->>'what_it_is', t.brief) AS what_it_is,
             coalesce(a.mentions, 0) AS mentions, coalesce(a.meetings, 0) AS meetings,
             to_char(greatest(a.last_date, (SELECT max(event_date) FROM topic_events e WHERE e.town_slug=$1 AND e.topic_id=t.topic_id)),'YYYY-MM-DD') AS last_date,
-            t.topic_id IS NOT NULL AS from_digest
-       FROM (SELECT * FROM topics WHERE town_slug = $1) t
-       FULL OUTER JOIN agg a ON a.topic_id = t.topic_id
-      ORDER BY coalesce(t.status, 'open') = 'closed', last_date DESC NULLS LAST, mentions DESC`,
+            t.data <> '{}'::jsonb AS from_digest
+       FROM topics t LEFT JOIN agg a ON a.topic_id = t.topic_id
+      WHERE t.town_slug = $1 AND NOT t.hidden
+      ORDER BY t.status = 'closed', last_date DESC NULLS LAST, mentions DESC`,
     [TOWN],
   );
 }
 
 export type TopicDetail = {
-  topic_id: string; title: string; status: string;
+  topic_id: string; title: string; status: string; brief?: string | null;
   data: {
     what_it_is?: string; why_it_matters?: string; who_decides?: string | null;
     next_deadline?: { date: string | null; what: string; body: string | null } | null;
@@ -116,11 +109,14 @@ export type TopicDetail = {
 
 export async function getTopic(topicId: string) {
   const [t] = await q<TopicDetail>(
-    "SELECT topic_id, title, status, data FROM topics WHERE town_slug=$1 AND topic_id=$2", [TOWN, topicId]);
+    "SELECT topic_id, title, status, data, brief FROM topics WHERE town_slug=$1 AND topic_id=$2", [TOWN, topicId]);
   const events = await q<{ event_date: string; body: string | null; entry: string; meeting_id: number | null }>(
     `SELECT to_char(event_date,'YYYY-MM-DD') AS event_date, body, entry, meeting_id FROM topic_events
       WHERE town_slug=$1 AND topic_id=$2 ORDER BY event_date DESC, id DESC`, [TOWN, topicId]);
-  const items = await q<ItemRow>(`${ITEM_SELECT} AND it->>'topic_id' = $2 ORDER BY m.meeting_date DESC`, [TOWN, topicId]);
+  // Items tagged with the topic's id or any id merged into it.
+  const items = await q<ItemRow>(
+    `${ITEM_SELECT} AND (it->>'topic_id' = $2 OR it->>'topic_id' IN (SELECT alias_id FROM topic_aliases WHERE town_slug=$1 AND topic_id=$2))
+      ORDER BY m.meeting_date DESC`, [TOWN, topicId]);
   if (!t && !items.length) return null;
   return { topic: t ?? null, events, items };
 }

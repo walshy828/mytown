@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import { Bodies, HeatBadge, ScoreHelp, ScoreWorking, Sparkline, TrendTag } from "@/components/priority";
+import { Bodies, EditorNote, HeatBadge, ScoreHelp, ScoreWorking, Sparkline, TrendTag } from "@/components/priority";
 import { nextStep } from "@/components/topic-bits";
 import { Badge, CATEGORY, fmtDate, Loading, Section, usd } from "@/components/ui";
 import { getTopic, type ItemRow } from "@/lib/dashboard";
-import { getGoalTitles, getTopicScore, getTopicScores } from "@/lib/priority";
+import { getGoalTitles, getTopicAliases, getTopicScore, getTopicScores } from "@/lib/priority";
 import { getView } from "@/lib/view";
 
 export default function TopicPage({ params }: PageProps<"/topics/[id]">) {
@@ -53,6 +53,8 @@ function decisionPath(items: ItemRow[], next: ReturnType<typeof nextStep>, resea
 async function Topic({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const topicId = decodeURIComponent(id);
+  const merged = (await getTopicAliases()).get(topicId);
+  if (merged) redirect(`/topics/${encodeURIComponent(merged)}`);
   const [t, s, all, goals, view] = await Promise.all([getTopic(topicId), getTopicScore(topicId), getTopicScores(), getGoalTitles(), getView()]);
   if (!t) notFound();
   const research = view === "research";
@@ -76,12 +78,13 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
   return (
     <article className="space-y-12">
       <div>
-        <Link href="/topics" className="text-sm text-stone-500 hover:underline">← All issues</Link>
+        <Link href="/topics" className="text-sm text-stone-500 hover:underline">← All topics</Link>
         {s && (
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
             <HeatBadge heat={s.heat} score={research ? s.score : undefined} />
-            <span className="text-xs text-stone-500">#{s.rank} of {all.length} issues by priority <ScoreHelp /></span>
+            <span className="text-xs text-stone-500">#{s.rank} of {all.length} topics by priority <ScoreHelp /></span>
             <TrendTag trend={s.trend} />
+            <EditorNote t={s} research={research} />
           </div>
         )}
         <h1 className="mt-2 max-w-4xl font-display text-4xl font-semibold leading-tight tracking-tight text-[var(--brand-ink)]">{title}</h1>
@@ -100,7 +103,10 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
       <section className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="rounded-2xl border border-stone-200 bg-white p-6 md:p-8">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">Catch me up</p>
-          {data.what_it_is && <p className="mt-2 text-lg leading-relaxed text-stone-800">{data.what_it_is}</p>}
+          {(data.what_it_is ?? t.topic?.brief) && <p className="mt-2 text-lg leading-relaxed text-stone-800">{data.what_it_is ?? t.topic?.brief}</p>}
+          {!data.what_it_is && t.topic?.brief && (
+            <p className="mt-2 text-sm text-stone-500">The editor added this topic to follow. A fuller summary appears as meetings and documents about it are read.</p>
+          )}
           {data.why_it_matters && (
             <p className="mt-4 leading-relaxed text-stone-700"><span className="font-semibold text-stone-900">Why it matters. </span>{data.why_it_matters}</p>
           )}

@@ -7,7 +7,7 @@ import { Help } from "@/components/help";
 
 const LINKS = [
   { href: "/", label: "Home" },
-  { href: "/topics", label: "Issues" },
+  { href: "/topics", label: "Topics" },
   { href: "/decisions", label: "Decisions" },
   { href: "/budget", label: "Money" },
   { href: "/government", label: "Your government", also: ["/goals", "/about", "/involved", "/learn"] },

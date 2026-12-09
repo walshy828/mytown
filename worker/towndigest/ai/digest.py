@@ -69,7 +69,7 @@ def gather(conn, town_slug: str, start: date, end: date) -> dict:
         (town_slug, start, end),
     ).fetchall()
     topics = conn.execute(
-        "SELECT topic_id, title, status, data FROM topics WHERE town_slug=%s AND status<>'closed' ORDER BY updated_at DESC LIMIT 60",
+        "SELECT topic_id, title, status, data FROM topics WHERE town_slug=%s AND status<>'closed' AND NOT hidden ORDER BY updated_at DESC LIMIT 60",
         (town_slug,),
     ).fetchall()
     return {"summaries": summaries, "upcoming": upcoming, "unread": unread, "no_captions": no_captions,
@@ -143,7 +143,11 @@ def store_digest(conn, settings: Settings, town: Town, digest: WeeklyDigest, *, 
 
 
 def apply_topic_updates(conn, town_slug: str, week: str, digest: WeeklyDigest) -> None:
+    from ..topics import alias_map, resolve
+
+    aliases = alias_map(conn, town_slug)
     for t in digest.topic_updates:
+        t.topic_id = resolve(aliases, t.topic_id)   # a merged id updates the topic it was merged into
         data = t.model_dump(mode="json", exclude={"topic_id", "title", "status", "timeline"})
         first = min((e.date for e in t.timeline), default=None)
         conn.execute(

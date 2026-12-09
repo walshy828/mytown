@@ -3,12 +3,12 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { MeetingList, MoneyRow, RiskList, VoteRow } from "@/components/blocks";
 import { DecisionRow } from "@/components/decision-row";
-import { Bodies, HeatBadge, ScoreHelp, ScoreMeter, Sparkline, TrendTag } from "@/components/priority";
+import { Bodies, EditorNote, HeatBadge, ScoreHelp, ScoreMeter, Sparkline, TrendTag } from "@/components/priority";
 import { firstSentence, NextStep, shortDecider } from "@/components/topic-bits";
 import { Empty, fmtDate, Loading, MoreLink, Section, usd } from "@/components/ui";
 import { getMeetingHeadlines, getMeetings, getNews, getVacancies } from "@/lib/data";
 import { getCounts, getFiscalMetrics, getMoneyItems, getRecentVotes, getRisksAndOpportunities } from "@/lib/dashboard";
-import { getRankedDecisions, getTopicScores, type TopicScore } from "@/lib/priority";
+import { getRankedDecisions, getTopicScores, TOP_N, type TopicScore } from "@/lib/priority";
 import { getView } from "@/lib/view";
 
 export default function Home() {
@@ -34,7 +34,7 @@ async function Overview() {
         </h1>
         <p className="mt-3 text-lg leading-relaxed text-stone-600">
           {research
-            ? "Every issue the town is working on, ranked by how much it's being discussed, whether it's a Select Board goal, and how much money is at stake. Open any issue for its full record."
+            ? "Every topic the town is working on, ranked by how much it's being discussed, whether it's a Select Board goal, and how much money is at stake. Open any topic for its full record."
             : "The five things worth knowing about your town government right now: what they are, why they matter, and what happens next."}
         </p>
       </header>
@@ -43,7 +43,7 @@ async function Overview() {
 
       <div className="grid gap-12 lg:grid-cols-3">
         <Section title="Decisions coming up" action={<MoreLink href="/decisions">All decisions</MoreLink>} className="lg:col-span-2">
-          <p className="-mt-1 mb-3 text-sm text-stone-500">Ranked by importance: priority of the issue, Select Board goals, money at stake and who decides.</p>
+          <p className="-mt-1 mb-3 text-sm text-stone-500">Ranked by importance: priority of the topic, Select Board goals, money at stake and who decides.</p>
           <Decisions limit={research ? 8 : 4} research={research} />
         </Section>
         <div className="space-y-10">
@@ -60,7 +60,7 @@ async function Overview() {
 
       {research ? (
         <>
-          <Section title="Priority board" action={<MoreLink href="/topics">All issues</MoreLink>}>
+          <Section title="Priority board" action={<MoreLink href="/topics">All topics</MoreLink>}>
             <PriorityBoard />
           </Section>
           <Section title="Recently decided">
@@ -91,8 +91,8 @@ async function Overview() {
 // ---------------- The Southborough Five ----------------
 
 async function Five({ research }: { research: boolean }) {
-  const top = (await getTopicScores()).filter((t) => t.status !== "closed").slice(0, 5);
-  if (!top.length) return <Empty>No issues yet. They appear as meetings get AI summaries.</Empty>;
+  const top = (await getTopicScores()).filter((t) => t.status !== "closed").slice(0, TOP_N);
+  if (!top.length) return <Empty>No topics yet. They appear as meetings get AI summaries.</Empty>;
   return (
     <section aria-labelledby="five" className="relative">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
@@ -101,11 +101,11 @@ async function Five({ research }: { research: boolean }) {
             The Southborough Five
           </h2>
           <p className="mt-1 text-stone-600">
-            The issues the town is spending the most time and money on, and that tie to its goals.
+            The topics the town is spending the most time and money on, and that tie to its goals.
             <ScoreHelp />
           </p>
         </div>
-        <MoreLink href="/topics">See every issue</MoreLink>
+        <MoreLink href="/topics">See every topic</MoreLink>
       </div>
       <ol className="space-y-4">
         {top.map((t) => <FiveCard key={t.topic_id} t={t} research={research} />)}
@@ -127,11 +127,12 @@ function FiveCard({ t, research }: { t: TopicScore; research: boolean }) {
             <HeatBadge heat={t.heat} score={research ? t.score : undefined} />
             <TrendTag trend={t.trend} />
             {t.strategic && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900">Select Board goal</span>}
+            <EditorNote t={t} research={research} />
           </div>
           <h3 className="mt-2 font-display text-2xl font-semibold leading-snug tracking-tight text-stone-900">
             <Link href={`/topics/${t.topic_id}`} className="after:absolute after:inset-0 hover:underline">{t.title}</Link>
           </h3>
-          <p className="mt-2 leading-relaxed text-stone-700">{firstSentence(t.data.what_it_is, 260)}</p>
+          <p className="mt-2 leading-relaxed text-stone-700">{firstSentence(t.data.what_it_is ?? t.brief ?? undefined, 260)}</p>
           {t.data.why_it_matters && (
             <p className="mt-2 leading-relaxed text-stone-700">
               <span className="font-semibold text-stone-900">Why it matters: </span>{firstSentence(t.data.why_it_matters, 280)}
@@ -169,7 +170,7 @@ function FiveCard({ t, research }: { t: TopicScore; research: boolean }) {
 // ---------------- the rest ----------------
 
 async function Decisions({ limit, research }: { limit: number; research: boolean }) {
-  // One decision per issue on the home page; the Decisions page lists them all.
+  // One decision per topic on the home page; the Decisions page lists them all.
   const seen = new Set<string>();
   const rows = (await getRankedDecisions(60)).filter((r) => !seen.has(r.item.topic_id) && !!seen.add(r.item.topic_id));
   if (!rows.length) return <Empty>No upcoming decisions found yet. They appear as meetings get AI summaries.</Empty>;
@@ -239,7 +240,7 @@ async function PriorityBoard() {
       <table className="w-full text-sm">
         <thead className="bg-stone-50 text-left text-xs uppercase tracking-wide text-stone-500">
           <tr>
-            <th className="px-3 py-2">#</th><th className="px-3 py-2">Issue</th><th className="px-3 py-2">Priority <ScoreHelp align="right" /></th>
+            <th className="px-3 py-2">#</th><th className="px-3 py-2">Topic</th><th className="px-3 py-2">Priority <ScoreHelp align="right" /></th>
             <th className="px-3 py-2">16 weeks</th><th className="px-3 py-2 text-right">Last 30 days</th><th className="px-3 py-2">Last discussed</th>
           </tr>
         </thead>

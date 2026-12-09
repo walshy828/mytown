@@ -12,6 +12,7 @@ from ..textutil import sha256
 from .prompts import BRIEF_NOTE, MEETING_SYSTEM
 from .providers import AIError, AIRateLimited, Provider
 from ..goals import goal_lines
+from ..topics import sync_meeting, topic_lines
 from .schemas import PROMPT_VERSION, MeetingSummary
 
 log = logging.getLogger(__name__)
@@ -55,11 +56,10 @@ def input_hash(docs: list[dict]) -> str:
     return sha256(PROMPT_VERSION + json.dumps(sorted((d["kind"], d["hash"]) for d in docs)))
 
 
-def known_topics(conn, town_slug: str, limit: int = 60) -> list[dict]:
-    return conn.execute(
-        "SELECT topic_id, title FROM topics WHERE town_slug=%s AND status <> 'closed' ORDER BY updated_at DESC LIMIT %s",
-        (town_slug, limit),
-    ).fetchall()
+def known_topics(conn, town_slug: str, limit: int = 80) -> list[dict]:
+    from ..topics import known_topics as _known
+
+    return _known(conn, town_slug, limit)
 
 
 def build_meeting_prompt(conn, meeting_id: int, town_name: str, topics: list[dict]) -> tuple[str, list[str]]:
@@ -81,7 +81,7 @@ def build_meeting_prompt(conn, meeting_id: int, town_name: str, topics: list[dic
         parts.append(BRIEF_NOTE)
     if "multiple-videos" in (m["flags"] or []):
         parts.append("NOTE: this meeting was uploaded as more than one video; transcripts may overlap or be parts of one meeting.")
-    parts.append("KNOWN TOPICS: " + (", ".join(f"{t['topic_id']} ({t['title']})" for t in topics) or "none yet"))
+    parts.append("KNOWN TOPICS: " + topic_lines(topics))
     goals = goal_lines(conn, m["town_slug"])
     parts.append("TOWN GOALS (adopted by the Select Board; use these ids in goal_ids):\n" + ("\n".join(goals) or "none"))
     for d in docs:
@@ -131,6 +131,7 @@ def store_summary(conn, meeting_id: int, town_slug: str, summary: MeetingSummary
         (meeting_id, town_slug, source, provider, model, PROMPT_VERSION, input_hash,
          Jsonb(summary.model_dump(mode="json")), Jsonb(usage or {})),
     )
+    sync_meeting(conn, town_slug, meeting_id)
 
 
 def summarize_pending(conn, provider: Provider, town_slug: str, town_name: str, *, today: date,

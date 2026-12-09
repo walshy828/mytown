@@ -12,7 +12,8 @@ A place to get ideas out and work out how they fit. Not a commitment list.
 | 1 | [Audiences: one site, several ways in](#1-audiences-one-site-several-ways-in) | `shaping` |
 | 2 | [Town knowledge base: ingest everything, connect the dots](#2-town-knowledge-base-ingest-everything-connect-the-dots) | `shaping` |
 | 3 | [Text from scanned documents, as a service](#3-text-from-scanned-documents-as-a-service) | `shipped` (API vision tier parked) |
-| 4 | [MCP server: let Claude work on the town data directly](#4-mcp-server-let-claude-work-on-the-town-data-directly) | `idea` |
+| 4 | [MCP server: let Claude work on the town data directly](#4-mcp-server-let-claude-work-on-the-town-data-directly) | `shaping`: designed in [docs/enrichment-design.md](docs/enrichment-design.md) §5 |
+| 5 | [Refresh process, topics admin (boost, custom topics), ranking from all evidence](docs/enrichment-design.md) | `shaping` |
 
 ---
 

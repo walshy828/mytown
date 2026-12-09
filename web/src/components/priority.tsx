@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BOARD_WEIGHT_NOTE, HALF_LIFE_DAYS, HEAT_LABEL, type Heat, type TopicScore } from "@/lib/priority";
+import { BOARD_WEIGHT_NOTE, BOOST_LABEL, HALF_LIFE_DAYS, HEAT_LABEL, type Heat, type TopicScore } from "@/lib/priority";
 import { usd } from "@/lib/fmt";
 import { Help } from "./help";
 
@@ -65,7 +65,10 @@ export function ScoreWorking({ t }: { t: TopicScore }) {
       <div><dt className="text-xs text-stone-500">Activity</dt><dd className="tabular-nums">{t.activity.toFixed(1)}</dd></div>
       <div><dt className="text-xs text-stone-500">Select Board goal</dt><dd>{t.strategic ? "Yes · +50%" : "No"}</dd></div>
       <div><dt className="text-xs text-stone-500">Money at stake</dt><dd>{t.biggest_usd ? `${usd(t.biggest_usd)} · +${Math.round(50 * t.money)}%` : "None stated"}</dd></div>
-      <div><dt className="text-xs text-stone-500">Score</dt><dd className="tabular-nums">{t.raw.toFixed(1)} → {t.score}/100</dd></div>
+      <div><dt className="text-xs text-stone-500">Score</dt><dd className="tabular-nums">{t.raw.toFixed(1)} → {t.base_score}/100</dd></div>
+      <div><dt className="text-xs text-stone-500">Evidence</dt><dd>{t.meetings} meetings · {t.documents} documents</dd></div>
+      <div><dt className="text-xs text-stone-500">Editor&apos;s priority</dt><dd>{t.boost ? `+${t.boost}` : "None"}{t.featured ? " · featured" : ""}</dd></div>
+      <div className="col-span-2"><dt className="text-xs text-stone-500">Final</dt><dd className="tabular-nums">{t.score}/100 · #{t.rank}</dd></div>
     </dl>
   );
 }
@@ -80,6 +83,9 @@ export function ScoreHelp({ align = "left" }: { align?: "left" | "right" }) {
       <span className="mt-1 block"><strong>How recent:</strong> a mention counts half as much every {HALF_LIFE_DAYS} days.</span>
       <span className="mt-1 block">Topics tied to a <strong>Select Board goal</strong> get up to +50%, and topics with <strong>big dollars</strong> at stake up to +50% more.
         The top topic is 100; the rest are scaled to it.</span>
+      <span className="mt-1 block"><strong>Documents</strong> (reports, plans) that discuss a topic count half as much as a meeting.</span>
+      <span className="mt-1 block"><strong>Editor&apos;s priority:</strong> the site&apos;s editor can add points to a topic for a limited time, or feature one in the top five,
+        when something new matters before the record shows it. It is always labeled on the topic.</span>
     </Help>
   );
 }
@@ -97,4 +103,17 @@ export function Bodies({ t, max = 3 }: { t: TopicScore; max?: number }) {
 
 export function TopicLink({ id, children, className = "" }: { id: string; children: React.ReactNode; className?: string }) {
   return <Link href={`/topics/${id}`} className={className}>{children}</Link>;
+}
+
+/** Discloses an editor's boost or feature. Simple view: a small tag; Research view: points, reason and end date. */
+export function EditorNote({ t, research }: { t: TopicScore; research: boolean }) {
+  if (!t.featured && !t.boost) return null;
+  const label = t.featured ? "Editor's pick" : `Editor's priority${research ? ` +${t.boost}` : ""}`;
+  const detail = [t.boost ? `${BOOST_LABEL[t.boost] ?? "Boost"} +${t.boost} points` : null, t.boost_reason,
+    t.boost_until ? `until ${t.boost_until}` : null].filter(Boolean).join(" · ");
+  return (
+    <span className="rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-900" title={detail || undefined}>
+      {label}{research && t.boost_reason ? `: ${t.boost_reason}` : ""}
+    </span>
+  );
 }

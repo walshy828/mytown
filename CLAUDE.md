@@ -41,6 +41,12 @@ Rows set by hand (`triage_by = 'human'`) are never overwritten.
    `towndigest cards --validate <file>` until OK (the validator checks each quote is on the page it cites).
 3. Spot-check, then `towndigest cards --town southborough-ma --import <dir>/card-out-*.json`.
 
+## Refreshing summaries, cards and topics
+
+Ask for it in plain words ("refresh the town data", "reprocess the October meetings", "add a topic for X"): the
+`town-refresh` skill runs it. Design: [docs/enrichment-design.md](docs/enrichment-design.md). Every agent that writes
+content follows [docs/ai-writing-guide.md](docs/ai-writing-guide.md).
+
 ## Collection runs (admin page)
 
 - Admin tabs: Overview (what's running, what needs attention), Collection (Run now, custom runs, per-source status,

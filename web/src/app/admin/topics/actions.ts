@@ -1,0 +1,57 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { TOWN } from "@/lib/db";
+
+export type TopicState = { message: string; ok: boolean } | null;
+
+const WORKER = () => process.env.WORKER_URL ?? "http://localhost:8077";
+
+/** Topic edits go through the worker (towndigest.topics), so the CLI, the admin page and (later) MCP share one set of rules. */
+async function send(body: Record<string, unknown>, ok: (r: Record<string, unknown>) => string): Promise<TopicState> {
+  try {
+    const res = await fetch(`${WORKER()}/topics?town=${encodeURIComponent(TOWN)}`, {
+      method: "POST", cache: "no-store",
+      headers: { "x-api-token": process.env.WORKER_API_TOKEN ?? "", "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, message: out.error ?? `Worker returned HTTP ${res.status}` };
+    refresh();
+    return { ok: true, message: ok(out.result ?? {}) };
+  } catch {
+    return { ok: false, message: "Couldn't reach the worker. Is `towndigest serve` running?" };
+  }
+}
+
+const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+
+function fields(f: FormData) {
+  const out: Record<string, unknown> = {
+    title: str(f, "title"), brief: str(f, "brief"), search_terms: str(f, "search_terms"),
+    exclude_terms: str(f, "exclude_terms"), parent_topic_id: str(f, "parent_topic_id") || null,
+    status: str(f, "status") || undefined, featured: f.get("featured") === "on", hidden: f.get("hidden") === "on",
+    boost: Number(str(f, "boost") || 0), boost_reason: str(f, "boost_reason"),
+  };
+  if (str(f, "boost_until")) out.boost_until = str(f, "boost_until");
+  return out;
+}
+
+export async function createTopic(_prev: TopicState, f: FormData): Promise<TopicState> {
+  return send({ action: "create", topic_id: str(f, "topic_id"), ...fields(f) },
+    (r) => `Created ${r.topic_id}. It is now offered to the AI for every new meeting and document.`);
+}
+
+export async function updateTopic(_prev: TopicState, f: FormData): Promise<TopicState> {
+  return send({ action: "update", topic_id: str(f, "topic_id"), ...fields(f) }, () => "Saved.");
+}
+
+export async function mergeTopic(_prev: TopicState, f: FormData): Promise<TopicState> {
+  return send({ action: "merge", from: str(f, "from"), into: str(f, "into") },
+    (r) => `Merged ${r.merged} into ${r.into} (${r.mentions_moved} pieces of evidence moved).`);
+}
+
+export async function decideProposal(_prev: TopicState, f: FormData): Promise<TopicState> {
+  return send({ action: "decide", id: Number(str(f, "id")), decision: str(f, "decision"), into: str(f, "into"), title: str(f, "title") },
+    (r) => r.merged ? `Merged into ${r.into}.` : r.created ? `Created ${r.created}.` : "Rejected.");
+}

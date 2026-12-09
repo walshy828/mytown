@@ -1,0 +1,130 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { HeatBadge } from "@/components/priority";
+import { TOP_N } from "@/lib/priority";
+import { type AdminTopic, getAdminTopics, getEvidenceCounts, getProposals } from "@/lib/topics-admin";
+import { EditableRow, ProposalActions, TopicForm, TopicList } from "./forms";
+
+export const metadata = { title: "Topics" };
+
+const Loading = () => <p className="text-sm text-stone-400">Loading…</p>;
+
+export default function TopicsAdminPage({ searchParams }: PageProps<"/admin/topics">) {
+  return (
+    <Suspense fallback={<Loading />}>
+      <TopicsAdmin searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function TopicsAdmin({ searchParams }: { searchParams: PageProps<"/admin/topics">["searchParams"] }) {
+  const sp = await searchParams;
+  const all = sp.proposals === "all";
+  const [topics, { rows: proposals, total }, ev] = await Promise.all([getAdminTopics(), getProposals(all ? 1000 : 40), getEvidenceCounts()]);
+  const options = topics.filter((t) => !t.hidden).map((t) => ({ id: t.topic_id, title: t.title }))
+    .sort((a, b) => a.title.localeCompare(b.title));
+  const ranked = topics.filter((t) => t.score && t.status !== "closed");
+  const rest = topics.filter((t) => !t.score || t.status === "closed");
+
+  return (
+    <div className="space-y-10">
+      <section className="space-y-2">
+        <p className="text-sm text-stone-600">
+          {topics.length} topics from {ev.meeting_items.toLocaleString()} meeting items and {ev.cards.toLocaleString()} document-card mentions.
+          The ranking is the one the site shows: evidence first, then any editor&apos;s priority you set here.
+          Every boost and feature is labeled on the site. See <code>docs/enrichment-design.md</code> §4.
+        </p>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">Add a topic</h2>
+        <p className="text-sm text-stone-600">
+          For something residents follow that the AI hasn&apos;t picked out yet. Check the ranking below first: it may already exist under another name. From now on every new meeting
+          summary and document card is offered it, with the brief and search terms. To search what&apos;s already stored,
+          ask Claude to &ldquo;find everything on &lt;topic&gt;&rdquo; (the town-refresh skill).
+        </p>
+        <TopicList options={options} />
+        <div className="rounded-lg border border-stone-200 bg-white p-4"><TopicForm /></div>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold" id="review">Review queue <span className="text-sm font-normal text-stone-500">({total} waiting)</span></h2>
+        <p className="text-sm text-stone-600">
+          Topic ids the AI made up while reading documents that don&apos;t match a topic yet. <strong>Merge</strong> one into the topic it
+          belongs to (its evidence then counts there), <strong>create</strong> it as a new topic, or mark it <strong>not a topic</strong>.
+          Suggestions are by name only; check before merging.
+        </p>
+        {proposals.length ? (
+          <ul className="divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white">
+            {proposals.map((p) => (
+              <li key={p.id} className="space-y-2 p-3">
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <span className="font-medium">{p.title ?? p.topic_id}</span>
+                  <code className="text-xs text-stone-500">{p.topic_id}</code>
+                  <span className="text-xs text-stone-500">
+                    {p.payload.mentions ?? 0} mentions in {p.payload.documents ?? 0} document{p.payload.documents === 1 ? "" : "s"}
+                    {p.payload.last ? ` · latest ${p.payload.last}` : ""}
+                  </span>
+                  {p.payload.suggested && (
+                    <span className={`text-xs ${p.kind === "merge" ? "text-emerald-800" : "text-stone-400"}`}>
+                      looks like {options.find((o) => o.id === p.payload.suggested)?.title ?? p.payload.suggested} ({Math.round(100 * (p.payload.suggested_score ?? 0))}%)
+                    </span>
+                  )}
+                </div>
+                <ProposalActions id={p.id} title={p.title ?? p.topic_id} suggested={p.kind === "merge" ? p.target_id : null} />
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-sm text-stone-500">Nothing waiting.</p>}
+        {!all && total > proposals.length && (
+          <Link href="/admin/topics?proposals=all#review" className="text-sm text-[var(--brand)] hover:underline">Show all {total}</Link>
+        )}
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">Ranking</h2>
+        <p className="text-sm text-stone-600">The first {TOP_N} are the Southborough Five. Open a topic to edit it, boost it or merge it.</p>
+        <TopicTable rows={ranked} />
+      </section>
+
+      {rest.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold">Closed and hidden</h2>
+          <TopicTable rows={rest} />
+        </section>
+      )}
+    </div>
+  );
+}
+
+function TopicTable({ rows }: { rows: AdminTopic[] }) {
+  return (
+    <div className="divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white">
+      {rows.map((t) => {
+        const s = t.score;
+        const { score: _score, ...values } = t;
+        return (
+          <EditableRow key={t.topic_id} t={values} highlight={!!s && s.rank <= TOP_N}
+            footer={<Link href={`/topics/${t.topic_id}`} className="text-sm text-[var(--brand)] hover:underline">Open the topic page →</Link>}
+            summary={<>
+              <span className="tabular-nums text-stone-500">{s ? s.rank : "–"}</span>
+              <span className="min-w-0">
+                <span className="font-medium">{t.title}</span>{" "}
+                {t.origin === "admin" && <span className="rounded bg-violet-50 px-1.5 text-xs text-violet-900">added by you</span>}{" "}
+                {t.featured && <span className="rounded bg-violet-100 px-1.5 text-xs text-violet-900">featured</span>}{" "}
+                {t.hidden && <span className="rounded bg-stone-100 px-1.5 text-xs text-stone-600">hidden</span>}{" "}
+                {!t.has_summary && <span className="rounded bg-stone-100 px-1.5 text-xs text-stone-500" title="No written topic summary yet">no summary</span>}
+                {t.boost_expired && <span className="rounded bg-amber-50 px-1.5 text-xs text-amber-800">boost ended {t.boost_until}</span>}
+                <span className="block truncate text-xs text-stone-500">{t.topic_id}{t.aliases.length ? ` · also ${t.aliases.join(", ")}` : ""}</span>
+              </span>
+              <span className="hidden md:block">{s ? <HeatBadge heat={s.heat} score={s.score} /> : <span className="text-xs text-stone-400">not ranked</span>}</span>
+              <span className="hidden text-xs tabular-nums text-stone-500 md:block">
+                {s ? <>base {s.base_score}{t.boost && !t.boost_expired ? <span className="text-violet-800"> +{t.boost}</span> : null}</> : null}
+              </span>
+              <span className="text-right text-xs text-stone-500">{s ? `${s.meetings} mtg · ${s.documents} doc` : ""}</span>
+            </>} />
+        );
+      })}
+    </div>
+  );
+}

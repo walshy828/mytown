@@ -7,6 +7,16 @@
   towndigest towns                         list configured towns and their sources
   towndigest unpause --town X --source agendacenter   resume a source paused after connection refusals
   towndigest summarize --town X [--since-days 21]   AI summaries for changed meetings (+ Claude Desktop import/export)
+  towndigest summarize --town X --export DIR [--meeting ID ...] [--since D --until D] [--redo]   hand-off to agents
+  towndigest summarize --validate FILE...  check summary-out files
+  towndigest summarize --town X --import FILE...   store checked meeting summaries
+  towndigest topics sync|proposals --town X   rebuild topic evidence from summaries + cards; list the review queue
+  towndigest topics create --town X --title T [--id ID] [--brief B] [--terms "a, b"] [--exclude "c"] [--parent P]
+  towndigest topics update --town X --id ID [--title ..] [--brief ..] [--terms ..] [--boost 0|10|20|35 --reason R --until D]
+                                       [--featured | --not-featured] [--hide | --unhide] [--status open|watching|closed]
+  towndigest topics merge --town X ALIAS INTO   make ALIAS another name for INTO
+  towndigest topics decide --town X PROPOSAL merge|create|reject [--into ID] [--title T]
+  towndigest enrich status --town X        what the refresh process has waiting (docs/enrichment-design.md)
   towndigest digest --town X [--end 2026-12-05] [--no-push]   weekly digest + topic updates (+ ntfy push)
   towndigest catalog --town X [--export DIR] [--import FILE...]   document catalog counts and model triage hand-off
   towndigest cards --town X --export DIR [--doc ID] [--doc-type T] [--high-value]   document cards (Pass A) hand-off
@@ -68,8 +78,39 @@ def main(argv: list[str] | None = None) -> int:
     up.add_argument("--town", required=True)
     up.add_argument("--source", required=True)
     sm = sub.add_parser("summarize")
-    sm.add_argument("--town", required=True)
+    sm.add_argument("--town")
     sm.add_argument("--since-days", type=int, default=21)
+    sm.add_argument("--export", metavar="DIR", help="write summary-in-<meeting>.md tasks for agents")
+    sm.add_argument("--meeting", type=int, action="append", default=[], help="only this meeting id (repeatable)")
+    sm.add_argument("--since", type=date_or_none, help="with --export: first meeting date")
+    sm.add_argument("--until", type=date_or_none, help="with --export: last meeting date")
+    sm.add_argument("--redo", action="store_true", help="with --meeting: export even if the summary is current")
+    sm.add_argument("--limit", type=int)
+    sm.add_argument("--validate", nargs="+", metavar="FILE", help="check summary-out files")
+    sm.add_argument("--import", dest="imports", nargs="+", metavar="FILE", help="summary-out files to store")
+    sm.add_argument("--model", default="claude-haiku", help="model label for imported summaries")
+    tp = sub.add_parser("topics", help="topic evidence, review queue and admin edits")
+    tp.add_argument("action", choices=["sync", "proposals", "create", "update", "merge", "decide"])
+    tp.add_argument("args", nargs="*")
+    tp.add_argument("--town", required=True)
+    tp.add_argument("--id")
+    tp.add_argument("--title")
+    tp.add_argument("--brief")
+    tp.add_argument("--terms")
+    tp.add_argument("--exclude")
+    tp.add_argument("--parent")
+    tp.add_argument("--status")
+    tp.add_argument("--boost", type=int)
+    tp.add_argument("--reason")
+    tp.add_argument("--until")
+    tp.add_argument("--featured", action="store_true", default=None)
+    tp.add_argument("--not-featured", dest="featured", action="store_false", default=None)
+    tp.add_argument("--hide", dest="hidden", action="store_true", default=None)
+    tp.add_argument("--unhide", dest="hidden", action="store_false", default=None)
+    tp.add_argument("--into")
+    en = sub.add_parser("enrich", help="the refresh process (see docs/enrichment-design.md)")
+    en.add_argument("action", choices=["status"])
+    en.add_argument("--town", required=True)
     dg = sub.add_parser("digest")
     dg.add_argument("--town", required=True)
     dg.add_argument("--end", help="last day of the week (YYYY-MM-DD); default today")
@@ -126,9 +167,58 @@ def main(argv: list[str] | None = None) -> int:
         print(to_json(run_worker(settings, jobs=a.jobs, page_threads=a.page_threads, once=a.once)))
         return 0
 
+    if a.cmd == "summarize" and a.validate:
+        # Stand-alone: no database needed.
+        from pathlib import Path
+
+        from .ai.handoff import validate_file
+
+        bad = 0
+        for f in a.validate:
+            problems, warnings = validate_file(Path(f))
+            bad += bool(problems)
+            print(f"{f}: " + ("OK" if not problems else f"{len(problems)} problem(s)")
+                  + "".join(f"\n  problem: {p}" for p in problems) + "".join(f"\n  warning: {w}" for w in warnings))
+        return 1 if bad else 0
+
     _migrate(settings, towns)
     if a.cmd == "migrate":
         return 0
+
+    if a.cmd == "topics":
+        return _topics_cmd(settings, a)
+
+    if a.cmd == "enrich":
+        from datetime import date as _date
+
+        from . import topics
+        from .ai.summarize import meetings_needing_summary
+
+        with db.connect(settings.database_url) as conn:
+            out = topics.status(conn, a.town)
+            out["meetings_changed_or_new"] = len(meetings_needing_summary(conn, a.town, _date(2000, 1, 1), _date.today(), "status"))
+        print(to_json(out))
+        return 0
+
+    if a.cmd == "summarize" and (a.export or a.imports):
+        from pathlib import Path
+
+        from .ai import handoff
+
+        town = towns.get(a.town or "")
+        if town is None:
+            print("summarize --export/--import needs --town", file=sys.stderr)
+            return 2
+        out: dict = {}
+        with db.connect(settings.database_url) as conn:
+            if a.export:
+                written = handoff.export_summaries(conn, town.slug, town.name, Path(a.export), meeting_ids=a.meeting or None,
+                                                   since=a.since, until=a.until, redo=a.redo, limit=a.limit)
+                out["exported"] = [f"{w['meeting_id']} {w['board']} {w['date']} ({w['chars']:,} chars)" for w in written]
+            if a.imports:
+                out.update(handoff.import_summaries(conn, town.slug, [Path(f) for f in a.imports], model=a.model))
+        print(to_json(out))
+        return 0 if not out.get("rejected") else 1
 
     if a.cmd == "run":
         town = towns.get(a.town)
@@ -256,6 +346,44 @@ def main(argv: list[str] | None = None) -> int:
         serve(settings, towns, sched, port=a.port)
         return 0
     return 2
+
+
+def _topics_cmd(settings: Settings, a) -> int:
+    from . import topics
+
+    fields = {k: v for k, v in {
+        "topic_id": a.id, "title": a.title, "brief": a.brief, "search_terms": a.terms, "exclude_terms": a.exclude,
+        "parent_topic_id": a.parent, "status": a.status, "boost": a.boost, "boost_reason": a.reason,
+        "boost_until": a.until, "featured": a.featured, "hidden": a.hidden}.items() if v is not None}
+    with db.connect(settings.database_url) as conn:
+        try:
+            if a.action == "sync":
+                out = topics.sync_all(conn, a.town)
+            elif a.action == "proposals":
+                out = conn.execute(
+                    """SELECT id, kind, topic_id, target_id, title, payload FROM topic_proposals
+                        WHERE town_slug=%s AND status='pending' ORDER BY (payload->>'mentions')::int DESC NULLS LAST""",
+                    (a.town,)).fetchall()
+            elif a.action == "create":
+                out = topics.create_topic(conn, a.town, fields)
+            elif a.action == "update":
+                tid = fields.pop("topic_id", None)
+                if not tid:
+                    raise topics.TopicError("update needs --id")
+                out = topics.update_topic(conn, a.town, tid, fields)
+            elif a.action == "merge":
+                if len(a.args) != 2:
+                    raise topics.TopicError("merge needs ALIAS INTO")
+                out = topics.merge_topics(conn, a.town, a.args[0], a.args[1])
+            else:
+                if len(a.args) != 2:
+                    raise topics.TopicError("decide needs PROPOSAL_ID merge|create|reject")
+                out = topics.decide_proposal(conn, a.town, int(a.args[0]), a.args[1], target=a.into, title=a.title)
+        except topics.TopicError as e:
+            print(str(e), file=sys.stderr)
+            return 2
+    print(to_json(out))
+    return 0
 
 
 def _migrate(settings: Settings, towns) -> None:
