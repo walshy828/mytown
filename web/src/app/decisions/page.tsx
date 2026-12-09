@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { VoteRow } from "@/components/blocks";
 import { DecisionRow } from "@/components/decision-row";
-import { Badge, Empty, fmtDate, Loading, PageHeader, Section } from "@/components/ui";
+import { Empty, fmtDate, Loading, PageHeader, Section } from "@/components/ui";
+import { BodyIcon, Icon } from "@/components/visual";
 import { getMeetings } from "@/lib/data";
 import { getDeadlines, getRecentVotes } from "@/lib/dashboard";
 import { getRankedDecisions } from "@/lib/priority";
@@ -109,10 +110,15 @@ async function Calendar({ deep }: { deep: boolean }) {
             {list.map((e, i) => (
               <li key={i} className="flex items-baseline gap-3 px-3 py-2 text-sm">
                 <span className="w-20 shrink-0 text-stone-500">{fmtDate(e.date)}</span>
-                <span className="min-w-0">
-                  {e.kind === "deadline" && <Badge tone="sky">deadline</Badge>}{" "}
-                  <Link href={e.href ?? "#"} className={`${e.canceled ? "text-stone-400 line-through" : e.important ? "font-medium" : ""} hover:underline`}>{e.label}</Link>
-                  {e.sub && <span className="text-stone-500"> · {e.sub}</span>}
+                <span className="flex min-w-0 items-start gap-2">
+                  {/* A meeting shows its board's icon; a deadline the "needs attention" clock. */}
+                  {e.kind === "deadline"
+                    ? <Icon name="Clock" size={15} className="mt-[3px] text-[var(--status-attention)]" label="Deadline" />
+                    : <BodyIcon name={e.label} size={15} className={`mt-[3px] ${e.canceled ? "text-stone-300" : "text-[var(--brand)]"}`} />}
+                  <span className="min-w-0">
+                    <Link href={e.href ?? "#"} className={`${e.canceled ? "text-stone-400 line-through" : e.important ? "font-medium" : ""} hover:underline`}>{e.label}</Link>
+                    {e.sub && <span className="text-stone-500"> · {e.sub}</span>}
+                  </span>
                 </span>
               </li>
             ))}

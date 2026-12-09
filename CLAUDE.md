@@ -104,6 +104,7 @@ Every new or changed page follows [docs/visual-language.md](docs/visual-language
   ink + `$` glyph, not green (green = done).
 - Boards and departments: `BodyIcon` / `BodyName` (slug → Lucide icon in `visual.ts`; add new boards there, a test checks).
   Topic areas: `AreaChip` (icon and tint from `topic_areas.yaml`). Board seats: `SeatGrid` (components/seats.tsx).
+  Who decides: `BodyChain`. Meeting attachments: `AttachmentIcons` + `AttachmentLegend`.
   The /government chart's tiles: `web/src/lib/org.ts`.
 - Tooltips explain but never carry what you need to read the page; use `Help` / `Term` (popover, opens on tap).
 - Amounts as small shapes (bars, seat grids, vote dots) with the number beside them. No stock photos.

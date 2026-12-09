@@ -3,9 +3,18 @@ import { Suspense } from "react";
 import { Badge, Empty, fmtDate, Loading, PageHeader } from "@/components/ui";
 import { SearchBox } from "@/components/search-box";
 import { HitList, SortLinks, WholeSiteLink } from "@/components/search-results";
-import { getBoards, getMeetingList } from "@/lib/dashboard";
+import { AttachmentIcons, type AttachmentKey, AttachmentLegend, BodyIcon, StatusPill } from "@/components/visual";
+import { getBoards, getMeetingList, type MeetingListRow } from "@/lib/dashboard";
 import { type SearchParams, type SearchSort, sectionQuery } from "@/lib/search";
 import { getView } from "@/lib/view";
+
+function attachments(m: MeetingListRow): Set<AttachmentKey> {
+  const has = new Set<AttachmentKey>();
+  for (const k of m.kinds) if (k === "agenda" || k === "packet" || k === "minutes") has.add(k);
+  if (m.has_video || m.kinds.includes("transcript")) has.add("video");
+  if (m.headline) has.add("summary");
+  return has;
+}
 
 export const metadata = { title: "Meetings" };
 
@@ -56,7 +65,7 @@ async function Archive({ searchParams }: { searchParams: Promise<Record<string, 
           {boards.filter((b) => b.meetings > 0).map((b) => (
             <li key={b.slug}>
               <Link href={link({ board: b.slug, page: 0 })} className={`flex justify-between gap-2 rounded px-2 py-1 ${board === b.slug ? "bg-stone-200 font-medium" : "hover:bg-stone-100"}`}>
-                <span>{b.name}</span><span className="text-stone-400">{b.meetings}</span>
+                <span className="flex items-start gap-1.5"><BodyIcon slug={b.slug} size={14} className="mt-[3px] text-stone-500" />{b.name}</span><span className="text-stone-400">{b.meetings}</span>
               </Link>
             </li>
           ))}
@@ -81,24 +90,26 @@ async function Archive({ searchParams }: { searchParams: Promise<Record<string, 
             <WholeSiteLink q={query} />
           </>
         ) : shown.length === 0 ? <Empty>No meetings found.</Empty> : (
+          <>
+          <AttachmentLegend className="justify-end" />
           <ul className="divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white">
             {shown.map((m) => (
               <li key={m.id} className="px-4 py-3">
-                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="w-28 shrink-0 text-sm text-stone-500">{fmtDate(m.meeting_date, { month: "short", day: "numeric", year: "numeric" })}</span>
-                  <Link href={`/meetings/${m.id}`} className={m.status === "canceled" ? "text-stone-400 line-through" : "font-medium hover:underline"}>{m.board}</Link>
-                  {m.status === "canceled" && <Badge tone="stone">canceled</Badge>}
-                  {m.status === "scheduled" && <Badge tone="sky">upcoming</Badge>}
+                  <Link href={`/meetings/${m.id}`} className={`inline-flex items-center gap-2 ${m.status === "canceled" ? "text-stone-400 line-through" : "font-medium hover:underline"}`}>
+                    <BodyIcon slug={m.board_slug} className={m.status === "canceled" ? "text-stone-300" : "text-[var(--brand)]"} />{m.board}
+                  </Link>
+                  {m.status === "canceled" && <StatusPill kind="quiet">canceled</StatusPill>}
+                  {m.status === "scheduled" && <StatusPill kind="active">upcoming</StatusPill>}
                   {m.importance === "high" && <Badge tone="brand">important</Badge>}
-                  <span className="ml-auto flex gap-2 text-xs text-stone-500">
-                    {m.kinds.map((k) => <span key={k}>{k}</span>)}
-                    {m.headline && <span className="text-emerald-700">summary</span>}
-                  </span>
+                  {m.status !== "canceled" && <AttachmentIcons className="ml-auto" has={attachments(m)} />}
                 </div>
-                {m.headline && <p className="mt-1 text-sm text-stone-600 sm:pl-[7.75rem]">{m.headline}</p>}
+                {m.headline && <p className="mt-1 text-sm text-stone-600 sm:pl-[9.25rem]">{m.headline}</p>}
               </li>
             ))}
           </ul>
+          </>
         )}
         {!query && (
           <div className="mt-4 flex justify-between text-sm">

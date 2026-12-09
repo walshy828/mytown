@@ -6,7 +6,8 @@ import { DecisionRow } from "@/components/decision-row";
 import { Bodies, EditorNote, HeatBadge, NewToFive, ScoreHelp, ScoreMeter, Sparkline, TrendTag } from "@/components/priority";
 import { firstSentence, NextStep, shortDecider } from "@/components/topic-bits";
 import { Empty, fmtDate, Loading, MoreLink, Section, usd } from "@/components/ui";
-import { GoalTag } from "@/components/visual";
+import { AreaMark, BodyChain, GoalTag, Icon } from "@/components/visual";
+import { type Area, getAreas } from "@/lib/areas";
 import { getMeetingHeadlines, getMeetings, getNews, getVacancies } from "@/lib/data";
 import { getCounts, getFiscalMetrics, getMoneyItems, getRecentVotes, getRisksAndOpportunities } from "@/lib/dashboard";
 import { getRankedDecisions, getRankHistory, getTopicScores, TOP_N, type TopicScore } from "@/lib/priority";
@@ -78,7 +79,8 @@ async function Overview() {
 // ---------------- The Southborough Five ----------------
 
 async function Five({ research }: { research: boolean }) {
-  const [scores, history] = await Promise.all([getTopicScores(), getRankHistory()]);
+  const [scores, history, areas] = await Promise.all([getTopicScores(), getRankHistory(), getAreas()]);
+  const areaOf = new Map(areas.map((a) => [a.area_id, a]));
   const top = scores.filter((t) => t.status !== "closed").slice(0, TOP_N);
   if (!top.length) return <Empty>No topics yet. They appear as meetings get AI summaries.</Empty>;
   return (
@@ -94,20 +96,22 @@ async function Five({ research }: { research: boolean }) {
         <span className="whitespace-nowrap"><MoreLink href="/topics"><span className="max-sm:hidden">See every topic</span><span className="sm:hidden">All topics</span></MoreLink></span>
       </div>
       <ol className="space-y-3">
-        {top.map((t) => <FiveCard key={t.topic_id} t={t} research={research}
+        {top.map((t) => <FiveCard key={t.topic_id} t={t} research={research} area={t.area_id ? areaOf.get(t.area_id) : undefined}
           weekAgo={history.known ? history.weekAgo.get(t.topic_id) ?? null : undefined} />)}
       </ol>
     </section>
   );
 }
 
-function FiveCard({ t, research, weekAgo }: { t: TopicScore; research: boolean; weekAgo: number | null | undefined }) {
+function FiveCard({ t, research, weekAgo, area }: { t: TopicScore; research: boolean; weekAgo: number | null | undefined; area?: Area }) {
   const decider = shortDecider(t.data.who_decides);
   return (
     <li className="group relative overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition hover:border-stone-300 hover:shadow-md">
       <div className="grid grid-cols-[2.25rem_1fr] md:grid-cols-[3.5rem_1fr_16rem]">
-        <div className="flex items-start justify-center bg-[var(--brand)] pt-4" aria-hidden>
-          <span className="font-display text-xl font-semibold text-[var(--accent)] md:text-3xl">{t.rank}</span>
+        <div className="flex flex-col items-center gap-3 bg-[var(--brand)] pt-4">
+          <span aria-hidden className="font-display text-xl font-semibold text-[var(--accent)] md:text-3xl">{t.rank}</span>
+          {/* The topic's area, so a schools topic looks different from a water one at a glance. */}
+          {area && <span className="hidden md:inline-flex"><AreaMark area={area} size={30} /></span>}
         </div>
         <div className="p-4 md:p-5">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -140,7 +144,7 @@ function FiveCard({ t, research, weekAgo }: { t: TopicScore; research: boolean; 
           {decider && (
             <div className="hidden md:block">
               <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">Who decides</p>
-              <p className="text-sm text-stone-800">{decider}</p>
+              <BodyChain names={decider.split(" → ")} className="mt-0.5 text-sm text-stone-800" />
             </div>
           )}
           {t.biggest_usd && (
@@ -149,10 +153,10 @@ function FiveCard({ t, research, weekAgo }: { t: TopicScore; research: boolean; 
               {t.biggest_src ? (
                 <Link href={t.biggest_src.href} {...(t.biggest_src.external ? { target: "_blank", rel: "noreferrer" } : {})} title={`Where this comes from: ${t.biggest_src.label}`}
                   className="relative z-10 block hover:underline">
-                  <span className="font-display text-lg font-semibold text-emerald-800">{usd(t.biggest_usd)}</span>
+                  <span className="inline-flex items-center gap-1.5 font-display text-lg font-semibold text-stone-900"><Icon name="Banknote" size={18} className="text-stone-500" />{usd(t.biggest_usd)}</span>
                   <span className="block text-xs text-stone-500 underline decoration-dotted">Source: {t.biggest_src.label}</span>
                 </Link>
-              ) : <p className="font-display text-lg font-semibold text-emerald-800">{usd(t.biggest_usd)}</p>}
+              ) : <p className="inline-flex items-center gap-1.5 font-display text-lg font-semibold text-stone-900"><Icon name="Banknote" size={18} className="text-stone-500" />{usd(t.biggest_usd)}</p>}
             </div>
           )}
         </aside>

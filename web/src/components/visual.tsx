@@ -132,3 +132,49 @@ export function GoalTag({ children = "Select Board goal", className = "" }: { ch
     </span>
   );
 }
+
+/** "Select Board → Advisory Committee → Town Meeting": each body with its icon, joined by arrows. */
+export function BodyChain({ names, className = "" }: { names: string[]; className?: string }) {
+  return (
+    <span className={`inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 ${className}`}>
+      {names.map((n, i) => (
+        <span key={n + i} className="inline-flex items-center gap-1.5">
+          {i > 0 && <Icon name="ArrowRight" size={12} className="text-stone-400" />}
+          <BodyName name={n} />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** What a meeting has, in a fixed order, so the columns line up down a list. */
+export const ATTACHMENTS: { key: "agenda" | "packet" | "minutes" | "video" | "summary"; icon: IconName; label: string }[] = [
+  { key: "agenda", icon: "ListChecks", label: "Agenda" },
+  { key: "packet", icon: "Files", label: "Packet" },
+  { key: "minutes", icon: "FileText", label: "Minutes" },
+  { key: "video", icon: "Video", label: "Video" },
+  { key: "summary", icon: "Sparkles", label: "AI summary" },
+];
+export type AttachmentKey = (typeof ATTACHMENTS)[number]["key"];
+
+/** A meeting's attachments as a row of icons: dark when present, faint when not (so "no minutes yet" shows).
+ *  Icon-only, so the words are in the label and the page shows AttachmentLegend once above the list. */
+export function AttachmentIcons({ has, className = "" }: { has: Set<AttachmentKey>; className?: string }) {
+  const present = ATTACHMENTS.filter((a) => has.has(a.key)).map((a) => a.label.toLowerCase());
+  return (
+    <span className={`inline-flex items-center gap-1.5 ${className}`} role="img"
+      aria-label={present.length ? `Has ${present.join(", ")}` : "Nothing posted yet"}
+      title={present.length ? `Has: ${present.join(", ")}` : "Nothing posted yet"}>
+      {ATTACHMENTS.map((a) => <Icon key={a.key} name={a.icon} size={15} className={has.has(a.key) ? "text-stone-600" : "text-stone-200"} />)}
+    </span>
+  );
+}
+
+export function AttachmentLegend({ className = "" }: { className?: string }) {
+  return (
+    <ul className={`flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-500 ${className}`} aria-label="Key">
+      {ATTACHMENTS.map((a) => <li key={a.key} className="inline-flex items-center gap-1"><Icon name={a.icon} size={13} className="text-stone-600" />{a.label}</li>)}
+      <li className="inline-flex items-center gap-1"><Icon name="FileText" size={13} className="text-stone-200" />Faint: not posted</li>
+    </ul>
+  );
+}

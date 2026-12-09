@@ -200,7 +200,15 @@ glance as seat grids; its cards use icons, `StatusPill` for open seats and terms
 ways in, each open-seat board with its seat grid (dashed squares when the member list doesn't have it), `BodyName` in
 the directory. On phones the tiles go two-up and drop their description line.
 
-**Phase 3: Meetings, Decisions, Home** (§4.3–4.5). The most-visited lists.
+**Phase 3: Meetings, Decisions, Home — done 2026-12-09.** New in components/visual.tsx: `BodyChain` (bodies with
+icons joined by arrows) and `AttachmentIcons` / `AttachmentLegend` (agenda, packet, minutes, video, AI summary in a fixed
+order; faint when not posted; the key shows once above the list). /meetings: board icon on each row and in the board
+filter, upcoming/canceled as `StatusPill`, attachment icons instead of words (`getMeetingList` now returns `has_video`).
+/decisions: "Decided by" with the body's icon, `GoalTag` and `MoneyTag` instead of grey reason chips, calendar entries
+marked by the board's icon or a clock for deadlines. Home (the Five): the topic area's mark under the rank number
+(desktop), "Who decides" as a `BodyChain`, biggest dollar figure in ink with a banknote glyph instead of green. Not done
+from §4.3–4.5: a tint on meetings tied to a top-five topic, and a per-household figure in the tax-impact tooltip (needs
+the household helper from roadmap §1).
 
 **Phase 4: Topic pages, meeting detail, goals, documents, search** (§4.6–4.9).
 

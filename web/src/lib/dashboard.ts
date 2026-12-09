@@ -137,13 +137,14 @@ export async function getTopic(topicId: string) {
 
 export type MeetingListRow = {
   id: number; meeting_date: string; status: string; board: string; board_slug: string; priority: number;
-  kinds: string[]; headline: string | null; importance: string | null;
+  kinds: string[]; has_video: boolean; headline: string | null; importance: string | null;
 };
 
 export async function getMeetingList(opts: { board?: string; limit?: number; offset?: number }) {
   return q<MeetingListRow>(
     `SELECT m.id, to_char(m.meeting_date,'YYYY-MM-DD') AS meeting_date, m.status, b.name AS board, b.slug AS board_slug, b.priority,
             coalesce((SELECT array_agg(DISTINCT d.kind) FROM documents d WHERE d.meeting_id=m.id), '{}') AS kinds,
+            coalesce(array_length(m.video_urls, 1), 0) > 0 AS has_video,
             s.summary->>'headline' AS headline, s.summary->>'importance' AS importance
        FROM meetings m JOIN boards b ON b.id = m.board_id LEFT JOIN meeting_summaries s ON s.meeting_id = m.id
       WHERE m.town_slug = $1 AND ($2::text IS NULL OR b.slug = $2)

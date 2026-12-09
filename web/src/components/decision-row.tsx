@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { RankedDecision } from "@/lib/priority";
 import { daysUntil, fmtDate, usd } from "./ui";
+import { BodyName, GoalTag, MoneyTag } from "./visual";
 
 function When({ date }: { date: string | null }) {
   if (!date) return (
@@ -23,12 +24,7 @@ function When({ date }: { date: string | null }) {
 export function DecisionRow({ r, research }: { r: RankedDecision; research: boolean }) {
   const it = r.item, d = it.decision;
   const who = d.decided_by_body ?? r.board;
-  const reasons = [
-    r.why.strategic && "Select Board goal",
-    r.why.usd && `${usd(r.why.usd)} at stake`,
-    r.why.tax && `${r.why.tax} tax impact`,
-    r.why.board_weight >= 3 && `decided by ${who}`,
-  ].filter(Boolean) as string[];
+  const money = [r.why.usd && `${usd(r.why.usd)} at stake`, r.why.tax && `${r.why.tax} tax impact`].filter(Boolean) as string[];
   return (
     <li className="flex gap-4 rounded-xl border border-stone-200 bg-white p-4">
       <When date={d.decide_by} />
@@ -41,11 +37,14 @@ export function DecisionRow({ r, research }: { r: RankedDecision; research: bool
         </div>
         <p className="mt-1 text-sm text-stone-700">
           <span className="font-medium text-stone-900">Next: </span>{d.next_step ?? "Decision expected"}
-          <span className="text-stone-500"> · {who}</span>
+        </p>
+        <p className="mt-1 text-sm text-stone-600">
+          <span className="text-stone-500">Decided by </span><BodyName name={who} />
         </p>
         {research && <p className="mt-1 text-sm text-stone-600">{it.summary}</p>}
         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
-          {reasons.map((x) => <span key={x} className="rounded-full bg-stone-100 px-2 py-0.5 text-stone-700">{x}</span>)}
+          {r.why.strategic && <GoalTag />}
+          {money.map((x) => <MoneyTag key={x}>{x}</MoneyTag>)}
           {r.topic_title && <Link href={`/topics/${it.topic_id}`} className="rounded-full px-1 text-[var(--brand)] hover:underline">{r.topic_title} →</Link>}
         </div>
         {research && (
