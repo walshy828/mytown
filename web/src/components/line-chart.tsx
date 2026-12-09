@@ -8,6 +8,8 @@ import type { ChartHelp } from "@/lib/budget-help";
 import { FORMATS, type FmtName } from "@/lib/fmt";
 
 const LIMIT_COLOR = "#52514e";
+/** Rough width of a chart label in SVG units (digits are tabular, ~0.6em; bold runs a little wider). Errs wide so labels never clip. */
+const textW = (s: string, size: number, bold = false) => s.length * size * (bold ? 0.64 : 0.6);
 
 /** Moving the pointer, tapping, or pressing arrow keys selects a point; leaving (mouse) or Escape clears it. */
 function useActive(n: number) {
@@ -50,13 +52,20 @@ export function LineChart({ title, subtitle, points, fmt, axisFmt, zeroBased = f
   const rf = ratio ? FORMATS[ratio.fmt] : f;
   const { active, setActive, keys } = useActive(pts.length);
 
-  const W = wide ? 640 : 400, H0 = 190, m = { t: 12, r: secondary ? 104 : 58, b: 24, l: 46 };
-  const panel = rat?.length ? { top: H0 + 26, h: 46 } : null;
-  const H = panel ? panel.top + panel.h + 8 : H0;
-  const iw = W - m.l - m.r, ih = H0 - m.t - m.b;
   const vals = [...pts, ...(sec ?? []), ...(cmp ?? [])].map((p) => p.value);
   const ticks = niceTicks(zeroBased ? Math.min(0, ...vals) : Math.min(...vals), Math.max(...vals));
   const lo = ticks[0], hi = ticks[ticks.length - 1];
+  // ratio panel ticks (needed here so the left margin fits their labels too)
+  const rticks = rat?.length ? niceTicks(Math.min(...rat.map((p) => p.value)), Math.max(...rat.map((p) => p.value)), 2) : [];
+  // Margins grow to fit the widest axis label (left) and end label (right), so long values like "$150,000" are never clipped.
+  const axisW = Math.max(...ticks.map((t) => textW(af(t), 11)), ...rticks.map((t) => textW(rf(t), 10)));
+  const endTexts = [`${secondary ? `${primaryName} ` : ""}${pts.length ? f(pts[pts.length - 1].value) : ""}`, ...(sec?.length ? [`${secondary!.name} ${f(sec[sec.length - 1].value)}`] : [])];
+  const endW = Math.max(...endTexts.map((t) => textW(t, 12, true)));
+  const W = wide ? 640 : 400, H0 = 190;
+  const m = { t: 12, r: Math.max(secondary ? 104 : 58, endW + 14), b: 24, l: Math.max(46, axisW + 12) };
+  const panel = rat?.length ? { top: H0 + 26, h: 46 } : null;
+  const H = panel ? panel.top + panel.h + 8 : H0;
+  const iw = W - m.l - m.r, ih = H0 - m.t - m.b;
   const x = (i: number) => m.l + (pts.length === 1 ? iw / 2 : (i / (pts.length - 1)) * iw);
   const y = (v: number) => m.t + ih - ((v - lo) / (hi - lo || 1)) * ih;
   const line = (arr: Pt[]) => pts.flatMap((p, i) => { const q = arr.find((r) => r.label === p.label); return q ? [`${i ? "L" : "M"}${x(i).toFixed(1)},${y(q.value).toFixed(1)}`] : []; }).join("").replace(/^L/, "M");
@@ -67,7 +76,6 @@ export function LineChart({ title, subtitle, points, fmt, axisFmt, zeroBased = f
   const labelEvery = Math.ceil(pts.length / 8);
 
   // ratio panel scale
-  const rticks = rat?.length ? niceTicks(Math.min(...rat.map((p) => p.value)), Math.max(...rat.map((p) => p.value)), 2) : [];
   const rlo = rticks[0] ?? 0, rhi = rticks[rticks.length - 1] ?? 1;
   const ry = (v: number) => (panel ? panel.top + panel.h - ((v - rlo) / (rhi - rlo || 1)) * panel.h : 0);
   const rpath = rat?.length ? pts.flatMap((p, i) => { const q = rat.find((r) => r.label === p.label); return q ? [`${i ? "L" : "M"}${x(i).toFixed(1)},${ry(q.value).toFixed(1)}`] : []; }).join("").replace(/^L/, "M") : "";

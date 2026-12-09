@@ -20,7 +20,9 @@ export function BarChart({ title, subtitle, items, fmt, source, help }: {
   const sorted = [...items].sort((a, b) => b.value - a.value);
   const max = Math.max(...sorted.map((i) => i.value), 1);
   const total = sorted.reduce((s, i) => s + i.value, 0);
-  const W = 560, row = 30, bar = 18, labelW = 170, valueW = 90;
+  const valueText = (v: number) => `${fmt(v)}${total ? ` · ${Math.round((v / total) * 100)}%` : ""}`;
+  // room after the longest bar for its value label (~0.6em per character at 12px), so it never runs off the edge
+  const W = 560, row = 30, bar = 18, labelW = 170, valueW = Math.max(90, (sorted[0] ? valueText(sorted[0].value).length : 0) * 7.2 + 10);
   const iw = W - labelW - valueW;
   const H = sorted.length * row + 4;
   return (
@@ -41,7 +43,7 @@ export function BarChart({ title, subtitle, items, fmt, source, help }: {
               </text>
               <path d={d} fill={C.series} />
               <text x={labelW + w + 6} y={yy + bar / 2} dy="0.32em" fontSize={12} fill={C.ink2} className="tabular-nums">
-                {fmt(it.value)}{total ? ` · ${Math.round((it.value / total) * 100)}%` : ""}
+                {valueText(it.value)}
               </text>
               <rect x={0} y={i * row} width={W} height={row} fill="transparent">
                 <title>{`${it.label}: ${fmt(it.value)} (${total ? Math.round((it.value / total) * 100) : 0}% of total)`}</title>
