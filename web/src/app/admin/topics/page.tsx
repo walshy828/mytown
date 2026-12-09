@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import { HeatBadge } from "@/components/priority";
 import { TOP_N } from "@/lib/priority";
 import { fmtWhen } from "@/lib/sources";
-import { type AdminTopic, type EnrichRun, getAdminTopics, getEnrichRuns, getEvidenceCounts, getProposals } from "@/lib/topics-admin";
+import { type AdminTopic, type EnrichRun, getAdminTopics, getEnrichRuns, getEvidenceCounts, getQueue, QUEUE_SORTS, type QueueSort } from "@/lib/topics-admin";
+import { FreshBadge, Span } from "./review-bits";
 import { EnrichForm } from "../run-controls";
 import { StatusBadge } from "../run-views";
 import { EditableRow, ProposalActions, TopicForm, TopicList } from "./forms";
@@ -23,7 +24,14 @@ export default function TopicsAdminPage({ searchParams }: PageProps<"/admin/topi
 async function TopicsAdmin({ searchParams }: { searchParams: PageProps<"/admin/topics">["searchParams"] }) {
   const sp = await searchParams;
   const all = sp.proposals === "all";
-  const [topics, { rows: proposals, total }, ev, runs] = await Promise.all([getAdminTopics(), getProposals(all ? 1000 : 40),
+  const sort = (QUEUE_SORTS.find((o) => o.v === sp.sort)?.v ?? "default") as QueueSort;
+  const queueHref = (o: { all?: boolean; sort?: QueueSort }) => {
+    const u = new URLSearchParams();
+    if (o.all ?? all) u.set("proposals", "all");
+    if ((o.sort ?? sort) !== "default") u.set("sort", o.sort ?? sort);
+    return `/admin/topics${u.size ? `?${u}` : ""}#review`;
+  };
+  const [topics, { rows: proposals, total }, ev, runs] = await Promise.all([getAdminTopics(), getQueue(all ? 1000 : 40, sort),
     getEvidenceCounts(), getEnrichRuns()]);
   const enriching = runs.some((r) => r.status === "running" && !r.finished_at);
   const options = topics.filter((t) => !t.hidden).map((t) => ({ id: t.topic_id, title: t.title }))
@@ -75,19 +83,29 @@ async function TopicsAdmin({ searchParams }: { searchParams: PageProps<"/admin/t
         <p className="text-sm text-stone-600">
           Topic ids the AI made up while reading documents that don&apos;t match a topic yet. <strong>Merge</strong> one into the topic it
           belongs to (its evidence then counts there), <strong>create</strong> it as a new topic, or mark it <strong>not a topic</strong>.
-          Suggestions are by name only; check before merging.
+          Suggestions are by name only; check before merging. <strong>Research</strong> opens one item with its documents, the topics it
+          might belong to and newer records that use its words, then steps through the queue. Items marked <em>stale</em> have
+          nothing in over three years and are usually not topics.
         </p>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-stone-500">Sort:</span>
+          {QUEUE_SORTS.map((o) => o.v === sort
+            ? <span key={o.v} className="rounded-md bg-stone-800 px-2 py-0.5 text-white">{o.label}</span>
+            : <Link key={o.v} href={queueHref({ sort: o.v })} className="rounded-md border border-stone-300 bg-white px-2 py-0.5 hover:bg-stone-50">{o.label}</Link>)}
+        </div>
         {proposals.length ? (
           <ul className="divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white">
             {proposals.map((p) => (
               <li key={p.id} className="space-y-2 p-3">
-                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <span className="font-medium">{p.title ?? p.topic_id}</span>
+                <div className="flex items-start gap-3">
+                <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <Link href={`/admin/topics/review/${p.id}${sort === "default" ? "" : `?sort=${sort}`}`} className="font-medium hover:underline">{p.title ?? p.topic_id}</Link>
                   <code className="text-xs text-stone-500">{p.topic_id}</code>
+                  <FreshBadge last={p.last} />
                   <span className="text-xs text-stone-500">
-                    {p.payload.mentions ?? 0} mentions in {p.payload.documents ?? 0} document{p.payload.documents === 1 ? "" : "s"}
-                    {p.payload.last ? ` · latest ${p.payload.last}` : ""}
-                  </span>
+                    {p.payload.mentions ?? 0} mentions in {p.payload.documents ?? 0} document{p.payload.documents === 1 ? "" : "s"} · </span>
+                  <Span first={p.first} last={p.last} />
+                  {p.boards.length > 0 && <span className="text-xs text-stone-400">{p.boards.join(", ")}</span>}
                   {p.payload.model && (
                     <span className="block w-full text-xs text-sky-900">
                       AI recommends: <strong>{p.payload.model.action === "merge" ? `merge into ${options.find((o) => o.id === p.payload.model?.into)?.title ?? p.payload.model.into}`
@@ -101,6 +119,8 @@ async function TopicsAdmin({ searchParams }: { searchParams: PageProps<"/admin/t
                     </span>
                   )}
                 </div>
+                <Link href={`/admin/topics/review/${p.id}${sort === "default" ? "" : `?sort=${sort}`}`} className="shrink-0 rounded-md border border-stone-300 px-2 py-0.5 text-sm text-[var(--brand)] hover:bg-stone-50">Research →</Link>
+                </div>
                 <ProposalActions id={p.id} title={p.payload.model?.action === "create" && p.payload.model.title ? p.payload.model.title : p.title ?? p.topic_id}
                   suggested={p.payload.model?.action === "merge" ? p.payload.model.into : p.kind === "merge" ? p.target_id : null} />
               </li>
@@ -108,7 +128,7 @@ async function TopicsAdmin({ searchParams }: { searchParams: PageProps<"/admin/t
           </ul>
         ) : <p className="text-sm text-stone-500">Nothing waiting.</p>}
         {!all && total > proposals.length && (
-          <Link href="/admin/topics?proposals=all#review" className="text-sm text-[var(--brand)] hover:underline">Show all {total}</Link>
+          <Link href={queueHref({ all: true })} className="text-sm text-[var(--brand)] hover:underline">Show all {total}</Link>
         )}
       </section>
 

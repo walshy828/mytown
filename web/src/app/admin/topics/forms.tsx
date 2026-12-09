@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { createTopic, decideProposal, matchTopic, mergeTopic, type TopicState, updateTopic } from "./actions";
 
@@ -130,9 +131,19 @@ export function MergeForm({ from }: { from: string }) {
   );
 }
 
-export function ProposalActions({ id, title, suggested }: { id: number; title: string; suggested: string | null }) {
+/** After a decision: what happened, and the way on to the next item when there is one. */
+function Decided({ state, next }: { state: TopicState; next?: string | null }) {
+  return (
+    <span className="flex flex-wrap items-center gap-3">
+      {msg(state)}
+      {next && <Link href={next} className={btn}>Next item →</Link>}
+    </span>
+  );
+}
+
+export function ProposalActions({ id, title, suggested, next }: { id: number; title: string; suggested: string | null; next?: string | null }) {
   const [state, action, pending] = useActionState<TopicState, FormData>(decideProposal, null);
-  if (state?.ok) return msg(state);
+  if (state?.ok) return <Decided state={state} next={next} />;
   return (
     <form action={action} className="flex flex-wrap items-center gap-2">
       <input type="hidden" name="id" value={id} />
@@ -142,6 +153,20 @@ export function ProposalActions({ id, title, suggested }: { id: number; title: s
       <input name="title" defaultValue={title} className={`${input} w-auto max-w-[14rem]`} aria-label="Title for a new topic" />
       <button name="decision" value="create" disabled={pending} className={btn2}>Create topic</button>
       <button name="decision" value="reject" disabled={pending} className="px-2 text-sm text-stone-500 hover:text-red-700">Not a topic</button>
+      {msg(state)}
+    </form>
+  );
+}
+
+/** One-click merge from a related-topic card on the research page. */
+export function MergeIntoButton({ id, into, next }: { id: number; into: string; next?: string | null }) {
+  const [state, action, pending] = useActionState<TopicState, FormData>(decideProposal, null);
+  if (state?.ok) return <Decided state={state} next={next} />;
+  return (
+    <form action={action} className="flex items-center gap-2">
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="into" value={into} />
+      <button name="decision" value="merge" disabled={pending} className={btn2}>{pending ? "Merging…" : "Merge into this"}</button>
       {msg(state)}
     </form>
   );

@@ -54,11 +54,13 @@ class StaticTokens:
 
     def __init__(self, spec: str):
         self.tokens: list[tuple[bytes, str, list[str]]] = []
-        for part in filter(None, (p.strip() for p in spec.split(","))):
-            name, _, rest = part.partition("=")
+        for i, part in enumerate(filter(None, (p.strip() for p in spec.split(","))), 1):
+            name, eq, rest = part.partition("=")
             token, _, scope = rest.rpartition(":")
-            if not name or len(token) < 24 or scope not in ("read", "admin"):
-                raise ValueError(f"MCP_TOKENS entry {name or part[:8]!r}: use name=<token of 24+ chars>:read|admin")
+            if not eq or not name or len(name) > 40 or len(token) < 24 or scope not in ("read", "admin"):
+                # Never echo the entry: it holds a secret.
+                raise ValueError(f"MCP_TOKENS entry {i} is malformed: use name=<token of 24+ chars>:read|admin, "
+                                 "e.g. laptop=<openssl rand -hex 32>:admin")
             scopes = [READ_SCOPE] + ([ADMIN_SCOPE] if scope == "admin" else [])
             self.tokens.append((hashlib.sha256(token.encode()).digest(), name, scopes))
         if not self.tokens:
