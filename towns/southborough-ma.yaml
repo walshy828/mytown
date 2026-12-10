@@ -255,6 +255,15 @@ sources:
     enrollment_districts: {"02760000": Southborough, "07300000": Northboro-Southboro Regional, "02130000": Northborough,
                            "03210000": Westborough, "01390000": Hopkinton, "02880000": Sudbury, "03150000": Wayland, "00140000": Ashland}
     school_codes: {"02760050": Woodward, "02760008": Finn, "02760020": Neary, "02760305": Trottier, "07300505": Algonquin (all students)}
+    # Statewide district reports for the Schools page's comparisons: every district each year, so ranks are statewide.
+    # ppx = spending per pupil, teacherdata = teachers (FTE) and student/teacher ratio, teachersalaries = average teacher
+    # salary, mcas = grades 3-8 % meeting or exceeding expectations, accountability = the state's classification.
+    comparison_years:
+      ppx: [2019, 2020, 2021, 2022, 2023, 2024]
+      teacherdata: [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]
+      teachersalaries: [2019, 2020, 2021, 2022, 2023, 2024]
+      mcas: [2019, 2021, 2022, 2023, 2024, 2025, 2026]
+      accountability: [2023, 2024, 2025, 2026]
 
   # Population, households, housing mix, age and income for the About page. Needs CENSUS_API_KEY in .env.
   # Southborough is the "Southborough town" county subdivision in Worcester County (FIPS 027) - verify on first run.

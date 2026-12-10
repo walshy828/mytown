@@ -1,0 +1,921 @@
+{
+ "as_of": "2026-12-09",
+ "source_note": "Southborough School Committee packet, December 9, 2026 (FY28 recommended budget presentation)",
+ "district": {
+  "name": "Southborough Public Schools (PreK-8)",
+  "union": "Southborough's PreK-8 schools share a superintendent and central office with Northborough's schools and the Algonquin Regional High School (Superintendency Union #3). Southborough students in grades 9-12 go to Algonquin, which both towns run together and pay for by a formula based on enrollment.",
+  "mission": "Educate, inspire, and challenge all students.",
+  "vision": [
+   "Collaborators",
+   "Critical and creative thinkers",
+   "Communicators",
+   "Socially and civically engaged",
+   "Growth-oriented",
+   "Healthy and balanced"
+  ],
+  "vision_cite": {
+   "doc": 59,
+   "page": 42,
+   "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=42",
+   "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+   "date": "2026-12-09"
+  },
+  "leaders": [
+   {
+    "name": "Gregory L. Martineau",
+    "role": "Superintendent of Schools",
+    "note": "Shared by the Northborough, Southborough and Algonquin districts."
+   },
+   {
+    "name": "Rebecca Pellegrino",
+    "role": "Assistant Superintendent of Finance",
+    "note": "Builds and reports the budget."
+   },
+   {
+    "name": "Keith Lavoie",
+    "role": "Assistant Superintendent of Operations",
+    "note": "Buildings, capital projects, food services."
+   }
+  ],
+  "leaders_cite": {
+   "doc": 59,
+   "page": 71,
+   "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=71",
+   "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+   "date": "2026-12-09"
+  }
+ },
+ "schools": [
+  {
+   "id": "finn",
+   "name": "Finn School",
+   "short": "Finn",
+   "grades": "PreK-1",
+   "principal": "Deb Lemieux",
+   "note": "Preschool, kindergarten and grade 1."
+  },
+  {
+   "id": "woodward",
+   "name": "Woodward School",
+   "short": "Woodward",
+   "grades": "2-3",
+   "principal": "Steve Mucci"
+  },
+  {
+   "id": "neary",
+   "name": "Margaret A. Neary Elementary School",
+   "short": "Neary",
+   "grades": "4-5",
+   "principal": "Tom Millett",
+   "note": "The building the Elementary School Building Committee is planning to renovate."
+  },
+  {
+   "id": "trottier",
+   "name": "P. Brent Trottier Middle School",
+   "short": "Trottier",
+   "grades": "6-8",
+   "principal": "Gary Hreschuk"
+  },
+  {
+   "id": "algonquin",
+   "name": "Algonquin Regional High School",
+   "short": "Algonquin",
+   "grades": "9-12",
+   "regional": true,
+   "note": "Shared with Northborough and run by the Northborough-Southborough Regional School Committee. Southborough pays an assessment."
+  }
+ ],
+ "principals_cite": {
+  "meeting": 42,
+  "url": "/meetings/42",
+  "label": "Southborough School Committee, 2026-09-09",
+  "date": "2026-09-09"
+ },
+ "class_sizes": {
+  "as_of": "2026-11-16",
+  "cite": {
+   "doc": 59,
+   "page": 19,
+   "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=19",
+   "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+   "date": "2026-12-09"
+  },
+  "targets": [
+   {
+    "grades": "K-2",
+    "range": "16-20"
+   },
+   {
+    "grades": "3-5",
+    "range": "16-22"
+   },
+   {
+    "grades": "6-8",
+    "range": "18-24"
+   }
+  ],
+  "schools": [
+   {
+    "school": "finn",
+    "pupils": 248,
+    "teachers": 14,
+    "ratio": 17.71,
+    "grades": [
+     {
+      "g": "K",
+      "n": 126,
+      "t": 7
+     },
+     {
+      "g": "1",
+      "n": 122,
+      "t": 7
+     }
+    ],
+    "preschool": 67
+   },
+   {
+    "school": "woodward",
+    "pupils": 255,
+    "teachers": 14,
+    "ratio": 18.21,
+    "grades": [
+     {
+      "g": "2",
+      "n": 136,
+      "t": 7
+     },
+     {
+      "g": "3",
+      "n": 119,
+      "t": 7
+     }
+    ]
+   },
+   {
+    "school": "neary",
+    "pupils": 294,
+    "teachers": 15,
+    "ratio": 19.6,
+    "grades": [
+     {
+      "g": "4",
+      "n": 156,
+      "t": 8
+     },
+     {
+      "g": "5",
+      "n": 138,
+      "t": 7
+     }
+    ]
+   },
+   {
+    "school": "trottier",
+    "pupils": 417,
+    "teachers": 21,
+    "ratio": 19.86,
+    "grades": [
+     {
+      "g": "6",
+      "n": 126,
+      "t": 7
+     },
+     {
+      "g": "7",
+      "n": 159,
+      "t": 7
+     },
+     {
+      "g": "8",
+      "n": 132,
+      "t": 7
+     }
+    ]
+   }
+  ],
+  "total_k8": 1214,
+  "projection_fy28": {
+   "k8": 1236,
+   "preschool": 64,
+   "source": "NESDEC projection as of October 21, 2026"
+  },
+  "projection_note": "The district says enrollment is steady and matches the town's demographic projections (RLS).",
+  "projection_cite": {
+   "doc": 59,
+   "page": 67,
+   "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=67",
+   "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+   "date": "2026-12-09"
+  }
+ },
+ "current_year": {
+  "fiscal_year": 2027,
+  "appropriated": 26114718,
+  "appropriated_cite": {
+   "doc": 59,
+   "page": 53,
+   "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=53",
+   "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+   "date": "2026-12-09"
+  },
+  "spending": {
+   "as_of": "2026-10-31",
+   "ending_balance": 332720,
+   "ending_balance_pct": 1.27,
+   "text": "Four months in, the district projects ending the year $332,720 under budget (1.27% of the operating budget). Four function codes are over budget (district administration, business and finance, human resources and infrastructure) after staff costs were moved to the food services and extended-day accounts.",
+   "cite": {
+    "doc": 59,
+    "page": 67,
+    "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=67",
+    "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+    "date": "2026-12-09"
+   }
+  },
+  "grants": {
+   "total": 747857,
+   "text": "Federal and state grants (Titles I-IV, IDEA, early childhood). Slightly less than FY26; Title I funding returned.",
+   "cite": {
+    "doc": 59,
+    "page": 68,
+    "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=68",
+    "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+    "date": "2026-12-09"
+   }
+  },
+  "revolving": {
+   "as_of": "2026-10-31",
+   "cite": {
+    "doc": 59,
+    "page": 36,
+    "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=36",
+    "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+    "date": "2026-12-09"
+   },
+   "funds": [
+    {
+     "name": "Food services",
+     "balance": 71701,
+     "projected": 505722
+    },
+    {
+     "name": "Facility rentals",
+     "balance": 70319,
+     "projected": 106199
+    },
+    {
+     "name": "Extended day program",
+     "balance": 482042,
+     "projected": 987163
+    },
+    {
+     "name": "Southborough preschool",
+     "balance": 54533,
+     "projected": 106939
+    }
+   ],
+   "note": "Fees, not taxes, pay for these programs. The projected balance is after this year's expected revenue and known payroll."
+  },
+  "projects": {
+   "as_of": "2026-10-31",
+   "cite": {
+    "doc": 59,
+    "page": 37,
+    "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=37",
+    "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+    "date": "2026-12-09"
+   },
+   "items": [
+    {
+     "name": "Neary roof replacement",
+     "allocated": 4500000,
+     "spent": 1618154,
+     "committed": 938646,
+     "status": "done",
+     "text": "Construction is complete; close-out takes two to four weeks. Final contracts total $2,824,343, about $1.68 million under the $4.5 million Town Meeting approved.",
+     "text_cite": {
+      "doc": 59,
+      "page": 11,
+      "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=11",
+      "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+      "date": "2026-12-09"
+     }
+    },
+    {
+     "name": "Trottier roof replacement",
+     "allocated": 8833964,
+     "spent": 183337,
+     "committed": 722393,
+     "status": "active",
+     "text": "In the state's Accelerated Repair Program (MSBA), which pays back part of the cost. Final design goes to the MSBA by December 15, 2026; contract award about January 31, 2027; construction June 25 to September 2027.",
+     "text_cite": {
+      "doc": 59,
+      "page": 12,
+      "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=12",
+      "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+      "date": "2026-12-09"
+     }
+    },
+    {
+     "name": "Security system upgrades",
+     "allocated": 1400000,
+     "spent": 35015,
+     "committed": 1314867,
+     "status": "active",
+     "text": "Most of the money is committed to contracts."
+    },
+    {
+     "name": "Finn floor replacement",
+     "allocated": 810000,
+     "spent": 0,
+     "committed": 9500,
+     "status": "active",
+     "text": "RGB Architects began design October 20, 2026 and is testing moisture under the floors. Final report January 2027; bidding early 2027; main work summer 2027.",
+     "text_cite": {
+      "doc": 59,
+      "page": 13,
+      "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=13",
+      "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+      "date": "2026-12-09"
+     }
+    },
+    {
+     "name": "Technology and classroom equipment",
+     "allocated": 365000,
+     "spent": 349915,
+     "committed": 10280,
+     "status": "done",
+     "text": "The classroom technology refresh is nearly complete."
+    }
+   ]
+  }
+ },
+ "next_year": {
+  "fiscal_year": 2028,
+  "recommended": 26893215,
+  "increase": 778497,
+  "increase_pct": 2.98,
+  "cite": {
+   "doc": 59,
+   "page": 60,
+   "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=60",
+   "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+   "date": "2026-12-09"
+  },
+  "history": [
+   {
+    "fy": 2026,
+    "label": "Approved",
+    "amount": 25112786,
+    "increase": 853822,
+    "pct": 3.52,
+    "added": "Grades K-5 math curriculum; 1.0 math specialist"
+   },
+   {
+    "fy": 2027,
+    "label": "Approved",
+    "amount": 26114718,
+    "increase": 1001932,
+    "pct": 3.99,
+    "added": "Level services"
+   },
+   {
+    "fy": 2028,
+    "label": "Recommended",
+    "amount": 26893215,
+    "increase": 778497,
+    "pct": 2.98,
+    "added": "Grade 7 science curriculum; staff device replacement; 1.3 fewer positions"
+   }
+  ],
+  "history_cite": {
+   "doc": 59,
+   "page": 50,
+   "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=50",
+   "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+   "date": "2026-12-09"
+  },
+  "stages": [
+   {
+    "stage": "Requests from schools and departments",
+    "month": "October",
+    "amount": 29513273,
+    "increase": 3398555,
+    "pct": 13.01
+   },
+   {
+    "stage": "Preliminary budget",
+    "month": "November",
+    "amount": 27514571,
+    "increase": 1399853,
+    "pct": 5.36
+   },
+   {
+    "stage": "Superintendent's recommended budget",
+    "month": "December",
+    "amount": 26893215,
+    "increase": 778497,
+    "pct": 2.98
+   },
+   {
+    "stage": "School Committee vote",
+    "month": "January 13",
+    "amount": null
+   }
+  ],
+  "stages_cite": {
+   "doc": 59,
+   "page": 53,
+   "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=53",
+   "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+   "date": "2026-12-09"
+  },
+  "one_percent": 261147,
+  "one_percent_cite": {
+   "doc": 59,
+   "page": 52,
+   "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=52",
+   "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+   "date": "2026-12-09"
+  },
+  "drivers": {
+   "text": "Salaries are about 80% of the increase. The other big drivers are special education tuition, busing, utilities and building upkeep.",
+   "cite": {
+    "doc": 59,
+    "page": 69,
+    "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=69",
+    "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+    "date": "2026-12-09"
+   },
+   "lines": [
+    {
+     "name": "Busing (regular transportation)",
+     "fy27": 606560,
+     "fy28": 686555,
+     "pct": 13.19
+    },
+    {
+     "name": "Building maintenance",
+     "fy27": 266600,
+     "fy28": 286800,
+     "pct": 7.58
+    },
+    {
+     "name": "Instructional materials",
+     "fy27": 104985,
+     "fy28": 117051,
+     "pct": 11.49
+    },
+    {
+     "name": "Heating",
+     "fy27": 226000,
+     "fy28": 237000,
+     "pct": 4.87
+    }
+   ],
+   "lines_cite": {
+    "doc": 59,
+    "page": 55,
+    "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=55",
+    "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+    "date": "2026-12-09"
+   },
+   "other": "Tuition for students placed in private special education schools was projected in November to rise 41%, heating 22.5% and electricity about 10%.",
+   "other_cite": {
+    "doc": 59,
+    "page": 69,
+    "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=69",
+    "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+    "date": "2026-12-09"
+   }
+  },
+  "offsets": {
+   "total": 2620058,
+   "cite": {
+    "doc": 59,
+    "page": 54,
+    "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=54",
+    "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+    "date": "2026-12-09"
+   },
+   "items": [
+    {
+     "name": "FY27 Circuit Breaker reimbursement (special education)",
+     "amount": 1417012,
+     "one_time": true
+    },
+    {
+     "name": "FY27 Circuit Breaker reimbursement (special education transportation)",
+     "amount": 333918,
+     "one_time": true
+    },
+    {
+     "name": "FY28 Circuit Breaker reimbursement",
+     "amount": 200000,
+     "one_time": false
+    },
+    {
+     "name": "Line-item reductions (November)",
+     "amount": 247772,
+     "one_time": false
+    },
+    {
+     "name": "Line-item reductions (December)",
+     "amount": 342131,
+     "one_time": false
+    },
+    {
+     "name": "1.3 fewer positions",
+     "amount": 79225,
+     "one_time": false
+    }
+   ]
+  },
+  "staffing": {
+   "cut_fy28": 1.3,
+   "level_funded_positions": 10,
+   "level_funded_cut": 778497,
+   "level_funded_text": "Holding FY28 to the FY27 amount would take another $778,497 out, about 10 more positions, with larger classes and fewer programs and student supports.",
+   "level_funded_cite": {
+    "doc": 59,
+    "page": 58,
+    "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=58",
+    "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+    "date": "2026-12-09"
+   },
+   "prior_cuts": [
+    {
+     "fy": 2025,
+     "fte": 2.4,
+     "roles": "Instructional technology teacher (1.0), physical education teacher (0.4), tutor (1.0)"
+    },
+    {
+     "fy": 2026,
+     "fte": 3.0,
+     "roles": "Instructional technology teacher (1.0), librarian (1.0), educator support professional (1.0)"
+    },
+    {
+     "fy": 2027,
+     "fte": 1.0,
+     "roles": "Tutor (1.0)"
+    }
+   ],
+   "prior_cite": {
+    "doc": 59,
+    "page": 59,
+    "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=59",
+    "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+    "date": "2026-12-09"
+   }
+  }
+ },
+ "priorities": {
+  "cite": {
+   "doc": 59,
+   "page": 48,
+   "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=48",
+   "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+   "date": "2026-12-09"
+  },
+  "groups": [
+   {
+    "name": "Empowering learners",
+    "items": [
+     "Attract, retain and support high-quality educators and staff",
+     "Keep student-to-teacher ratios in the target ranges",
+     "Keep existing instructional programs first",
+     "Maintain high-quality programs and services for every student",
+     "Plan ahead for special education costs"
+    ]
+   },
+   {
+    "name": "Finance and operations",
+    "items": [
+     "Look after students' and staff's social, emotional and physical well-being",
+     "Build a budget that is fiscally and educationally responsible",
+     "Find efficiencies and lasting savings",
+     "Work with the Town to manage health insurance costs",
+     "Pursue grants and other funding",
+     "Keep an eight- to ten-year capital plan",
+     "Prepare a five-year financial outlook"
+    ]
+   }
+  ],
+  "plan_note": "The district ties its budget to Vision 2032 and its Portrait of a Graduate.",
+  "plan_cite": {
+   "doc": 59,
+   "page": 68,
+   "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=68",
+   "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+   "date": "2026-12-09"
+  }
+ },
+ "long_term": {
+  "capital_plan": {
+   "title": "FY2028-FY2037 facilities capital plan (draft, revised October 15, 2026)",
+   "total": 84370000,
+   "cite": {
+    "doc": 59,
+    "page": 39,
+    "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=39",
+    "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+    "date": "2026-12-09"
+   },
+   "by_year": {
+    "2028": 45710000,
+    "2029": 1000000,
+    "2030": 22150000,
+    "2031": 5710000,
+    "2032": 1250000,
+    "2033": 8550000
+   },
+   "by_school": [
+    {
+     "school": "neary",
+     "total": 45000000,
+     "text": "A $45 million placeholder for a renovation, the subject of the Elementary School Building Committee."
+    },
+    {
+     "school": "woodward",
+     "total": 13950000,
+     "text": "Roof ($4.5M), heating and air conditioning ($8M), front stairs, generator, playground."
+    },
+    {
+     "school": "finn",
+     "total": 13770000,
+     "text": "Roof ($4.2M), heating and air conditioning ($8M), fire panel, playground, sinks, fencing."
+    },
+    {
+     "school": "trottier",
+     "total": 11650000,
+     "text": "Heating and air conditioning ($8M), septic plant, generator, doors, sinks."
+    }
+   ],
+   "fy28_requests": 710000,
+   "fy28_text": "FY28 asks: replace the trough sinks at Trottier and Finn, new fencing at Finn and Woodward's front stairs.",
+   "fy28_cite": {
+    "meeting": 37,
+    "url": "/meetings/37",
+    "label": "Southborough School Committee, 2026-11-09",
+    "date": "2026-11-09"
+   }
+  },
+  "neary": {
+   "title": "Neary School building project",
+   "text": "The Elementary School Building Committee is weighing how far to go at Neary. The architects (Tappe) say the original $15 million budget would need deep cuts in scope and would leave costs for later years. Their estimates: basic building systems about $22.4 million; all goals including the roof about $32.9 million; adding a larger gym, a secure entrance and learning spaces about $39.8 million (all before site work such as septic, parking and paving). The School Committee and Select Board also have to decide whether to apply to the state's Core Program (MSBA) for building aid, a 4-5 year process. The project would go to Southborough voters.",
+   "options": [
+    {
+     "name": "Original budget",
+     "amount": 15000000,
+     "note": "Possible only with a much smaller scope"
+    },
+    {
+     "name": "Building systems",
+     "amount": 22440111,
+     "note": "Heating, electrical, masonry, windows, abatement, code"
+    },
+    {
+     "name": "All goals incl. roof",
+     "amount": 32923888
+    },
+    {
+     "name": "Plus gym, entrance and learning spaces",
+     "amount": 39801880
+    }
+   ],
+   "cite": {
+    "doc": 59,
+    "page": 71,
+    "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=71",
+    "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+    "date": "2026-12-09"
+   },
+   "soi_cite": {
+    "doc": 59,
+    "page": 67,
+    "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=67",
+    "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+    "date": "2026-12-09"
+   }
+  },
+  "regional": {
+   "text": "Algonquin's preliminary FY28 budget is $32.36 million (+3.01%). Southborough's share is set by enrollment. The district aims to keep each town's assessment increase between 3% and 4.5%. Its 10-year plan lists $21 million for flat roofs and $4.5 million for the gym roofs.",
+   "cite": {
+    "meeting": 41,
+    "url": "/meetings/41",
+    "label": "Northborough-Southborough Regional School Committee, 2026-11-18",
+    "date": "2026-11-18"
+   },
+   "capital_cite": {
+    "doc": 68,
+    "page": 2,
+    "url": "https://drive.google.com/file/d/1qXpnIHZNlAM5p0EL_YMR8s0ZINycuHUu/view?usp=drive_web#page=2",
+    "label": "Regional School Committee Operational Budget Subcommittee 12/7/2026 \u2014 Linked Agenda RSC OBS CPS Joint Open Meeting 2026_12_07.pdf",
+    "date": "2026-12-07"
+   }
+  }
+ },
+ "opportunities": [
+  {
+   "text": "The Neary roof came in about $1.68 million under the $4.5 million approved.",
+   "cite": {
+    "doc": 59,
+    "page": 11,
+    "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=11",
+    "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+    "date": "2026-12-09"
+   }
+  },
+  {
+   "text": "The Trottier roof is in the state's Accelerated Repair Program, which reimburses part of the cost.",
+   "cite": {
+    "doc": 59,
+    "page": 12,
+    "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=12",
+    "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+    "date": "2026-12-09"
+   }
+  },
+  {
+   "text": "Enrollment is steady and matches projections, so no new classrooms are needed for growth.",
+   "cite": {
+    "doc": 59,
+    "page": 67,
+    "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=67",
+    "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+    "date": "2026-12-09"
+   }
+  },
+  {
+   "text": "School breakfasts rose 41.5% (163 to 230 a day) under the food services contract.",
+   "cite": {
+    "doc": 59,
+    "page": 17,
+    "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=17",
+    "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+    "date": "2026-12-09"
+   }
+  }
+ ],
+ "risks": [
+  {
+   "text": "$1.75 million of the FY28 savings is this year's state special education reimbursement (Circuit Breaker), money that may not come again. The Committee discussed the risk of building a gap into future budgets.",
+   "cite": {
+    "doc": 59,
+    "page": 69,
+    "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=69",
+    "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+    "date": "2026-12-09"
+   }
+  },
+  {
+   "text": "Holding the budget level would mean about 10 positions, on top of 7.7 positions cut since FY25.",
+   "cite": {
+    "doc": 59,
+    "page": 58,
+    "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=58",
+    "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+    "date": "2026-12-09"
+   }
+  },
+  {
+   "text": "Special education placements outside the district are expensive and hard to predict; one unexpected placement cost $363,323 in FY27.",
+   "cite": {
+    "meeting": 42,
+    "url": "/meetings/42",
+    "label": "Southborough School Committee, 2026-09-09",
+    "date": "2026-09-09"
+   }
+  },
+  {
+   "text": "Every K-8 building needs new heating and air conditioning in the next ten years (about $8 million each), and the Committee pointed to a recent incident in Neary's music room as a sign of the building's needs.",
+   "cite": {
+    "doc": 59,
+    "page": 66,
+    "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=66",
+    "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+    "date": "2026-12-09"
+   }
+  },
+  {
+   "text": "The town's own budget is tight: the Money page shows room under the levy limit turning negative by FY28, and both towns may seek overrides.",
+   "cite": {
+    "meeting": 41,
+    "url": "/meetings/41",
+    "label": "Northborough-Southborough Regional School Committee, 2026-11-18",
+    "date": "2026-11-18"
+   }
+  }
+ ],
+ "calendar": {
+  "cite": {
+   "doc": 59,
+   "page": 40,
+   "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=40",
+   "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+   "date": "2026-12-09"
+  },
+  "events": [
+   {
+    "date": "2026-12-10",
+    "what": "Elementary School Building Committee meets (Neary project)",
+    "body": "esbc"
+   },
+   {
+    "date": "2026-12-15",
+    "what": "Trottier roof: final design to the MSBA",
+    "body": "school-committee",
+    "cite": {
+     "doc": 59,
+     "page": 12,
+     "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=12",
+     "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+     "date": "2026-12-09"
+    }
+   },
+   {
+    "date": "2027-01-13",
+    "what": "School Committee votes the FY28 budget; spring 2026 MCAS results presented",
+    "body": "school-committee"
+   },
+   {
+    "date": "2027-01-13",
+    "what": "School Committee decides on food services: keep Whitsons, seek bids, or run it in-house",
+    "body": "school-committee",
+    "cite": {
+     "doc": 59,
+     "page": 15,
+     "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=15",
+     "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+     "date": "2026-12-09"
+    }
+   },
+   {
+    "date": "2027-01-31",
+    "what": "Trottier roof: contract awarded (expected)",
+    "body": "school-committee",
+    "cite": {
+     "doc": 59,
+     "page": 12,
+     "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=12",
+     "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+     "date": "2026-12-09"
+    }
+   },
+   {
+    "date": "2027-02-10",
+    "what": "Public hearing on the FY28 school budget",
+    "body": "school-committee"
+   },
+   {
+    "date": "2027-02-18",
+    "what": "Town Meeting warrant closes",
+    "body": "select-board"
+   },
+   {
+    "date": "2027-03-08",
+    "what": "Combined School Committees meet",
+    "body": "combined-school-committees"
+   },
+   {
+    "date": "2027-03-20",
+    "what": "Annual Town Meeting votes the budget",
+    "body": "town-meeting"
+   },
+   {
+    "date": "2027-06-25",
+    "what": "Trottier roof construction begins (through September)",
+    "body": "school-committee",
+    "cite": {
+     "doc": 59,
+     "page": 12,
+     "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=12",
+     "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
+     "date": "2026-12-09"
+    }
+   }
+  ]
+ },
+ "decision_path": [
+  {
+   "who": "Principals and department heads",
+   "what": "Ask for what their schools need (October)."
+  },
+  {
+   "who": "Superintendent",
+   "what": "Trims the requests into a recommended budget (December)."
+  },
+  {
+   "who": "School Committee",
+   "what": "Votes the school budget after a public hearing. Only the Committee decides how school money is spent."
+  },
+  {
+   "who": "Select Board and Advisory Committee",
+   "what": "Fit it into the town budget and recommend it to Town Meeting."
+  },
+  {
+   "who": "Town Meeting",
+   "what": "Votes one total for the schools. It can change the total but not individual lines."
+  }
+ ]
+}

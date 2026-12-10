@@ -64,6 +64,20 @@ devices with bearer tokens (`MCP_TOKENS`, scopes read/admin; compose service `mc
 [docs/enrichment-design.md](docs/enrichment-design.md) §5 and §10. `worker/towndigest/rank.py` must stay in step with
 `web/src/lib/priority.ts` (activity, boosts, reader interest).
 
+## Schools page (/schools, Library menu)
+
+- Tables come live from the database: education share and school lines (`fiscal_metrics`), building-level spending
+  (`budget_lines`), enrollment/staff (`school_stats` from the budget books and DESE), rosters, topics in area `schools`.
+- State comparisons: the `dese-profiles` source also pulls statewide district reports for every district
+  (`comparison_years` in the town yaml: ppx, teacherdata, teachersalaries, mcas, accountability) into `school_stats`
+  as kinds `dese_*` (school = district name, e.g. `Southborough`, `Northboro-Southboro`, `State Total`). Ranks are
+  computed on the page. `getSchoolStats` skips `dese_*` kinds.
+- Plans (FY27 status, FY28 budget stages/drivers/offsets, capital plan, Neary options, priorities, risks, calendar):
+  `towns/southborough-ma/schools.yaml`, one citation per entry (`{doc, page}` or `{meeting}`). After editing it run
+  `cd worker && .venv/bin/python -m towndigest.schools` (writes `web/content/schools/schools.json`; `--check` only
+  validates: cited pages exist, dollar figures appear on the cited page, no comma-split YAML). Update it after each
+  School Committee budget presentation, capital plan or enrollment sheet.
+
 ## Collection runs (admin page)
 
 - Admin tabs: Overview (what's running, what needs attention), Collection (Run now, custom runs, per-source status,

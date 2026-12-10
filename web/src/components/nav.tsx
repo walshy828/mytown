@@ -16,6 +16,7 @@ const LINKS = [
 const LIBRARY = [
   { href: "/meetings", label: "Meetings", note: "Every agenda, summary and video" },
   { href: "/documents", label: "Documents", note: "Everything the town has posted" },
+  { href: "/schools", label: "Schools", note: "Students, staff, the school budget and plans" },
   { href: "/who-serves", label: "Who serves", note: "Board members, term ends and open seats" },
   { href: "/goals", label: "Select Board goals", note: "The FY27 plan and progress" },
   { href: "/about", label: "Town at a glance", note: "People, homes, schools, spending" },

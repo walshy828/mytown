@@ -272,7 +272,7 @@ export type SchoolStats = Map<string, number>;
 /** Enrollment and staff FTE from the district budget books, keyed `kind|fiscalYear|school|category`. */
 export async function getSchoolStats(): Promise<SchoolStats> {
   const rows = await q<{ fiscal_year: number; kind: string; school: string; category: string; value: string }>(
-    "SELECT fiscal_year, kind, school, category, value::text FROM school_stats WHERE town_slug=$1", [TOWN],
+    "SELECT fiscal_year, kind, school, category, value::text FROM school_stats WHERE town_slug=$1 AND kind NOT LIKE 'dese\\_%'", [TOWN],
   ).catch(() => []);
   return new Map(rows.map((r) => [`${r.kind}|${r.fiscal_year}|${r.school}|${r.category}`, Number(r.value)]));
 }

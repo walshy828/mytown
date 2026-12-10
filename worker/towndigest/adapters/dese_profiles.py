@@ -63,6 +63,89 @@ def parse_enrollment(page: str, codes: dict[str, str]) -> dict[str, dict[str, in
     return out
 
 
+# ---------------- statewide district comparisons ----------------
+# Each of these state reports lists every district in one table, so one request per year gives Southborough, its peers
+# and the state total, and lets the dashboard rank the district statewide. Rows are stored in `school_stats` under the
+# district's name (as the state spells it, e.g. 'Southborough', 'Northboro-Southboro', 'State Total'); kinds start
+# with 'dese_' so the budget pages, which load every other kind, can skip them.
+
+def _num(s: str) -> float | None:
+    s = s.replace("$", "").replace(",", "").replace("%", "").strip()
+    m = re.match(r"^-?\d+(\.\d+)?", s)
+    return float(m.group(0)) if m else None
+
+
+def parse_district_table(page: str) -> list[dict[str, str]]:
+    """Rows of a district report as {header: cell}, read by header name (the columns change from year to year).
+    The table is the one whose header names a 'District Code'."""
+    soup = BeautifulSoup(page, "lxml")
+    for t in soup.find_all("table"):
+        rows = t.find_all("tr")
+        if not rows:
+            continue
+        head = [c.get_text(" ", strip=True) for c in rows[0].find_all(["th", "td"])]
+        if "District Code" not in head and "District Name" not in head:
+            continue
+        out = []
+        for tr in rows[1:]:
+            cells = [c.get_text(" ", strip=True) for c in tr.find_all("td")]
+            if len(cells) == len(head):
+                out.append(dict(zip(head, cells)))
+        if out:
+            return out
+    return []
+
+
+def _name(row: dict[str, str]) -> str:
+    n = row.get("District Name", "").strip()
+    return "State Total" if n.lower().startswith("state total") else n
+
+
+# report id -> (url, extra form fields, [(kind, column header, category or a column whose value is the category)])
+DISTRICT_REPORTS: dict[str, tuple[str, dict[str, str], list[tuple[str, str, str]]]] = {
+    "ppx": ("https://profiles.doe.mass.edu/statereport/ppx.aspx", {}, [
+        ("dese_ppx_in_district", "In-District Expenditures per Pupil", ""),
+        ("dese_ppx_total", "Total Expenditures per Pupil", ""),
+        ("dese_pupil_fte", "Total Pupil FTEs", ""),
+        ("dese_expenditures_total", "Total Expenditures", ""),
+    ]),
+    "teacherdata": ("https://profiles.doe.mass.edu/statereport/teacherdata.aspx", {}, [
+        ("dese_teachers_fte", "Total # of Teachers (FTE)", ""),
+        ("dese_student_teacher_ratio", "Student / Teacher Ratio", ""),
+    ]),
+    "teachersalaries": ("https://profiles.doe.mass.edu/statereport/teachersalaries.aspx", {}, [
+        ("dese_teacher_avg_salary", "Average Salary", ""),
+    ]),
+    # Grades 3-8, all students. Category = subject (ELA, MATH, SCI).
+    "mcas": ("https://profiles.doe.mass.edu/statereport/mcas.aspx",
+             {"ddReportType": "DISTRICT", "ddGrade": "AL", "ddSubGroup": "100"}, [
+        ("dese_mcas_me_pct", "M+E %", "@Subject"),
+        ("dese_mcas_sgp", "Avg. SGP", "@Subject"),
+        ("dese_mcas_students", "No. of Students Included", "@Subject"),
+    ]),
+    # Value = cumulative progress toward improvement targets (%); category = "classification | reason".
+    "accountability": ("https://profiles.doe.mass.edu/statereport/accountability.aspx", {"ddReportType": "District"}, [
+        ("dese_accountability", "Cumulative Progress Toward Improvement Targets (%)", "@Overall Classification|Reason for Classification"),
+    ]),
+}
+
+
+def district_values(rows: list[dict[str, str]], spec: list[tuple[str, str, str]]) -> list[tuple[str, str, str, float]]:
+    """(kind, district, category, value) for every row and column in the spec that has a number."""
+    out = []
+    for row in rows:
+        name = _name(row)
+        if not name:
+            continue
+        for kind, col, cat in spec:
+            v = _num(row.get(col, ""))
+            if v is None:
+                continue
+            category = " | ".join(row.get(c, "").strip() for c in cat[1:].split("|")) if cat.startswith("@") else cat
+            out.append((kind, name, category, v))
+    return out
+
+
 class _Session:
     """The report is an ASP.NET form: change the report type, then the year, carrying the hidden form state each time."""
 
@@ -85,9 +168,53 @@ class _Session:
             page = self.client.post(url, data=data).text
         return page
 
+    def form(self, url: str, fields: dict[str, str], year: int) -> str:
+        """One report for one year: load the form, then post it back with the year (and any other fields) set."""
+        page = self.client.get(url).text
+        data = self._state(page)
+        data.update({_FORM + k: v for k, v in {**fields, "ddYear": str(year)}.items()})
+        data["__EVENTTARGET"] = _FORM + "ddYear"
+        time.sleep(2)
+        return self.client.post(url, data=data).text
+
 
 class DeseProfilesAdapter:
     type = "dese_profiles"
+
+    def _comparisons(self, ctx: RunContext, source: Source, sess: _Session) -> None:
+        """Statewide district reports (per-pupil spending, teachers, salaries, MCAS, accountability), every district,
+        for the years in `comparison_years: {report: [years]}`. Past years don't change, so a year already stored is
+        skipped unless it is the newest one asked for."""
+        wanted = source.options.get("comparison_years") or {}
+        n = 0
+        for rid, years in wanted.items():
+            if rid not in DISTRICT_REPORTS:
+                ctx.error(source.id, f"unknown comparison report {rid!r}", URL)
+                continue
+            url, fields, spec = DISTRICT_REPORTS[rid]
+            have = {r["fiscal_year"] for r in ctx.conn.execute(
+                "SELECT DISTINCT fiscal_year FROM school_stats WHERE town_slug=%s AND kind=%s", (ctx.town.slug, spec[0][0]))}
+            years = sorted(int(y) for y in years)
+            for y in (y for y in years if y not in have or y == years[-1]):
+                try:
+                    vals = district_values(parse_district_table(sess.form(url, fields, y)), spec)
+                except Exception as e:  # noqa: BLE001
+                    ctx.error(source.id, f"{rid} {y}: {e}", url)
+                    continue
+                if not vals:
+                    ctx.notice(source.id, f"{rid} {y}: no district rows found (the state may not have published it yet)", url)
+                    continue
+                ctx.conn.execute("DELETE FROM school_stats WHERE town_slug=%s AND fiscal_year=%s AND kind = ANY(%s)",
+                                 (ctx.town.slug, y, [k for k, _, _ in spec]))
+                with ctx.conn.cursor() as cur:
+                    cur.executemany(
+                        """INSERT INTO school_stats (town_slug, fiscal_year, kind, school, category, value, doc_url)
+                           VALUES (%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING""",
+                        [(ctx.town.slug, y, k, name, cat, v, url) for k, name, cat, v in vals])
+                ctx.conn.commit()
+                n += len(vals)
+        if n:
+            ctx.item(source_id=source.id, kind="school_stats", status="changed", title=f"District comparisons: {n} figures", url=URL)
 
     def _enrollment(self, ctx: RunContext, source: Source, sess: _Session) -> None:
         """Enrollment by grade for the configured districts (Southborough and its peers), one request set per school year.
@@ -122,12 +249,13 @@ class DeseProfilesAdapter:
     def collect(self, ctx: RunContext, source: Source) -> None:
         o = source.options
         years = [int(y) for y in o.get("years", [])]
-        if not years and not o.get("enrollment_years"):
+        if not years and not o.get("enrollment_years") and not o.get("comparison_years"):
             ctx.error(source.id, "no years configured", URL)
             return
         sess = _Session()
         total = 0
         self._enrollment(ctx, source, sess)
+        self._comparisons(ctx, source, sess)
         for kind, key in (("District", "district_codes"), ("School", "school_codes")):
             codes = o.get(key) or {}
             if not codes:
