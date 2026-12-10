@@ -4,19 +4,28 @@ import { Suspense } from "react";
 import { SummaryView } from "@/components/summary";
 import { BodyIcon } from "@/components/visual";
 import { getMeeting, getMeetingSummary } from "@/lib/data";
+import { parseN } from "@/lib/highlight";
+import { Icon } from "@/components/visual";
+import { ScrollTo } from "@/components/scroll-to";
+import { safeFrom } from "@/lib/source";
 
-export default function MeetingPage({ params }: PageProps<"/meetings/[id]">) {
+export default function MeetingPage({ params, searchParams }: PageProps<"/meetings/[id]">) {
   return (
     <Suspense fallback={<p className="text-sm text-stone-400">Loading…</p>}>
-      <Meeting params={params} />
+      <Meeting params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
 const LINE_RE = /^\[(\d+):(\d{2}):(\d{2})\]\s?(.*)$/;
 
-async function Meeting({ params }: { params: Promise<{ id: string }> }) {
+async function Meeting({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const id = Number((await params).id);
+  const sp = await searchParams;
+  const n = parseN(sp.n);
+  const itemNo = Number(Array.isArray(sp.item) ? sp.item[0] : sp.item);
+  const focus = n != null && Number.isInteger(itemNo) && itemNo >= 0 ? { item: itemNo, n } : null;
+  const from = safeFrom(sp.from);
   if (!Number.isInteger(id)) notFound();
   const [m, ai] = await Promise.all([getMeeting(id), getMeetingSummary(id)]);
   if (!m) notFound();
@@ -30,7 +39,9 @@ async function Meeting({ params }: { params: Promise<{ id: string }> }) {
   return (
     <article className="space-y-6">
       <div>
-        <Link href="/" className="text-sm text-stone-500 hover:underline">← Overview</Link>
+        {from
+          ? <Link href={from.href} className="text-sm text-stone-500 hover:underline">← Back to {from.label}</Link>
+          : <Link href="/" className="text-sm text-stone-500 hover:underline">← Overview</Link>}
         <h1 className="mt-2 flex items-center gap-2.5 text-2xl font-semibold"><BodyIcon name={m.board} size={24} />{m.board}</h1>
         <p className="text-stone-600">{date}{m.status === "canceled" && " · canceled"}</p>
       </div>
@@ -80,8 +91,16 @@ async function Meeting({ params }: { params: Promise<{ id: string }> }) {
         </p>
       )}
 
+      {focus && ai && <ScrollTo id={`item-${focus.item}`} />}
+      {focus && ai && (
+        <p className="flex items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-stone-800">
+          <Icon name="SearchCheck" size={15} />The figure you came to check is marked in the highlighted item below.
+        </p>
+      )}
+
       {ai ? (
         <SummaryView
+          focus={focus}
           s={ai.summary}
           videoId={transcripts[0] ? String(transcripts[0].meta?.video_id ?? "") || null : null}
           credit={`AI summary (${ai.source === "claude_desktop" ? "Claude Desktop" : `${ai.provider}${ai.model ? ` · ${ai.model}` : ""}`}), ${new Date(ai.created_at).toLocaleDateString()}. May contain errors; check the documents and video.`}

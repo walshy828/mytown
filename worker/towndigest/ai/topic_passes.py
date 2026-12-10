@@ -23,6 +23,7 @@ from pydantic import ValidationError
 
 from ..topics import alias_map, resolve
 from .cards import number_in_quote
+from .number_sources import attach_sources
 from .schemas import TopicUpdate, strict_schema
 
 RECONCILE_BATCH = 60
@@ -265,6 +266,7 @@ def import_dossiers(conn, town_slug: str, paths: list[Path]) -> dict:
             if not conn.execute("SELECT 1 FROM topics WHERE town_slug=%s AND topic_id=%s", (town_slug, tid)).fetchone():
                 raise ValueError(f"no topic {tid}")
             data = upd.model_dump(mode="json", exclude={"topic_id", "title", "status", "timeline"})
+            attach_sources(conn, town_slug, tid, data)  # where each key number is printed (web: links + highlight)
             # The title stays as it is (yours, or the one already shown); the writer only sets the page text and status.
             conn.execute("""UPDATE topics SET data=%s, status=%s, dossier_at=now(), updated_at=now()
                              WHERE town_slug=%s AND topic_id=%s""", (Jsonb(data), upd.status, town_slug, tid))

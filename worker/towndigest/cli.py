@@ -106,7 +106,7 @@ def main(argv: list[str] | None = None) -> int:
     sm.add_argument("--model", default="claude-haiku", help="model label for imported summaries")
     tp = sub.add_parser("topics", help="topic evidence, review queue and admin edits")
     tp.add_argument("action", choices=["sync", "proposals", "create", "update", "merge", "decide", "chunk", "match",
-                                       "export", "validate", "import", "rank", "areas"])
+                                       "export", "validate", "import", "rank", "areas", "sources"])
     tp.add_argument("args", nargs="*")
     tp.add_argument("--town")
     tp.add_argument("--topic", action="append", default=[], help="only this topic (repeatable)")
@@ -132,6 +132,7 @@ def main(argv: list[str] | None = None) -> int:
     tp.add_argument("--into")
     tp.add_argument("--area", help="home area id (update/create)")
     tp.add_argument("--also", help="other area ids, comma-separated (update/create)")
+    tp.add_argument("--force", action="store_true", help="sources: look every number up again, not only those without a source")
     en = sub.add_parser("enrich", help="the refresh process (see docs/enrichment-design.md)")
     en.add_argument("action", choices=["status", "run"])
     en.add_argument("--town", required=True)
@@ -506,6 +507,10 @@ def _topics_cmd(settings: Settings, a) -> int:
                 out = _topics_import(conn, a.town, a.args, a.model)
             elif a.action == "sync":
                 out = topics.sync_all(conn, a.town)
+            elif a.action == "sources":
+                from .ai import number_sources
+
+                out = number_sources.backfill(conn, a.town, a.topic or None, force=a.force)
             elif a.action == "areas":
                 import yaml
 

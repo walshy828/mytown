@@ -48,6 +48,15 @@ Ask for it in plain words ("refresh the town data", "reprocess the October meeti
 `town-refresh` skill runs it. Design: [docs/enrichment-design.md](docs/enrichment-design.md). Every agent that writes
 content follows [docs/ai-writing-guide.md](docs/ai-writing-guide.md).
 
+## Where key numbers come from (source links)
+
+Each key number on a topic page carries `source` in `topics.data.key_numbers[]`: the meeting-summary item (and the packet
+page, when one prints the same figure) or the document page where the topic's evidence prints it. `ai/number_sources.py`
+finds it deterministically (whole-figure match, `as_of` date first) and sets it on every dossier import. The topic page
+links to `/meetings/<id>?item=N&n=<value>` or `/documents/<id>?page=P&n=<value>` (the in-site reader), which scroll to
+and mark the figure (`web/src/lib/highlight.tsx`; its matcher must stay in step with `_token_is`). Fill in or redo
+existing pages: `towndigest topics sources --town X [--topic ID] [--force]`.
+
 ## Topic areas (grouping)
 
 Every topic has a home `area_id` (topic_areas: Budgets and taxes, Schools, ...), optional `also_area_ids`, and

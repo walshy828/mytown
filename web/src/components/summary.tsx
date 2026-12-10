@@ -1,4 +1,5 @@
 import type { MeetingSummary, SummaryItem } from "@/lib/data";
+import { Hl, Mark } from "@/lib/highlight";
 import { Icon, IconHeading, MoneyTag, StatusPill, VoteDots } from "./visual";
 
 const CATEGORY: Record<string, { label: string; cls: string }> = {
@@ -38,23 +39,28 @@ function Paragraphs({ text }: { text: string }) {
   );
 }
 
-function Item({ it, videoId }: { it: SummaryItem; videoId: string | null }) {
+/** A figure the reader came to check (from a topic page's key numbers): the item that prints it, and the number. */
+export type Focus = { item: number; n: number };
+
+function Item({ it, videoId, id, n }: { it: SummaryItem; videoId: string | null; id: string; n: number | null }) {
   const cat = CATEGORY[it.category] ?? CATEGORY.nice;
   const d = it.decision;
   return (
-    <li className="rounded-lg border border-stone-200 bg-white p-4">
+    <li id={id} className={`scroll-mt-24 rounded-lg border bg-white p-4 ${n != null ? "border-amber-400 ring-2 ring-amber-200" : "border-stone-200"}`}>
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="font-medium">{it.title}</h3>
         <Badge className={cat.cls}>{cat.label}</Badge>
         {it.tax_impact.level !== "none" && it.tax_impact.level !== "unknown" && <MoneyTag>tax impact: {it.tax_impact.level}</MoneyTag>}
         {d.status === "voted" && <StatusPill kind="done">voted</StatusPill>}
       </div>
-      <p className="mt-1 text-sm text-stone-700">{it.summary}</p>
+      <p className="mt-1 text-sm text-stone-700"><Hl text={it.summary} n={n} /></p>
       {it.amounts.length > 0 && (
         <p className="mt-2 text-sm">
           {it.amounts.map((a, i) => (
             <span key={i} className="mr-4">
-              <strong>{a.is_estimate ? "~" : ""}{usd(a.amount_usd)}</strong> {a.label}{a.is_estimate ? " (estimate)" : ""}
+              {n != null && Math.abs(a.amount_usd - n) < 0.5
+                ? <Mark><strong>{a.is_estimate ? "~" : ""}{usd(a.amount_usd)}</strong></Mark>
+                : <strong>{a.is_estimate ? "~" : ""}{usd(a.amount_usd)}</strong>} {a.label}{a.is_estimate ? " (estimate)" : ""}
             </span>
           ))}
         </p>
@@ -80,7 +86,7 @@ function Item({ it, videoId }: { it: SummaryItem; videoId: string | null }) {
   );
 }
 
-export function SummaryView({ s, videoId, credit }: { s: MeetingSummary; videoId: string | null; credit: string }) {
+export function SummaryView({ s, videoId, credit, focus }: { s: MeetingSummary; videoId: string | null; credit: string; focus?: Focus | null }) {
   return (
     <section className="space-y-5">
       <div className="rounded-lg border-l-4 border-[var(--brand)] bg-white p-4">
@@ -92,7 +98,7 @@ export function SummaryView({ s, videoId, credit }: { s: MeetingSummary; videoId
       {s.items.length > 0 && (
         <div>
           <h2 className="mb-2 flex items-center gap-2 text-lg font-semibold text-[var(--brand)]"><Icon name="ListChecks" size={19} />What happened</h2>
-          <ul className="space-y-3">{s.items.map((it, i) => <Item key={i} it={it} videoId={videoId} />)}</ul>
+          <ul className="space-y-3">{s.items.map((it, i) => <Item key={i} it={it} videoId={videoId} id={`item-${i}`} n={focus?.item === i ? focus.n : null} />)}</ul>
         </div>
       )}
 

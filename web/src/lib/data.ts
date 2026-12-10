@@ -187,3 +187,32 @@ export async function getBudgetDocs() {
     [TOWN],
   );
 }
+
+// ---------------- document reader ----------------
+
+export type DocumentPage = { n: number; text: string; ocr: boolean };
+export type DocumentRead = {
+  id: number; title: string | null; kind: string; url: string; meeting_id: number | null; meeting_date: string | null;
+  board: string | null; pages: DocumentPage[];
+};
+
+const PAGE_RE = /^--- page (\d+)(?: \(([^)\n]*)\))? ---[ \t]*$/gm;   // same markers as worker split_pages
+
+/** A document's extracted text, split into its pages ("--- page N ---" markers; text without markers is page 1). */
+export async function getDocumentRead(id: number): Promise<DocumentRead | null> {
+  const [d] = await q<Omit<DocumentRead, "pages"> & { body: string | null }>(
+    `SELECT d.id, d.title, d.kind, d.url, d.meeting_id, to_char(m.meeting_date,'YYYY-MM-DD') AS meeting_date, b.name AS board, d.body
+       FROM documents d LEFT JOIN meetings m ON m.id = d.meeting_id LEFT JOIN boards b ON b.id = m.board_id
+      WHERE d.town_slug=$1 AND d.id=$2`, [TOWN, id]);
+  if (!d) return null;
+  const { body, ...rest } = d;
+  const text = body ?? "";
+  const marks = [...text.matchAll(PAGE_RE)];
+  const pages: DocumentPage[] = marks.length
+    ? marks.map((m, i) => ({
+        n: Number(m[1]), ocr: /ocr|scan/i.test(m[2] ?? ""),
+        text: text.slice((m.index ?? 0) + m[0].length, i + 1 < marks.length ? marks[i + 1].index : undefined).replace(/^\n+|\s+$/g, ""),
+      }))
+    : [{ n: 1, ocr: false, text }];
+  return { ...rest, pages };
+}

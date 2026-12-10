@@ -1,6 +1,7 @@
 import "server-only";
 import { q, TOWN } from "./db";
 import type { Decision, SummaryItem, TaxImpact } from "./data";
+import type { NumberSource } from "./source";
 
 /** A summary item with the meeting it came from. */
 export type ItemRow = { meeting_id: number; meeting_date: string; board: string; priority: number; item: SummaryItem };
@@ -102,7 +103,7 @@ export type TopicDetail = {
   data: {
     what_it_is?: string; why_it_matters?: string; who_decides?: string | null;
     next_deadline?: { date: string | null; what: string; body: string | null } | null;
-    key_numbers?: { label: string; value: number; unit: string; as_of: string | null; is_estimate: boolean }[];
+    key_numbers?: { label: string; value: number; unit: string; as_of: string | null; is_estimate: boolean; source?: NumberSource | null }[];
     open_questions?: string[]; risks?: string[]; opportunities?: string[];
   };
 };

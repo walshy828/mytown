@@ -12,6 +12,7 @@ import { getTopic, type ItemRow } from "@/lib/dashboard";
 import { type Area, getAreas, inArea } from "@/lib/areas";
 import { getGoalTitles, getTopicAliases, getTopicRankHistory, getTopicScore, getTopicScores, type TopicScore } from "@/lib/priority";
 import { getView } from "@/lib/view";
+import { docHref, meetingHref, type NumberSource } from "@/lib/source";
 
 export default function TopicPage({ params }: PageProps<"/topics/[id]">) {
   return (
@@ -55,6 +56,30 @@ function decisionPath(items: ItemRow[], next: ReturnType<typeof nextStep>, resea
   return [...done.sort(byDate), ...ahead.sort(byDate)];
 }
 
+/** Where a key number is printed: the meeting item (and packet page) that opens with the figure highlighted. */
+function SourceLinks({ src, n, from }: { src: NumberSource | null; n: number; from: string }) {
+  if (!src) return <p className="mt-2 border-t border-stone-100 pt-2 text-xs text-stone-400">No source page found yet.</p>;
+  const link = "inline-flex items-start gap-1.5 text-[var(--brand)] hover:underline";
+  return (
+    <div className="mt-2 space-y-1 border-t border-stone-100 pt-2 text-xs">
+      {src.kind === "meeting" ? (
+        <Link href={meetingHref(src, n, from)} className={link} title="Opens the meeting summary with this figure highlighted">
+          <Icon name="ListChecks" size={13} className="mt-px shrink-0" /><span><span className="font-medium">Meeting summary:</span> {src.label}</span>
+        </Link>
+      ) : (
+        <Link href={docHref(src.document_id!, src.page!, n, from)} className={link} title="Opens the document page with this figure highlighted">
+          <Icon name="FileText" size={13} className="mt-px shrink-0" /><span><span className="font-medium">Page {src.page}:</span> {src.label}</span>
+        </Link>
+      )}
+      {src.kind === "meeting" && src.doc && (
+        <Link href={docHref(src.doc.document_id, src.doc.page, n, from)} className={link}>
+          <Icon name="Files" size={13} className="mt-px shrink-0" /><span><span className="font-medium">Packet page {src.doc.page}:</span> {src.doc.title}</span>
+        </Link>
+      )}
+    </div>
+  );
+}
+
 async function Topic({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const topicId = decodeURIComponent(id);
@@ -71,8 +96,9 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
     ? t.events.map((e) => ({ date: e.event_date, body: e.body, entry: e.entry, meeting_id: e.meeting_id }))
     : t.items.map((r) => ({ date: r.meeting_date, body: r.board, entry: `${r.item.title}: ${r.item.summary}`, meeting_id: r.meeting_id }));
   const numbers = data.key_numbers?.length
-    ? data.key_numbers.map((k) => ({ label: k.label, value: unitFmt(k.value, k.unit), est: k.is_estimate, as_of: k.as_of }))
-    : t.items.flatMap((r) => r.item.amounts.map((a) => ({ label: a.label, value: usd(a.amount_usd), est: a.is_estimate, as_of: r.meeting_date })));
+    ? data.key_numbers.map((k) => ({ label: k.label, value: unitFmt(k.value, k.unit), raw: k.value, est: k.is_estimate, as_of: k.as_of, source: k.source ?? null }))
+    : t.items.flatMap((r) => r.item.amounts.map((a) => ({ label: a.label, value: usd(a.amount_usd), raw: a.amount_usd, est: a.is_estimate, as_of: r.meeting_date, source: null as NumberSource | null })));
+  const from = `/topics/${encodeURIComponent(topicId)}`;
   const risks = data.risks ?? [...new Set(t.items.flatMap((r) => r.item.risks))];
   const opps = data.opportunities ?? [...new Set(t.items.flatMap((r) => r.item.opportunities))];
   const questions = data.open_questions ?? [];
@@ -207,6 +233,7 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
                 <p className="font-display text-2xl font-semibold text-stone-900">{n.est ? "~" : ""}{n.value}</p>
                 <p className="mt-0.5 text-sm text-stone-600">{n.label}</p>
                 <p className="text-xs text-stone-400">{n.est ? "estimate" : ""}{n.est && n.as_of ? " · " : ""}{n.as_of ? `as of ${short(n.as_of)}` : ""}</p>
+                <SourceLinks src={n.source} n={n.raw} from={from} />
               </li>
             ))}
           </ul>
