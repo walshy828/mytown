@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { IndexChart, LineChart } from "@/components/charts";
-import { Help } from "@/components/help";
+import { Help, Term } from "@/components/help";
+import { Rich } from "@/components/rich";
 import { Empty, Loading, PageHeader, Section } from "@/components/ui";
 import { BodyIcon, BodyName, Icon, StatusPill } from "@/components/visual";
 import { getDistrictEnrollment } from "@/lib/about";
@@ -296,7 +297,7 @@ async function Schools() {
                         <span className="font-medium">{p.name}</span>
                       </div>
                       <Bar label={<span className="text-xs text-stone-500">{millions(p.allocated, 2)} set aside</span>} value={p.spent} part={p.committed} max={p.allocated} note={`${Math.round(((p.spent + p.committed) / p.allocated) * 100)}% used`} />
-                      <p className="mt-1 text-xs text-stone-600">{p.text} <Src c={p.text_cite} /></p>
+                      <p className="mt-1 text-xs text-stone-600"><Rich>{p.text}</Rich> <Src c={p.text_cite} /></p>
                     </div>
                   ))}
                 </div>
@@ -331,9 +332,22 @@ async function Schools() {
                   ))}
                 </div>
                 <p className="mt-2 text-xs text-stone-500">
-                  {money(oneTime)} of it is this year&apos;s state reimbursement for special education (<span className="font-medium">Circuit Breaker</span>),
+                  {money(oneTime)} of it is this year&apos;s state reimbursement for special education (<Term k="circuit-breaker">Circuit Breaker</Term>),
                   used once. If it doesn&apos;t come again, next year&apos;s budget starts that much behind. <Src c={ny.offsets.cite} />
                 </p>
+                <details className="group/cb mt-3 text-xs text-stone-600">
+                  <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-full border border-stone-200 px-2.5 py-1 hover:border-stone-300 hover:text-stone-900 [&::-webkit-details-marker]:hidden">
+                    <span aria-hidden className="text-[10px] text-stone-400 transition-transform group-open/cb:rotate-90">▶</span>
+                    How Circuit Breaker works
+                  </summary>
+                  <ol id="circuit-breaker" className="mt-2 list-decimal space-y-1.5 pl-5 leading-relaxed text-stone-700">
+                    <li><strong>The district pays first.</strong> Out-of-district tuition, special education transportation and other high-cost services are paid from the school budget during the year (say FY26).</li>
+                    <li><strong>Only the part above a threshold counts.</strong> The state sets a per-student amount (about $53,000 for FY26). It reimburses up to 75% of what a student costs above that, if the Legislature funds the full rate.</li>
+                    <li><strong>The money arrives a year later.</strong> The district files after the year closes, and the state pays in the next fiscal year (FY27). That is why the FY28 budget lists &quot;FY27 Circuit Breaker&quot;.</li>
+                    <li><strong>Why it&apos;s a risk.</strong> The amount depends on which students need costly placements and on the state budget. Using it to balance a budget works once; the next year has to find that money again.</li>
+                  </ol>
+                  <p className="mt-2 text-stone-500">Source: <a className="underline" href="https://www.doe.mass.edu/finance/circuitbreaker/faq.html">DESE Circuit Breaker FAQ</a>.</p>
+                </details>
                 <div className="mt-4 rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm text-stone-800">
                   <p className="flex items-center gap-1.5 font-medium"><Icon name="CircleHelp" size={14} className="text-stone-500" />If the budget were held level</p>
                   <p className="mt-1">{ny.staffing.level_funded_text} <Src c={ny.staffing.level_funded_cite} /></p>

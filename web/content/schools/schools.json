@@ -307,7 +307,7 @@
      "spent": 183337,
      "committed": 722393,
      "status": "active",
-     "text": "In the state's Accelerated Repair Program (MSBA), which pays back part of the cost. Final design goes to the MSBA by December 15, 2026; contract award about January 31, 2027; construction June 25 to September 2027.",
+     "text": "In the state's Accelerated Repair Program ({{msba|MSBA}}), which pays back part of the cost. Final design goes to the MSBA by December 15, 2026; contract award about January 31, 2027; construction June 25 to September 2027.",
      "text_cite": {
       "doc": 59,
       "page": 12,
@@ -759,7 +759,7 @@
  ],
  "risks": [
   {
-   "text": "$1.75 million of the FY28 savings is this year's state special education reimbursement (Circuit Breaker), money that may not come again. The Committee discussed the risk of building a gap into future budgets.",
+   "text": "$1.75 million of the FY28 savings is this year's state special education reimbursement ({{circuit-breaker|Circuit Breaker}}), money that may not come again. The Committee discussed the risk of building a gap into future budgets.",
    "cite": {
     "doc": 59,
     "page": 69,

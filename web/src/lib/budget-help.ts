@@ -1,6 +1,17 @@
 /** Plain-English help text for the budget page: glossary terms and "how to read this chart" notes. */
 
-export const GLOSSARY: Record<string, { term: string; text: string }> = {
+/** `more`: optional link to a longer explainer on the page ("How it works"). Keep `text` to two sentences. */
+export const GLOSSARY: Record<string, { term: string; text: string; more?: string }> = {
+  msba: {
+    term: "MSBA",
+    text: "The Massachusetts School Building Authority, a state agency that pays part of the cost of approved school building projects, such as a roof or a new school.",
+    more: "https://www.massschoolbuildings.org/",
+  },
+  "circuit-breaker": {
+    term: "Circuit Breaker",
+    text: "State money that repays a school district for part of the cost of its most expensive special education students, once a student's cost passes a set amount. The state pays for last year's costs, so it arrives a year late and the amount isn't certain until the state budget passes.",
+    more: "#circuit-breaker",
+  },
   levy: {
     term: "Property tax levy",
     text: "The total dollars the town collects from property taxes in a year. Your bill is your share of it, based on what your property is worth compared with everything else in town.",

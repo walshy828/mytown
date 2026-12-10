@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Rich } from "@/components/rich";
 import { Icon } from "@/components/visual";
 import type { Cite } from "@/lib/schools";
 import type { IconName } from "@/lib/visual";
@@ -78,7 +79,7 @@ export function Column({ title, tone, items }: { title: string; tone: keyof type
       <h3 className={`flex items-center gap-2 text-lg font-semibold ${c.title}`}><Icon name={c.icon} size={18} />{title}</h3>
       <ul className="mt-3 space-y-3 text-sm leading-relaxed text-stone-700">
         {items.map((x, i) => (
-          <li key={i} className="flex gap-2"><span aria-hidden className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${c.dot}`} /><span>{x.text} <Src c={x.cite} /></span></li>
+          <li key={i} className="flex gap-2"><span aria-hidden className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${c.dot}`} /><span><Rich>{x.text}</Rich> <Src c={x.cite} /></span></li>
         ))}
       </ul>
     </div>

@@ -42,6 +42,7 @@ export function Term({ k, children, align }: { k: keyof typeof GLOSSARY | string
       <span className="border-b border-dotted border-stone-400">{children}</span>
       <Help label={`What is ${g.term.toLowerCase()}?`} align={align}>
         <strong className="block text-stone-900">{g.term}</strong>{g.text}
+        {g.more && <a href={g.more} className="mt-1.5 block font-medium text-[var(--brand)] underline">How it works ↓</a>}
       </Help>
     </span>
   );

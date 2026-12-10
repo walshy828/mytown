@@ -109,7 +109,7 @@ current_year:
          text: "Construction is complete; close-out takes two to four weeks. Final contracts total $2,824,343, about $1.68 million under the $4.5 million Town Meeting approved.",
          text_cite: {doc: 59, page: 11}}
       - {name: Trottier roof replacement, allocated: 8833964, spent: 183337, committed: 722393, status: active,
-         text: "In the state's Accelerated Repair Program (MSBA), which pays back part of the cost. Final design goes to the MSBA by December 15, 2026; contract award about January 31, 2027; construction June 25 to September 2027.",
+         text: "In the state's Accelerated Repair Program ({{msba|MSBA}}), which pays back part of the cost. Final design goes to the MSBA by December 15, 2026; contract award about January 31, 2027; construction June 25 to September 2027.",
          text_cite: {doc: 59, page: 12}}
       - {name: Security system upgrades, allocated: 1400000, spent: 35015, committed: 1314867, status: active,
          text: Most of the money is committed to contracts.}
@@ -241,7 +241,7 @@ opportunities:
   - {text: "Enrollment is steady and matches projections, so no new classrooms are needed for growth.", cite: {doc: 59, page: 67}}
   - {text: "School breakfasts rose 41.5% (163 to 230 a day) under the food services contract.", cite: {doc: 59, page: 17}}
 risks:
-  - {text: "$1.75 million of the FY28 savings is this year's state special education reimbursement (Circuit Breaker), money that may not come again. The Committee discussed the risk of building a gap into future budgets.", cite: {doc: 59, page: 69}}
+  - {text: "$1.75 million of the FY28 savings is this year's state special education reimbursement ({{circuit-breaker|Circuit Breaker}}), money that may not come again. The Committee discussed the risk of building a gap into future budgets.", cite: {doc: 59, page: 69}}
   - {text: "Holding the budget level would mean about 10 positions, on top of 7.7 positions cut since FY25.", cite: {doc: 59, page: 58}}
   - {text: "Special education placements outside the district are expensive and hard to predict; one unexpected placement cost $363,323 in FY27.", cite: {meeting: 42}}
   - {text: "Every K-8 building needs new heating and air conditioning in the next ten years (about $8 million each), and the Committee pointed to a recent incident in Neary's music room as a sign of the building's needs.", cite: {doc: 59, page: 66}}

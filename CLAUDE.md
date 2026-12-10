@@ -77,6 +77,9 @@ devices with bearer tokens (`MCP_TOKENS`, scopes read/admin; compose service `mc
   `cd worker && .venv/bin/python -m towndigest.schools` (writes `web/content/schools/schools.json`; `--check` only
   validates: cited pages exist, dollar figures appear on the cited page, no comma-split YAML). Update it after each
   School Committee budget presentation, capital plan or enrollment sheet.
+- Glossary words in schools.yaml text: write `{{circuit-breaker}}` or `{{circuit-breaker|Circuit Breaker}}`; the page renders a
+  tap-for-definition term (`Rich`, `web/src/components/rich.tsx`). Keys live in `GLOSSARY` (`web/src/lib/budget-help.ts`; an entry
+  can carry `more`, a link to a longer explainer). Mark a term once per block, at first use. `schools --check` fails on an unknown key.
 - Drafting that update from a new packet (town-refresh step 9): `towndigest.schools --pending` lists uncited school-board
   packets since `as_of`; `--export DIR --doc ID` writes `schools-in-<ID>.md`; a `town-reader` (Haiku) agent writes a
   patch `schools-out-<ID>.yaml` and runs `--validate` (cite on every entry, dollars printed on the cited page);

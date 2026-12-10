@@ -7,6 +7,8 @@ and resolves them to links:
 
 * `cite: {doc: ID, page: N}` must name a stored document that has page N. A link to the file at that page is added.
 * `cite: {meeting: ID}` must name a stored meeting. A link to its page on the site is added.
+* `{{term}}` or `{{term|shown text}}` in any text becomes a tap-for-definition word on the page; the key must be in
+  GLOSSARY (web/src/lib/budget-help.ts). Mark a term once per block, at its first use.
 * Whole-dollar figures of $10,000 or more next to a document cite should be printed on that page (as 1,234,567).
   A figure that isn't is reported as a warning, since it may be a sum or a rounding; check it by hand.
 
@@ -83,9 +85,40 @@ def _money(node: dict) -> list[int]:
     return out
 
 
+TERM_MARK = re.compile(r"\{\{([a-z0-9-]+)(?:\|[^}]*)?\}\}")
+GLOSSARY_TS = Path(__file__).resolve().parents[2] / "web" / "src" / "lib" / "budget-help.ts"
+
+
+def glossary_keys() -> set[str]:
+    """Keys of GLOSSARY in web/src/lib/budget-help.ts (the first `export const` block)."""
+    try:
+        text = GLOSSARY_TS.read_text()
+    except OSError:
+        return set()
+    block = text.split("export const GLOSSARY", 1)[-1].split("\n};", 1)[0]
+    return set(re.findall(r'^  "?([a-z0-9-]+)"?: \{', block, re.M))
+
+
+def term_errors(node: Any, path: str = "", keys: set[str] | None = None) -> list[str]:
+    """`{{key}}` / `{{key|text}}` markup in any string must name a glossary entry."""
+    keys = glossary_keys() if keys is None else keys
+    if not keys:
+        return []
+    errs: list[str] = []
+    if isinstance(node, str):
+        errs += [f"{path}: unknown glossary term {{{{{k}}}}}" for k in TERM_MARK.findall(node) if k not in keys]
+    elif isinstance(node, dict):
+        for k, v in node.items():
+            errs += term_errors(v, f"{path}.{k}" if path else str(k), keys)
+    elif isinstance(node, list):
+        for i, v in enumerate(node):
+            errs += term_errors(v, f"{path}[{i}]", keys)
+    return errs
+
+
 def resolve(data: dict, docs: dict[int, dict], meetings: dict[int, dict]) -> tuple[list[str], list[str]]:
     """Check every cite and add its link in place. Returns (errors, warnings)."""
-    errors, warnings = [], []
+    errors, warnings = term_errors(data), []
     for path, holder, key, c in _cites(data):
         if "doc" in c:
             d = docs.get(int(c["doc"]))
