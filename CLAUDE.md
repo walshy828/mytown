@@ -77,6 +77,12 @@ devices with bearer tokens (`MCP_TOKENS`, scopes read/admin; compose service `mc
   `cd worker && .venv/bin/python -m towndigest.schools` (writes `web/content/schools/schools.json`; `--check` only
   validates: cited pages exist, dollar figures appear on the cited page, no comma-split YAML). Update it after each
   School Committee budget presentation, capital plan or enrollment sheet.
+- Drafting that update from a new packet (town-refresh step 9): `towndigest.schools --pending` lists uncited school-board
+  packets since `as_of`; `--export DIR --doc ID` writes `schools-in-<ID>.md`; a `town-reader` (Haiku) agent writes a
+  patch `schools-out-<ID>.yaml` and runs `--validate` (cite on every entry, dollars printed on the cited page);
+  `--draft DIR/schools-out-*.yaml` writes `schools.draft.yaml` + `.diff` for the main model to review; `--apply DRAFT`
+  copies it in and rebuilds the JSON. Only the plan sections are patchable; `district`, `schools`, `decision_path` stay
+  hand-kept.
 
 ## Collection runs (admin page)
 
