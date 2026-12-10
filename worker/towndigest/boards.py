@@ -43,3 +43,16 @@ def board_from_rules(rules: list[dict] | None, title: str, index: dict[str, int]
             if bid:
                 return bid
     return None
+
+
+def board_from_title_rules(rules: list[dict] | None, category: str, title: str, index: dict[str, int]) -> int | None:
+    """Re-file a meeting by its title. Like `board_from_rules`, but a rule may also carry a `category` regex that
+    the board heading must match (e.g. only "Regional" headings get the Operational Budget subcommittee)."""
+    for r in rules or []:
+        if r.get("category") and not re.search(r["category"], category or "", re.I):
+            continue
+        if re.search(r["match"], title or "", re.I):
+            bid = index.get(slugify(r["board"]))
+            if bid:
+                return bid
+    return None

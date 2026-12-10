@@ -33,6 +33,14 @@ sources:
     # Packets with scanned plans run past 60 MB (the Dec 10, 2026 one is 61 MB). A file over the limit is noted
     # once on the admin page and not downloaded again until this is raised.
     max_pdf_mb: 100
+    # The Agenda Center files every school meeting under two headings ("School Committee - Southborough",
+    # "Northborough-Southborough Regional School District Committee"). Joint and subcommittee meetings are
+    # re-filed by title so they land on the same board as their Drive/YouTube records. First match wins.
+    title_board_rules:
+      - {category: 'Regional', match: 'Operational Budget', board: rsc-operational-budget}
+      - {category: 'Regional', match: 'Capital Planning', board: rsc-capital-planning}
+      - {category: '^School Committee', match: 'Capital Planning', board: ssc-capital-planning}
+      - {category: 'School Committee|Regional', match: 'Joint Meeting|Joint Mtg|Combined|Superintendency Union', board: combined-school-committees}
 
   - id: zoom
     label: "Zoom links (Virtual Meetings page)"
@@ -137,6 +145,18 @@ sources:
       - {match: 'Capital Planning', board: rsc-capital-planning}
       - {match: 'Combined', board: combined-school-committees}
       - {match: '^RSC', board: regional-school-committee}
+    max_pdf_mb: 60
+
+  - id: csc-drive
+    label: "Combined School Committee Drive folders"
+    type: drive_meeting_folders
+    # Joint Northborough/Southborough/Regional meetings and the joint Policy Development subcommittees.
+    root_folder: 0B_9fFzfArzTWbUsySmIzdGFMVnc
+    resource_key: 0-PgSDncM-pqR9XP2Wb4G-jA
+    year_folders: 2
+    title_prefixes: {CSC: Combined School Committees}
+    board_rules:
+      - {match: '.', board: combined-school-committees}
     max_pdf_mb: 60
 
   - id: town-meeting
@@ -285,8 +305,8 @@ boards:
   advisory: {name: "Advisory Committee", aliases: ["Advisory"], priority: 1}
   cipc: {name: "Capital Improvement & Planning Committee", aliases: ["Capital Improvement and Planning Committee", "CIPC", "Capital Improvement Planning Committee"], priority: 1}
   town-meeting: {name: "Town Meeting", aliases: ["Annual Town Meeting", "Special Town Meeting"], priority: 1}
-  school-committee: {name: "Southborough School Committee", aliases: ["School Committee", "K-8 School Committee", "Southborough K-8 School Committee", "SSC"], priority: 1}
-  regional-school-committee: {name: "Northborough-Southborough Regional School Committee", aliases: ["Regional School Committee", "N/S Regional School Committee", "RSC"], priority: 1}
+  school-committee: {name: "Southborough School Committee", aliases: ["School Committee", "K-8 School Committee", "Southborough K-8 School Committee", "SSC", "School Committee - Southborough"], priority: 1}
+  regional-school-committee: {name: "Northborough-Southborough Regional School Committee", aliases: ["Regional School Committee", "N/S Regional School Committee", "RSC", "Northborough-Southborough Regional School District Committee"], priority: 1}
   combined-school-committees: {name: "Combined School Committees", aliases: ["Combined School Committees Meeting", "Combined and Regional School Committee"], priority: 1}
   ssc-capital-planning: {name: "School Committee Capital Planning Subcommittee", priority: 2}
   rsc-capital-planning: {name: "Regional School Committee Capital Planning Subcommittee", priority: 2}

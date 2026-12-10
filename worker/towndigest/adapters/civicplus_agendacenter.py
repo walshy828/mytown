@@ -22,7 +22,7 @@ from urllib.parse import urljoin
 from bs4 import BeautifulSoup
 
 from .. import db
-from ..boards import clean_board_name, resolve_board, slugify
+from ..boards import board_from_title_rules, clean_board_name, resolve_board, slugify
 from ..config import Source
 from ..http import FetchError
 from ..runctx import RunContext
@@ -196,7 +196,8 @@ class AgendaCenterAdapter:
 
     def _row(self, ctx, source, base, row: AgendaRow, boards, in_window, minutes_due,
              fetch_packets, prefer_revised, max_bytes) -> None:
-        board_id = resolve_board(boards, row.category) or resolve_board(boards, row.title)
+        board_id = (board_from_title_rules(source.options.get("title_board_rules"), row.category, row.title, boards)
+                    or resolve_board(boards, row.category) or resolve_board(boards, row.title))
         if board_id is None:
             name = clean_board_name(row.category) or row.category
             board_id = db.ensure_board(ctx.conn, ctx.town.slug, slugify(name), name, category=row.category)

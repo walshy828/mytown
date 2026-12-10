@@ -6,6 +6,7 @@
   towndigest serve [--port 8077]           migrate, then scheduler + Run-now API (what Docker runs)
   towndigest towns                         list configured towns and their sources
   towndigest unpause --town X --source agendacenter   resume a source paused after connection refusals
+  towndigest boards merge --town X [--apply]   fold the Agenda Center's duplicate school boards into the canonical ones (dry run by default)
   towndigest summarize --town X [--since-days 21]   AI summaries for changed meetings (+ Claude Desktop import/export)
   towndigest summarize --town X --export DIR [--meeting ID ...] [--since D --until D] [--redo]   hand-off to agents
   towndigest summarize --validate FILE...  check summary-out files
@@ -87,6 +88,10 @@ def main(argv: list[str] | None = None) -> int:
     up = sub.add_parser("unpause", help="clear a source paused after the site refused connections")
     up.add_argument("--town", required=True)
     up.add_argument("--source", required=True)
+    bd = sub.add_parser("boards", help="board maintenance")
+    bd.add_argument("action", choices=["merge"])
+    bd.add_argument("--town", required=True)
+    bd.add_argument("--apply", action="store_true", help="write the changes (default: show them)")
     sm = sub.add_parser("summarize")
     sm.add_argument("--town")
     sm.add_argument("--since-days", type=int, default=21)
@@ -361,6 +366,21 @@ def main(argv: list[str] | None = None) -> int:
             n = conn.execute("DELETE FROM source_state WHERE town_slug=%s AND source_id=%s AND key='paused_until'",
                              (a.town, a.source)).rowcount
         print(f"{a.source}: {'unpaused' if n else 'was not paused'}")
+        return 0
+
+    if a.cmd == "boards":
+        from .boardmerge import merge_school_meetings
+
+        town = towns[a.town]
+        with db.connect(settings.database_url) as conn:
+            res = merge_school_meetings(
+                conn, town, "agendacenter",
+                ["school-committee-southborough", "northborough-southborough-regional-school-district-committee"],
+                dry_run=not a.apply)
+            if not a.apply:
+                conn.rollback()
+        print("\n".join(res.pop("detail")))
+        print(json.dumps(res), "(applied)" if a.apply else "(dry run: add --apply)")
         return 0
 
     if a.cmd in ("summarize", "digest"):
