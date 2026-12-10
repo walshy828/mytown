@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { BrandMark } from "@/components/brand";
 import { MobileMenu, NavLinks, NavLinksView, ViewSwitch } from "@/components/nav";
 import { HeaderSearch, SearchBox } from "@/components/search-box";
 import "./globals.css";
@@ -18,7 +19,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <header className="sticky top-0 z-30 bg-[var(--brand)] text-white shadow-sm">
           <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
             <Link href="/" aria-label="Southborough Town Dashboard, home" className="flex shrink-0 items-center gap-2.5">
-              <span aria-hidden className="grid h-8 w-8 place-items-center rounded-full border-2 border-[var(--accent)] font-display text-base font-bold text-[var(--accent)]">S</span>
+              <BrandMark className="h-9 w-9 shrink-0 rounded-full ring-1 ring-white/25" />
               <span className="leading-tight">
                 <span className="block font-display text-[17px] font-semibold tracking-tight">Southborough</span>
                 <span className="block text-[10px] uppercase tracking-[0.18em] text-white/60">Town Dashboard</span>
