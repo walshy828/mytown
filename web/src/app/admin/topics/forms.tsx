@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useActionState, useState } from "react";
-import { createTopic, decideProposal, matchTopic, mergeTopic, setIgnoredFigures, type TopicState, updateTopic } from "./actions";
+import { useActionState, useEffect, useState } from "react";
+import { createTopic, matchTopic, mergeTopic, setIgnoredFigures, type TopicState, updateTopic } from "./actions";
 import type { UsdFigure } from "@/lib/topics-admin";
 import { AreaPicker } from "./grouping-forms";
 
@@ -57,9 +56,10 @@ export function EditableRow({ t, summary, highlight, footer, areas }: {
   );
 }
 
-export function TopicForm({ t, areas }: { t?: TopicFormValues; areas?: AreaOpt[] }) {
+export function TopicForm({ t, areas, onDone }: { t?: TopicFormValues; areas?: AreaOpt[]; onDone?: (message: string) => void }) {
   const editing = !!t?.topic_id;
   const [state, action, pending] = useActionState<TopicState, FormData>(editing ? updateTopic : createTopic, null);
+  useEffect(() => { if (state?.ok) onDone?.(state.message); }, [state, onDone]);
   return (
     <form action={action} className="grid gap-3 md:grid-cols-2">
       {editing ? <input type="hidden" name="topic_id" value={t.topic_id} /> : null}
@@ -162,47 +162,6 @@ export function MergeForm({ from }: { from: string }) {
         onClick={(e) => { if (!confirm("Merge? Its evidence and history move to the other topic; the id is kept as another name for it.")) e.preventDefault(); }}>
         Merge
       </button>
-      {msg(state)}
-    </form>
-  );
-}
-
-/** After a decision: what happened, and the way on to the next item when there is one. */
-function Decided({ state, next }: { state: TopicState; next?: string | null }) {
-  return (
-    <span className="flex flex-wrap items-center gap-3">
-      {msg(state)}
-      {next && <Link href={next} className={btn}>Next item →</Link>}
-    </span>
-  );
-}
-
-export function ProposalActions({ id, title, suggested, next }: { id: number; title: string; suggested: string | null; next?: string | null }) {
-  const [state, action, pending] = useActionState<TopicState, FormData>(decideProposal, null);
-  if (state?.ok) return <Decided state={state} next={next} />;
-  return (
-    <form action={action} className="flex flex-wrap items-center gap-2">
-      <input type="hidden" name="id" value={id} />
-      <input name="into" list={TOPIC_LIST} defaultValue={suggested ?? ""} placeholder="merge into topic id…"
-        className={`${input} w-auto max-w-[14rem]`} aria-label="Merge into" />
-      <button name="decision" value="merge" disabled={pending} className={btn2}>Merge</button>
-      <input name="title" defaultValue={title} className={`${input} w-auto max-w-[14rem]`} aria-label="Title for a new topic" />
-      <button name="decision" value="create" disabled={pending} className={btn2}>Create topic</button>
-      <button name="decision" value="reject" disabled={pending} className="px-2 text-sm text-stone-500 hover:text-red-700">Not a topic</button>
-      {msg(state)}
-    </form>
-  );
-}
-
-/** One-click merge from a related-topic card on the research page. */
-export function MergeIntoButton({ id, into, next }: { id: number; into: string; next?: string | null }) {
-  const [state, action, pending] = useActionState<TopicState, FormData>(decideProposal, null);
-  if (state?.ok) return <Decided state={state} next={next} />;
-  return (
-    <form action={action} className="flex items-center gap-2">
-      <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="into" value={into} />
-      <button name="decision" value="merge" disabled={pending} className={btn2}>{pending ? "Merging…" : "Merge into this"}</button>
       {msg(state)}
     </form>
   );

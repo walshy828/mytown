@@ -1,11 +1,10 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { confirmGrouping, deleteArea, saveArea, setGrouping, type TopicState } from "./actions";
-import { TOPIC_LIST } from "./forms";
+import { Modal } from "@/components/modal";
+import { deleteArea, saveArea, type TopicState } from "./actions";
 
 type AreaOpt = { area_id: string; title: string };
-type Row = { topic_id: string; area_id: string | null; also_area_ids: string[]; parent_topic_id: string | null; grouping_by: string | null };
 
 const msg = (s: TopicState) => s && <span role="status" className={`text-xs ${s.ok ? "text-green-700" : "text-red-700"}`}>{s.message}</span>;
 const input = "rounded-md border border-stone-300 bg-white px-2 py-1 text-sm";
@@ -41,42 +40,6 @@ export function AreaPicker({ areas, area, also, compact }: { areas: AreaOpt[]; a
   );
 }
 
-/** One topic's grouping: area, other areas, parent; Save, and Confirm while it is still a proposal. */
-export function GroupingRow({ t, areas }: { t: Row; areas: AreaOpt[] }) {
-  const [state, action, pending] = useActionState<TopicState, FormData>(setGrouping, null);
-  const [cState, confirm, confirming] = useActionState<TopicState, FormData>(confirmGrouping, null);
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <form action={action} className="flex flex-wrap items-center gap-2">
-        <input type="hidden" name="topic_id" value={t.topic_id} />
-        <AreaPicker areas={areas} area={t.area_id} also={t.also_area_ids} compact />
-        <input name="parent_topic_id" list={TOPIC_LIST} defaultValue={t.parent_topic_id ?? ""} placeholder="part of (topic id)…"
-          className={`${input} w-44`} aria-label="Part of" />
-        <button disabled={pending} className={btn2}>{pending ? "Saving…" : "Save"}</button>
-      </form>
-      {t.grouping_by === "proposed" && !cState?.ok && (
-        <form action={confirm}>
-          <input type="hidden" name="topic_id" value={t.topic_id} />
-          <button disabled={confirming} className={btn2} title="Keep this grouping as it is">✓ Confirm</button>
-        </form>
-      )}
-      {msg(state)}{msg(cState)}
-    </div>
-  );
-}
-
-export function ConfirmAreaButton({ areaId, n }: { areaId: string; n: number }) {
-  const [state, action, pending] = useActionState<TopicState, FormData>(confirmGrouping, null);
-  if (state?.ok) return msg(state);
-  return (
-    <form action={action} className="inline-flex items-center gap-2">
-      <input type="hidden" name="area_id" value={areaId} />
-      <button disabled={pending} className={btn2}>Confirm all {n} proposed</button>
-      {msg(state)}
-    </form>
-  );
-}
-
 /** Create an area (no area_id) or edit one. */
 export function AreaForm({ area }: { area?: { area_id: string; title: string; blurb: string | null; sort: number } }) {
   const [state, action, pending] = useActionState<TopicState, FormData>(saveArea, null);
@@ -109,5 +72,31 @@ export function DeleteAreaForm({ areaId, areas, n }: { areaId: string; areas: Ar
         onClick={(e) => { if (!confirm("Delete this area?")) e.preventDefault(); }}>Delete</button>
       {msg(state)}
     </form>
+  );
+}
+
+/** "Manage" next to an area: edit its title, blurb and order, or delete it, in a modal. */
+export function ManageAreaButton({ area, areas, n }: { area: { area_id: string; title: string; blurb: string | null; sort: number }; areas: AreaOpt[]; n: number }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className="text-stone-500 hover:text-stone-900 hover:underline">Edit area</button>
+      <Modal open={open} onClose={() => setOpen(false)} size="md" title={`Edit “${area.title}”`} tone="bg-sky-50">
+        <div className="space-y-4"><AreaForm area={area} /><hr className="border-stone-200" /><DeleteAreaForm areaId={area.area_id} areas={areas} n={n} /></div>
+      </Modal>
+    </>
+  );
+}
+
+export function AddAreaButton() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className="w-full rounded-md border border-dashed border-stone-400 px-2 py-1 text-sm text-stone-700 hover:bg-stone-50">+ Add an area</button>
+      <Modal open={open} onClose={() => setOpen(false)} size="md" title="Add an area" tone="bg-sky-50"
+        subtitle="A broad group readers browse by, like Schools or Public works.">
+        <AreaForm />
+      </Modal>
+    </>
   );
 }

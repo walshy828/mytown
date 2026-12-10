@@ -1,14 +1,19 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { FilterList, type FilterDef, type FilterItem } from "@/components/filter-list";
+import { RouteModal } from "@/components/modal";
 import { HeatBadge } from "@/components/priority";
 import { TOP_N } from "@/lib/priority";
 import { fmtWhen } from "@/lib/sources";
-import { type AdminTopic, type EnrichRun, getAdminTopics, getEnrichRuns, getEvidenceCounts, getQueue, QUEUE_SORTS, type QueueSort } from "@/lib/topics-admin";
+import { type AdminTopic, type EnrichRun, freshness, getAdminTopics, getEnrichRuns, getEvidenceCounts, getQueue, QUEUE_SORTS, type QueueSort } from "@/lib/topics-admin";
 import { FreshBadge, Span } from "./review-bits";
 import { EnrichForm } from "../run-controls";
 import { StatusBadge } from "../run-views";
 import { getAreas } from "@/lib/areas";
-import { EditableRow, ProposalActions, TopicForm, TopicList } from "./forms";
+import { AddTopicButton } from "./add-topic";
+import { EditableRow, TopicList } from "./forms";
+import { ReviewModal, reviewHref } from "./review-modal";
+import { JumpBar, SectionHeader } from "./sections";
 import { TopicsSubnav } from "./subnav";
 
 export const metadata = { title: "Topics" };
@@ -25,45 +30,170 @@ export default function TopicsAdminPage({ searchParams }: PageProps<"/admin/topi
 
 async function TopicsAdmin({ searchParams }: { searchParams: PageProps<"/admin/topics">["searchParams"] }) {
   const sp = await searchParams;
-  const all = sp.proposals === "all";
   const sort = (QUEUE_SORTS.find((o) => o.v === sp.sort)?.v ?? "default") as QueueSort;
-  const queueHref = (o: { all?: boolean; sort?: QueueSort }) => {
-    const u = new URLSearchParams();
-    if (o.all ?? all) u.set("proposals", "all");
-    if ((o.sort ?? sort) !== "default") u.set("sort", o.sort ?? sort);
-    return `/admin/topics${u.size ? `?${u}` : ""}#review`;
-  };
-  const [topics, { rows: proposals, total }, ev, runs, areas] = await Promise.all([getAdminTopics(), getQueue(all ? 1000 : 40, sort),
+  const reviewId = typeof sp.review === "string" && /^\d+$/.test(sp.review) ? Number(sp.review) : null;
+  const query = typeof sp.q === "string" && sp.q.trim() ? sp.q : null;
+  const [topics, { rows: proposals, total }, ev, runs, areas] = await Promise.all([getAdminTopics(), getQueue(1000, sort),
     getEvidenceCounts(), getEnrichRuns(), getAreas()]);
   const areaOpts = areas.map((a) => ({ area_id: a.area_id, title: a.title }));
   const areaTitle = new Map(areas.map((a) => [a.area_id, a.title]));
-  const proposedGroups = topics.filter((t) => t.grouping_by === "proposed").length;
+  const groupingTodo = topics.filter((t) => !t.hidden && (!t.area_id || t.grouping_by === "proposed")).length;
   const enriching = runs.some((r) => r.status === "running" && !r.finished_at);
   const options = topics.filter((t) => !t.hidden).map((t) => ({ id: t.topic_id, title: t.title }))
     .sort((a, b) => a.title.localeCompare(b.title));
+  const titleOf = (id: string | null | undefined) => options.find((o) => o.id === id)?.title ?? id ?? "";
   const ranked = topics.filter((t) => t.score && t.status !== "closed");
   const rest = topics.filter((t) => !t.score || t.status === "closed");
+  const sortHref = (v: QueueSort) => `/admin/topics${v === "default" ? "" : `?sort=${v}`}#review`;
+
+  const queueItems: FilterItem[] = proposals.map((p) => {
+    const m = p.payload.model;
+    const f = freshness(p.last);
+    const rec = m?.action ?? "none";
+    const bar = rec === "merge" ? "border-l-sky-500" : rec === "create" ? "border-l-emerald-500" : rec === "reject" ? "border-l-stone-400" : "border-l-amber-400";
+    return {
+      key: String(p.id), text: `${p.title ?? ""} ${p.topic_id} ${p.boards.join(" ")} ${m?.title ?? ""} ${titleOf(m?.into)}`,
+      tags: [rec, f, ...(rec === "none" ? [] : ["ai"])],
+      node: (
+        <Link href={reviewHref(p.id, sort)} scroll={false} className={`flex items-center gap-3 border-l-4 ${bar} px-3 py-2.5 hover:bg-amber-50/70`}>
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+              <span className="font-medium">{p.title ?? p.topic_id}</span>
+              <code className="text-xs text-stone-500">{p.topic_id}</code>
+              <FreshBadge last={p.last} />
+            </div>
+            <div className="flex flex-wrap items-baseline gap-x-3 text-xs text-stone-500">
+              <span>{p.payload.mentions ?? 0} mention{p.payload.mentions === 1 ? "" : "s"} in {p.payload.documents ?? 0} document{p.payload.documents === 1 ? "" : "s"}</span>
+              <Span first={p.first} last={p.last} />
+              {p.boards.length > 0 && <span className="text-stone-400">{p.boards.join(", ")}</span>}
+            </div>
+            <p className="text-xs">
+              {m ? (
+                <span className={`rounded px-1.5 py-0.5 font-medium ${rec === "merge" ? "bg-sky-100 text-sky-900" : rec === "create" ? "bg-emerald-100 text-emerald-900" : "bg-stone-100 text-stone-700"}`}>
+                  AI: {rec === "merge" ? `merge into ${titleOf(m.into)}` : rec === "create" ? `create “${m.title}”` : "not a topic"}</span>
+              ) : p.payload.suggested ? (
+                <span className="text-stone-500">looks like {titleOf(p.payload.suggested)} ({Math.round(100 * (p.payload.suggested_score ?? 0))}%) · no recommendation yet</span>
+              ) : <span className="text-stone-400">no recommendation yet</span>}
+              {m?.reason ? <span className="text-stone-500"> · {m.reason}</span> : null}
+            </p>
+          </div>
+          <span className="shrink-0 rounded-md bg-amber-600 px-3 py-1 text-sm font-medium text-white">Review →</span>
+        </Link>
+      ),
+    };
+  });
+  const queueFilters: FilterDef[] = [
+    { id: "merge", label: "AI: merge", tag: "merge", tone: "active" }, { id: "create", label: "AI: create", tag: "create", tone: "done" },
+    { id: "reject", label: "AI: not a topic", tag: "reject", tone: "quiet" }, { id: "none", label: "No recommendation", tag: "none", tone: "attention" },
+    { id: "stale", label: "Stale", tag: "stale", tone: "open" }, { id: "recent", label: "Recent", tag: "recent", tone: "done" },
+  ];
+
+  const topicItems = (rows: AdminTopic[]): FilterItem[] => rows.map((t) => {
+    const s = t.score;
+    const { score: _score, ...values } = t;
+    return {
+      key: t.topic_id, text: `${t.title} ${t.topic_id} ${t.aliases.join(" ")} ${areaTitle.get(t.area_id ?? "") ?? ""}`,
+      tags: [...(s && s.rank <= TOP_N ? ["five"] : []), ...(t.area_id ? [] : ["noarea"]), ...(t.has_summary ? [] : ["nosummary"]), ...(t.to_judge > 0 ? ["judge"] : []),
+        ...(t.featured ? ["featured"] : []), ...(t.origin === "admin" ? ["mine"] : []), ...(t.hidden ? ["hidden"] : [])],
+      node: (
+        <EditableRow t={values} areas={areaOpts} highlight={!!s && s.rank <= TOP_N}
+          footer={<Link href={`/topics/${t.topic_id}`} className="text-sm text-[var(--brand)] hover:underline">Open the topic page →</Link>}
+          summary={<>
+            <span className="tabular-nums text-stone-500">{s ? s.rank : "–"}</span>
+            <span className="min-w-0">
+              <span className="font-medium">{t.title}</span>{" "}
+              {t.origin === "admin" && <span className="rounded bg-violet-50 px-1.5 text-xs text-violet-900">added by you</span>}{" "}
+              {t.featured && <span className="rounded bg-violet-100 px-1.5 text-xs text-violet-900">featured</span>}{" "}
+              {t.hidden && <span className="rounded bg-stone-100 px-1.5 text-xs text-stone-600">hidden</span>}{" "}
+              {!t.has_summary && <span className="rounded bg-stone-100 px-1.5 text-xs text-stone-500" title="No written topic summary yet">no summary</span>}
+              {t.boost_expired && <span className="rounded bg-amber-50 px-1.5 text-xs text-amber-800">boost ended {t.boost_until}</span>}{" "}
+              {t.to_judge > 0 && <span className="rounded bg-sky-50 px-1.5 text-xs text-sky-900">{t.to_judge} to judge</span>}
+              <span className="block truncate text-xs text-stone-500">{t.topic_id}{t.area_id ? ` · ${areaTitle.get(t.area_id) ?? t.area_id}` : " · no area"}{t.aliases.length ? ` · also ${t.aliases.join(", ")}` : ""}</span>
+            </span>
+            <span className="hidden md:block">{s ? <HeatBadge heat={s.heat} score={s.score} /> : <span className="text-xs text-stone-400">not ranked</span>}</span>
+            <span className="hidden text-xs tabular-nums text-stone-500 md:block">
+              {s ? <>base {s.base_score}{t.boost && !t.boost_expired ? <span className="text-violet-800"> +{t.boost}</span> : null}
+                {s.interest ? <span className="text-sky-800" title={`${s.readers_14d} readers in 14 days`}> +{s.interest} readers</span> : null}</> : null}
+            </span>
+            <span className="text-right text-xs text-stone-500">{s ? `${s.meetings} mtg · ${s.documents} doc` : ""}</span>
+          </>} />
+      ),
+    };
+  });
+  const topicFilters: FilterDef[] = [
+    { id: "five", label: `Southborough Five`, tag: "five", tone: "attention" }, { id: "noarea", label: "No area", tag: "noarea", tone: "open" },
+    { id: "nosummary", label: "No summary", tag: "nosummary", tone: "quiet" }, { id: "judge", label: "Matches to judge", tag: "judge", tone: "active" },
+    { id: "featured", label: "Featured", tag: "featured", tone: "quiet" }, { id: "mine", label: "Added by you", tag: "mine", tone: "quiet" },
+  ];
 
   return (
-    <div className="space-y-10">
-      <TopicsSubnav current="main" note={proposedGroups > 0 && (
-        <Link href="/admin/topics/grouping" className="text-sky-900 hover:underline">{proposedGroups} proposed groupings to confirm →</Link>)} />
-      <section className="space-y-2">
+    <div className="space-y-8">
+      <TopicList options={options} />
+      {reviewId !== null && (
+        <Suspense fallback={<RouteModal closeHref={reviewHref(null, sort)} title="Opening the review…"><p className="text-sm text-stone-500">Gathering the research…</p></RouteModal>}>
+          <ReviewModal id={reviewId} sort={sort} query={query} />
+        </Suspense>
+      )}
+
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <TopicsSubnav current="main" badges={{ main: total, grouping: groupingTodo }} />
+          <div className="flex flex-wrap items-center gap-2">
+            {proposals[0] && (
+              <Link href={reviewHref(proposals[0].id, sort)} scroll={false}
+                className="inline-flex items-center gap-1.5 rounded-md bg-amber-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-700">
+                Start reviewing · {total} waiting →
+              </Link>
+            )}
+            <AddTopicButton options={options} areas={areaOpts} />
+          </div>
+        </div>
         <p className="text-sm text-stone-600">
           {topics.length} topics from {ev.meeting_items.toLocaleString()} meeting items, {ev.cards.toLocaleString()} document-card mentions
-          and {ev.sweeps.toLocaleString()} matches found by searching {ev.passages.toLocaleString()} document passages.
+          and {ev.sweeps.toLocaleString()} matches found in {ev.passages.toLocaleString()} document passages.
           {ev.to_judge > 0 && <> <strong>{ev.to_judge} matched passages are waiting to be judged</strong> (ask Claude to &ldquo;judge the topic matches&rdquo;).</>}
-          The ranking is the one the site shows: evidence first, then any editor&apos;s priority you set here.
-          Every boost and feature is labeled on the site. See <code>docs/enrichment-design.md</code> §4.
         </p>
+        <JumpBar items={[
+          { id: "review", tone: "review", label: "Review queue", n: total }, { id: "ranking", tone: "ranking", label: "Ranking", n: ranked.length },
+          { id: "closed", tone: "closed", label: "Closed and hidden", n: rest.length }, { id: "enrichment", tone: "enrich", label: "Enrichment" },
+        ]} />
+      </div>
+
+      <section className="space-y-3">
+        <SectionHeader id="review" tone="review" title="Review queue" count={`${total} waiting`}
+          actions={proposals[0] && <Link href={reviewHref(proposals[0].id, sort)} scroll={false} className="rounded-md bg-amber-600 px-3 py-1 text-sm font-medium text-white hover:bg-amber-700">Start with the first →</Link>}>
+          Topic ids the AI made up that don&apos;t match a topic yet. Open one to <strong>research</strong> it (its documents, the topics it might belong to, newer records),
+          then <strong>merge</strong> it, <strong>create</strong> it or mark it <strong>not a topic</strong>. Deciding opens the next one.
+        </SectionHeader>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-stone-500">Order:</span>
+          {QUEUE_SORTS.map((o) => o.v === sort
+            ? <span key={o.v} className="rounded-md bg-stone-800 px-2 py-0.5 text-white">{o.label}</span>
+            : <Link key={o.v} href={sortHref(o.v)} className="rounded-md border border-stone-300 bg-white px-2 py-0.5 hover:bg-stone-50">{o.label}</Link>)}
+        </div>
+        {proposals.length
+          ? <FilterList items={queueItems} filters={queueFilters} placeholder="Search the queue…" empty="Nothing in the queue matches." />
+          : <p className="rounded-lg border border-dashed border-emerald-300 bg-emerald-50/50 p-4 text-sm text-emerald-900">✓ The queue is empty.</p>}
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Enrichment</h2>
-        <p className="text-sm text-stone-600">
-          Runs by itself after every daily collection (summaries, matching, ranking). Run it here after adding search terms
-          to a topic, or to judge waiting matches with the API.
-        </p>
+        <SectionHeader id="ranking" tone="ranking" title="Ranking" count={`${ranked.length} topics`}>
+          The first {TOP_N} are the Southborough Five. Open a topic to edit it, boost it or merge it.
+        </SectionHeader>
+        <FilterList items={topicItems(ranked)} filters={topicFilters} placeholder="Search topics…" empty="No topic matches." />
+      </section>
+
+      {rest.length > 0 && (
+        <section className="space-y-3">
+          <SectionHeader id="closed" tone="closed" title="Closed and hidden" count={`${rest.length} topics`} />
+          <FilterList items={topicItems(rest)} filters={[]} placeholder="Search closed and hidden topics…" />
+        </section>
+      )}
+
+      <section className="space-y-3">
+        <SectionHeader id="enrichment" tone="enrich" title="Enrichment">
+          Runs by itself after every daily collection (summaries, matching, ranking). Run it here after adding search terms to a topic, or to judge waiting matches with the API.
+        </SectionHeader>
         <div className="grid gap-4 md:grid-cols-2">
           <div className="rounded-lg border border-stone-200 bg-white p-4"><EnrichForm busy={enriching} provider={process.env.AI_PROVIDER ?? null} /></div>
           <div className="rounded-lg border border-stone-200 bg-white p-4">
@@ -73,118 +203,6 @@ async function TopicsAdmin({ searchParams }: { searchParams: PageProps<"/admin/t
           </div>
         </div>
       </section>
-
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Add a topic</h2>
-        <p className="text-sm text-stone-600">
-          For something residents follow that the AI hasn&apos;t picked out yet. Check the ranking below first: it may already exist under another name. From now on every new meeting
-          summary and document card is offered it, with the brief and search terms. To search what&apos;s already stored,
-          ask Claude to &ldquo;find everything on &lt;topic&gt;&rdquo; (the town-refresh skill).
-        </p>
-        <TopicList options={options} />
-        <div className="rounded-lg border border-stone-200 bg-white p-4"><TopicForm areas={areaOpts} /></div>
-      </section>
-
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold" id="review">Review queue <span className="text-sm font-normal text-stone-500">({total} waiting)</span></h2>
-        <p className="text-sm text-stone-600">
-          Topic ids the AI made up while reading documents that don&apos;t match a topic yet. <strong>Merge</strong> one into the topic it
-          belongs to (its evidence then counts there), <strong>create</strong> it as a new topic, or mark it <strong>not a topic</strong>.
-          Suggestions are by name only; check before merging. <strong>Research</strong> opens one item with its documents, the topics it
-          might belong to and newer records that use its words, then steps through the queue. Items marked <em>stale</em> have
-          nothing in over three years and are usually not topics.
-        </p>
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-stone-500">Sort:</span>
-          {QUEUE_SORTS.map((o) => o.v === sort
-            ? <span key={o.v} className="rounded-md bg-stone-800 px-2 py-0.5 text-white">{o.label}</span>
-            : <Link key={o.v} href={queueHref({ sort: o.v })} className="rounded-md border border-stone-300 bg-white px-2 py-0.5 hover:bg-stone-50">{o.label}</Link>)}
-        </div>
-        {proposals.length ? (
-          <ul className="divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white">
-            {proposals.map((p) => (
-              <li key={p.id} className="space-y-2 p-3">
-                <div className="flex items-start gap-3">
-                <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <Link href={`/admin/topics/review/${p.id}${sort === "default" ? "" : `?sort=${sort}`}`} className="font-medium hover:underline">{p.title ?? p.topic_id}</Link>
-                  <code className="text-xs text-stone-500">{p.topic_id}</code>
-                  <FreshBadge last={p.last} />
-                  <span className="text-xs text-stone-500">
-                    {p.payload.mentions ?? 0} mentions in {p.payload.documents ?? 0} document{p.payload.documents === 1 ? "" : "s"} · </span>
-                  <Span first={p.first} last={p.last} />
-                  {p.boards.length > 0 && <span className="text-xs text-stone-400">{p.boards.join(", ")}</span>}
-                  {p.payload.model && (
-                    <span className="block w-full text-xs text-sky-900">
-                      AI recommends: <strong>{p.payload.model.action === "merge" ? `merge into ${options.find((o) => o.id === p.payload.model?.into)?.title ?? p.payload.model.into}`
-                        : p.payload.model.action === "create" ? `create “${p.payload.model.title}”` : "not a topic"}</strong>
-                      {p.payload.model.reason ? ` · ${p.payload.model.reason}` : ""}
-                    </span>
-                  )}
-                  {!p.payload.model && p.payload.suggested && (
-                    <span className={`text-xs ${p.kind === "merge" ? "text-emerald-800" : "text-stone-400"}`}>
-                      looks like {options.find((o) => o.id === p.payload.suggested)?.title ?? p.payload.suggested} ({Math.round(100 * (p.payload.suggested_score ?? 0))}%)
-                    </span>
-                  )}
-                </div>
-                <Link href={`/admin/topics/review/${p.id}${sort === "default" ? "" : `?sort=${sort}`}`} className="shrink-0 rounded-md border border-stone-300 px-2 py-0.5 text-sm text-[var(--brand)] hover:bg-stone-50">Research →</Link>
-                </div>
-                <ProposalActions id={p.id} title={p.payload.model?.action === "create" && p.payload.model.title ? p.payload.model.title : p.title ?? p.topic_id}
-                  suggested={p.payload.model?.action === "merge" ? p.payload.model.into : p.kind === "merge" ? p.target_id : null} />
-              </li>
-            ))}
-          </ul>
-        ) : <p className="text-sm text-stone-500">Nothing waiting.</p>}
-        {!all && total > proposals.length && (
-          <Link href={queueHref({ all: true })} className="text-sm text-[var(--brand)] hover:underline">Show all {total}</Link>
-        )}
-      </section>
-
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Ranking</h2>
-        <p className="text-sm text-stone-600">The first {TOP_N} are the Southborough Five. Open a topic to edit it, boost it or merge it.</p>
-        <TopicTable rows={ranked} areas={areaOpts} areaTitle={areaTitle} />
-      </section>
-
-      {rest.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold">Closed and hidden</h2>
-          <TopicTable rows={rest} areas={areaOpts} areaTitle={areaTitle} />
-        </section>
-      )}
-    </div>
-  );
-}
-
-function TopicTable({ rows, areas, areaTitle }: { rows: AdminTopic[]; areas: { area_id: string; title: string }[]; areaTitle: Map<string, string> }) {
-  return (
-    <div className="divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white">
-      {rows.map((t) => {
-        const s = t.score;
-        const { score: _score, ...values } = t;
-        return (
-          <EditableRow key={t.topic_id} t={values} areas={areas} highlight={!!s && s.rank <= TOP_N}
-            footer={<Link href={`/topics/${t.topic_id}`} className="text-sm text-[var(--brand)] hover:underline">Open the topic page →</Link>}
-            summary={<>
-              <span className="tabular-nums text-stone-500">{s ? s.rank : "–"}</span>
-              <span className="min-w-0">
-                <span className="font-medium">{t.title}</span>{" "}
-                {t.origin === "admin" && <span className="rounded bg-violet-50 px-1.5 text-xs text-violet-900">added by you</span>}{" "}
-                {t.featured && <span className="rounded bg-violet-100 px-1.5 text-xs text-violet-900">featured</span>}{" "}
-                {t.hidden && <span className="rounded bg-stone-100 px-1.5 text-xs text-stone-600">hidden</span>}{" "}
-                {!t.has_summary && <span className="rounded bg-stone-100 px-1.5 text-xs text-stone-500" title="No written topic summary yet">no summary</span>}
-                {t.boost_expired && <span className="rounded bg-amber-50 px-1.5 text-xs text-amber-800">boost ended {t.boost_until}</span>}{" "}
-                {t.to_judge > 0 && <span className="rounded bg-sky-50 px-1.5 text-xs text-sky-900">{t.to_judge} to judge</span>}
-                <span className="block truncate text-xs text-stone-500">{t.topic_id}{t.area_id ? ` · ${areaTitle.get(t.area_id) ?? t.area_id}` : " · no area"}{t.aliases.length ? ` · also ${t.aliases.join(", ")}` : ""}</span>
-              </span>
-              <span className="hidden md:block">{s ? <HeatBadge heat={s.heat} score={s.score} /> : <span className="text-xs text-stone-400">not ranked</span>}</span>
-              <span className="hidden text-xs tabular-nums text-stone-500 md:block">
-                {s ? <>base {s.base_score}{t.boost && !t.boost_expired ? <span className="text-violet-800"> +{t.boost}</span> : null}
-                  {s.interest ? <span className="text-sky-800" title={`${s.readers_14d} readers in 14 days`}> +{s.interest} readers</span> : null}</> : null}
-              </span>
-              <span className="text-right text-xs text-stone-500">{s ? `${s.meetings} mtg · ${s.documents} doc` : ""}</span>
-            </>} />
-        );
-      })}
     </div>
   );
 }
