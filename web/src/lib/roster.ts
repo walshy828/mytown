@@ -17,7 +17,7 @@ export const getRoster = cache(async (): Promise<Roster | null> => {
   try {
     const snap = await q<{ id: number; as_of: string | null; total_seats: number; total_vacant: number }>(
       `SELECT id, to_char(as_of,'YYYY-MM-DD') AS as_of, total_seats, total_vacant FROM roster_snapshots
-        WHERE town_slug=$1 ORDER BY captured_at DESC LIMIT 1`, [TOWN]);
+        WHERE town_slug=$1 ORDER BY as_of DESC NULLS LAST, captured_at DESC LIMIT 1`, [TOWN]);
     if (!snap[0]) return null;
     const rows = await q<Seat & { board_name: string; elected: boolean; slug: string | null }>(
       `SELECT e.board_name, e.elected, b.slug, e.last_name, e.first_name, e.role, e.title,

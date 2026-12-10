@@ -44,3 +44,26 @@ def test_collect_stores_snapshot_once_per_change(settings):
         assert len(snaps) == 1 and snaps[0]["total_vacant"] == 48 and snaps[0]["as_of"] == date(2026, 8, 6)
         n = conn.execute("SELECT count(*) AS n FROM roster_entries WHERE NOT vacant").fetchone()["n"]
         assert n == snaps[0]["total_seats"] - 48
+
+
+def test_collect_follows_new_catalog_id_and_skips_older_list(settings):
+    town = load_town(ROOT / "towns" / "southborough-ma.yaml")
+    pdf = (FX / "board_members.pdf").read_bytes()
+    new_url = "https://www.southboroughma.gov/DocumentCenter/View/9999/Board-and-Committee-Members-as-of-1012026"
+    with db.connect(settings.database_url) as conn:
+        db.sync_town(conn, town)
+        conn.execute(
+            """INSERT INTO doc_catalog (town_slug, source, item_id, url, title, file_ext, status, modified_on)
+               VALUES ('southborough-ma','documentcenter',9999,%s,'Board and Committee Members as of 10-1-2026','pdf','live','2026-10-01')""",
+            (new_url,))
+        conn.commit()
+    http = FakeHttp({new_url: ("application/pdf", pdf)})
+    run_town(settings, town, sources=["board-members"], http=http, today=date(2026, 12, 9))
+    assert http.calls == [new_url]
+    with db.connect(settings.database_url) as conn:
+        conn.execute("UPDATE roster_snapshots SET as_of = '2026-11-01'")   # a newer list is already stored
+        conn.execute("DELETE FROM source_state WHERE source_id='board-members'")
+        conn.commit()
+    run_town(settings, town, sources=["board-members"], http=http, today=date(2026, 12, 10))
+    with db.connect(settings.database_url) as conn:
+        assert conn.execute("SELECT count(*) AS n FROM roster_snapshots").fetchone()["n"] == 1

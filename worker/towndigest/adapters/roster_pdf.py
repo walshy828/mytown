@@ -6,8 +6,13 @@ carry "- Elected" in the heading. The PDF is parsed from `pdftotext -layout` out
 scrambles the columns. A new snapshot is stored only when the PDF changes (`roster_snapshots` / `roster_entries`,
 migration 0025). A parse that finds no members is an error and leaves the earlier snapshot in place.
 
+If the clerk files the next list under a new Document Center ID, the catalog (`doc_catalog`, filled by the
+civicplus_documents source) has it: the newest live PDF whose title matches `find_title` is fetched in place of `url`.
+A list whose "As of" date is older than the newest stored snapshot is skipped.
+
 Options:
-  url   the PDF
+  url          the PDF (used when the catalog has no match)
+  find_title   SQL ILIKE pattern for the catalog title (default "%Board and Committee Members%")
 """
 from __future__ import annotations
 
@@ -120,11 +125,29 @@ def parse_roster(text: str) -> tuple[date | None, list[Entry]]:
     return as_of, entries
 
 
+def newest_listed_url(conn, town_slug: str, pattern: str) -> str | None:
+    """URL of the newest live PDF in the Document Center catalog whose title matches, or None."""
+    row = conn.execute(
+        """SELECT url FROM doc_catalog
+            WHERE town_slug=%s AND source='documentcenter' AND status='live' AND title ILIKE %s
+              AND COALESCE(file_ext, 'pdf') = 'pdf'
+            ORDER BY modified_on DESC NULLS LAST, item_id DESC LIMIT 1""", (town_slug, pattern)).fetchone()
+    return row["url"] if row else None
+
+
 class RosterPdfAdapter:
     type = "roster_pdf"
 
     def collect(self, ctx: RunContext, source: Source) -> None:
         url = source.options["url"]
+        try:
+            found = newest_listed_url(ctx.conn, ctx.town.slug,
+                                      source.options.get("find_title", "%Board and Committee Members%"))
+        except Exception:       # catalog table missing or not yet filled: fall back to the configured URL
+            ctx.conn.rollback()
+            found = None
+        if found and found != url:
+            url = found
         f = ctx.http.get(url, max_bytes=int(source.options.get("max_pdf_mb", 10)) * 1024 * 1024)
         if not is_pdf(f.content_type, f.content):
             ctx.error(source.id, f"expected a PDF, got {f.content_type!r}", url)
@@ -143,6 +166,11 @@ class RosterPdfAdapter:
         if not any(not e.vacant for e in entries):
             # Never replace a good roster because the layout changed.
             ctx.error(source.id, "no members found in the Board and Committee Members list; kept the earlier roster", url)
+            return
+        newest = ctx.conn.execute("SELECT max(as_of) AS d FROM roster_snapshots WHERE town_slug=%s",
+                                  (ctx.town.slug,)).fetchone()["d"]
+        if as_of and newest and as_of < newest:
+            ctx.item(source_id=source.id, kind="roster", status="unchanged", title=f"older list (as of {as_of}) skipped", url=url)
             return
         stamp = (as_of or ctx.today).isoformat()
         title = f"Board and Committee Members (as of {stamp})"
