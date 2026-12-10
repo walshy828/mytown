@@ -131,7 +131,7 @@ sources:
     board_rules:
       - {match: 'Capital Planning', board: ssc-capital-planning}
       - {match: '^SSC', board: school-committee}
-    max_pdf_mb: 60
+    max_pdf_mb: 100
 
   - id: rsc-drive
     label: "Regional School Committee Drive folders"
@@ -145,7 +145,7 @@ sources:
       - {match: 'Capital Planning', board: rsc-capital-planning}
       - {match: 'Combined', board: combined-school-committees}
       - {match: '^RSC', board: regional-school-committee}
-    max_pdf_mb: 60
+    max_pdf_mb: 100
 
   - id: csc-drive
     label: "Combined School Committee Drive folders"
@@ -157,7 +157,7 @@ sources:
     title_prefixes: {CSC: Combined School Committees}
     board_rules:
       - {match: '.', board: combined-school-committees}
-    max_pdf_mb: 60
+    max_pdf_mb: 100
 
   - id: town-meeting
     label: "Town Meeting page"

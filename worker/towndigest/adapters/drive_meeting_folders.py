@@ -35,6 +35,7 @@ log = logging.getLogger(__name__)
 EMBED = "https://drive.google.com/embeddedfolderview?id={id}"
 DOWNLOAD = "https://drive.google.com/uc?export=download&id={id}"
 DOC_EXPORT = "https://docs.google.com/document/d/{id}/export?format=txt"
+TOO_LARGE_RE = re.compile(r"too large: (\d+) bytes")
 
 
 @dataclass
@@ -211,12 +212,33 @@ class DriveMeetingFoldersAdapter:
         if prev and (prev["meta"] or {}).get("modified") == f.modified:
             ctx.counts[f"{kind}:unchanged"] += 1
             return
+        limit_mb = max_bytes // (1024 * 1024)
+        big = db.get_state(ctx.conn, ctx.town.slug, source.id, f"too_large:{key}")
+        if big and big.get("limit_mb", 0) >= limit_mb:
+            ctx.counts[f"{kind}:too_large"] += 1      # noted on an earlier run; not asked for again
+            return
         text_meta: dict = {}
+        try:
+            if f.is_gdoc:
+                fetched = ctx.http.get(DOC_EXPORT.format(id=f.id), max_bytes=max_bytes)
+            else:
+                fetched = ctx.http.get(DOWNLOAD.format(id=f.id), max_bytes=max_bytes)
+        except FetchError as e:
+            if "too large" not in str(e):
+                raise
+            m = TOO_LARGE_RE.search(str(e))
+            size = int(m.group(1)) if m else None
+            db.set_state(ctx.conn, ctx.town.slug, source.id, f"too_large:{key}", {
+                "url": f.url, "title": f.title, "kind": kind, "bytes": size, "limit_mb": limit_mb,
+                "meeting_date": d.isoformat(), "first_seen": ctx.today.isoformat()})
+            ctx.counts[f"{kind}:too_large"] += 1
+            what = f"{size / 1024 / 1024:,.0f} MB" if size else "larger than the limit"
+            ctx.notice(source.id, f"Skipped {f.title}: the file is {what}, over the {limit_mb} MB limit (max_pdf_mb). "
+                                  f"It won't be downloaded again unless the limit is raised.", f.url)
+            return
         if f.is_gdoc:
-            fetched = ctx.http.get(DOC_EXPORT.format(id=f.id), max_bytes=max_bytes)
             body = fetched.text
         else:
-            fetched = ctx.http.get(DOWNLOAD.format(id=f.id), max_bytes=max_bytes)
             if not is_pdf(fetched.content_type, fetched.content):
                 # Large files get an HTML "can't scan for viruses" page instead of the file.
                 raise FetchError(f"{f.title}: Drive returned {fetched.content_type or 'HTML'} instead of a PDF (file too large for direct download?)")

@@ -2,6 +2,7 @@
 
 AI_PROVIDER=gemini (default) | claude | openai | none
 AI_MODEL / AI_DIGEST_MODEL override the default model for meeting summaries / the weekly digest.
+AI_TRIAGE_MODEL overrides the lite model (default gemini-flash-lite-latest) used for bulk classification (get_provider("triage")).
 Keys: GEMINI_API_KEY, ANTHROPIC_API_KEY, OPENAI_API_KEY.
 """
 from __future__ import annotations
@@ -25,6 +26,12 @@ DEFAULT_MODELS = {
     "gemini": "gemini-flash-latest",
     "claude": "claude-opus-5-5",
     "openai": "gpt-5",
+}
+# Cheap/fast tier for bulk classification (purpose="triage"); override with AI_TRIAGE_MODEL.
+LITE_MODELS = {
+    "gemini": "gemini-flash-lite-latest",
+    "claude": "claude-haiku-5-5",
+    "openai": "gpt-5-mini",
 }
 
 
@@ -77,9 +84,12 @@ class GeminiProvider:
 
     def __init__(self, model: str | None = None, api_key: str | None = None):
         from google import genai
+        from google.genai import types
 
         self.model = model or DEFAULT_MODELS["gemini"]
-        self.client = genai.Client(api_key=api_key or os.environ["GEMINI_API_KEY"])
+        # google-genai 3.x defaults to the stable "v1" API, which doesn't serve the "-latest" aliases; v1beta does.
+        self.client = genai.Client(api_key=api_key or os.environ["GEMINI_API_KEY"],
+                                   http_options=types.HttpOptions(api_version="v1beta"))
 
     def generate(self, system, prompt, schema, *, max_output_tokens=16000):
         from google.genai import errors, types
@@ -232,5 +242,8 @@ def get_provider(purpose: str = "meeting") -> Provider | None:
         return None
     if name != "claude" and not os.environ.get(_KEYS[name]):
         return None
-    model = (os.environ.get("AI_DIGEST_MODEL") if purpose == "digest" else None) or os.environ.get("AI_MODEL") or None
+    if purpose == "triage":   # bulk sorting: lite model; AI_MODEL (summaries) deliberately doesn't apply
+        model = os.environ.get("AI_TRIAGE_MODEL") or LITE_MODELS[name]
+    else:
+        model = (os.environ.get("AI_DIGEST_MODEL") if purpose == "digest" else None) or os.environ.get("AI_MODEL") or None
     return _CLASSES[name](model=model)

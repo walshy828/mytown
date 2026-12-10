@@ -79,6 +79,7 @@ grow), saves `data/<town>/digest/weekly/YYYY-Www.{json,md}`, and pushes 3 headli
 | `AI_PROVIDER` | `gemini` (default), `claude`, `openai`, or `none` |
 | `GEMINI_API_KEY` / `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` | Without the chosen provider's key, only Claude Desktop summaries are used |
 | `AI_MODEL`, `AI_DIGEST_MODEL` | Model overrides. Defaults: `gemini-flash-latest`, `claude-opus-5-5`, `gpt-5` |
+| `AI_TRIAGE_MODEL` | Lite model for bulk classification (`get_provider("triage")`). Defaults: `gemini-flash-lite-latest`, `claude-haiku-5-5`, `gpt-5-mini` |
 | `AI_MAX_MEETINGS_PER_RUN` | Cost guard (default 30) |
 
 Summaries are cached by a hash of their input documents, so re-runs cost nothing until something changes
