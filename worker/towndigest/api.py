@@ -10,7 +10,7 @@
   POST /catalog?town=<slug>&new_only=1      only look for new files (new IDs, recheck, Archive Center lists)
   POST /catalog/stop?town=<slug>                                      ask a catalog run to stop (any process)
   POST /upload?town=<slug>&kind=databank&name=<report>&ext=csv|xlsx   body: the file
-  POST /topics?town=<slug>   body JSON {"action": "create"|"update"|"merge"|"decide"|"sync"|"match"|"curate"|"uncurate", ...}
+  POST /topics?town=<slug>   body JSON {"action": "create"|"update"|"merge"|"decide"|"sync"|"match"|"curate"|"uncurate"|"content_save"|"content_archive", ...}
        admin Topics tab and editor curation (towndigest.curation; the web app sends the signed-in editor as "author")
        header x-api-token: WORKER_API_TOKEN      -> 202 {"started": true}
 
@@ -258,12 +258,18 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
 
                         out = curation.curate(conn, town.slug, {**body, "action": body.get("curate_action")},
                                               author=str(body.get("author") or ""))
+                    elif action in ("content_save", "content_archive"):
+                        from . import editor_content
+
+                        who = str(body.get("author") or "")
+                        out = (editor_content.save(conn, town.slug, body, author=who) if action == "content_save"
+                               else editor_content.archive(conn, town.slug, int(body.get("id", 0)), by=who))
                     elif action == "uncurate":
                         from . import curation
 
                         out = curation.revoke(conn, town.slug, int(body.get("id", 0)), by=str(body.get("author") or ""))
                     else:
-                        return self._json(400, {"error": "action must be create, update, merge, decide, area, area_delete, confirm_grouping, sync, match, curate or uncurate"})
+                        return self._json(400, {"error": "action must be create, update, merge, decide, area, area_delete, confirm_grouping, sync, match, curate, uncurate, content_save or content_archive"})
             except (ValueError, json.JSONDecodeError) as e:   # TopicError is a ValueError
                 return self._json(400, {"error": str(e)})
             except Exception as e:  # noqa: BLE001

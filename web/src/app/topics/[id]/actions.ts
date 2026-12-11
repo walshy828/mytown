@@ -44,3 +44,20 @@ export async function curate(_prev: CurateState, f: FormData): Promise<CurateSta
 export async function uncurate(_prev: CurateState, f: FormData): Promise<CurateState> {
   return send({ action: "uncurate", id: Number(f.get("id")) }, "Back on the page.");
 }
+
+/** Add or change one editor item (summary, note, key number, timeline event). The worker checks every cite and figure. */
+export async function saveContent(_prev: CurateState, f: FormData): Promise<CurateState> {
+  const s = (k: string) => String(f.get(k) ?? "").trim();
+  const kind = s("kind");
+  const data = kind === "key_number"
+    ? { label: s("label"), value: s("value").replace(/[$,\s]/g, ""), unit: s("unit"), as_of: s("as_of") || null, is_estimate: f.get("is_estimate") === "on" }
+    : kind === "timeline_event" ? { date: s("date"), body: s("board") || null } : {};
+  return send({
+    action: "content_save", id: s("id") ? Number(s("id")) : undefined, topic_id: s("topic_id"), kind,
+    title: s("title"), body: s("body"), data, citations: s("citations"), feeds_ai: f.get("feeds_ai") === "on",
+  }, s("id") ? "Saved." : "Added. The next AI rewrite of this page builds on it.");
+}
+
+export async function archiveContent(_prev: CurateState, f: FormData): Promise<CurateState> {
+  return send({ action: "content_archive", id: Number(f.get("id")) }, "Taken down.");
+}

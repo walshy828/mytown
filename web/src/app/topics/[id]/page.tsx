@@ -14,8 +14,10 @@ import { getGoalTitles, getTopicAliases, getTopicRankHistory, getTopicScore, get
 import { getView } from "@/lib/view";
 import { docHref, meetingHref, type NumberSource } from "@/lib/source";
 import { getEditor } from "@/lib/auth";
-import { type Curation, curationIndex, getCurations } from "@/lib/curation";
+import { citeLines, type Cite, type Curation, curationIndex, type EditorItem, getCiteTitles, getCurations, getEditorContent } from "@/lib/curation";
 import { CurateMenu, UndoCuration } from "@/components/curate";
+import { AddContent, ContentActions, type ContentValues } from "@/components/editor-content";
+import { Rich } from "@/components/rich";
 
 export default function TopicPage({ params, searchParams }: PageProps<"/topics/[id]">) {
   return (
@@ -90,6 +92,8 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
   if (merged) redirect(`/topics/${encodeURIComponent(merged)}`);
   const [raw, s, all, goals, view, history, areas, editor, curations, sp] = await Promise.all([getTopic(topicId), getTopicScore(topicId), getTopicScores(),
     getGoalTitles(), getView(), getTopicRankHistory(topicId), getAreas(), getEditor(), getCurations(topicId), searchParams]);
+  const added = await getEditorContent(topicId);
+  const cites = await getCiteTitles(added);
   if (!raw) notFound();
   // What an editor removed or hid is off the page for everyone (docs/admin-curation-design.md).
   const cur = curationIndex(curations);
@@ -107,6 +111,14 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
     ? data.key_numbers.map((k) => ({ label: k.label, unit: k.unit, value: unitFmt(k.value, k.unit), raw: k.value, est: k.is_estimate, as_of: k.as_of, source: k.source ?? null }))
     : t.items.flatMap((r) => r.item.amounts.map((a) => ({ label: a.label, unit: "usd", value: usd(a.amount_usd), raw: a.amount_usd, est: a.is_estimate, as_of: r.meeting_date as string | null, source: null as NumberSource | null }))))
     .filter((n) => !cur.figure(n.unit, n.raw));
+  // What the editor added: shown first, marked, never overwritten by AI rewrites.
+  const notes = added.filter((a) => a.kind === "summary" || a.kind === "note");
+  const editorNumbers = added.filter((a) => a.kind === "key_number");
+  const editorEvents = added.filter((a) => a.kind === "timeline_event");
+  const fullTimeline = [
+    ...timeline.map((e) => ({ ...e, added: null as EditorItem | null })),
+    ...editorEvents.map((a) => ({ date: a.data.date!, body: a.data.body ?? null, entry: a.body ?? "", meeting_id: null as number | null, added: a as EditorItem | null })),
+  ].sort((a, b) => b.date.localeCompare(a.date));
   const from = `/topics/${encodeURIComponent(topicId)}`;
   const risks = data.risks ?? [...new Set(t.items.flatMap((r) => r.item.risks))];
   const opps = data.opportunities ?? [...new Set(t.items.flatMap((r) => r.item.opportunities))];
@@ -188,6 +200,24 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
       )}
       </div>
 
+      {(notes.length > 0 || editing) && (
+        <Section title="From the editor">
+          <div className="space-y-4">
+            {notes.map((a) => (
+              <div key={a.id} className="rounded-2xl border border-stone-200 bg-white p-5 md:p-6">
+                <EditorMark kind={a.kind} />
+                {a.title && <h3 className="mt-2 font-display text-xl font-semibold text-stone-900">{a.title}</h3>}
+                <EditorText text={a.body ?? ""} />
+                <CiteLinks cites={a.citations} titles={cites} />
+                <p className="mt-2 text-xs text-stone-400">Updated {short(a.updated_at)}</p>
+                {editing && <ContentActions v={values(a)} topicId={topicId} />}
+              </div>
+            ))}
+          </div>
+          {editing && <AddContent kind="summary" topicId={topicId} />}
+        </Section>
+      )}
+
       {/* Decision path */}
       {(path.length > 0 || data.who_decides) && (
         <Section title="The decision path">
@@ -235,9 +265,19 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
         </section>
       )}
 
-      {numbers.length > 0 && (
+      {(numbers.length > 0 || editorNumbers.length > 0 || editing) && (
         <Section title="Key numbers" id="key-numbers">
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {editorNumbers.map((a) => (
+              <li key={`e${a.id}`} className="rounded-xl border border-stone-200 bg-white p-4">
+                <p className="font-display text-2xl font-semibold text-stone-900">{a.data.is_estimate ? "~" : ""}{unitFmt(a.data.value!, a.data.unit!)}</p>
+                <p className="mt-0.5 text-sm text-stone-600">{a.data.label}</p>
+                <p className="text-xs text-stone-400">{a.data.is_estimate ? "estimate" : ""}{a.data.is_estimate && a.data.as_of ? " · " : ""}{a.data.as_of ? `as of ${short(a.data.as_of)}` : ""}</p>
+                <div className="mt-2"><EditorMark kind="key_number" /></div>
+                <CiteLinks cites={a.citations} titles={cites} n={a.data.value} from={from} />
+                {editing && <ContentActions v={values(a)} topicId={topicId} />}
+              </li>
+            ))}
             {(research ? numbers : numbers.slice(0, 6)).map((n, i) => (
               <li key={i} className="rounded-xl border border-stone-200 bg-white p-4">
                 <p className="font-display text-2xl font-semibold text-stone-900">{n.est ? "~" : ""}{n.value}</p>
@@ -248,25 +288,29 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
               </li>
             ))}
           </ul>
+          {editing && <AddContent kind="key_number" topicId={topicId} />}
         </Section>
       )}
 
       <Section title="Timeline">
         <ol className="relative ml-3 space-y-5 border-l border-stone-300 pl-6">
-          {(research ? timeline : timeline.slice(0, 6)).map((e, i) => (
+          {(research ? fullTimeline : fullTimeline.slice(0, 6)).map((e, i) => (
             <li key={i} className="relative">
               <span className="absolute -left-[37px] grid h-6 w-6 place-items-center rounded-full border border-stone-300 bg-white" aria-hidden>
                 <BodyIcon name={e.body} size={13} />
               </span>
               <p className="text-sm text-stone-500">{short(e.date)}{e.body ? ` · ${e.body}` : ""}</p>
               <p className="leading-relaxed text-stone-800">{e.entry}</p>
+              {e.added && <><div className="mt-1"><EditorMark kind="timeline_event" /></div><CiteLinks cites={e.added.citations} titles={cites} /></>}
+              {e.added && editing && <ContentActions v={values(e.added)} topicId={topicId} />}
               {e.meeting_id && <Link href={`/meetings/${e.meeting_id}`} className="text-xs text-[var(--brand)] hover:underline">Meeting details →</Link>}
-              {editing && <CurateMenu className="mt-1" target={{ target_kind: "timeline", topic_id: topicId, date: e.date, meeting_id: e.meeting_id, entry: e.entry }} />}
+              {editing && !e.added && <CurateMenu className="mt-1" target={{ target_kind: "timeline", topic_id: topicId, date: e.date, meeting_id: e.meeting_id, entry: e.entry }} />}
             </li>
           ))}
         </ol>
-        {!research && timeline.length > 6 && (
-          <p className="mt-4 text-sm text-stone-500">{timeline.length - 6} earlier entries. Switch to Research (top right) to see the full timeline.</p>
+        {editing && <AddContent kind="timeline_event" topicId={topicId} />}
+        {!research && fullTimeline.length > 6 && (
+          <p className="mt-4 text-sm text-stone-500">{fullTimeline.length - 6} earlier entries. Switch to Research (top right) to see the full timeline.</p>
         )}
       </Section>
 
@@ -464,4 +508,58 @@ function Column({ title, tone, items, research }: { title: string; tone: keyof t
       {!research && items.length > shown.length && <p className="mt-3 text-xs text-stone-500">+{items.length - shown.length} more in Research view</p>}
     </div>
   );
+}
+
+/** Marks what the site's editor wrote, so readers can tell it from the AI summaries (identity, not status: no color). */
+function EditorMark({ kind }: { kind: EditorItem["kind"] }) {
+  const label = kind === "summary" ? "Editor summary" : kind === "note" ? "Editor's note" : "Added by the editor";
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full border border-stone-300 bg-stone-50 px-2 py-0.5 text-xs font-medium text-stone-700">
+      <Icon name="NotebookPen" size={12} />{label}
+    </span>
+  );
+}
+
+/** Paragraphs split on blank lines; lines starting "- " become a list; glossary terms via Rich. */
+function EditorText({ text }: { text: string }) {
+  return (
+    <div className="mt-2 space-y-3 leading-relaxed text-stone-800">
+      {text.split(/\n\s*\n/).map((block, i) => {
+        const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
+        return lines.length && lines.every((l) => l.startsWith("- "))
+          ? <ul key={i} className="list-disc space-y-1 pl-5">{lines.map((l, j) => <li key={j}><Rich>{l.slice(2)}</Rich></li>)}</ul>
+          : <p key={i}><Rich>{lines.join(" ")}</Rich></p>;
+      })}
+    </div>
+  );
+}
+
+type CiteTitles = { docs: Map<number, string>; meetings: Map<number, string> };
+
+/** Links to the pages an editor item cites (the in-site reader; a key number opens with its figure marked). */
+function CiteLinks({ cites, titles, n, from }: { cites: Cite[]; titles: CiteTitles; n?: number; from?: string }) {
+  if (!cites.length) return null;
+  const link = "inline-flex items-start gap-1.5 text-[var(--brand)] hover:underline";
+  return (
+    <div className="mt-2 space-y-1 border-t border-stone-100 pt-2 text-xs">
+      {cites.map((c, i) => "doc" in c ? (
+        <Link key={i} href={n != null ? docHref(c.doc, c.page, n, from) : `/documents/${c.doc}?page=${c.page}`} className={link}>
+          <Icon name="FileText" size={13} className="mt-px shrink-0" /><span><span className="font-medium">Page {c.page}:</span> {titles.docs.get(c.doc) ?? `Document ${c.doc}`}</span>
+        </Link>
+      ) : (
+        <Link key={i} href={`/meetings/${c.meeting}`} className={link}>
+          <Icon name="ListChecks" size={13} className="mt-px shrink-0" /><span><span className="font-medium">Meeting:</span> {titles.meetings.get(c.meeting) ?? `Meeting ${c.meeting}`}</span>
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+/** An editor item as the edit form's starting values. */
+function values(a: EditorItem): ContentValues & { id: number } {
+  return {
+    id: a.id, kind: a.kind, title: a.title, body: a.body, citations: citeLines(a.citations), feeds_ai: a.feeds_ai,
+    label: a.data.label, value: a.data.value, unit: a.data.unit, as_of: a.data.as_of, is_estimate: a.data.is_estimate,
+    date: a.data.date, board: a.data.body,
+  };
 }

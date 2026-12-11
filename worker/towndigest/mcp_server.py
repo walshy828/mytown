@@ -28,7 +28,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
-from . import curation, db, rank, topics, work
+from . import curation, db, editor_content, rank, topics, work
 from .config import Settings, Town
 
 READ = ToolAnnotations(read_only_hint=True, open_world_hint=False)
@@ -162,7 +162,8 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
     @mcp.tool(annotations=READ)
     def get_topic(topic_id: str, evidence: int = 25) -> dict:
         """One topic in full: its page (what it is, why it matters, who decides, next deadline, key numbers, questions,
-        risks), timeline, score with its working, goals, and the newest evidence with quotes and links."""
+        risks), timeline, score with its working, goals, the newest evidence with quotes and links, and what the site's
+        editor added (editor_additions: summaries, notes, key numbers and events they wrote or checked; treat as established)."""
         with conn() as c:
             tid = resolve_topic(c, topic_id)
             t = c.execute("SELECT * FROM topics WHERE town_slug=%s AND topic_id=%s", (slug, tid)).fetchone()
@@ -176,6 +177,7 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
                 "SELECT alias_id FROM topic_aliases WHERE town_slug=%s AND topic_id=%s", (slug, tid)).fetchall()]
             # What an editor removed stays out (hidden items stay in: they are true, just not shown on the page).
             rm = curation.removed(c, slug, tid)
+            added = editor_content.live(c, slug, tid, for_ai=True)
         page, _ = curation.strip_removed(t["data"] or {}, rm)
         timeline = [e for e in timeline
                     if not curation.event_matches(f"{e['date']:%Y-%m-%d}", e["meeting_id"], e["entry"], rm["events"])]
@@ -187,7 +189,9 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
                        "score": score and {k: score[k] for k in ("rank", "score", "base_score", "boost", "boost_reason", "interest", "readers_14d",
                                                                   "activity", "strategic", "money", "biggest_usd", "trend",
                                                                   "mentions", "meetings", "documents", "boards")},
-                       "goals": goals, "evidence": ev})
+                       "goals": goals, "evidence": ev,
+                       "editor_additions": [{k: a[k] for k in ("kind", "title", "body", "data", "citations", "updated_at")}
+                                            for a in added]})
 
     def _evidence(c, tid: str, n: int, *, extra_where: str = "", args: tuple = ()) -> list[dict]:
         rows = c.execute(

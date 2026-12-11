@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 import { Icon } from "@/components/visual";
 import { curate, uncurate, type CurateState } from "@/app/topics/[id]/actions";
 
@@ -25,7 +25,12 @@ export function CurateMenu({ target, className = "" }: { target: CurateTarget; c
       <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded border border-dashed border-stone-300 px-1.5 py-0.5 text-stone-500 hover:border-stone-400 hover:text-stone-800 [&::-webkit-details-marker]:hidden">
         <Icon name="PencilLine" size={12} />Edit
       </summary>
-      <form action={action} className="mt-2 space-y-2 rounded-md border border-stone-200 bg-stone-50 p-2.5 text-stone-700">
+      {/* Submitted by hand so a refused remove (no reason) keeps the form as typed; the clicked button names the action. */}
+      <form onSubmit={(e) => {
+        e.preventDefault();
+        const fd = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
+        startTransition(() => action(fd));
+      }} className="mt-2 space-y-2 rounded-md border border-stone-200 bg-stone-50 p-2.5 text-stone-700">
         <input type="hidden" name="target" value={JSON.stringify(target)} />
         <label className="block">Why (one line; needed to remove)
           <input name="reason" maxLength={300} className="mt-1 w-full rounded border border-stone-300 bg-white px-2 py-1 text-xs"

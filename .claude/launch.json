@@ -34,6 +34,33 @@
         "--no-scheduler"
       ],
       "port": 8077
+    },
+    {
+      "name": "worker-curation",
+      "runtimeExecutable": "worker/.venv/bin/towndigest",
+      "runtimeArgs": [
+        "serve",
+        "--no-scheduler",
+        "--port",
+        "8079"
+      ],
+      "port": 8079
+    },
+    {
+      "name": "web-curation",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "WORKER_URL=http://localhost:8079",
+        "npm",
+        "--prefix",
+        "/private/tmp/claude-502/s/478027335503/scratchpad/mt/web",
+        "run",
+        "dev",
+        "--",
+        "-p",
+        "3002"
+      ],
+      "port": 3002
     }
   ]
 }
