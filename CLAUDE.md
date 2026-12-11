@@ -86,6 +86,11 @@ devices with bearer tokens (`MCP_TOKENS`, scopes read/admin; compose service `mc
   General Fund Expenditure Report" out of every stored School Committee packet into `expenditure_reports` /
   `expenditure_lines` (budget, spent, committed, left per account, with school, DESE function, object and program
   `9` = special education). Kept only when every column adds up to the Grand Total; first packet wins per month.
+- School pages (`/schools/<id>`, K-8 only, `web/src/app/schools/[id]/page.tsx`): classes vs targets, the building's budget
+  split into People (object 51xxx) / Programs and materials / Building (function 4xxx) with special education (program 9)
+  as a part, shared district costs, this year so far from the latest expenditure report, staff, capital plan and projects.
+  Bucket rules live in `getK8Money` (`web/src/lib/schools.ts`); budget-book years show only where every account has its
+  full code (books before FY25 print short codes).
 - Plans (FY27 status, FY28 budget stages/drivers/offsets, capital plan, Neary options, priorities, risks, calendar):
   `towns/southborough-ma/schools.yaml`, one citation per entry (`{doc, page}` or `{meeting}`). After editing it run
   `cd worker && .venv/bin/python -m towndigest.schools` (writes `web/content/schools/schools.json`; `--check` only

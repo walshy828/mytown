@@ -215,3 +215,90 @@ export async function getSchoolMeetings(): Promise<SchoolMeeting[]> {
     [TOWN],
   ).catch(() => []);
 }
+
+// ---------------- one school's money: people, programs, building ----------------
+
+/**
+ * Every K-8 budget line falls in one bucket, from its account code (segments: district . ? . DESE function . location
+ * . ... . object . program): function 4xxx (operations and maintenance) is the building, object 51xxx (salaries) is
+ * people, everything else (supplies, materials, contracted services, equipment) is programs. Program 9 marks
+ * special education, shown as a part of each bucket.
+ */
+export type Bucket = "people" | "programs" | "building";
+export const BUCKETS: { id: Bucket; label: string; means: string }[] = [
+  { id: "people", label: "People", means: "Salaries for teachers, aides, specialists and the principal's office. Custodians count under Building." },
+  { id: "programs", label: "Programs and materials", means: "Curriculum, books, supplies, technology, contracted services and equipment for teaching." },
+  { id: "building", label: "Building", means: "Running and looking after the building: custodians, maintenance, heat, electricity, phones." },
+];
+const BUCKET_SQL = `CASE WHEN left(function_code,1)='4' THEN 'building'
+                         WHEN split_part(account,'.',11) LIKE '51%' THEN 'people' ELSE 'programs' END`;
+const SPED_SQL = `split_part(account,'.',12) = '9'`;
+
+export type MoneyRow = { fy: number; basis: string; location: string; bucket: Bucket; sped: boolean; value: number; full: boolean };
+
+/**
+ * K-8 budget-book dollars by year, basis (actual / approved / budget), location, bucket and special education.
+ * Books before FY25 print accounts without the object and program segments, and a later book reprints the same
+ * account in full: accounts are matched on their first ten segments, the full form wins, and `full` says whether
+ * every account in the group had one (only those can be split into buckets).
+ */
+export const getK8Money = cache(async (): Promise<MoneyRow[]> => {
+  const rows = await q<{ fiscal_year: number; basis: string; location: string; bucket: Bucket; sped: boolean; value: string; full: boolean }>(
+    `WITH one AS (
+       SELECT DISTINCT ON (fiscal_year, basis, array_to_string((string_to_array(account,'.'))[1:10],'.'))
+              fiscal_year, basis, account, function_code, location, value,
+              array_length(string_to_array(account,'.'),1) >= 12 AS whole
+         FROM budget_lines WHERE town_slug=$1 AND entity='southborough-k8'
+        ORDER BY fiscal_year, basis, array_to_string((string_to_array(account,'.'))[1:10],'.'),
+                 (array_length(string_to_array(account,'.'),1) >= 12) DESC, doc_url DESC)
+     SELECT fiscal_year, basis, coalesce(location,'District-wide (PreK-8)') AS location, ${BUCKET_SQL} AS bucket,
+            ${SPED_SQL} AS sped, sum(value)::text AS value, bool_and(whole) AS full
+       FROM one GROUP BY 1, 2, 3, 4, 5`,
+    [TOWN],
+  ).catch(() => []);
+  return rows.map((r) => ({ fy: r.fiscal_year, basis: r.basis, location: r.location, bucket: r.bucket, sped: r.sped, value: Number(r.value), full: r.full }));
+});
+
+export type ReportLine = {
+  account: string; description: string; page: number; function_name: string; bucket: Bucket; sped: boolean;
+  gl_budget: number; ytd: number; encumbered: number; budget_balance: number;
+};
+export type MonthlyReport = {
+  id: number; fiscal_year: number; as_of: string; document_id: number; first_page: number; last_page: number;
+  gl_budget: number; budget_balance: number;
+};
+
+/** The K-8 monthly expenditure reports of the newest fiscal year that has one, oldest month first. */
+export const getK8Reports = cache(async (): Promise<MonthlyReport[]> => {
+  const rows = await q<{ id: number; fiscal_year: number; as_of: string; document_id: number; first_page: number; last_page: number; gl_budget: string; budget_balance: string }>(
+    `SELECT id, fiscal_year, to_char(as_of,'YYYY-MM-DD') AS as_of, document_id, first_page, last_page, gl_budget::text, budget_balance::text
+       FROM expenditure_reports
+      WHERE town_slug=$1 AND entity='southborough-k8'
+        AND fiscal_year = (SELECT max(fiscal_year) FROM expenditure_reports WHERE town_slug=$1 AND entity='southborough-k8')
+      ORDER BY as_of`,
+    [TOWN],
+  ).catch(() => []);
+  return rows.map((r) => ({ ...r, gl_budget: Number(r.gl_budget), budget_balance: Number(r.budget_balance) }));
+});
+
+/** Each month's "left after spending and commitments" for one location, across the given reports. */
+export async function getLocationMonths(reportIds: number[], location: string): Promise<Map<number, number>> {
+  const rows = await q<{ report_id: number; left: string }>(
+    `SELECT report_id, sum(budget_balance)::text AS left FROM expenditure_lines
+      WHERE report_id = ANY($1) AND location=$2 GROUP BY 1`,
+    [reportIds, location],
+  ).catch(() => []);
+  return new Map(rows.map((r) => [r.report_id, Number(r.left)]));
+}
+
+/** One location's lines in one report, with their bucket. */
+export async function getReportLines(reportId: number, location: string): Promise<ReportLine[]> {
+  const rows = await q<{ account: string; description: string; page: number; function_name: string; bucket: Bucket; sped: boolean;
+    gl_budget: string; ytd: string; encumbered: string; budget_balance: string }>(
+    `SELECT account, description, page, function_name, ${BUCKET_SQL} AS bucket, program_code = '9' AS sped,
+            gl_budget::text, ytd::text, encumbered::text, budget_balance::text
+       FROM expenditure_lines WHERE report_id=$1 AND location=$2 ORDER BY gl_budget DESC`,
+    [reportId, location],
+  ).catch(() => []);
+  return rows.map((r) => ({ ...r, gl_budget: Number(r.gl_budget), ytd: Number(r.ytd), encumbered: Number(r.encumbered), budget_balance: Number(r.budget_balance) }));
+}

@@ -171,7 +171,8 @@ async function Schools() {
             return (
               <div key={s.id} className="rounded-2xl border border-stone-200 bg-white p-5">
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="flex items-center gap-2 text-lg font-semibold text-stone-900"><Icon name={s.regional ? "GraduationCap" : "School"} size={18} className="text-[var(--brand)]" />{s.name}</h3>
+                  <h3 className="flex items-center gap-2 text-lg font-semibold text-stone-900"><Icon name={s.regional ? "GraduationCap" : "School"} size={18} className="text-[var(--brand)]" />
+                    {SITE[s.id] ? <Link href={`/schools/${s.id}`} className="hover:underline">{s.name}</Link> : s.name}</h3>
                   <span className="shrink-0 rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-600">Grades {s.grades}</span>
                 </div>
                 {s.principal && <p className="mt-1 text-sm text-stone-600">Principal: {s.principal}</p>}
@@ -199,6 +200,8 @@ async function Schools() {
                   {s.regional && <li className="flex items-center gap-1.5"><Icon name="Banknote" size={14} className="text-stone-400" />Southborough&apos;s {fy(last(algonquin)?.fy ?? 2026)} assessment: {millions(last(algonquin)?.value ?? 0, 2)}</li>}
                   {s.regional && algonquinSb && <li className="flex items-center gap-1.5"><Icon name="Users" size={14} className="text-stone-400" />{algonquinSb.v} Southborough students ({fy(algonquinSb.fy)})</li>}
                 </ul>
+                {SITE[s.id] && <Link href={`/schools/${s.id}`} className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-[var(--brand)] hover:underline">
+                  {s.short} in detail: classes, money, this year&apos;s spending, the building<Icon name="ChevronRight" size={14} /></Link>}
               </div>
             );
           })}
