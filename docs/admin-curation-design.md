@@ -1,6 +1,6 @@
 # Admin curation: remove, hide, add (and sign-in)
 
-Status: build steps 1–3 done 2026-12-11 (§10). Steps 4–7 are still options.
+Status: build steps 1–4 done 2026-12-11 (§10, §11). Steps 5–7 are still options.
 
 The site is written by AI passes that re-run: meeting summaries, document cards, topic matching, and topic pages
 (dossiers). An editor needs to fix what those passes get wrong and add what they can't make, and have both survive the
@@ -195,3 +195,22 @@ Steps 2–3 make "remove" trustworthy; 4–5 deliver the superintendent-deck cas
   and lists both under EDITOR REMOVED; the manifest carries them so `topics validate` fails a page that restates one.
   Import drops anything removed after the export. MCP `get_topic` leaves removed items out (hidden ones stay: they are
   true). Tests: `worker/tests/test_curation.py`.
+
+## 11. As built (step 4, 2026-12-11): adding content
+
+- **Table** `editor_content` (`db/migrations/0028_editor_content.sql`): kinds `summary`, `note`, `key_number`,
+  `timeline_event`; `citations` `[{doc, page}]` / `[{meeting}]`; `feeds_ai`; `archived_at` (Take down, nothing deleted).
+  `also_on` and images wait for step 5.
+- **Checks** (`worker/towndigest/editor_content.py`, through the worker API actions `content_save` / `content_archive`):
+  every cite must exist (document page, or meeting); a summary needs a cite and every `$` figure in it printed on a cited
+  page; a key number's figure must be printed on a cited page or meeting summary (`cards.number_in_quote`); a timeline
+  event needs a date, text and a cite. A note is the editor's own analysis: sources optional, no figure check.
+  Sources are typed one per line: this site's link to a document page or meeting, or `doc 12 p 4` / `meeting 45`.
+- **Page.** Edit mode adds "Add a summary or note" (new **From the editor** section after Catch me up), "Add a key
+  number" and "Add a timeline event"; each editor item has Edit and Take down. Readers see an "Editor summary",
+  "Editor's note" or "Added by the editor" mark and links to the cited pages. Editor key numbers come first; editor
+  events sit in date order in the timeline. Additions never change the score.
+- **AI.** Dossier tasks get an **EDITOR ADDITIONS** block (established; build on them; don't repeat their key numbers
+  or events). Import drops writer key numbers and events that duplicate an editor's. A topic is due for a rewrite when an
+  AI-fed addition is added, changed or taken down after its last page. MCP `get_topic` returns `editor_additions`.
+  `feeds_ai` off keeps an item on the page only. Tests: `worker/tests/test_editor_content.py`.

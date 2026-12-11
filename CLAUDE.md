@@ -104,7 +104,10 @@ devices with bearer tokens (`MCP_TOKENS`, scopes read/admin; compose service `mc
   any page, so the route guard (`web/src/proxy.ts`) is not enough.
 - Editors hide or remove key numbers, timeline entries and evidence on a topic page (`?edit=1`). Decisions live in
   `curations`, never in `topics.data`, and every AI pass reads them (`worker/towndigest/curation.py`; web twin
-  `web/src/lib/curation.ts`, keep in step). Design and later steps (add content, visuals, corrections):
+  `web/src/lib/curation.ts`, keep in step).
+- Editors also add summaries, notes, key numbers and timeline events (`editor_content`, `worker/towndigest/editor_content.py`):
+  each figure is checked against the page it cites, and the topic writer gets them as EDITOR ADDITIONS. Design and
+  later steps (visuals, schools/money placement, corrections, MCP tools):
   [docs/admin-curation-design.md](docs/admin-curation-design.md).
 
 ## Collection runs (admin page)
