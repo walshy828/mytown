@@ -220,14 +220,14 @@
    "date": "2026-12-09"
   },
   "spending": {
-   "as_of": "2026-10-31",
-   "ending_balance": 332720,
-   "ending_balance_pct": 1.27,
-   "text": "Four months in, the district projects ending the year $332,720 under budget (1.27% of the operating budget). Four function codes are over budget (district administration, business and finance, human resources and infrastructure) after staff costs were moved to the food services and extended-day accounts.",
+   "as_of": "2026-11-30",
+   "ending_balance": 321913,
+   "ending_balance_pct": 1.23,
+   "text": "Five months in, the district's monthly expenditure report shows $321,913 left after spending and money already committed (1.23% of the operating budget), about the same as at the end of October. Its lines (pages 30-31) show special education running over: tuition for students placed outside the district, and aides and teachers at Neary. Savings in other accounts cover it so far.",
    "cite": {
     "doc": 59,
-    "page": 67,
-    "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=67",
+    "page": 32,
+    "url": "https://drive.google.com/file/d/1zUI51CERNwZRIVA0tj9tN1HE3qvoU8DJ/view?usp=drive_web#page=32",
     "label": "Southborough School Committee 12/9/2026 \u2014 Linked Agenda SSC 2026_12_09 (1).pdf",
     "date": "2026-12-09"
    }
@@ -579,19 +579,35 @@
   },
   "groups": [
    {
+    "name": "Educator learning and leadership",
+    "items": [
+     "Attract, retain and support high-quality educators and staff"
+    ]
+   },
+   {
+    "name": "Equity of opportunity",
+    "items": [
+     "Maintain high-quality programs and services",
+     "Plan ahead for special education costs"
+    ]
+   },
+   {
     "name": "Empowering learners",
     "items": [
-     "Attract, retain and support high-quality educators and staff",
+     "Maintain high-quality programs and services",
      "Keep student-to-teacher ratios in the target ranges",
-     "Keep existing instructional programs first",
-     "Maintain high-quality programs and services for every student",
-     "Plan ahead for special education costs"
+     "Keep existing instructional programs first"
+    ]
+   },
+   {
+    "name": "Healthy and balanced",
+    "items": [
+     "Put students' and staff's social, emotional and physical well-being first"
     ]
    },
    {
     "name": "Finance and operations",
     "items": [
-     "Look after students' and staff's social, emotional and physical well-being",
      "Build a budget that is fiscally and educationally responsible",
      "Find efficiencies and lasting savings",
      "Work with the Town to manage health insurance costs",

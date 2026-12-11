@@ -145,9 +145,9 @@ These already line up with the summary categories (`money`, topics, `volunteer_o
   1 dropped, 167 never mentioned again). [history.py](worker/towndigest/history.py) merges department ids across years,
   exports per-department tasks for Haiku agents (verdicts and series can only cite item ids, and `--validate` checks them),
   and builds `web/content/government/history.json`. Re-run `--export`, the agents, then `--build` after a new report is carded.
-- **Still to do:** who's appointed and where the gaps are (board rosters vs. vacancies); matching the ~60 new topic ids
-  the report readers made to existing issues;
-  an AI decision-path pass per topic (the current path is put together from votes and next steps in meeting summaries, so some steps are loosely related); interest lenses.
+- **Done since:** who's appointed and the vacant seats (`/who-serves`, 2026-12-10); the report readers' topic ids
+  (review queue empty, 2026-12-11); editor curation, all seven steps ([docs/admin-curation-design.md](docs/admin-curation-design.md)).
+- **Still to do:** an AI decision-path pass per topic (the current path is put together from votes and next steps in meeting summaries, so some steps are loosely related); interest lenses.
 
 ### Next steps (smallest useful first)
 
@@ -326,9 +326,9 @@ Check current pricing before the backfill run and set a token budget in config.
 |---|---|---|
 | **0. Use what we have** · `done` | Run Pass B on the 108 unsummarised meetings; let topics start to fill | Topics and digests that actually work, before adding more sources |
 | **1. Catalog** · `building` | `civicplus_documents` adapter (list + triage only) + an Archive Center lister + a `/documents` page to browse and search the catalog | A complete, searchable index of everything the town has posted, with types, bodies and years |
-| **2. Annual reports** | Download + OCR 2013–2025; Pass A per department section; pull out metrics and commitments | Department profiles ("how the government works"), 13-year trends, a promises-kept list |
+| **2. Annual reports** · `done` | Download + OCR 2013–2025; Pass A per department section; pull out metrics and commitments | Department profiles ("how the government works"), 13-year trends, a promises-kept list |
 | **3. Plans → goals** | Read the plans and studies; the AI drafts entries in `goals.yaml` for you to approve | A strategy frame wider than one Select Board year |
-| **4. Graph + dossiers** | `entities`/`mentions`/`edges`, Pass C review queue, Pass D dossiers on topic pages | "Catch me up", "why it matters", "what if it doesn't happen", with sources |
+| **4. Graph + dossiers** · `done` | `entities`/`mentions`/`edges`, Pass C review queue, Pass D dossiers on topic pages | "Catch me up", "why it matters", "what if it doesn't happen", with sources |
 | **5. Alignment + Ask** | Pass E monthly report, Pass F `/ask` | Effort vs strategy, and questions answered with citations |
 
 ### Open questions for you
@@ -374,9 +374,10 @@ Check current pricing before the backfill run and set a token budget in config.
    Hand-off to Haiku agents like triage: `towndigest cards --export DIR --doc ID` → `card-out-*.json` → `--import`.
    **Done for the 2023-2025 annual reports (2026-12-08):** re-read with OCR (13-17 scanned table pages each), 28 parts,
    198 sections, 920 figures (28 read from page images), 152 commitments, all quote-checked. Cash totals disagree
-   between the Accountant and Treasurer pages in each year; the cards keep both. Still to do: reconcile the ~60 new
-   topic ids the agents made against `topics`, the 2013-2022 reports (catalog documents, already OCR'd), an API provider path for nightly cards,
-   merging a section split across two parts, and a page that shows cards.
+   between the Accountant and Treasurer pages in each year; the cards keep both. **2013-2022 reports carded too (2026-12-08/09)**:
+   all 13 reports, every page, 95 parts; the topic ids the readers made were all decided in the review queue (checked
+   2026-12-11). Still to do: an API provider path for nightly cards, merging a section split across two parts, and a
+   page that shows cards (the document reader shows a card's notes per page only to editors).
 
 ---
 

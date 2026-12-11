@@ -82,6 +82,10 @@ devices with bearer tokens (`MCP_TOKENS`, scopes read/admin; compose service `mc
   (`comparison_years` in the town yaml: ppx, teacherdata, teachersalaries, mcas, accountability) into `school_stats`
   as kinds `dese_*` (school = district name, e.g. `Southborough`, `Northboro-Southboro`, `State Total`). Ranks are
   computed on the page. `getSchoolStats` skips `dese_*` kinds.
+- Monthly spending: the `school-expenditures` source (`adapters/school_expenditures.py`, no network) reads the "Monthly
+  General Fund Expenditure Report" out of every stored School Committee packet into `expenditure_reports` /
+  `expenditure_lines` (budget, spent, committed, left per account, with school, DESE function, object and program
+  `9` = special education). Kept only when every column adds up to the Grand Total; first packet wins per month.
 - Plans (FY27 status, FY28 budget stages/drivers/offsets, capital plan, Neary options, priorities, risks, calendar):
   `towns/southborough-ma/schools.yaml`, one citation per entry (`{doc, page}` or `{meeting}`). After editing it run
   `cd worker && .venv/bin/python -m towndigest.schools` (writes `web/content/schools/schools.json`; `--check` only

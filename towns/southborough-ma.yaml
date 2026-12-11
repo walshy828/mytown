@@ -244,6 +244,14 @@ sources:
                     "40": "Superintendent's office", "41": "Assistant superintendent's office", "42": "Human resources",
                     "43": "Business office", "44": "Technology & curriculum", "51": "Special education"}
 
+  # Monthly expenditure reports (budget, spent so far, committed, left, by account and school) printed in the School
+  # Committee packets the sources above collect. Reads stored text only, so it must come after them.
+  - id: school-expenditures
+    label: "School monthly expenditure reports"
+    type: school_expenditure_reports
+    locations_from: school-budgets
+    entities: {"301": southborough-k8, "401": regional}
+
   # How many students receive special education (the district budget books don't say), from the state's school profiles.
   - id: dese-profiles
     label: "State school profiles (DESE)"

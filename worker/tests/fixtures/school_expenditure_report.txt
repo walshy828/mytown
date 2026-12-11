@@ -1,0 +1,27 @@
+--- page 21 ---
+Budget Transfers
+Nothing to see here: $1,000.00
+--- page 22 ---
+Southborough Public Schools
+FY27 Monthly General Fund Expenditure Report                                From Date:         11/1/2026                     To Date:          11/30/2026
+Fiscal Year:   2026-2027                              Subtotal by Collapse Mask                     Include pre encumbrance
+Account Number                                     Description                                          GL Budget         Range To Date                       YTD         Balance              Encumbrance           Budget Balance       % Bud
+301.5.1100.19.401.246.0100.5.301.000.53800.0        FISCAL AUDIT                                           $5,000.00                 $0.00                  $0.00             $5,000.00            $6,000.00             ($1,000.00)      -20.00%
+                                                        Func:  SCHOOL COMMITTEE - 1100                     $5,000.00                 $0.00                  $0.00             $5,000.00            $6,000.00             ($1,000.00)      -20.00%
+301.5.2305.11.108.120.0100.5.301.000.51100.0        SALARIES TEACHERS - WOODWARD                       $2,244,169.00           $180,000.00            $700,000.00         $1,544,169.00        $1,500,000.00            $44,169.00        1.97%
+301.5.2420.12.830.270.0100.5.301.000.58500.0        NEW EQ UNDER $5000 -
+FINN                                                                                                         $2,250.00               $100.00              $500.00             $1,750.00               $0.00             $1,750.00       77.78%
+                                                        Func:  TEACHERS SALARIES - 2305                 $2,244,169.00           $180,000.00            $700,000.00         $1,544,169.00        $1,500,000.00            $44,169.00        1.97%
+Printed:    11/30/2026         9:02:24 AM CST           Report:      rptGLGenRpt                                Page:                  1
+--- page 23 ---
+Southborough Public Schools
+FY27 Monthly General Fund Expenditure Report                                From Date:         11/1/2026                     To Date:          11/30/2026
+Fiscal Year:   2026-2027
+301.5.4220.21.400.000.0100.5.301.000.53800.0        BUILDING MAINT - TROTTIER                             $10,000.00             $1,000.00             $4,000.00             $6,000.00             $1,000.00             $5,000.00       50.00%
+301.5.2305.11.108.120.0100.5.301.000.51100.0        SALARIES TEACHERS - WOODWARD                       $2,244,169.00           $180,000.00            $700,000.00         $1,544,169.00        $1,500,000.00            $44,169.00        1.97%
+                                      Grand Total:                                     $2,261,419.00           $181,100.00           $704,500.00         $1,556,919.00        $1,507,000.00            $49,919.00      2.21%
+
+                                                                                               End of Report
+--- page 24 ---
+Roof Projects as of 10/31/2026
+       Neary Roof                       $4,500,000.00    ($1,618,154.00)
