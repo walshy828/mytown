@@ -1,6 +1,6 @@
 # Admin curation: remove, hide, add (and sign-in)
 
-Status: build steps 1–4 done 2026-12-11 (§10, §11); step 5 done (slides and placement §12, charts §13, image uploads §14); step 6 done (source corrections §15). Step 7 is still an option.
+Status: build steps 1–4 done 2026-12-11 (§10, §11); step 5 done (slides and placement §12, charts §13, image uploads §14); step 6 done (source corrections §15); step 7 done (assistant tools §16). All seven steps are built.
 
 The site is written by AI passes that re-run: meeting summaries, document cards, topic matching, and topic pages
 (dossiers). An editor needs to fix what those passes get wrong and add what they can't make, and have both survive the
@@ -293,4 +293,25 @@ Steps 2–3 make "remove" trustworthy; 4–5 deliver the superintendent-deck cas
   shows on Admin → Overview ("Needs attention") and on the meeting or document page in edit mode, with Undo.
 - Readers see "Corrected by the editor: the AI wrote X; it should say Y. Why. Printed on page N →" under the item or
   page. Tests: `worker/tests/test_corrections.py`.
+
+## 16. As built (step 7, 2026-12-11): the assistant tools and the refresh report
+
+- **Tools** (`worker/towndigest/mcp_server.py`, admin only: stdio, or an HTTP token with `town:admin`; `--read-only`
+  drops them):
+  - `list_curations(topic_id?, include_undone?)`: hides/removes, editor blocks and corrections, with links, and how
+    many corrections need review.
+  - `curate(topic_id, target_kind, action, ...)`: hide or remove a key number (value + unit), timeline entry (date +
+    meeting_id + entry) or piece of evidence (`ref`, now returned by `get_topic`'s evidence).
+  - `add_editor_content(topic_id, kind, ...)`: summary, note, key number, timeline event, chart or slides, with the
+    same checks as the site (every figure printed on a cited page); `id` edits one. Pictures upload only on the site.
+  - `correct_source(reason, action, meeting_id + item_index | document_id + page, wrong, right, cite)`.
+  - `undo_editor_change(kind, id)`.
+  Each write goes through the same functions as the admin pages, so the checks and the log are the same; the author
+  is `assistant (<token name>)` or `assistant (local)`. The server instructions tell the model to ask the user and show
+  what it will save first.
+- **Refresh report**: `enrich status` / `enrichment_status` count live editor curations, additions, corrections and
+  corrections needing review; `topics import` of dossiers returns `honoured` per topic (removals kept out, additions
+  built on, restated removals and duplicate editor numbers dropped, timeline events skipped). The town-refresh skill
+  puts both in its report and names every correction needing review; it never changes editor decisions itself.
+- Tests: `worker/tests/test_mcp_curation.py`, and the `honoured` check in `test_curation.py`.
 

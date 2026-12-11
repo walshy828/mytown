@@ -137,7 +137,10 @@ def test_dossier_honours_removed_figures_and_events(settings, tmp_path):  # noqa
         # A clean page imports; a removal made after export is still filtered on import.
         out.write_text(json.dumps({**page, "key_numbers": [], "timeline": []}))
         assert topic_passes.validate_dossier(out) == []
-        assert topic_passes.import_dossiers(conn, town.slug, [out])["imported"] == [TID]
+        res = topic_passes.import_dossiers(conn, town.slug, [out])
+        assert res["imported"] == [TID]
+        # The refresh report says what the import kept to.
+        assert res["honoured"] == {TID: {"removed_kept_out": 2}}
 
 
 def test_editors_add_and_password(settings):  # noqa: F811

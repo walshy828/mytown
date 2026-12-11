@@ -76,6 +76,10 @@ Agents write `reconcile-out-NNN.json` (merge / create / reject, each with a reas
 evidence newer than their page. One `town-writer` agent per ~4 topics writes `dossier-out-<topic>.json` and validates
 (key numbers must be printed in the evidence; timeline meetings must be in it). Read one whole page yourself against its
 evidence before `topics import`. The title is never changed by the writer.
+Editors' decisions are already in each task (REMOVED BY THE EDITOR, EDITOR ADDITIONS) and the import re-checks them:
+`topics import` returns `honoured` per topic (removals kept out, additions built on, restated removals and duplicate
+editor numbers dropped, timeline events skipped). A topic with `dropped_restated_removals` means the writer ignored an
+editor removal: read that page again before the next run.
 
 ### 8. Rank — *built*
 `topics rank --town southborough-ma` snapshots today's scores and reports the Five and what changed (the nightly
@@ -103,3 +107,8 @@ enrichment run does this too). Put the Five before/after in the report.
 
 End with: what was processed per step (counts), new topic ids and proposals waiting for review, topics added to or
 dropped from the Five, rejected files and why, and steps skipped because they aren't built yet.
+Then the editor's decisions the run kept to: from `enrich --town southborough-ma status` (or `enrichment_status`) the live editor curations,
+additions and corrections, and from each `topics import` the `honoured` counts per topic. Name every correction that
+now needs review (`corrections_needing_review`, listed by `list_curations` or Admin → Overview): the AI rewrote that
+source and the editor's correction no longer fits, so the editor must redo or undo it. Never change editor decisions
+yourself during a refresh.

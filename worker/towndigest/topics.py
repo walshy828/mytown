@@ -611,4 +611,10 @@ def status(conn, town_slug: str) -> dict:
             """SELECT count(*) AS n FROM meetings m WHERE m.town_slug=%s AND m.status='held'
                  AND EXISTS (SELECT 1 FROM documents d WHERE d.meeting_id=m.id AND d.kind IN ('transcript','minutes'))
                  AND NOT EXISTS (SELECT 1 FROM meeting_summaries s WHERE s.meeting_id=m.id)"""),
+        # Editors' decisions the AI passes keep to (docs/admin-curation-design.md); report them after a refresh.
+        "editor_curations": one("SELECT count(*) AS n FROM curations WHERE town_slug=%s AND revoked_at IS NULL"),
+        "editor_additions": one("SELECT count(*) AS n FROM editor_content WHERE town_slug=%s AND archived_at IS NULL"),
+        "editor_corrections": one("SELECT count(*) AS n FROM source_corrections WHERE town_slug=%s AND revoked_at IS NULL AND status='live'"),
+        "corrections_needing_review": one(
+            "SELECT count(*) AS n FROM source_corrections WHERE town_slug=%s AND revoked_at IS NULL AND status='needs_review'"),
     }

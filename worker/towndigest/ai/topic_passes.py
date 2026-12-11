@@ -286,6 +286,7 @@ def validate_dossier(path: Path) -> list[str]:
 def import_dossiers(conn, town_slug: str, paths: list[Path]) -> dict:
     aliases = alias_map(conn, town_slug)
     done, rejected = [], []
+    honoured: dict[str, dict] = {}   # what each page kept to of the editor's decisions (for the refresh report)
     for path in paths:
         try:
             tid, upd, src, entry = _load_dossier(path)
@@ -297,11 +298,15 @@ def import_dossiers(conn, town_slug: str, paths: list[Path]) -> dict:
             data = upd.model_dump(mode="json", exclude={"topic_id", "title", "status", "timeline"})
             # Backstop for removals made after the task was exported: drop them rather than reject the page.
             rm = curation.removed(conn, town_slug, tid)
-            data, _ = curation.strip_removed(data, rm)
+            data, stripped = curation.strip_removed(data, rm)
             added = editor_content.live(conn, town_slug, tid)
             shown = {curation.figure_key(x["data"]["unit"], x["data"]["value"]) for x in added if x["kind"] == "key_number"}
+            before = len(data.get("key_numbers") or [])
             data["key_numbers"] = [k for k in data.get("key_numbers") or []
                                    if curation.figure_key(k["unit"], k["value"]) not in shown]
+            h = {"removed_kept_out": len(rm["figures"]) + len(rm["events"]), "additions_built_on": len(added),
+                 "dropped_restated_removals": stripped if isinstance(stripped, int) else len(stripped or []),
+                 "dropped_duplicate_editor_numbers": before - len(data["key_numbers"]), "skipped_timeline_events": 0}
             rm_and_shown = rm["events"] + [{"key": curation.event_key(x["data"]["date"], (x["citations"][0] if x["citations"] else {}).get("meeting")),
                                             "entry": x["body"] or ""} for x in added if x["kind"] == "timeline_event"]
             attach_sources(conn, town_slug, tid, data)  # where each key number is printed (web: links + highlight)
@@ -310,6 +315,7 @@ def import_dossiers(conn, town_slug: str, paths: list[Path]) -> dict:
                              WHERE town_slug=%s AND topic_id=%s""", (Jsonb(data), upd.status, town_slug, tid))
             for e in upd.timeline:
                 if curation.event_matches(e.date, e.meeting_id, e.entry, rm_and_shown):
+                    h["skipped_timeline_events"] += 1
                     continue
                 conn.execute(
                     """INSERT INTO topic_events (town_slug, topic_id, event_date, body, entry, meeting_id, week)
@@ -317,7 +323,12 @@ def import_dossiers(conn, town_slug: str, paths: list[Path]) -> dict:
                     (town_slug, tid, e.date, e.body, e.entry, e.meeting_id))
             conn.commit()
             done.append(tid)
+            if any(h.values()):
+                honoured[tid] = {k: v for k, v in h.items() if v}
         except (KeyError, ValueError, ValidationError, json.JSONDecodeError, FileNotFoundError) as e:
             conn.rollback()
             rejected.append({"file": path.name, "error": f"{type(e).__name__}: {str(e)[:500]}"})
-    return {"imported": done, "rejected": rejected}
+    out = {"imported": done, "rejected": rejected}
+    if honoured:
+        out["honoured"] = honoured
+    return out
