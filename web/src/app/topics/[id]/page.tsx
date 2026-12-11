@@ -12,6 +12,7 @@ import { getTopic, type ItemRow } from "@/lib/dashboard";
 import { type Area, getAreas, inArea } from "@/lib/areas";
 import { getGoalTitles, getTopicAliases, getTopicRankHistory, getTopicScore, getTopicScores, type TopicScore } from "@/lib/priority";
 import { getView } from "@/lib/view";
+import { schoolPagesForTopic } from "@/lib/schools";
 import { docHref, meetingHref, type NumberSource } from "@/lib/source";
 import { getEditor } from "@/lib/auth";
 import { citeLines, type Cite, type Curation, curationIndex, type EditorItem, getCiteTitles, getCurations, getEditorContent } from "@/lib/curation";
@@ -186,6 +187,14 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
           )}
         </div>
       </section>
+
+      {schoolPagesForTopic(topicId).map((l) => (
+        <Link key={l.href} href={l.href} className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-white p-4 hover:border-stone-300">
+          <Icon name="FileText" size={18} className="shrink-0 text-[var(--brand)]" />
+          <span><span className="block font-semibold text-stone-900">{l.label}</span><span className="text-sm text-stone-600">{l.note}</span></span>
+          <Icon name="ChevronRight" size={16} className="ml-auto shrink-0 text-stone-400" />
+        </Link>
+      ))}
 
       {/* Status strip */}
       {s && (

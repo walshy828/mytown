@@ -96,6 +96,11 @@ devices with bearer tokens (`MCP_TOKENS`, scopes read/admin; compose service `mc
   `cd worker && .venv/bin/python -m towndigest.schools` (writes `web/content/schools/schools.json`; `--check` only
   validates: cited pages exist, dollar figures appear on the cited page, no comma-split YAML). Update it after each
   School Committee budget presentation, capital plan or enrollment sheet.
+- Budget proposal page (`/schools/budget/fy28`, `web/src/app/schools/budget/[fy]/page.tsx`): next year's proposal on one page
+  from `next_year.proposal` in schools.yaml (who proposed it, adds / gives up, drivers, Committee vote and questions,
+  `topic` = the topic page that links back) plus `next_year.sped_tuition`. Each new budget year: refresh `next_year`
+  and its `proposal`. A cite with `image: true` means a person read the figures off a chart with no text layer;
+  `schools --check` then skips the printed-figure check for that cite only.
 - Glossary words in schools.yaml text: write `{{circuit-breaker}}` or `{{circuit-breaker|Circuit Breaker}}`; the page renders a
   tap-for-definition term (`Rich`, `web/src/components/rich.tsx`). Keys live in `GLOSSARY` (`web/src/lib/budget-help.ts`; an entry
   can carry `more`, a link to a longer explainer). Mark a term once per block, at first use. `schools --check` fails on an unknown key.

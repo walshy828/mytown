@@ -9,7 +9,7 @@ import { getDistrictEnrollment } from "@/lib/about";
 import { getSchoolStats } from "@/lib/dashboard";
 import {
   getAccountability, getDese, getSchoolFiscal, getSchoolMeetings, getSchoolRosters, getSchoolSiteSpend, getSchoolsPlan,
-  getSchoolTopics, PEERS, rankOf, STATE, valueFor, yearsOf, type DeseSeries, type SchoolsPlan, type YearValue,
+  getSchoolTopics, PEERS, proposalHref, rankOf, STATE, valueFor, yearsOf, type DeseSeries, type SchoolsPlan, type YearValue,
 } from "@/lib/schools";
 import { getView } from "@/lib/view";
 import { Bar, Column, Figure, Frame, millions, money, shortDate, Src } from "./parts";
@@ -313,6 +313,8 @@ async function Schools() {
           </Frame>
 
           <Frame id="next-year" icon="ArrowRight" kicker={`Next year · ${fy(ny.fiscal_year)}`} title={`${money(ny.recommended)} recommended, up ${pct(ny.increase_pct, 2)}`}>
+            {ny.proposal && <Link href={proposalHref(ny.fiscal_year)} className="-mt-2 mb-4 inline-flex items-center gap-1 text-sm font-medium text-[var(--brand)] hover:underline">
+              The {fy(ny.fiscal_year)} proposal on one page: what it adds and gives up, the risks, what the Committee asked<Icon name="ChevronRight" size={14} /></Link>}
             <div className="grid gap-6 lg:grid-cols-2">
               <div>
                 <p className="text-sm font-medium text-stone-900">How the request came down</p>

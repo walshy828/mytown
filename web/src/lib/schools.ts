@@ -34,7 +34,9 @@ export type SchoolsPlan = {
   next_year: {
     fiscal_year: number; recommended: number; increase: number; increase_pct: number; cite: Cite;
     history: { fy: number; label: string; amount: number; increase: number; pct: number; added: string }[]; history_cite?: Cite;
-    stages: { stage: string; month: string; amount: number | null; increase?: number; pct?: number }[]; stages_cite?: Cite;
+    stages: { stage: string; month: string; amount: number | null; increase?: number; pct?: number; cite?: Cite }[]; stages_cite?: Cite;
+    proposal?: Proposal;
+    sped_tuition?: { years: { fy: number; label: string; amount: number }[]; years_cite?: Cite; note: string; outlook?: string; outlook_cite?: Cite };
     one_percent: number; one_percent_cite?: Cite;
     drivers: { text: string; cite: Cite; lines: { name: string; fy27: number; fy28: number; pct: number }[]; lines_cite?: Cite; other: string; other_cite?: Cite };
     offsets: { total: number; cite: Cite; items: { name: string; amount: number; one_time: boolean }[] };
@@ -53,6 +55,26 @@ export type SchoolsPlan = {
   calendar: { cite: Cite; events: { date: string; what: string; body?: string; cite?: Cite }[] };
   decision_path: { who: string; what: string }[];
 };
+
+/** The one-page view of next year's school budget proposal (schools.yaml next_year.proposal). */
+export type Proposal = {
+  title: string; presented_by: string; presented: string; presented_cite?: Cite; topic?: string;
+  summary: string; summary_cite?: Cite; protects?: string; protects_cite?: Cite;
+  adds: string[]; adds_cite?: Cite; gives_up: string[]; gives_up_cite?: Cite; drivers: string[]; drivers_cite?: Cite;
+  committee_vote?: { date: string; result: string; text: string; cite?: Cite };
+  discussion?: { topic: string; time?: string; asked: string; answer: string; cite?: Cite }[];
+};
+
+/** The address of the budget proposal page for a fiscal year ("fy28"). */
+export const proposalHref = (fy: number) => `/schools/budget/fy${String(fy).slice(2)}`;
+
+/** Pages built from the schools plan that belong with a topic (shown on the topic page). */
+export function schoolPagesForTopic(topicId: string): { href: string; label: string; note: string }[] {
+  const ny = getSchoolsPlan()?.next_year;
+  if (!ny?.proposal || ny.proposal.topic !== topicId) return [];
+  return [{ href: proposalHref(ny.fiscal_year), label: `The FY${String(ny.fiscal_year).slice(2)} school budget on one page`,
+    note: "What the Superintendent proposes, what it adds and gives up, the drivers, the risks and the dates ahead." }];
+}
 
 const FILE = path.join(process.cwd(), "content", "schools", "schools.json");
 

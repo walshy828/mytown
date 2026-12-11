@@ -26,6 +26,13 @@ def test_resolve_links_cites_and_checks_pages_and_dollars():
     assert warnings == ["next_year.cite: $26,893,215 is not printed on document 59 page 53"]
 
 
+def test_image_cite_skips_the_printed_check_but_not_the_page_check():
+    data = {"chart": {"years": [{"fy": 2026, "amount": 2557023}], "years_cite": {"doc": 59, "page": 53, "image": True}},
+            "bad": {"amount": 2557023, "cite": {"doc": 59, "page": 98, "image": True}}}
+    errors, warnings = resolve(data, DOCS, MEETINGS)
+    assert warnings == [] and errors == ["bad.cite: document 59 has no page 98 (it has 2)"]
+
+
 def test_split_keys_catches_an_unquoted_comma():
     data = yaml.safe_load("options:\n  - {name: Plus gym, entrance and learning spaces, amount: 1}\n")
     assert split_keys(data) == ["options[0]: 'entrance and learning spaces' looks like text cut at a comma; quote the value before it"]

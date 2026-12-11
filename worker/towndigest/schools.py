@@ -139,7 +139,9 @@ def resolve(data: dict, docs: dict[int, dict], meetings: dict[int, dict]) -> tup
             # sibling block a `<name>_cite` points at (e.g. stages_cite -> stages).
             scope = holder if key == "cite" else {key[:-5]: holder.get(key[:-5])} if key[:-5] in holder else {}
             flat = re.sub(r"\s+", " ", text)
-            for v in _money(scope) if isinstance(scope, dict) else []:
+            # `image: true`: a person read the figures off the page picture (a chart with no text layer), so they
+            # can't be found in the page's text. The cite still has to point at a real page.
+            for v in _money(scope) if isinstance(scope, dict) and not c.get("image") else []:
                 if not printed(flat, v):
                     warnings.append(f"{path}: ${v:,} is not printed on document {c['doc']} page {n}")
         elif "meeting" in c:
