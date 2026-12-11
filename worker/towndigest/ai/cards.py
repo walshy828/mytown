@@ -374,9 +374,12 @@ def store_card(conn, town_slug: str, document_id: int, part: int, parts: int, fi
            ON CONFLICT (document_id, part) DO UPDATE SET parts=EXCLUDED.parts, page_from=EXCLUDED.page_from,
              page_to=EXCLUDED.page_to, source=EXCLUDED.source, provider=EXCLUDED.provider, model=EXCLUDED.model,
              prompt_version=EXCLUDED.prompt_version, input_hash=EXCLUDED.input_hash, card=EXCLUDED.card,
-             usage=EXCLUDED.usage, created_at=now()""",
+             usage=EXCLUDED.usage, card_ai=NULL, created_at=now()""",
         (document_id, part, parts, first, last, town_slug, source, provider, model, CARD_PROMPT_VERSION, input_hash,
          Jsonb(card.model_dump(mode="json")), Jsonb(usage or {})))
     # parts beyond the current split (the document got shorter) are stale
     conn.execute("DELETE FROM document_cards WHERE document_id=%s AND part > %s", (document_id, parts))
+    from ..corrections import reapply_document
+
+    reapply_document(conn, document_id)   # an editor's corrections outlive the AI's rewrite
     sync_document(conn, town_slug, document_id)

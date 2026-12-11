@@ -1,6 +1,6 @@
 # Admin curation: remove, hide, add (and sign-in)
 
-Status: build steps 1–4 done 2026-12-11 (§10, §11); step 5 done (slides and placement §12, charts §13, image uploads §14). Steps 6–7 are still options.
+Status: build steps 1–4 done 2026-12-11 (§10, §11); step 5 done (slides and placement §12, charts §13, image uploads §14); step 6 done (source corrections §15). Step 7 is still an option.
 
 The site is written by AI passes that re-run: meeting summaries, document cards, topic matching, and topic pages
 (dossiers). An editor needs to fix what those passes get wrong and add what they can't make, and have both survive the
@@ -268,4 +268,29 @@ Steps 2–3 make "remove" trustworthy; 4–5 deliver the superintendent-deck cas
   figures from it (EDITOR ADDITIONS: `picture shown on the page (the editor's own graphic; ...)`).
 - Uploads are not deleted when a block is taken down (a later block may reuse the same file). Tests:
   `worker/tests/test_uploads.py`.
+
+## 15. As built (step 6, 2026-12-11): corrections to the AI's reading of a source
+
+- **Where**: a meeting page (`/meetings/<id>?edit=1`, "Correct this summary" for editors) puts a Correct control on every
+  summary item; a document page (`/documents/<id>?page=N&edit=1`) shows what the AI's card says about that page with
+  "Correct the card for this page". The town's page text is the record and is never changed.
+- **Correct**: the wrong words or figure exactly as shown, what it should say, the one page (or another meeting) that
+  prints the right version, and why. A figure in the new text must be printed on that page; a meeting item can't cite its
+  own meeting. For a meeting item the replacement applies to that item (text and, for a figure like `$2.61M`, the
+  matching `amount_usd`) and to the meeting's headline and summaries; for a card, to the part's headline and summary and
+  the sections whose pages include the page.
+- **Remove** (meeting items only): the item is wrong or not real. It stays as a stub on the meeting page ("Removed by the
+  editor: why", so item numbers and links hold), leaves every list (`it->'editor_removed' IS NULL` in the web queries and
+  MCP), its topic matches are rejected by `human` (restored on Undo), and the topic writer's evidence skips it.
+- **How it reaches everything** (`worker/towndigest/corrections.py`, migration 0032): corrections live in
+  `source_corrections`; the AI's own version is kept in `meeting_summaries.summary_ai` / `document_cards.card_ai` and
+  the corrected version is written to `summary` / `card`, so every reader (pages, money, decisions, goals, search, the
+  dossier evidence, number sources, MCP) sees it unchanged. `store_summary` / `store_card` clear the AI copy and call
+  `reapply_*` after every AI rewrite, then the mentions are rebuilt. Key numbers sourced to the meeting get their
+  sources found again (their labels quote the item title). Undo puts back the AI's version exactly.
+- **After a re-summary**: a correction applies only while item N still has the same subject (title similarity, the
+  fingerprint) and the wrong words are still there. Otherwise it becomes `needs_review` with a note, is not applied, and
+  shows on Admin → Overview ("Needs attention") and on the meeting or document page in edit mode, with Undo.
+- Readers see "Corrected by the editor: the AI wrote X; it should say Y. Why. Printed on page N →" under the item or
+  page. Tests: `worker/tests/test_corrections.py`.
 

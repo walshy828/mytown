@@ -6,6 +6,11 @@ import { ScrollTo } from "@/components/scroll-to";
 import { getDocumentRead } from "@/lib/data";
 import { countHits, Hl, parseN } from "@/lib/highlight";
 import { safeFrom } from "@/lib/source";
+import { getEditor } from "@/lib/auth";
+import { getCardScope, getDocumentCorrections } from "@/lib/corrections";
+import { CorrectionNotes } from "@/components/correction-notes";
+import { CorrectSource, UndoCorrection } from "@/components/corrections";
+import { StatusPill } from "@/components/visual";
 
 export const metadata = { title: "Document page" };
 
@@ -29,6 +34,10 @@ async function Reader({ params, searchParams }: { params: Promise<{ id: string }
   const idx = Math.max(0, doc.pages.findIndex((p) => p.n === want));
   const page = doc.pages[idx];
   const hits = countHits(page.text, n);
+  const [editor, allCorrections] = await Promise.all([getEditor(), getDocumentCorrections(id)]);
+  const editing = !!editor && sp.edit === "1";
+  const here = allCorrections.filter((c) => c.page === page.n);
+  const scope = editing ? await getCardScope(id, page.n) : [];
   const keep = (p: number) => {
     const u = new URLSearchParams({ page: String(p) });
     if (n != null) u.set("n", String(n));
@@ -68,6 +77,53 @@ async function Reader({ params, searchParams }: { params: Promise<{ id: string }
           {hits ? `The figure you came to check is marked below${hits > 1 ? ` (${hits} places)` : ""}.`
             : "The figure is not on this page's text. Scanned pages can be misread, so check the original page."}
         </p>
+      )}
+
+      {here.some((c) => c.status === "live") && (
+        <div className="rounded-md border border-stone-200 bg-white px-3 py-1">
+          <p className="pt-1 text-xs text-stone-500">The AI&apos;s summary of this page (its document card) was corrected:</p>
+          <CorrectionNotes notes={here.filter((c) => c.status === "live").map((c) => ({ id: c.id, action: c.action, wrong: c.wrong ?? "",
+            right: c.right_text ?? "", reason: c.reason, cite: c.cite, page: c.page }))} />
+        </div>
+      )}
+
+      {editor && (
+        <div className="space-y-2 rounded-lg border border-dashed border-stone-300 bg-stone-50 px-3 py-2 text-sm text-stone-600">
+          <div className="flex flex-wrap items-center gap-3">
+            <Link href={`/documents/${id}?page=${page.n}${editing ? "" : "&edit=1"}`}
+              className="inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-2.5 py-1 font-medium text-stone-800 hover:bg-stone-50">
+              <Icon name="PencilLine" size={14} />{editing ? "Done editing" : "Correct the AI's reading of this page"}
+            </Link>
+            <span>{editing ? "The page text is the town's record and isn't changed; you correct what the AI's card says about it."
+              : `Only editors see this.${allCorrections.length ? ` ${allCorrections.length} correction${allCorrections.length === 1 ? "" : "s"} in this document.` : ""}`}</span>
+          </div>
+          {editing && (scope.length ? scope.map((p) => (
+            <div key={p.part} className="rounded-md border border-stone-200 bg-white p-3 text-xs text-stone-700">
+              <p className="font-medium text-stone-900">What the AI&apos;s card says about this page</p>
+              <p className="mt-1"><strong>{p.headline}</strong> {p.summary}</p>
+              {p.sections.map((x, i) => (
+                <div key={i} className="mt-2">
+                  <p className="font-medium">{x.name}</p>
+                  <p>{x.summary}</p>
+                  {(x.metrics ?? []).length > 0 && <p className="text-stone-500">{x.metrics!.map((m) => `${m.label}: ${m.value.toLocaleString("en-US")} ${m.unit}`).join(" · ")}</p>}
+                  {(x.money ?? []).length > 0 && <p className="text-stone-500">{x.money!.map((m) => `${m.label ?? ""}: $${(m.amount_usd ?? 0).toLocaleString("en-US")}`).join(" · ")}</p>}
+                </div>
+              ))}
+            </div>
+          )) : <p className="text-xs">No AI card covers this page, so there is nothing to correct here.</p>)}
+          {editing && scope.length > 0 && <CorrectSource target={{ document_id: id, page: page.n }} label="Correct the card for this page" />}
+          {editing && here.length > 0 && (
+            <ul className="space-y-1.5 text-xs">
+              {here.map((c) => (
+                <li key={c.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  {c.status === "needs_review" ? <StatusPill kind="attention">Needs review</StatusPill> : <StatusPill kind="done">Applied</StatusPill>}
+                  <span>“{c.wrong}” → “{c.right_text}”. {c.reason} ({c.author}, {c.created_at}){c.review_note ? `. ${c.review_note}` : ""}</span>
+                  <UndoCorrection id={c.id} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
 
       {page.ocr && (

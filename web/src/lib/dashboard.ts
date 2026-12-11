@@ -13,7 +13,7 @@ const ITEM_SELECT = `
     JOIN meetings m ON m.id = s.meeting_id
     JOIN boards b ON b.id = m.board_id
     CROSS JOIN LATERAL jsonb_array_elements(s.summary->'items') it
-   WHERE s.town_slug = $1`;
+   WHERE s.town_slug = $1 AND it->'editor_removed' IS NULL`;
 
 /** Decisions still ahead: scheduled/discussed items from the last N days, soonest deadline first. */
 export async function getOpenDecisions(days = 60) {
@@ -68,7 +68,7 @@ export async function getRisksAndOpportunities(days = 60) {
        CROSS JOIN LATERAL jsonb_array_elements(s.summary->'items') it
        CROSS JOIN LATERAL (VALUES ('risks'), ('opportunities')) k(kind)
        CROSS JOIN LATERAL jsonb_array_elements_text(it->k.kind) x
-      WHERE s.town_slug = $1 AND m.meeting_date >= current_date - $2::int
+      WHERE s.town_slug = $1 AND m.meeting_date >= current_date - $2::int AND it->'editor_removed' IS NULL
       ORDER BY b.priority, m.meeting_date DESC`,
     [TOWN, days],
   );
@@ -128,7 +128,7 @@ export async function getTopic(topicId: string) {
        JOIN meetings m ON m.id = s.meeting_id
        JOIN boards b ON b.id = m.board_id
        CROSS JOIN LATERAL jsonb_array_elements(s.summary->'items') WITH ORDINALITY AS x(it, n)
-      WHERE s.town_slug = $1
+      WHERE s.town_slug = $1 AND it->'editor_removed' IS NULL
         AND (it->>'topic_id' = $2 OR it->>'topic_id' IN (SELECT alias_id FROM topic_aliases WHERE town_slug=$1 AND topic_id=$2))
       ORDER BY m.meeting_date DESC`, [TOWN, topicId]);
   if (!t && !items.length) return null;

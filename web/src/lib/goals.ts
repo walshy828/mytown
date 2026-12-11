@@ -107,7 +107,7 @@ export async function getGoalAiItems() {
        FROM meeting_summaries ms JOIN meetings m ON m.id=ms.meeting_id JOIN boards b ON b.id=m.board_id
        CROSS JOIN LATERAL jsonb_array_elements(ms.summary->'items') it
        CROSS JOIN LATERAL jsonb_array_elements_text(coalesce(it->'goal_ids','[]')) gid
-      WHERE ms.town_slug=$1 AND EXISTS (SELECT 1 FROM goals g WHERE g.town_slug=$1 AND g.goal_id=gid)
+      WHERE ms.town_slug=$1 AND it->'editor_removed' IS NULL AND EXISTS (SELECT 1 FROM goals g WHERE g.town_slug=$1 AND g.goal_id=gid)
       ORDER BY m.meeting_date DESC`,
     [TOWN],
   );

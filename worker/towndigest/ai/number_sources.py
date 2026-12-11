@@ -122,6 +122,8 @@ def find_source(conn, town_slug: str, topic_id: str, kn: dict, cache: dict | Non
                         WHERE s.meeting_id=%s""", (mid,)).fetchone() or {}
             items = (row.get("summary") or {}).get("items") or []
             it = items[idx] if idx < len(items) else None
+            if it and it.get("editor_removed"):
+                it = None
             if it and _amount_hit(it, value, unit):
                 score = 3
             elif it and printed(value, unit, _item_text(it)):

@@ -7,6 +7,7 @@ import { getDatabankStatus } from "@/lib/data";
 import { dailyWindow, explain, fmtAgo, fmtWhen, kindLabel } from "@/lib/sources";
 import { RunNowButton } from "./run-controls";
 import { LiveRuns, RunTable, StatusBadge, labelFor } from "./run-views";
+import { getCorrectionsToReview } from "@/lib/corrections";
 
 export const metadata = { title: "Overview" };
 
@@ -56,6 +57,11 @@ async function Overview() {
   if (stale) {
     items.push({ tone: "stone", title: `${stale} of ${DATABANK_REPORTS.length} state Databank reports need an upload`,
                  body: "The state's site only lets a person download them.", href: "/admin/budget", link: "Upload" });
+  }
+  for (const c of await getCorrectionsToReview()) {
+    items.push({ tone: "amber", title: `An editor's correction no longer fits ${c.meeting_id ? `meeting ${c.meeting_id}` : `document ${c.document_id}, page ${c.page}`}`,
+                 body: `${c.review_note ?? "The AI rewrote the source."} Check it, then make it again or undo it.`,
+                 href: c.meeting_id ? `/meetings/${c.meeting_id}?edit=1` : `/documents/${c.document_id}?page=${c.page}&edit=1`, link: "Review" });
   }
   if (catalog.untriaged) {
     items.push({ tone: "stone", title: `${catalog.untriaged.toLocaleString()} document titles are waiting to be sorted`,

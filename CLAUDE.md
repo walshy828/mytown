@@ -115,7 +115,13 @@ devices with bearer tokens (`MCP_TOKENS`, scopes read/admin; compose service `mc
   /schools and /budget (`EditorPlaced`). Chart blocks (kind `chart`: bars, before/after, line) come from pasted rows,
   every value printed on a cited page; drawn by `web/src/components/editor-chart.tsx`. Uploaded graphics (kind `image`,
   `worker/towndigest/uploads.py`): PNG/JPEG/WebP by header, 5 MB, no SVG, alt text + caption + credit required, stored in
-  `uploads` and served by `/api/upload/<id>`. Rebuild the worker and web images, and run `towndigest migrate` (0029-0031).
+  `uploads` and served by `/api/upload/<id>`.
+- Editors correct the AI's reading of a source everywhere it is used (`worker/towndigest/corrections.py`): a meeting
+  summary item (correct a phrase or figure, or remove the item) on `/meetings/<id>?edit=1`, or what a document card says
+  about a page on `/documents/<id>?page=N&edit=1`. The AI's own version is kept in `summary_ai` / `card_ai` and the
+  corrected one written to `summary` / `card`, so every reader sees it; `store_summary` / `store_card` re-apply
+  corrections after each AI rewrite, and ones that no longer fit go to `needs_review` (Admin → Overview). Lists of summary
+  items must skip `it->'editor_removed'`. Rebuild the worker and web images, and run `towndigest migrate` (0029-0032).
 
 ## Collection runs (admin page)
 

@@ -127,10 +127,13 @@ def store_summary(conn, meeting_id: int, town_slug: str, summary: MeetingSummary
            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)
            ON CONFLICT (meeting_id) DO UPDATE SET source=EXCLUDED.source, provider=EXCLUDED.provider, model=EXCLUDED.model,
              prompt_version=EXCLUDED.prompt_version, input_hash=EXCLUDED.input_hash, summary=EXCLUDED.summary,
-             usage=EXCLUDED.usage, created_at=now()""",
+             usage=EXCLUDED.usage, summary_ai=NULL, created_at=now()""",
         (meeting_id, town_slug, source, provider, model, PROMPT_VERSION, input_hash,
          Jsonb(summary.model_dump(mode="json")), Jsonb(usage or {})),
     )
+    from ..corrections import reapply_meeting
+
+    reapply_meeting(conn, meeting_id)   # an editor's corrections outlive the AI's rewrite
     sync_meeting(conn, town_slug, meeting_id)
 
 

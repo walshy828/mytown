@@ -194,7 +194,7 @@ export async function getProposalResearch(id: number, query: string | null, sort
          CROSS JOIN LATERAL jsonb_array_elements(s.summary->'items') WITH ORDINALITY AS x(it, i)
          LEFT JOIN topic_mentions tm ON tm.town_slug=s.town_slug AND tm.ref = 'mi:' || s.meeting_id || ':' || (x.i - 1)
          LEFT JOIN topics tp ON tp.town_slug=s.town_slug AND tp.topic_id=tm.topic_id
-        WHERE s.town_slug=$1
+        WHERE s.town_slug=$1 AND it->'editor_removed' IS NULL
           AND to_tsvector('english', coalesce(it->>'title','') || ' ' || coalesce(it->>'topic','') || ' ' || coalesce(it->>'summary',''))
               @@ websearch_to_tsquery('english', $2)
         ORDER BY mt.meeting_date DESC LIMIT 15`, [TOWN, terms]),

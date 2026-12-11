@@ -183,7 +183,10 @@ def evidence(conn, town_slug: str, topic_id: str, cap: int = EVIDENCE_CAP) -> li
                 summaries[mid] = row["summary"] if row else {}
             items = summaries[mid].get("items") or []
             it = items[idx] if idx < len(items) else {}
-            e.update({k: it.get(k) for k in ("title", "summary", "decision", "amounts", "tax_impact", "risks", "opportunities")})
+            if it.get("editor_removed"):
+                continue
+            e.update({k: it.get(k) for k in ("title", "summary", "decision", "amounts", "tax_impact", "risks", "opportunities",
+                                             "editor_corrections")})
         else:
             e.update({"title": r["title"], "quote": r["quote"], "document": r["doc_title"], "page": r["page"],
                       "relevance": r["relevance"]})

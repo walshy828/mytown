@@ -93,7 +93,7 @@ def sync_meeting(conn, town_slug: str, meeting_id: int, aliases: dict[str, str] 
     n = 0
     for i, it in enumerate(row["summary"].get("items") or []):
         raw = (it.get("topic_id") or "").strip()
-        if not raw:
+        if not raw or it.get("editor_removed"):   # an editor said this item is wrong (corrections.py)
             continue
         tid = resolve(aliases, raw)
         conn.execute(

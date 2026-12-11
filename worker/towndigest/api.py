@@ -269,12 +269,18 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
                         out = (editor_content.save(conn, town.slug, body, author=who, images=images)
                                if action == "content_save"
                                else editor_content.archive(conn, town.slug, int(body.get("id", 0)), by=who))
+                    elif action in ("correction_save", "correction_revoke"):
+                        from . import corrections
+
+                        who = str(body.get("author") or "")
+                        out = (corrections.save(conn, town.slug, body, author=who) if action == "correction_save"
+                               else corrections.revoke(conn, town.slug, int(body.get("id", 0)), by=who))
                     elif action == "uncurate":
                         from . import curation
 
                         out = curation.revoke(conn, town.slug, int(body.get("id", 0)), by=str(body.get("author") or ""))
                     else:
-                        return self._json(400, {"error": "action must be create, update, merge, decide, area, area_delete, confirm_grouping, sync, match, curate, uncurate, content_save or content_archive"})
+                        return self._json(400, {"error": "action must be create, update, merge, decide, area, area_delete, confirm_grouping, sync, match, curate, uncurate, content_save, content_archive, correction_save or correction_revoke"})
             except (ValueError, json.JSONDecodeError) as e:   # TopicError is a ValueError
                 return self._json(400, {"error": str(e)})
             except Exception as e:  # noqa: BLE001

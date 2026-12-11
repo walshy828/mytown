@@ -1,6 +1,7 @@
 import type { MeetingSummary, SummaryItem } from "@/lib/data";
 import { Hl, Mark } from "@/lib/highlight";
 import { Icon, IconHeading, MoneyTag, StatusPill, VoteDots } from "./visual";
+import { CorrectionNotes } from "./correction-notes";
 
 const CATEGORY: Record<string, { label: string; cls: string }> = {
   must_know: { label: "Must know", cls: "bg-[var(--brand)]/10 text-[var(--brand-ink)] font-medium" },
@@ -42,7 +43,16 @@ function Paragraphs({ text }: { text: string }) {
 /** A figure the reader came to check (from a topic page's key numbers): the item that prints it, and the number. */
 export type Focus = { item: number; n: number };
 
-function Item({ it, videoId, id, n }: { it: SummaryItem; videoId: string | null; id: string; n: number | null }) {
+function Item({ it, videoId, id, n, controls }: { it: SummaryItem; videoId: string | null; id: string; n: number | null; controls?: React.ReactNode }) {
+  if (it.editor_removed) {
+    // Kept as a stub, so item numbers (and links to them) stay put.
+    return (
+      <li id={id} className="scroll-mt-24 rounded-lg border border-dashed border-stone-300 bg-stone-50 px-4 py-2.5 text-sm text-stone-500">
+        <span className="inline-flex items-center gap-1.5"><Icon name="Trash2" size={13} />Removed by the editor: {it.editor_removed.reason}</span>
+        {controls && <div className="mt-2">{controls}</div>}
+      </li>
+    );
+  }
   const cat = CATEGORY[it.category] ?? CATEGORY.nice;
   const d = it.decision;
   return (
@@ -82,11 +92,16 @@ function Item({ it, videoId, id, n }: { it: SummaryItem; videoId: string | null;
           ))}
         </p>
       )}
+      <CorrectionNotes notes={it.editor_corrections} />
+      {controls && <div className="mt-2">{controls}</div>}
     </li>
   );
 }
 
-export function SummaryView({ s, videoId, credit, focus }: { s: MeetingSummary; videoId: string | null; credit: string; focus?: Focus | null }) {
+export function SummaryView({ s, videoId, credit, focus, controls }: {
+  s: MeetingSummary; videoId: string | null; credit: string; focus?: Focus | null;
+  /** Editor controls per item index (the meeting page in edit mode). */ controls?: Record<number, React.ReactNode>;
+}) {
   return (
     <section className="space-y-5">
       <div className="rounded-lg border-l-4 border-[var(--brand)] bg-white p-4">
@@ -98,7 +113,7 @@ export function SummaryView({ s, videoId, credit, focus }: { s: MeetingSummary; 
       {s.items.length > 0 && (
         <div>
           <h2 className="mb-2 flex items-center gap-2 text-lg font-semibold text-[var(--brand)]"><Icon name="ListChecks" size={19} />What happened</h2>
-          <ul className="space-y-3">{s.items.map((it, i) => <Item key={i} it={it} videoId={videoId} id={`item-${i}`} n={focus?.item === i ? focus.n : null} />)}</ul>
+          <ul className="space-y-3">{s.items.map((it, i) => <Item key={i} it={it} videoId={videoId} id={`item-${i}`} n={focus?.item === i ? focus.n : null} controls={controls?.[i]} />)}</ul>
         </div>
       )}
 

@@ -305,7 +305,8 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
     @mcp.tool(annotations=READ)
     def get_meeting(meeting_id: int) -> dict:
         """One meeting: board, date, the full AI summary (items, decisions, amounts, people, deadlines), its documents
-        and video links, and the topics it feeds."""
+        and video links, and the topics it feeds. Items an editor corrected carry editor_corrections (the summary already
+        reads the corrected way); items marked editor_removed are wrong and must not be used."""
         with conn() as c:
             m = c.execute("""SELECT m.id, m.meeting_date, m.title, m.status, m.video_urls, b.name AS board
                                FROM meetings m JOIN boards b ON b.id=m.board_id WHERE m.id=%s AND m.town_slug=%s""",
@@ -376,7 +377,7 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
             f"""SELECT m.id AS meeting_id, m.meeting_date, b.name AS board, b.priority, it
                   FROM meeting_summaries s JOIN meetings m ON m.id=s.meeting_id JOIN boards b ON b.id=m.board_id,
                        jsonb_array_elements(s.summary->'items') it
-                 WHERE m.town_slug=%s AND m.meeting_date >= current_date - %s::int AND {cond}
+                 WHERE m.town_slug=%s AND m.meeting_date >= current_date - %s::int AND it->'editor_removed' IS NULL AND {cond}
                  ORDER BY m.meeting_date DESC""", (slug, days)).fetchall()
 
     def _decisions(c, horizon: int) -> list[dict]:

@@ -5,9 +5,12 @@ import { SummaryView } from "@/components/summary";
 import { BodyIcon } from "@/components/visual";
 import { getMeeting, getMeetingSummary } from "@/lib/data";
 import { parseN } from "@/lib/highlight";
-import { Icon } from "@/components/visual";
+import { Icon, StatusPill } from "@/components/visual";
 import { ScrollTo } from "@/components/scroll-to";
 import { safeFrom } from "@/lib/source";
+import { getEditor } from "@/lib/auth";
+import { getMeetingCorrections, type Correction } from "@/lib/corrections";
+import { CorrectSource, UndoCorrection } from "@/components/corrections";
 
 export default function MeetingPage({ params, searchParams }: PageProps<"/meetings/[id]">) {
   return (
@@ -27,8 +30,10 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
   const focus = n != null && Number.isInteger(itemNo) && itemNo >= 0 ? { item: itemNo, n } : null;
   const from = safeFrom(sp.from);
   if (!Number.isInteger(id)) notFound();
-  const [m, ai] = await Promise.all([getMeeting(id), getMeetingSummary(id)]);
+  const [m, ai, editor] = await Promise.all([getMeeting(id), getMeetingSummary(id), getEditor()]);
   if (!m) notFound();
+  const editing = !!editor && sp.edit === "1";
+  const corrections = editor ? await getMeetingCorrections(id) : [];
   const date = new Date(m.meeting_date + "T12:00:00").toLocaleDateString("en-US", {
     weekday: "long", month: "long", day: "numeric", year: "numeric",
   });
@@ -98,8 +103,13 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
         </p>
       )}
 
+      {editor && ai && <MeetingEditorBar id={id} editing={editing} corrections={corrections} items={ai.summary.items.map((it) => it.title)} />}
+
       {ai ? (
         <SummaryView
+          controls={editing ? Object.fromEntries(ai.summary.items.map((it, i) => [i, it.editor_removed
+            ? <UndoCorrection id={it.editor_removed.id} />
+            : <CorrectSource target={{ meeting_id: id, item_idx: i }} />])) : undefined}
           focus={focus}
           s={ai.summary}
           videoId={transcripts[0] ? String(transcripts[0].meta?.video_id ?? "") || null : null}
@@ -145,3 +155,39 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
     </article>
   );
 }
+
+/** For editors: the way into edit mode, and every correction on this meeting with who, why and Undo. */
+function MeetingEditorBar({ id, editing, corrections, items }: { id: number; editing: boolean; corrections: Correction[]; items: string[] }) {
+  const review = corrections.filter((c) => c.status === "needs_review");
+  return (
+    <div className="space-y-2 rounded-lg border border-dashed border-stone-300 bg-stone-50 px-3 py-2 text-sm text-stone-600">
+      <div className="flex flex-wrap items-center gap-3">
+        <Link href={`/meetings/${id}${editing ? "" : "?edit=1"}`}
+          className="inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-2.5 py-1 font-medium text-stone-800 hover:bg-stone-50">
+          <Icon name="PencilLine" size={14} />{editing ? "Done editing" : "Correct this summary"}
+        </Link>
+        <span>{editing
+          ? "Correct a wrong figure or phrase in an item, or remove an item that is wrong. It applies everywhere this meeting is used."
+          : `Only editors see this.${corrections.length ? ` ${corrections.length} correction${corrections.length === 1 ? "" : "s"} on this meeting.` : ""}`}</span>
+      </div>
+      {review.length > 0 && (
+        <p className="flex flex-wrap items-center gap-1.5"><StatusPill kind="attention">Needs review</StatusPill>
+          {review.length} correction{review.length === 1 ? " no longer fits" : "s no longer fit"} after the AI summarized this meeting again: check below.</p>
+      )}
+      {editing && corrections.length > 0 && (
+        <ul className="space-y-1.5 text-xs">
+          {corrections.map((c) => (
+            <li key={c.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              {c.status === "needs_review" ? <StatusPill kind="attention">Needs review</StatusPill> : <StatusPill kind="done">Applied</StatusPill>}
+              <span>Item {(c.item_idx ?? 0) + 1}{items[c.item_idx ?? -1] ? ` (${items[c.item_idx ?? -1]})` : ""}:{" "}
+                {c.action === "remove" ? "removed" : <>“{c.wrong}” → “{c.right_text}”</>}. {c.reason} ({c.author}, {c.created_at})</span>
+              {c.review_note && <span>{c.review_note}.</span>}
+              <UndoCorrection id={c.id} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
