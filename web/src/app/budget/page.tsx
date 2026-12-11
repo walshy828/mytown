@@ -22,6 +22,7 @@ import { BudgetLineHits, ItemHits, Pager, WholeSiteLink } from "@/components/sea
 import { searchBudgetLines, searchItems, sectionQuery } from "@/lib/search";
 import { getDollars, getView } from "@/lib/view";
 import { MoneyStory } from "./story";
+import { EditorPlaced } from "@/components/editor-placed";
 
 export const metadata = { title: "Money" };
 
@@ -311,6 +312,8 @@ async function Budget() {
           <ImportHelp />
         </Section>
       )}
+
+      <Suspense fallback={null}><EditorPlaced place="page:budget" /></Suspense>
 
       <Section title="Money discussed at recent meetings">
         <MoneyItems deep={deep} />

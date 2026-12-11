@@ -109,6 +109,13 @@ devices with bearer tokens (`MCP_TOKENS`, scopes read/admin; compose service `mc
   each figure is checked against the page it cites, and the topic writer gets them as EDITOR ADDITIONS. Design and
   later steps (visuals, schools/money placement, corrections, MCP tools):
   [docs/admin-curation-design.md](docs/admin-curation-design.md).
+- Editors pick slides from a stored PDF (kind `slides`): `worker/towndigest/page_images.py` gets the PDF (kept copy, else one
+  polite download, Drive links included) and stores the picked pages as JPEGs in `page_images`, served by
+  `/api/page-image/<doc>/<page>`. Summaries, notes and slides with `also_on` (`page:schools`, `page:budget`) also show on
+  /schools and /budget (`EditorPlaced`). Chart blocks (kind `chart`: bars, before/after, line) come from pasted rows,
+  every value printed on a cited page; drawn by `web/src/components/editor-chart.tsx`. Uploaded graphics (kind `image`,
+  `worker/towndigest/uploads.py`): PNG/JPEG/WebP by header, 5 MB, no SVG, alt text + caption + credit required, stored in
+  `uploads` and served by `/api/upload/<id>`. Rebuild the worker and web images, and run `towndigest migrate` (0029-0031).
 
 ## Collection runs (admin page)
 

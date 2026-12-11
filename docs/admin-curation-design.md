@@ -1,6 +1,6 @@
 # Admin curation: remove, hide, add (and sign-in)
 
-Status: build steps 1–4 done 2026-12-11 (§10, §11). Steps 5–7 are still options.
+Status: build steps 1–4 done 2026-12-11 (§10, §11); step 5 done (slides and placement §12, charts §13, image uploads §14). Steps 6–7 are still options.
 
 The site is written by AI passes that re-run: meeting summaries, document cards, topic matching, and topic pages
 (dossiers). An editor needs to fix what those passes get wrong and add what they can't make, and have both survive the
@@ -214,3 +214,58 @@ Steps 2–3 make "remove" trustworthy; 4–5 deliver the superintendent-deck cas
   or events). Import drops writer key numbers and events that duplicate an editor's. A topic is due for a rewrite when an
   AI-fed addition is added, changed or taken down after its last page. MCP `get_topic` returns `editor_additions`.
   `feeds_ai` off keeps an item on the page only. Tests: `worker/tests/test_editor_content.py`.
+
+## 12. As built (step 5, part 1, 2026-12-11): slides and placement
+
+- **Slides** (`editor_content.kind = 'slides'`, migration 0029): in a topic's edit mode, "Slides and pages" → "Pick slides
+  from a PDF". The editor pastes the document's link from this site (or its number) and lists pages, one per line with a
+  caption (`4 Budget drivers`), at most 12. `data = {doc, pages: [{page, caption}]}`; the pages become the citations, so
+  the usual check refuses a page the document doesn't have.
+- **Page pictures** (`worker/towndigest/page_images.py`, table `page_images`): on save the worker finds the PDF (a copy
+  kept by extraction, else `raw/pages/<hash16>/original.pdf`, else it downloads it once at the 3-second pace and keeps
+  it there; Google Drive viewer links are turned into Drive's download link), refuses a file whose hash no longer matches
+  the stored text (the town replaced it), and draws each picked page with `pdftoppm` at 1400 px wide (JPEG, about
+  100–450 KB). The pictures live in Postgres because the web container has no data volume. Only picked pages are drawn.
+  `/api/page-image/<doc>/<page>` serves stored pictures and never renders on request.
+- **Display**: `web/src/components/editor-blocks.tsx` (`EditorCard`, `Slides`, `EditorMark`, `EditorText`, `CiteLinks`)
+  is shared by the topic page, Schools and Money. Each slide opens that page in the site's reader.
+- **Placement** (`also_on`): summaries, notes and slides have "Also show on: Schools page / Money page". Those pages show
+  a "From the editor" section (`EditorPlaced`, `getEditorContentOn`) with a link back to the topic, where the item is
+  edited. Items of hidden topics don't show.
+- **AI**: slides appear in the EDITOR ADDITIONS block as `slides shown on the page: <title>: document N, page P
+  (caption); ...`, so the writer knows the pages are on the page already.
+- Tests: `worker/tests/test_slides.py`.
+
+## 13. As built (step 5, part 2, 2026-12-11): chart blocks
+
+- **Kind `chart`** (migration 0030). In a topic's edit mode, "Charts and slides" → "Make a chart": a title, a form, a unit
+  (dollars, percents, counts) and rows pasted from a spreadsheet (tabs) or typed with commas or pipes. A first line whose
+  value cells aren't numbers names the columns. `data = {form, unit, series, rows: [{label, values}]}`, 2–24 rows.
+- **Forms**: `bars` (one number per row, kept in the editor's order), `compare` (two numbers per row, before in grey and
+  after in the chart blue, with the percent change the site works out when both have the same sign; needs the header
+  row), `line` (one number per label, in order; unlike LineChart it ignores the page's year-range toggle).
+- **Check**: a chart needs a title and at least one cite, and every value must be printed on a cited page
+  (`number_in_quote`, so `$1,104,200` and `1104200` both match). Totals or changes worked out by hand are refused with the
+  rows named. The chart itself may show a derived percent change, labelled as worked out by the site.
+- **Drawing**: `web/src/components/editor-chart.tsx`, server-rendered SVG on the chart-parts rules (chart blue, hairline
+  grid, the number beside every shape, a hover title on each mark, "Show as table"). Charts take `also_on` like the rest.
+- **AI**: EDITOR ADDITIONS gets `chart shown on the page: <title> (<columns>, <unit>): <label> <values>; ... [source]`.
+- Tests: `worker/tests/test_charts.py`.
+
+## 14. As built (step 5, part 3, 2026-12-11): image uploads
+
+- **Kind `image`** (migration 0031). In a topic's edit mode, "Upload a graphic": a picture, an optional title, a caption,
+  alt text (at least a sentence), and a credit line saying where it comes from; sources optional. Takes `also_on` like the
+  rest. `data = {upload_id, alt, caption, credit}`.
+- **Files** (`worker/towndigest/uploads.py`, table `uploads`): PNG, JPEG or WebP only, recognised by their first bytes
+  (never the name or the browser's type), at most 5 MB, width and height read from the header. SVG is refused because it
+  can carry scripts. Stored once per file (`UNIQUE (town_slug, sha256)`); an edit without a new file keeps the picture.
+  The file travels from the server action to the worker as base64 in the JSON body (the worker's `/topics` limit is now
+  8 MB). `/api/upload/<id>` serves it with its stored type, `nosniff` and `Content-Security-Policy: default-src 'none';
+  sandbox`.
+- **Shown as the editor's graphic**: "Graphic made by the editor" mark, caption and credit under the picture. The site
+  can't check figures inside a picture, so the form steers checked numbers to a chart, and the AI is told not to quote
+  figures from it (EDITOR ADDITIONS: `picture shown on the page (the editor's own graphic; ...)`).
+- Uploads are not deleted when a block is taken down (a later block may reuse the same file). Tests:
+  `worker/tests/test_uploads.py`.
+

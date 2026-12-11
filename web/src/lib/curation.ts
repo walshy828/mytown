@@ -64,16 +64,60 @@ export function curationIndex(cs: Curation[]) {
 
 export type Cite = { doc: number; page: number } | { meeting: number };
 
+import type { ChartData } from "@/components/editor-chart";
+
+export type Slide = { page: number; caption: string; width?: number; height?: number };
+
 export type EditorItem = {
-  id: number; kind: "summary" | "note" | "key_number" | "timeline_event"; title: string | null; body: string | null;
-  data: { label?: string; value?: number; unit?: string; as_of?: string | null; is_estimate?: boolean; date?: string; body?: string | null };
-  citations: Cite[]; feeds_ai: boolean; author: string; updated_at: string;
+  id: number; kind: "summary" | "note" | "key_number" | "timeline_event" | "slides" | "chart" | "image"; title: string | null; body: string | null;
+  data: {
+    label?: string; value?: number; unit?: string; as_of?: string | null; is_estimate?: boolean; date?: string; body?: string | null;
+    doc?: number; pages?: Slide[];
+    form?: ChartData["form"]; series?: string[]; rows?: ChartData["rows"];
+    upload_id?: number; alt?: string; caption?: string; credit?: string; width?: number; height?: number;
+  };
+  citations: Cite[]; feeds_ai: boolean; also_on: string[]; author: string; updated_at: string;
+  /** Set when listed on another page (schools, money): the topic it belongs to. */ topic_id?: string; topic_title?: string;
 };
 
+/** Uploaded pictures get their size too. */
+async function withImageSizes(items: EditorItem[]): Promise<EditorItem[]> {
+  const ids = items.filter((i) => i.kind === "image").map((i) => i.data.upload_id!);
+  if (!ids.length) return items;
+  const rows = await q<{ id: number; width: number; height: number }>(
+    "SELECT id::int, width, height FROM uploads WHERE town_slug=$1 AND id = ANY($2)", [TOWN, ids]);
+  const m = new Map(rows.map((r) => [r.id, r]));
+  return items.map((i) => i.kind !== "image" ? i : { ...i, data: { ...i.data, width: m.get(i.data.upload_id!)?.width, height: m.get(i.data.upload_id!)?.height } });
+}
+
+/** Pages a slides block shows get their stored picture size (for layout without jumps). */
+async function withSlideSizes(items: EditorItem[]): Promise<EditorItem[]> {
+  items = await withImageSizes(items);
+  const docs = [...new Set(items.filter((i) => i.kind === "slides").map((i) => i.data.doc!))];
+  if (!docs.length) return items;
+  const sizes = await q<{ document_id: number; page: number; width: number; height: number }>(
+    "SELECT document_id::int, page, width, height FROM page_images WHERE document_id = ANY($1)", [docs]);
+  const key = (d: number, p: number) => `${d}:${p}`;
+  const m = new Map(sizes.map((r) => [key(r.document_id, r.page), r]));
+  return items.map((i) => i.kind !== "slides" ? i : {
+    ...i, data: { ...i.data, pages: i.data.pages!.map((p) => ({ ...p, width: m.get(key(i.data.doc!, p.page))?.width, height: m.get(key(i.data.doc!, p.page))?.height })) },
+  });
+}
+
 export async function getEditorContent(topicId: string): Promise<EditorItem[]> {
-  return q<EditorItem>(
-    `SELECT id::int, kind, title, body, data, citations, feeds_ai, author, to_char(updated_at,'YYYY-MM-DD') AS updated_at
-       FROM editor_content WHERE town_slug=$1 AND topic_id=$2 AND archived_at IS NULL ORDER BY position, id`, [TOWN, topicId]);
+  return withSlideSizes(await q<EditorItem>(
+    `SELECT id::int, kind, title, body, data, citations, feeds_ai, also_on, author, to_char(updated_at,'YYYY-MM-DD') AS updated_at
+       FROM editor_content WHERE town_slug=$1 AND topic_id=$2 AND archived_at IS NULL ORDER BY position, id`, [TOWN, topicId]));
+}
+
+/** Editor items placed on another page ('page:schools', 'page:budget'), newest first, with their topic. */
+export async function getEditorContentOn(place: "page:schools" | "page:budget"): Promise<EditorItem[]> {
+  return withSlideSizes(await q<EditorItem>(
+    `SELECT x.id::int, x.kind, x.title, x.body, x.data, x.citations, x.feeds_ai, x.also_on, x.author,
+            to_char(x.updated_at,'YYYY-MM-DD') AS updated_at, x.topic_id, t.title AS topic_title
+       FROM editor_content x JOIN topics t ON t.town_slug=x.town_slug AND t.topic_id=x.topic_id
+      WHERE x.town_slug=$1 AND $2 = ANY(x.also_on) AND x.archived_at IS NULL AND NOT t.hidden
+      ORDER BY x.updated_at DESC`, [TOWN, place]));
 }
 
 /** Cites as the form writes them, one per line ("doc 12 p 4", "meeting 45"). */

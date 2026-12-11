@@ -17,7 +17,7 @@ import { getEditor } from "@/lib/auth";
 import { citeLines, type Cite, type Curation, curationIndex, type EditorItem, getCiteTitles, getCurations, getEditorContent } from "@/lib/curation";
 import { CurateMenu, UndoCuration } from "@/components/curate";
 import { AddContent, ContentActions, type ContentValues } from "@/components/editor-content";
-import { Rich } from "@/components/rich";
+import { CiteLinks, EditorCard, EditorMark } from "@/components/editor-blocks";
 
 export default function TopicPage({ params, searchParams }: PageProps<"/topics/[id]">) {
   return (
@@ -113,6 +113,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
     .filter((n) => !cur.figure(n.unit, n.raw));
   // What the editor added: shown first, marked, never overwritten by AI rewrites.
   const notes = added.filter((a) => a.kind === "summary" || a.kind === "note");
+  const slides = added.filter((a) => a.kind === "slides" || a.kind === "chart" || a.kind === "image");
   const editorNumbers = added.filter((a) => a.kind === "key_number");
   const editorEvents = added.filter((a) => a.kind === "timeline_event");
   const fullTimeline = [
@@ -204,17 +205,21 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
         <Section title="From the editor">
           <div className="space-y-4">
             {notes.map((a) => (
-              <div key={a.id} className="rounded-2xl border border-stone-200 bg-white p-5 md:p-6">
-                <EditorMark kind={a.kind} />
-                {a.title && <h3 className="mt-2 font-display text-xl font-semibold text-stone-900">{a.title}</h3>}
-                <EditorText text={a.body ?? ""} />
-                <CiteLinks cites={a.citations} titles={cites} />
-                <p className="mt-2 text-xs text-stone-400">Updated {short(a.updated_at)}</p>
-                {editing && <ContentActions v={values(a)} topicId={topicId} />}
-              </div>
+              <EditorCard key={a.id} item={a} titles={cites}>{editing && <ContentActions v={values(a)} topicId={topicId} />}</EditorCard>
             ))}
           </div>
           {editing && <AddContent kind="summary" topicId={topicId} />}
+        </Section>
+      )}
+
+      {(slides.length > 0 || editing) && (
+        <Section title="Charts, slides and graphics">
+          <div className="space-y-4">
+            {slides.map((a) => (
+              <EditorCard key={a.id} item={a} titles={cites}>{editing && <ContentActions v={values(a)} topicId={topicId} />}</EditorCard>
+            ))}
+          </div>
+          {editing && <div className="flex flex-wrap gap-3"><AddContent kind="chart" topicId={topicId} /><AddContent kind="slides" topicId={topicId} /><AddContent kind="image" topicId={topicId} /></div>}
         </Section>
       )}
 
@@ -510,56 +515,17 @@ function Column({ title, tone, items, research }: { title: string; tone: keyof t
   );
 }
 
-/** Marks what the site's editor wrote, so readers can tell it from the AI summaries (identity, not status: no color). */
-function EditorMark({ kind }: { kind: EditorItem["kind"] }) {
-  const label = kind === "summary" ? "Editor summary" : kind === "note" ? "Editor's note" : "Added by the editor";
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-stone-300 bg-stone-50 px-2 py-0.5 text-xs font-medium text-stone-700">
-      <Icon name="NotebookPen" size={12} />{label}
-    </span>
-  );
-}
-
-/** Paragraphs split on blank lines; lines starting "- " become a list; glossary terms via Rich. */
-function EditorText({ text }: { text: string }) {
-  return (
-    <div className="mt-2 space-y-3 leading-relaxed text-stone-800">
-      {text.split(/\n\s*\n/).map((block, i) => {
-        const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
-        return lines.length && lines.every((l) => l.startsWith("- "))
-          ? <ul key={i} className="list-disc space-y-1 pl-5">{lines.map((l, j) => <li key={j}><Rich>{l.slice(2)}</Rich></li>)}</ul>
-          : <p key={i}><Rich>{lines.join(" ")}</Rich></p>;
-      })}
-    </div>
-  );
-}
-
-type CiteTitles = { docs: Map<number, string>; meetings: Map<number, string> };
-
-/** Links to the pages an editor item cites (the in-site reader; a key number opens with its figure marked). */
-function CiteLinks({ cites, titles, n, from }: { cites: Cite[]; titles: CiteTitles; n?: number; from?: string }) {
-  if (!cites.length) return null;
-  const link = "inline-flex items-start gap-1.5 text-[var(--brand)] hover:underline";
-  return (
-    <div className="mt-2 space-y-1 border-t border-stone-100 pt-2 text-xs">
-      {cites.map((c, i) => "doc" in c ? (
-        <Link key={i} href={n != null ? docHref(c.doc, c.page, n, from) : `/documents/${c.doc}?page=${c.page}`} className={link}>
-          <Icon name="FileText" size={13} className="mt-px shrink-0" /><span><span className="font-medium">Page {c.page}:</span> {titles.docs.get(c.doc) ?? `Document ${c.doc}`}</span>
-        </Link>
-      ) : (
-        <Link key={i} href={`/meetings/${c.meeting}`} className={link}>
-          <Icon name="ListChecks" size={13} className="mt-px shrink-0" /><span><span className="font-medium">Meeting:</span> {titles.meetings.get(c.meeting) ?? `Meeting ${c.meeting}`}</span>
-        </Link>
-      ))}
-    </div>
-  );
-}
-
 /** An editor item as the edit form's starting values. */
 function values(a: EditorItem): ContentValues & { id: number } {
   return {
     id: a.id, kind: a.kind, title: a.title, body: a.body, citations: citeLines(a.citations), feeds_ai: a.feeds_ai,
     label: a.data.label, value: a.data.value, unit: a.data.unit, as_of: a.data.as_of, is_estimate: a.data.is_estimate,
-    date: a.data.date, board: a.data.body,
+    date: a.data.date, board: a.data.body, also_on: a.also_on,
+    doc: a.data.doc, pages: a.data.pages?.map((p) => `${p.page} ${p.caption}`.trim()).join("\n"),
+    upload_id: a.data.upload_id, alt: a.data.alt, caption: a.data.caption, credit: a.data.credit,
+    form: a.data.form, rows: a.data.rows && [
+      ...(a.data.series?.length ? [["Item", ...a.data.series].join("\t")] : []),
+      ...a.data.rows.map((r) => [r.label, ...r.values].join("\t")),
+    ].join("\n"),
   };
 }

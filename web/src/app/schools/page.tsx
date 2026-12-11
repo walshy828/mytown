@@ -13,6 +13,7 @@ import {
 } from "@/lib/schools";
 import { getView } from "@/lib/view";
 import { Bar, Column, Figure, Frame, millions, money, shortDate, Src } from "./parts";
+import { EditorPlaced } from "@/components/editor-placed";
 
 export const metadata = { title: "Schools" };
 
@@ -240,6 +241,8 @@ async function Schools() {
           </div>
         </div>
       </Section>
+
+      <Suspense fallback={null}><EditorPlaced place="page:schools" /></Suspense>
 
       {/* ---------------- money in three time frames ---------------- */}
       <Section id="money" title="The money: how it has grown, this year, next year, the long run">

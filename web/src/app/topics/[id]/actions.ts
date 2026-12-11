@@ -51,10 +51,22 @@ export async function saveContent(_prev: CurateState, f: FormData): Promise<Cura
   const kind = s("kind");
   const data = kind === "key_number"
     ? { label: s("label"), value: s("value").replace(/[$,\s]/g, ""), unit: s("unit"), as_of: s("as_of") || null, is_estimate: f.get("is_estimate") === "on" }
-    : kind === "timeline_event" ? { date: s("date"), body: s("board") || null } : {};
+    : kind === "timeline_event" ? { date: s("date"), body: s("board") || null }
+    : kind === "slides" ? { doc: s("doc"), pages: s("pages") }
+    : kind === "chart" ? { form: s("form"), unit: s("unit"), rows: s("rows") }
+    : kind === "image" ? { upload_id: s("upload_id") ? Number(s("upload_id")) : undefined, alt: s("alt"), caption: s("caption"), credit: s("credit") }
+    : {};
+  // A picture travels to the worker as base64; the worker checks what it is (PNG, JPEG or WebP) and its size.
+  const file = f.get("file");
+  let upload: { name: string; b64: string } | undefined;
+  if (kind === "image" && file instanceof File && file.size > 0) {
+    if (file.size > 5 * 1024 * 1024) return { ok: false, message: `The picture is ${(file.size / 1048576).toFixed(1)} MB; the limit is 5 MB.` };
+    upload = { name: file.name, b64: Buffer.from(await file.arrayBuffer()).toString("base64") };
+  }
   return send({
     action: "content_save", id: s("id") ? Number(s("id")) : undefined, topic_id: s("topic_id"), kind,
     title: s("title"), body: s("body"), data, citations: s("citations"), feeds_ai: f.get("feeds_ai") === "on",
+    also_on: f.getAll("also_on").map(String), upload,
   }, s("id") ? "Saved." : "Added. The next AI rewrite of this page builds on it.");
 }
 

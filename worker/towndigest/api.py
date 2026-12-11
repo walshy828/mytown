@@ -224,8 +224,8 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
             from . import db, topics
 
             size = int(self.headers.get("content-length") or 0)
-            if not 0 < size <= 64_000:
-                return self._json(400, {"error": "send a JSON body"})
+            if not 0 < size <= 8_000_000:   # room for an uploaded picture (uploads.MAX_BYTES) as base64
+                return self._json(400, {"error": "send a JSON body (at most 8 MB)"})
             action = ""
             try:
                 body = json.loads(self.rfile.read(size))
@@ -259,10 +259,15 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
                         out = curation.curate(conn, town.slug, {**body, "action": body.get("curate_action")},
                                               author=str(body.get("author") or ""))
                     elif action in ("content_save", "content_archive"):
-                        from . import editor_content
+                        from . import editor_content, page_images
 
                         who = str(body.get("author") or "")
-                        out = (editor_content.save(conn, town.slug, body, author=who) if action == "content_save"
+
+                        def images(doc_id, pages, _c=conn):
+                            return page_images.ensure(_c, settings.data_dir, town.slug, doc_id, pages)
+
+                        out = (editor_content.save(conn, town.slug, body, author=who, images=images)
+                               if action == "content_save"
                                else editor_content.archive(conn, town.slug, int(body.get("id", 0)), by=who))
                     elif action == "uncurate":
                         from . import curation
