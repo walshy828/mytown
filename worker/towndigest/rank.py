@@ -12,6 +12,8 @@ import math
 import re
 from datetime import date
 
+from .curation import usd_ignore_key
+
 HALF_LIFE_DAYS = 30
 TOP_N = 5
 CATEGORY_WEIGHT = {"must_know": 2, "money": 1.5, "attention": 1.2, "nice": 0.7}
@@ -98,14 +100,16 @@ def topic_scores(conn, town_slug: str, *, today: date | None = None, as_of: bool
                 prev += 1
             ign = t["usd_ignore"] or []
             key = f"document:{m['document_id']}" if m["document_id"] else f"meeting:{m['meeting_id']}" if m["meeting_id"] else ""
-            if m["max_usd"] and age <= FIGURE_MAX_AGE_DAYS and (biggest is None or m["max_usd"] > biggest) and key not in ign:
+            if m["max_usd"] and age <= FIGURE_MAX_AGE_DAYS and (biggest is None or m["max_usd"] > biggest) and key not in ign \
+                    and usd_ignore_key(m["max_usd"]) not in ign:
                 biggest = float(m["max_usd"])
             if m["tax_level"] == "high" or (m["tax_level"] == "medium" and not tax):
                 tax = m["tax_level"]
             goals.update(m["goal_ids"] or [])
         for k in (t["data"] or {}).get("key_numbers") or []:
             if k.get("unit") == "usd" and (biggest is None or k["value"] > biggest) \
-                    and f"key:{k.get('label')}" not in (t["usd_ignore"] or []):
+                    and f"key:{k.get('label')}" not in (t["usd_ignore"] or []) \
+                    and usd_ignore_key(k["value"]) not in (t["usd_ignore"] or []):
                 biggest = float(k["value"])
         money = money_factor(biggest)
         raw = activity * (1 + 0.5 * bool(goals) + 0.5 * money)

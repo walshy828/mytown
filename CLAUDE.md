@@ -96,6 +96,17 @@ devices with bearer tokens (`MCP_TOKENS`, scopes read/admin; compose service `mc
   copies it in and rebuilds the JSON. Only the plan sections are patchable; `district`, `schools`, `decision_path` stay
   hand-kept.
 
+## Admin sign-in and editor curation
+
+- `/admin` needs a signed-in editor: `towndigest editors add --email X --name "Y"` (in Docker:
+  `docker compose exec worker towndigest editors add ...`), and `ADMIN_SESSION_SECRET` (32+ chars) in `.env`.
+  Every admin server action must start with `actionEditor()` (`web/src/lib/auth.ts`); server actions can be called from
+  any page, so the route guard (`web/src/proxy.ts`) is not enough.
+- Editors hide or remove key numbers, timeline entries and evidence on a topic page (`?edit=1`). Decisions live in
+  `curations`, never in `topics.data`, and every AI pass reads them (`worker/towndigest/curation.py`; web twin
+  `web/src/lib/curation.ts`, keep in step). Design and later steps (add content, visuals, corrections):
+  [docs/admin-curation-design.md](docs/admin-curation-design.md).
+
 ## Collection runs (admin page)
 
 - Admin tabs: Overview (what's running, what needs attention), Collection (Run now, custom runs, per-source status,

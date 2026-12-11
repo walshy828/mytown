@@ -1,0 +1,152 @@
+"""Editor curation (remove / hide) and sign-in passwords: docs/admin-curation-design.md."""
+from __future__ import annotations
+
+import json
+
+import pytest
+from test_ai import _seed, meeting_summary
+from test_collect_db import settings  # noqa: F401  (pytest fixture)
+from test_topics_db import _town
+
+from towndigest import curation, db, editors, rank
+from towndigest.ai import topic_passes
+from towndigest.ai.schemas import MeetingSummary
+from towndigest.ai.summarize import store_summary
+
+TID = "fy28-budget-override"
+
+
+# ---------------- no database ----------------
+
+def test_figure_keys_are_stable():
+    assert curation.figure(4200000.0) == "4200000"
+    assert curation.figure(12.5) == "12.5"
+    assert curation.figure(0.125) == "0.13"
+    assert curation.figure_key("usd", 2_610_000) == "usd:2610000"
+    assert curation.usd_ignore_key(2610000.0) == "figure:2610000"
+
+
+def test_timeline_match_needs_same_date_meeting_and_wording():
+    rm = [{"key": "2026-12-02:7", "entry": "Planning Board voted 5-0 to approve the site plan"}]
+    assert curation.event_matches("2026-12-02", 7, "The Planning Board approved the site plan 5-0", rm)
+    assert not curation.event_matches("2026-12-02", 7, "Select Board set the tax rate", rm)   # other event, same meeting
+    assert not curation.event_matches("2026-12-03", 7, "Planning Board voted to approve the site plan", rm)
+    assert not curation.event_matches("2026-12-02", None, "Planning Board voted to approve the site plan", rm)
+
+
+def test_strip_removed_drops_only_removed_figures():
+    data = {"what_it_is": "x", "key_numbers": [{"label": "A", "value": 100, "unit": "usd"},
+                                               {"label": "B", "value": 100, "unit": "pct"}]}
+    out, n = curation.strip_removed(data, {"figures": [{"key": "usd:100"}], "events": []})
+    assert n == 1 and out["key_numbers"] == [{"label": "B", "value": 100, "unit": "pct"}]
+    assert curation.strip_removed({"what_it_is": "x"}, {"figures": [{"key": "usd:1"}], "events": []}) == ({"what_it_is": "x"}, 0)
+
+
+def test_password_hash_roundtrip():
+    h = editors.hash_password("correct horse battery")
+    assert h.startswith("scrypt$16384$8$1$")
+    assert editors.verify_password("correct horse battery", h)
+    assert not editors.verify_password("wrong horse battery", h)
+    with pytest.raises(ValueError):
+        editors.hash_password("short")
+
+
+# ---------------- database ----------------
+
+def _topic_with_summary(conn):
+    town = _town(conn)
+    mid = _seed(conn, town.slug)
+    store_summary(conn, mid, town.slug, MeetingSummary.model_validate(meeting_summary()),
+                  source="test", provider="fake", model=None, input_hash="h")
+    conn.commit()
+    return town, mid
+
+
+def test_remove_mention_survives_resync_and_undo_restores(settings):  # noqa: F811
+    with db.connect(settings.database_url) as conn:
+        town, mid = _topic_with_summary(conn)
+        ref = f"mi:{mid}:0"
+        with pytest.raises(ValueError, match="say why"):
+            curation.curate(conn, town.slug, {"topic_id": TID, "target_kind": "mention", "action": "remove", "ref": ref},
+                            author="ed@example.org")
+        out = curation.curate(conn, town.slug, {"topic_id": TID, "target_kind": "mention", "action": "remove", "ref": ref,
+                                                "reason": "not about the override"}, author="ed@example.org")
+        m = conn.execute("SELECT status, found_by FROM topic_mentions WHERE ref=%s", (ref,)).fetchone()
+        assert (m["status"], m["found_by"]) == ("rejected", "human")
+
+        # Re-summarising the meeting rebuilds its mentions, but not one an editor decided.
+        store_summary(conn, mid, town.slug, MeetingSummary.model_validate(meeting_summary()),
+                      source="test", provider="fake", model=None, input_hash="h")
+        conn.commit()
+        assert conn.execute("SELECT status FROM topic_mentions WHERE ref=%s", (ref,)).fetchone()["status"] == "rejected"
+        assert topic_passes.evidence(conn, town.slug, TID) == []      # the writer no longer sees it
+
+        curation.revoke(conn, town.slug, out["id"], by="ed@example.org")
+        m = conn.execute("SELECT status, found_by FROM topic_mentions WHERE ref=%s", (ref,)).fetchone()
+        assert (m["status"], m["found_by"]) == ("accepted", "summary")
+        assert curation.live(conn, town.slug, TID) == []
+
+
+def test_hide_then_remove_key_number_sets_figure_aside(settings):  # noqa: F811
+    with db.connect(settings.database_url) as conn:
+        town, _ = _topic_with_summary(conn)
+        kn = {"topic_id": TID, "target_kind": "key_number", "unit": "usd", "value": 2610000, "label": "Shortfall"}
+        curation.curate(conn, town.slug, {**kn, "action": "hide"}, author="ed@example.org")
+        assert curation.removed(conn, town.slug, TID)["figures"] == []          # hidden: the writer may use it
+        ign = conn.execute("SELECT usd_ignore FROM topics WHERE topic_id=%s", (TID,)).fetchone()["usd_ignore"]
+        assert ign == ["figure:2610000"]
+        score = next(s for s in rank.topic_scores(conn, town.slug) if s["topic_id"] == TID)
+        assert not score["biggest_usd"]
+
+        # Switching to remove replaces the decision (one live row) and keeps the figure set aside once.
+        out = curation.curate(conn, town.slug, {**kn, "action": "remove", "reason": "FY24 figure"}, author="ed@example.org")
+        assert [c["action"] for c in curation.live(conn, town.slug, TID)] == ["remove"]
+        assert conn.execute("SELECT usd_ignore FROM topics WHERE topic_id=%s", (TID,)).fetchone()["usd_ignore"] == ["figure:2610000"]
+        assert curation.removed(conn, town.slug, TID)["figures"][0]["key"] == "usd:2610000"
+
+        curation.revoke(conn, town.slug, out["id"], by="ed@example.org")
+        assert conn.execute("SELECT usd_ignore FROM topics WHERE topic_id=%s", (TID,)).fetchone()["usd_ignore"] == []
+
+
+def test_dossier_honours_removed_figures_and_events(settings, tmp_path):  # noqa: F811
+    with db.connect(settings.database_url) as conn:
+        town, mid = _topic_with_summary(conn)
+        curation.curate(conn, town.slug, {"topic_id": TID, "target_kind": "key_number", "action": "remove", "unit": "usd",
+                                          "value": 2610000, "label": "Shortfall", "reason": "wrong year"}, author="ed@x.org")
+        curation.curate(conn, town.slug, {"topic_id": TID, "target_kind": "timeline", "action": "remove",
+                                          "date": "2026-12-02", "meeting_id": mid, "entry": "Board asked for two budgets.",
+                                          "reason": "didn't happen"}, author="ed@x.org")
+        topic_passes.export_dossiers(conn, town.slug, tmp_path)
+        src = (tmp_path / f"dossier-in-{TID}.md").read_text()
+        block = src.split("EDITOR REMOVED (do not restate):")[1].split("EVIDENCE (")[0]
+        assert "figure 2610000 usd" in block and "two budgets" in block
+
+        page = {"topic_id": TID, "title": "x", "status": "open", "what_it_is": "The town's next budget.",
+                "why_it_matters": "Tax bills may rise.", "who_decides": None, "next_deadline": None,
+                "key_numbers": [{"label": "Projected levy shortfall", "value": 2610000, "unit": "usd", "as_of": None,
+                                 "is_estimate": True}],
+                "timeline": [{"date": "2026-12-02", "body": "Select Board", "entry": "The board asked for two budgets.",
+                              "meeting_id": mid}],
+                "open_questions": [], "risks": [], "opportunities": []}
+        out = tmp_path / f"dossier-out-{TID}.json"
+        out.write_text(json.dumps(page))
+        problems = topic_passes.validate_dossier(out)
+        assert any("removed by an editor" in p for p in problems)
+        assert any("an editor removed this event" in p for p in problems)
+
+        # A clean page imports; a removal made after export is still filtered on import.
+        out.write_text(json.dumps({**page, "key_numbers": [], "timeline": []}))
+        assert topic_passes.validate_dossier(out) == []
+        assert topic_passes.import_dossiers(conn, town.slug, [out])["imported"] == [TID]
+
+
+def test_editors_add_and_password(settings):  # noqa: F811
+    with db.connect(settings.database_url) as conn:
+        editors.add(conn, "Ed@Example.org", "Ed", "a long enough password")
+        with pytest.raises(ValueError, match="already"):
+            editors.add(conn, "ed@example.org", "Ed", "a long enough password")
+        row = conn.execute("SELECT email, role, password_hash FROM editors").fetchone()
+        assert row["email"] == "ed@example.org" and row["role"] == "admin"
+        assert editors.verify_password("a long enough password", row["password_hash"])
+        editors.set_disabled(conn, "ed@example.org", True)
+        assert editors.list_editors(conn)[0]["disabled_at"] is not None

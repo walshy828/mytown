@@ -28,7 +28,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
-from . import db, rank, topics, work
+from . import curation, db, rank, topics, work
 from .config import Settings, Town
 
 READ = ToolAnnotations(read_only_hint=True, open_world_hint=False)
@@ -174,11 +174,16 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
                               (slug, (score or {}).get("goal_ids") or [])).fetchall()
             aliases = [r["alias_id"] for r in c.execute(
                 "SELECT alias_id FROM topic_aliases WHERE town_slug=%s AND topic_id=%s", (slug, tid)).fetchall()]
+            # What an editor removed stays out (hidden items stay in: they are true, just not shown on the page).
+            rm = curation.removed(c, slug, tid)
+        page, _ = curation.strip_removed(t["data"] or {}, rm)
+        timeline = [e for e in timeline
+                    if not curation.event_matches(f"{e['date']:%Y-%m-%d}", e["meeting_id"], e["entry"], rm["events"])]
         for e in timeline:
             e["link"] = meeting_link(e["meeting_id"]) if e["meeting_id"] else None
         return _clean({"topic_id": tid, "title": t["title"], "status": t["status"], "brief": t["brief"],
                        "search_terms": t["search_terms"], "aliases": aliases, "link": topic_link(tid),
-                       "page": t["data"] or {}, "page_written": t["dossier_at"], "timeline": timeline,
+                       "page": page, "page_written": t["dossier_at"], "timeline": timeline,
                        "score": score and {k: score[k] for k in ("rank", "score", "base_score", "boost", "boost_reason", "interest", "readers_14d",
                                                                   "activity", "strategic", "money", "biggest_usd", "trend",
                                                                   "mentions", "meetings", "documents", "boards")},

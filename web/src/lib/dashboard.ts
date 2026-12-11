@@ -4,7 +4,8 @@ import type { Decision, SummaryItem, TaxImpact } from "./data";
 import type { NumberSource } from "./source";
 
 /** A summary item with the meeting it came from. */
-export type ItemRow = { meeting_id: number; meeting_date: string; board: string; priority: number; item: SummaryItem };
+export type ItemRow = { meeting_id: number; meeting_date: string; board: string; priority: number; item: SummaryItem;
+  /** topic_mentions.ref of this item ('mi:<meeting>:<index>'), on topic pages only */ ref?: string };
 
 const ITEM_SELECT = `
   SELECT s.meeting_id, to_char(m.meeting_date,'YYYY-MM-DD') AS meeting_date, b.name AS board, b.priority, it AS item
@@ -110,7 +111,7 @@ export type TopicDetail = {
 
 export type DocEvidence = {
   source: "card" | "sweep"; relevance: "about" | "mention"; title: string | null; quote: string | null; page: number | null;
-  date: string | null; document_id: number; doc_title: string | null; url: string;
+  date: string | null; document_id: number; doc_title: string | null; url: string; ref: string;
 };
 
 export async function getTopic(topicId: string) {
@@ -121,12 +122,19 @@ export async function getTopic(topicId: string) {
       WHERE town_slug=$1 AND topic_id=$2 ORDER BY event_date DESC, id DESC`, [TOWN, topicId]);
   // Items tagged with the topic's id or any id merged into it.
   const items = await q<ItemRow>(
-    `${ITEM_SELECT} AND (it->>'topic_id' = $2 OR it->>'topic_id' IN (SELECT alias_id FROM topic_aliases WHERE town_slug=$1 AND topic_id=$2))
+    `SELECT s.meeting_id, to_char(m.meeting_date,'YYYY-MM-DD') AS meeting_date, b.name AS board, b.priority, it AS item,
+            'mi:' || s.meeting_id || ':' || (n - 1) AS ref
+       FROM meeting_summaries s
+       JOIN meetings m ON m.id = s.meeting_id
+       JOIN boards b ON b.id = m.board_id
+       CROSS JOIN LATERAL jsonb_array_elements(s.summary->'items') WITH ORDINALITY AS x(it, n)
+      WHERE s.town_slug = $1
+        AND (it->>'topic_id' = $2 OR it->>'topic_id' IN (SELECT alias_id FROM topic_aliases WHERE town_slug=$1 AND topic_id=$2))
       ORDER BY m.meeting_date DESC`, [TOWN, topicId]);
   if (!t && !items.length) return null;
   // Evidence found in documents (card initiatives and search matches judged relevant), most substantive first.
   const docs = await q<DocEvidence>(
-    `SELECT m.source, m.relevance, m.title, m.quote, m.page, to_char(m.event_date,'YYYY-MM-DD') AS date,
+    `SELECT m.ref, m.source, m.relevance, m.title, m.quote, m.page, to_char(m.event_date,'YYYY-MM-DD') AS date,
             d.id AS document_id, d.title AS doc_title, d.url
        FROM topic_mentions m JOIN documents d ON d.id = m.document_id
       WHERE m.town_slug=$1 AND m.topic_id=$2 AND m.status='accepted' AND m.source IN ('card', 'sweep')

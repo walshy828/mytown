@@ -20,6 +20,8 @@ export const ICON_NAMES = [
   "Milestone", "BookOpen", "SearchCheck", "NotebookPen", "Handshake", "Tag", "Megaphone", "PartyPopper", "Newspaper", "Image", "File",
   // meeting attachments and documents
   "ListChecks", "Files", "FileText", "Video", "Sparkles", "MessagesSquare", "ChevronRight",
+  // editing (signed-in editors only)
+  "LogIn", "LogOut", "PencilLine", "EyeOff", "Trash2", "Undo2", "UserCheck",
 ] as const;
 export type IconName = (typeof ICON_NAMES)[number];
 

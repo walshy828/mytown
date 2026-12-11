@@ -1,5 +1,7 @@
 "use server";
 
+import { actionEditor, SIGNED_OUT } from "@/lib/auth";
+
 import { refresh } from "next/cache";
 import { TOWN } from "@/lib/db";
 
@@ -42,25 +44,30 @@ function fields(f: FormData) {
 }
 
 export async function createTopic(_prev: TopicState, f: FormData): Promise<TopicState> {
+  if (!(await actionEditor())) return { ok: false, message: SIGNED_OUT };
   return send({ action: "create", topic_id: str(f, "topic_id"), ...fields(f) },
     (r) => `Created ${r.topic_id}. It is now offered to the AI for every new meeting and document.`);
 }
 
 export async function updateTopic(_prev: TopicState, f: FormData): Promise<TopicState> {
+  if (!(await actionEditor())) return { ok: false, message: SIGNED_OUT };
   return send({ action: "update", topic_id: str(f, "topic_id"), ...fields(f) }, () => "Saved.");
 }
 
 export async function mergeTopic(_prev: TopicState, f: FormData): Promise<TopicState> {
+  if (!(await actionEditor())) return { ok: false, message: SIGNED_OUT };
   return send({ action: "merge", from: str(f, "from"), into: str(f, "into") },
     (r) => `Merged ${r.merged} into ${r.into} (${r.mentions_moved} pieces of evidence moved).`);
 }
 
 export async function decideProposal(_prev: TopicState, f: FormData): Promise<TopicState> {
+  if (!(await actionEditor())) return { ok: false, message: SIGNED_OUT };
   return send({ action: "decide", id: Number(str(f, "id")), decision: str(f, "decision"), into: str(f, "into"), title: str(f, "title") },
     (r) => r.merged ? `Merged into ${r.into}.` : r.created ? `Created ${r.created}.` : "Rejected.");
 }
 
 export async function matchTopic(_prev: TopicState, f: FormData): Promise<TopicState> {
+  if (!(await actionEditor())) return { ok: false, message: SIGNED_OUT };
   return send({ action: "match", topic_id: str(f, "topic_id") }, (r) => {
     const n = Number(r.new_candidates ?? 0);
     return n ? `Found ${n} new passage${n === 1 ? "" : "s"} to check. Ask Claude to "judge the topic matches" (town-refresh).`
@@ -70,6 +77,7 @@ export async function matchTopic(_prev: TopicState, f: FormData): Promise<TopicS
 
 /** Set aside dollar figures that are wrong or off-topic: the topic's "biggest figure" then comes from the next one down. */
 export async function setIgnoredFigures(_prev: TopicState, f: FormData): Promise<TopicState> {
+  if (!(await actionEditor())) return { ok: false, message: SIGNED_OUT };
   const ignore = f.getAll("ignore").map(String).filter(Boolean);
   return send({ action: "update", topic_id: str(f, "topic_id"), usd_ignore: ignore },
     () => ignore.length ? `Saved. ${ignore.length} figure${ignore.length === 1 ? "" : "s"} set aside.` : "Saved. All figures count.");
@@ -77,6 +85,7 @@ export async function setIgnoredFigures(_prev: TopicState, f: FormData): Promise
 
 /** Area, other areas and parent of one topic (marks the grouping as yours when any of them changes). */
 export async function setGrouping(_prev: TopicState, f: FormData): Promise<TopicState> {
+  if (!(await actionEditor())) return { ok: false, message: SIGNED_OUT };
   return send({ action: "update", topic_id: str(f, "topic_id"), area_id: str(f, "area_id") || null,
     also_area_ids: f.getAll("also_area_ids").map(String).filter(Boolean), parent_topic_id: str(f, "parent_topic_id") || null },
     () => "Saved.");
@@ -84,17 +93,20 @@ export async function setGrouping(_prev: TopicState, f: FormData): Promise<Topic
 
 /** Accept proposed groupings as they are: one topic, or every proposed topic in an area. */
 export async function confirmGrouping(_prev: TopicState, f: FormData): Promise<TopicState> {
+  if (!(await actionEditor())) return { ok: false, message: SIGNED_OUT };
   const topicIds = f.getAll("topic_id").map(String).filter(Boolean);
   return send({ action: "confirm_grouping", topic_ids: topicIds, area_id: str(f, "area_id") || null },
     (r) => `Confirmed ${r.confirmed}.`);
 }
 
 export async function saveArea(_prev: TopicState, f: FormData): Promise<TopicState> {
+  if (!(await actionEditor())) return { ok: false, message: SIGNED_OUT };
   return send({ action: "area", area_id: str(f, "area_id"), title: str(f, "title"), blurb: str(f, "blurb"), sort: str(f, "sort") },
     (r) => `Saved ${r.area_id}.`);
 }
 
 export async function deleteArea(_prev: TopicState, f: FormData): Promise<TopicState> {
+  if (!(await actionEditor())) return { ok: false, message: SIGNED_OUT };
   return send({ action: "area_delete", area_id: str(f, "area_id"), move_to: str(f, "move_to") || null },
     (r) => `Deleted. ${r.moved} topic${r.moved === 1 ? "" : "s"} ${r.to ? `moved to ${r.to}` : "left without an area"}.`);
 }

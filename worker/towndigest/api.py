@@ -10,7 +10,8 @@
   POST /catalog?town=<slug>&new_only=1      only look for new files (new IDs, recheck, Archive Center lists)
   POST /catalog/stop?town=<slug>                                      ask a catalog run to stop (any process)
   POST /upload?town=<slug>&kind=databank&name=<report>&ext=csv|xlsx   body: the file
-  POST /topics?town=<slug>   body JSON {"action": "create"|"update"|"merge"|"decide"|"sync"|"match", ...}   admin Topics tab
+  POST /topics?town=<slug>   body JSON {"action": "create"|"update"|"merge"|"decide"|"sync"|"match"|"curate"|"uncurate", ...}
+       admin Topics tab and editor curation (towndigest.curation; the web app sends the signed-in editor as "author")
        header x-api-token: WORKER_API_TOKEN      -> 202 {"started": true}
 
 /upload saves a Municipal Databank export into the town inbox (the web container has no data volume)
@@ -252,8 +253,17 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
                         from . import sweep
 
                         out = sweep.match_topics(conn, town.slug, topic_ids=[str(body.get("topic_id", ""))])
+                    elif action == "curate":
+                        from . import curation
+
+                        out = curation.curate(conn, town.slug, {**body, "action": body.get("curate_action")},
+                                              author=str(body.get("author") or ""))
+                    elif action == "uncurate":
+                        from . import curation
+
+                        out = curation.revoke(conn, town.slug, int(body.get("id", 0)), by=str(body.get("author") or ""))
                     else:
-                        return self._json(400, {"error": "action must be create, update, merge, decide, area, area_delete, confirm_grouping, sync or match"})
+                        return self._json(400, {"error": "action must be create, update, merge, decide, area, area_delete, confirm_grouping, sync, match, curate or uncurate"})
             except (ValueError, json.JSONDecodeError) as e:   # TopicError is a ValueError
                 return self._json(400, {"error": str(e)})
             except Exception as e:  # noqa: BLE001

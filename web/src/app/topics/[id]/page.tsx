@@ -13,11 +13,14 @@ import { type Area, getAreas, inArea } from "@/lib/areas";
 import { getGoalTitles, getTopicAliases, getTopicRankHistory, getTopicScore, getTopicScores, type TopicScore } from "@/lib/priority";
 import { getView } from "@/lib/view";
 import { docHref, meetingHref, type NumberSource } from "@/lib/source";
+import { getEditor } from "@/lib/auth";
+import { type Curation, curationIndex, getCurations } from "@/lib/curation";
+import { CurateMenu, UndoCuration } from "@/components/curate";
 
-export default function TopicPage({ params }: PageProps<"/topics/[id]">) {
+export default function TopicPage({ params, searchParams }: PageProps<"/topics/[id]">) {
   return (
     <Suspense fallback={<Loading />}>
-      <Topic params={params} />
+      <Topic params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
@@ -80,24 +83,30 @@ function SourceLinks({ src, n, from }: { src: NumberSource | null; n: number; fr
   );
 }
 
-async function Topic({ params }: { params: Promise<{ id: string }> }) {
+async function Topic({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { id } = await params;
   const topicId = decodeURIComponent(id);
   const merged = (await getTopicAliases()).get(topicId);
   if (merged) redirect(`/topics/${encodeURIComponent(merged)}`);
-  const [t, s, all, goals, view, history, areas] = await Promise.all([getTopic(topicId), getTopicScore(topicId), getTopicScores(),
-    getGoalTitles(), getView(), getTopicRankHistory(topicId), getAreas()]);
-  if (!t) notFound();
+  const [raw, s, all, goals, view, history, areas, editor, curations, sp] = await Promise.all([getTopic(topicId), getTopicScore(topicId), getTopicScores(),
+    getGoalTitles(), getView(), getTopicRankHistory(topicId), getAreas(), getEditor(), getCurations(topicId), searchParams]);
+  if (!raw) notFound();
+  // What an editor removed or hid is off the page for everyone (docs/admin-curation-design.md).
+  const cur = curationIndex(curations);
+  const t = { ...raw, items: raw.items.filter((r) => !cur.mention(r.ref)), docs: raw.docs.filter((d) => !cur.mention(d.ref)) };
+  const editing = !!editor && sp.edit === "1";
   const research = view === "research";
   const data = t.topic?.data ?? {};
   const title = t.topic?.title ?? t.items[0]?.item.topic ?? id;
 
-  const timeline = t.events.length
+  const timeline = (t.events.length
     ? t.events.map((e) => ({ date: e.event_date, body: e.body, entry: e.entry, meeting_id: e.meeting_id }))
-    : t.items.map((r) => ({ date: r.meeting_date, body: r.board, entry: `${r.item.title}: ${r.item.summary}`, meeting_id: r.meeting_id }));
-  const numbers = data.key_numbers?.length
-    ? data.key_numbers.map((k) => ({ label: k.label, value: unitFmt(k.value, k.unit), raw: k.value, est: k.is_estimate, as_of: k.as_of, source: k.source ?? null }))
-    : t.items.flatMap((r) => r.item.amounts.map((a) => ({ label: a.label, value: usd(a.amount_usd), raw: a.amount_usd, est: a.is_estimate, as_of: r.meeting_date, source: null as NumberSource | null })));
+    : t.items.map((r) => ({ date: r.meeting_date, body: r.board, entry: `${r.item.title}: ${r.item.summary}`, meeting_id: r.meeting_id as number | null })))
+    .filter((e) => !cur.event(e.date, e.meeting_id, e.entry));
+  const numbers = (data.key_numbers?.length
+    ? data.key_numbers.map((k) => ({ label: k.label, unit: k.unit, value: unitFmt(k.value, k.unit), raw: k.value, est: k.is_estimate, as_of: k.as_of, source: k.source ?? null }))
+    : t.items.flatMap((r) => r.item.amounts.map((a) => ({ label: a.label, unit: "usd", value: usd(a.amount_usd), raw: a.amount_usd, est: a.is_estimate, as_of: r.meeting_date as string | null, source: null as NumberSource | null }))))
+    .filter((n) => !cur.figure(n.unit, n.raw));
   const from = `/topics/${encodeURIComponent(topicId)}`;
   const risks = data.risks ?? [...new Set(t.items.flatMap((r) => r.item.risks))];
   const opps = data.opportunities ?? [...new Set(t.items.flatMap((r) => r.item.opportunities))];
@@ -136,6 +145,7 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
           </div>
         )}
         <h1 className="mt-2 max-w-4xl font-display text-3xl md:text-4xl font-semibold leading-tight tracking-tight text-[var(--brand-ink)]">{title}</h1>
+        {editor && <EditorBar topicId={topicId} editing={editing} off={curations.length} />}
       </div>
 
       {/* Catch me up */}
@@ -234,6 +244,7 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
                 <p className="mt-0.5 text-sm text-stone-600">{n.label}</p>
                 <p className="text-xs text-stone-400">{n.est ? "estimate" : ""}{n.est && n.as_of ? " · " : ""}{n.as_of ? `as of ${short(n.as_of)}` : ""}</p>
                 <SourceLinks src={n.source} n={n.raw} from={from} />
+                {editing && <CurateMenu className="mt-2" target={{ target_kind: "key_number", topic_id: topicId, unit: n.unit, value: n.raw, label: n.label }} />}
               </li>
             ))}
           </ul>
@@ -250,6 +261,7 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
               <p className="text-sm text-stone-500">{short(e.date)}{e.body ? ` · ${e.body}` : ""}</p>
               <p className="leading-relaxed text-stone-800">{e.entry}</p>
               {e.meeting_id && <Link href={`/meetings/${e.meeting_id}`} className="text-xs text-[var(--brand)] hover:underline">Meeting details →</Link>}
+              {editing && <CurateMenu className="mt-1" target={{ target_kind: "timeline", topic_id: topicId, date: e.date, meeting_id: e.meeting_id, entry: e.entry }} />}
             </li>
           ))}
         </ol>
@@ -280,6 +292,7 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
                   {d.date ? ` · ${short(d.date)}` : ""}
                   {research && ` · ${d.source === "card" ? "document card" : "search match"}${d.relevance === "mention" ? ", passing mention" : ""}`}
                 </p>
+                {editing && <CurateMenu className="mt-1" target={{ target_kind: "mention", topic_id: topicId, ref: d.ref, label: `${d.doc_title ?? "Document"}${d.page ? `, page ${d.page}` : ""}` }} />}
               </li>
             ))}
           </ul>
@@ -346,13 +359,61 @@ async function Topic({ params }: { params: Promise<{ id: string }> }) {
                   <Link href={`/meetings/${r.meeting_id}`} className="font-medium hover:underline">{r.item.title}</Link>{" "}
                   <Badge tone={cat.tone}>{cat.label}</Badge>
                   <span className="text-stone-500"> · {r.board}, {fmtDate(r.meeting_date)}</span>
+                  {editing && r.ref && <CurateMenu className="mt-1" target={{ target_kind: "mention", topic_id: topicId, ref: r.ref, label: `${r.board}, ${r.meeting_date}: ${r.item.title}` }} />}
                 </li>
               );
             })}
           </ul>
         </Section>
       )}
+
+      {editing && <TakenOff curations={curations} />}
     </article>
+  );
+}
+
+/** For signed-in editors: switch edit mode on and off. */
+function EditorBar({ topicId, editing, off }: { topicId: string; editing: boolean; off: number }) {
+  const href = `/topics/${encodeURIComponent(topicId)}${editing ? "" : "?edit=1"}`;
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-stone-300 bg-stone-50 px-3 py-2 text-sm text-stone-600">
+      <Link href={href} className="inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-2.5 py-1 font-medium text-stone-800 hover:bg-stone-50">
+        <Icon name="PencilLine" size={14} />{editing ? "Done editing" : "Edit this page"}
+      </Link>
+      <span>{editing
+        ? "Edit on a key number, timeline entry or source to hide or remove it. Research view (top right) shows every item."
+        : `Only editors see this.${off ? ` ${off} item${off === 1 ? "" : "s"} taken off this page.` : ""}`}</span>
+    </div>
+  );
+}
+
+const KIND_LABEL: Record<Curation["target_kind"], string> = { key_number: "Key number", timeline: "Timeline", mention: "Source" };
+
+/** Everything an editor took off this page, with who, why and Undo. */
+function TakenOff({ curations }: { curations: Curation[] }) {
+  return (
+    <Section title="Taken off this page">
+      {curations.length ? (
+        <ul className="divide-y divide-stone-100 rounded-xl border border-stone-200 bg-white text-sm">
+          {curations.map((c) => (
+            <li key={c.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
+              <div className="min-w-0 flex-1">
+                <p className="flex flex-wrap items-center gap-2">
+                  <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${c.action === "remove" ? "bg-red-50 text-red-800" : "bg-stone-100 text-stone-700"}`}>
+                    <Icon name={c.action === "remove" ? "Trash2" : "EyeOff"} size={12} />{c.action === "remove" ? "Removed" : "Hidden"}
+                  </span>
+                  <span className="text-xs text-stone-500">{KIND_LABEL[c.target_kind]}</span>
+                </p>
+                <p className="mt-1 text-stone-800">{c.target_kind === "key_number" && c.payload.value != null
+                  ? `${c.payload.unit === "usd" ? usd(c.payload.value) : c.payload.value}${c.label ? ` · ${c.label}` : ""}` : c.label}</p>
+                <p className="mt-0.5 text-xs text-stone-500">{c.reason ? `“${c.reason}” · ` : ""}{c.author}, {short(c.created_at)}</p>
+              </div>
+              <UndoCuration id={c.id} />
+            </li>
+          ))}
+        </ul>
+      ) : <p className="text-sm text-stone-500">Nothing yet. Hidden items stay in the AI&apos;s summaries; removed ones don&apos;t.</p>}
+    </Section>
   );
 }
 

@@ -163,6 +163,11 @@ def main(argv: list[str] | None = None) -> int:
     ow.add_argument("--page-threads", type=int, default=int(os.environ.get("OCR_PAGE_THREADS", 3)),
                     help="scanned pages OCR'd at once per file (env OCR_PAGE_THREADS, default 3)")
     ow.add_argument("--once", action="store_true", help="stop when the queue is empty")
+    ed = sub.add_parser("editors", help="people who can sign in to /admin (add, passwd, list, disable, enable)")
+    ed.add_argument("action", choices=["add", "passwd", "list", "disable", "enable"])
+    ed.add_argument("--email")
+    ed.add_argument("--name")
+    ed.add_argument("--role", choices=["admin", "editor"], default="admin")
     s = sub.add_parser("serve")
     s.add_argument("--port", type=int, default=8077)
     s.add_argument("--no-scheduler", action="store_true")
@@ -249,6 +254,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if a.cmd == "topics":
         return _topics_cmd(settings, a)
+
+    if a.cmd == "editors":
+        return _editors_cmd(settings, a)
 
     if a.cmd == "enrich" and a.action == "run":
         from .enrich import NIGHTLY, STEPS, run_enrich
@@ -456,6 +464,37 @@ def _topics_import(conn, town: str, files: list[str], model: str | None) -> dict
     from . import work
 
     return work.import_files(conn, town, [Path(f) for f in files], model=model)
+
+
+def _editors_cmd(settings: Settings, a) -> int:
+    import getpass
+
+    from . import editors
+
+    def ask() -> str:
+        pw = getpass.getpass("Password (12+ characters): ")
+        if pw != getpass.getpass("Again: "):
+            raise ValueError("the passwords don't match")
+        return pw
+
+    with db.connect(settings.database_url) as conn:
+        try:
+            if a.action == "list":
+                out = editors.list_editors(conn)
+            elif not a.email:
+                print(f"editors {a.action} needs --email", file=sys.stderr)
+                return 2
+            elif a.action == "add":
+                out = editors.add(conn, a.email, a.name or a.email, ask(), a.role)
+            elif a.action == "passwd":
+                out = editors.set_password(conn, a.email, ask())
+            else:
+                out = editors.set_disabled(conn, a.email, a.action == "disable")
+        except ValueError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 1
+    print(to_json(out))
+    return 0
 
 
 def _topics_cmd(settings: Settings, a) -> int:

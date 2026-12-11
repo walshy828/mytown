@@ -1,5 +1,7 @@
 "use server";
 
+import { actionEditor, SIGNED_OUT } from "@/lib/auth";
+
 import { refresh } from "next/cache";
 import { DATABANK_REPORTS } from "@/lib/budget-sources";
 import { TOWN } from "@/lib/db";
@@ -14,6 +16,7 @@ const UNREACHABLE: RunState = { ok: false, message: "Couldn't reach the worker. 
  * before exposing it. A `sources` field (comma-separated source ids) limits the run, e.g. to re-import the town
  * budget PDFs. */
 export async function startRun(_prev: RunState, form: FormData): Promise<RunState> {
+  if (!(await actionEditor())) return { ok: false, message: SIGNED_OUT };
   const params = new URLSearchParams({ town: TOWN, trigger: "manual" });
   const sources = String(form.get("sources") ?? "");
   if (sources) params.set("sources", sources);
@@ -24,6 +27,7 @@ const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** A custom run: chosen sources over exactly the chosen dates. */
 export async function startCustomRun(_prev: RunState, form: FormData): Promise<RunState> {
+  if (!(await actionEditor())) return { ok: false, message: SIGNED_OUT };
   const since = String(form.get("since") ?? "");
   const until = String(form.get("until") ?? "");
   const sources = form.getAll("source").map(String).filter(Boolean);
@@ -38,6 +42,7 @@ export async function startCustomRun(_prev: RunState, form: FormData): Promise<R
 
 /** Start an enrichment run (worker/towndigest/enrich.py) with the chosen steps. */
 export async function startEnrich(_prev: RunState, form: FormData): Promise<RunState> {
+  if (!(await actionEditor())) return { ok: false, message: SIGNED_OUT };
   const steps = form.getAll("step").map(String).filter((s) => /^(summaries|match|judge|rank)$/.test(s));
   if (!steps.length) return { ok: false, message: "Choose at least one step." };
   return post("/enrich", new URLSearchParams({ town: TOWN, steps: steps.join(",") }),
@@ -46,6 +51,7 @@ export async function startEnrich(_prev: RunState, form: FormData): Promise<RunS
 
 /** Ask a running collection run to stop after the step it is on. */
 export async function stopRun(_prev: RunState, form: FormData): Promise<RunState> {
+  if (!(await actionEditor())) return { ok: false, message: SIGNED_OUT };
   const run = String(form.get("run") ?? "");
   const params = new URLSearchParams({ town: TOWN });
   if (/^\d+$/.test(run)) params.set("run", run);
@@ -68,6 +74,7 @@ const MAX_MB = 20;
 
 /** Send a Databank export to the worker, saved under the report's file name, and import it right away. */
 export async function uploadDatabank(_prev: RunState, form: FormData): Promise<RunState> {
+  if (!(await actionEditor())) return { ok: false, message: SIGNED_OUT };
   const report = DATABANK_REPORTS.find((r) => r.file === form.get("report"));
   const file = form.get("file");
   if (!report) return { ok: false, message: "Unknown report." };
@@ -95,6 +102,7 @@ export async function uploadDatabank(_prev: RunState, form: FormData): Promise<R
 /** Start a document catalog run: list up to `list` IDs (walking down to min_id) and read up to `read` kept files.
  * With mode=new, only look for new files: IDs above the highest listed, a recheck, and the Archive Center lists. */
 export async function startCatalog(_prev: RunState, form: FormData): Promise<RunState> {
+  if (!(await actionEditor())) return { ok: false, message: SIGNED_OUT };
   const newOnly = form.get("mode") === "new";
   const list = Math.max(0, Math.floor(Number(form.get("list") ?? 0)) || 0);
   const read = Math.max(0, Math.floor(Number(form.get("read") ?? 0)) || 0);
@@ -115,6 +123,7 @@ export async function startCatalog(_prev: RunState, form: FormData): Promise<Run
 
 /** Ask the running catalog run to stop. It stops before its next request and keeps its place. */
 export async function stopCatalog(_prev: RunState): Promise<RunState> {
+  if (!(await actionEditor())) return { ok: false, message: SIGNED_OUT };
   try {
     const res = await fetch(`${WORKER()}/catalog/stop?${new URLSearchParams({ town: TOWN })}`,
       { method: "POST", headers: HEADERS(), cache: "no-store" });
