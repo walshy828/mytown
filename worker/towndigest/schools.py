@@ -41,7 +41,7 @@ from typing import Any
 import yaml
 
 MONEY_KEYS = {"amount", "recommended", "appropriated", "increase", "total", "allocated", "spent", "committed",
-              "fy27", "fy28", "ending_balance", "one_percent", "level_funded_cut", "balance", "projected"}
+              "fy27", "fy28", "nb_assessment", "sb_assessment", "e_d", "budget", "left", "ending_balance", "one_percent", "level_funded_cut", "balance", "projected"}
 CENTS = re.compile(r"\$?\(?(\d{1,3}(?:,\d{3})+)\.(\d\d)\b")
 
 

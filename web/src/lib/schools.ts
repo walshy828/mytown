@@ -56,6 +56,38 @@ export type SchoolsPlan = {
   decision_path: { who: string; what: string }[];
 };
 
+/** Algonquin Regional High School (schools.yaml `algonquin`): both towns' numbers side by side; nb = Northborough, sb = Southborough. */
+export type Algonquin = {
+  as_of: string; source_note: string; name: string; address: string; principal: string; about: string;
+  enrollment: { as_of: string; cite: Cite; grades: string[]; nb: number[]; sb: number[]; other: number; nb_total: number; sb_total: number;
+    total: number; note: string; june_projection: { nb: number; sb: number; total: number; cite: Cite } };
+  share_history_cite: Cite; share_history: { fy: number; nb: number; sb: number }[];
+  grade9_cite: Cite; grade9: { year: string; nb_expected: number; nb: number; sb_expected: number; sb: number }[]; grade9_text: string;
+  total_projection_cite: Cite; total_history: [number, number][]; total_projected: [number, number][]; total_note: string;
+  k12_cite: Cite; k12_sb: { now: number; in_10_years: number }; k12_nb: { now: number; in_10_years: number }; k12_text: string;
+  assessments_cite: Cite; assessment_note: string;
+  assessments: { fy: number; nb_pct: number; sb_pct: number; nb_assessment: number; sb_assessment: number; e_d: number }[];
+  capital_assessment: { fy: number; nb_pct: number; sb_pct: number; total: number; nb: number; sb: number; cite: Cite };
+  fy27_assessment: { sb: number; text: string; cite: Cite };
+  budget_history: { fy: number; amount: number; pct: number; proposed?: boolean }[]; budget_history_cite: Cite;
+  fy28: { amount: number; increase: number; pct: number; stage: string; cite: Cite; drivers_cite: Cite;
+    drivers: { name: string; fy27: number; fy28: number; pct: number }[]; offset: { amount: number; text: string; cite: Cite } };
+  assessment_outlook: string; calendar_cite: Cite;
+  this_year: { as_of: string; cite: Cite; budget: number; spent: number; committed: number; left: number; left_pct: number;
+    regular: { budget: number; left: number; left_pct: number }; sped: { budget: number; left: number; left_pct: number }; sped_text: string;
+    memo_cite: Cite; memo: string; revenue_cite: Cite; revenue: string; grants_cite: Cite; grants: { total: number; text: string; cite: Cite } };
+  results: { cite: Cite;
+    mcas: { years: number[]; ela: { arhs: number[]; state: number[] }; math: { arhs: number[]; state: number[] }; science: { arhs: number[]; state: number[] } }; mcas_text: string;
+    sat: { testers: number; arhs: number; ma: number; us: number; text: string; cite: Cite };
+    ap: { cite: Cite; years: number[]; students: number[]; exams: number[]; pct_3plus: number[] };
+    class_sizes: { cite: Cite; years: number[]; enrollment: number[]; average: number[]; text: string; text_cite: Cite; meeting_cite: Cite } };
+  strategy: { cite: Cite; long_standing: string[]; fy28: { name: string; text: string; cite?: Cite }[] };
+  initiatives: { name: string; status: "done" | "underway" | "planned"; text: string; cite: Cite }[];
+  capital: { cite: Cite; total: number; fy28: number; years: Record<string, number>; items: { name: string; amount: number; text?: string }[];
+    long_term: { name: string; amount: number; text?: string }[]; long_term_note: string; sb_share_text: string };
+  gaps: string[];
+};
+
 /** The one-page view of next year's school budget proposal (schools.yaml next_year.proposal). */
 export type Proposal = {
   title: string; presented_by: string; presented: string; presented_cite?: Cite; topic?: string;
@@ -77,6 +109,10 @@ export function schoolPagesForTopic(topicId: string): { href: string; label: str
 }
 
 const FILE = path.join(process.cwd(), "content", "schools", "schools.json");
+
+export const getAlgonquin = cache((): Algonquin | null => {
+  try { return (JSON.parse(fs.readFileSync(FILE, "utf8")) as { algonquin?: Algonquin }).algonquin ?? null; } catch { return null; }
+});
 
 export const getSchoolsPlan = cache((): SchoolsPlan | null => {
   try { return JSON.parse(fs.readFileSync(FILE, "utf8")); } catch { return null; }

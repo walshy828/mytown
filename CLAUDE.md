@@ -101,6 +101,13 @@ devices with bearer tokens (`MCP_TOKENS`, scopes read/admin; compose service `mc
   `topic` = the topic page that links back) plus `next_year.sped_tuition`. Each new budget year: refresh `next_year`
   and its `proposal`. A cite with `image: true` means a person read the figures off a chart with no text layer;
   `schools --check` then skips the printed-figure check for that cite only.
+- Algonquin Regional High School (`/schools/algonquin`, `web/src/app/schools/algonquin/page.tsx`): the `algonquin:` section of
+  schools.yaml (hand-kept, not patchable) holds both towns' numbers side by side (`nb` = Northborough, `sb` = Southborough):
+  students by grade and town, share history (regional budget book Table A), grade 9 intake (Table B), assessments by town
+  (Table D), the FY28 first draft, this year's finance report, results, strategy, initiatives with status, capital plan, and a
+  `gaps` list of what no source gives (state demographics are not published by town). Update it from each Regional School
+  Committee packet; `schools --check` validates the cites and printed dollar figures. The printed town shares in the packet
+  (61.52/38.48) don't match its headcounts; the page shows headcounts and says so.
 - Glossary words in schools.yaml text: write `{{circuit-breaker}}` or `{{circuit-breaker|Circuit Breaker}}`; the page renders a
   tap-for-definition term (`Rich`, `web/src/components/rich.tsx`). Keys live in `GLOSSARY` (`web/src/lib/budget-help.ts`; an entry
   can carry `more`, a link to a longer explainer). Mark a term once per block, at first use. `schools --check` fails on an unknown key.

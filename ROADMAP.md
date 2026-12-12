@@ -12,9 +12,12 @@ A place to get ideas out and work out how they fit. Not a commitment list.
 | 1 | [Audiences: one site, several ways in](#1-audiences-one-site-several-ways-in) | `shaping` |
 | 2 | [Town knowledge base: ingest everything, connect the dots](#2-town-knowledge-base-ingest-everything-connect-the-dots) | `shaping` |
 | 3 | [Text from scanned documents, as a service](#3-text-from-scanned-documents-as-a-service) | `shipped` (API vision tier parked) |
-| 4 | [MCP server: let Claude work on the town data directly](#4-mcp-server-let-claude-work-on-the-town-data-directly) | `shaping`: designed in [docs/enrichment-design.md](docs/enrichment-design.md) §5 |
-| 5 | [Refresh process, topics admin (boost, custom topics), ranking from all evidence](docs/enrichment-design.md) | `shaping` |
+| 4 | [MCP server: let Claude work on the town data directly](#4-mcp-server-let-claude-work-on-the-town-data-directly) | `shipped` 2026-12-09 (stdio + HTTP), editor tools 2026-12-11; design in [docs/enrichment-design.md](docs/enrichment-design.md) §5 |
+| 5 | [Refresh process, topics admin (boost, custom topics), ranking from all evidence](docs/enrichment-design.md) | `shipped` 2026-12-09 (`town-refresh` skill, nightly enrichment) |
 | 6 | [Visual language: icons, colors and badges that read at a glance](#6-visual-language-icons-colors-and-badges-that-read-at-a-glance) | `shipped` 2026-12-09 (all five phases), plan in [docs/visual-language.md](docs/visual-language.md) |
+| 7 | [Schools money and the December 2026 refresh: finish what's open](#7-schools-money-and-the-december-2026-refresh-finish-whats-open) | `building`, updated 2026-12-11 |
+| 8 | [Editor curation: remove, hide, add, correct](docs/admin-curation-design.md) | `shipped` 2026-12-11 (all seven steps) |
+| 9 | [What's next: everything left, in order](#9-whats-next-everything-left-in-order) | `ready`, written 2026-12-11 |
 
 ---
 
@@ -532,6 +535,97 @@ Decisions, Home → Phase 4 topic and meeting pages, goals, documents, search �
 ### Open questions
 Lucide vs. a warmer icon set; same visuals in Simple and Research; pale tints for topic areas or icons only
 (recommendations in the doc, §8).
+
+---
+
+## 7. Schools money and the December 2026 refresh: finish what's open
+
+_Updated 2026-12-11._
+
+### Done
+- Schools steps 1-4: `schools.yaml` fixes from the Dec 9, 2026 packet; the monthly expenditure report parsed into
+  `expenditure_reports` / `expenditure_lines` (committed c6c123d); a page per K-8 school (`/schools/<id>`: people,
+  programs, building, special education, this year so far); the one-page FY28 proposal (`/schools/budget/fy28`), linked
+  from /schools and the school budget topic.
+- Dec 9 School Committee meeting re-summarized from its transcript: the Committee voted 5-0 on Dec 9 to support the
+  $26,893,215 FY28 budget (not Jan 13). The school budget topic page was rewritten to match.
+- Nine meetings summarized and imported (Housing Authority Sep 21 and Oct 19, Stewardship Nov 12 and Nov 30, Select
+  Board Sep 15 and Nov 17, Planning Board Nov 16, ZBA Nov 18, Personnel Board Sep 8). No meeting with minutes or a
+  transcript is left without a summary.
+- Document cards for the short high-value documents (up to 4 parts): batches 0-38 of 57 written and validated, in
+  `data/southborough-ma/work/2026-12-11-refresh/cards/` (`batches.txt`, `BRIEF.md`). All agents stopped after batch 38.
+
+### Left to do
+1. ✅ **Commit** the schools steps 3-4 work (committed e05a12f and a19a4ae).
+2. **Rebuild** the worker and web Docker images so :3000 and the nightly run pick up the new code.
+3. **Cards:** run batches 39-56 (one `town-reader` Haiku agent per batch, about 6 at a time: 14 at once hit the
+   5-hour usage limit). Then `cards --validate` every `card-out-*.json`, spot-check, and `cards --import`.
+   Nothing has been imported yet.
+4. **Reconcile the proposed topic ids** from the cards and summaries: public-safety-complex / -facility / -building
+   (one building, merge), causeways, hazard-mitigation-plan, historic-preservation, climate-action-plan,
+   emc-i495-campus, economic-development-plan, townhouse-renovation, fy27-town-budget,
+   village-business-district-wastewater, roadside-vegetation-management, police-staffing, hipaa-data-privacy,
+   local-revenue-options, financial-management-review; discovered topics housing-authority-operations,
+   planning-board-general, zoning-board-general. Possible new topic: town pool / indoor community center (2020 survey).
+5. **Topic pages:** rewrite the ~85 stale topic pages (`town-writer` Sonnet), read one against its evidence, import,
+   `topics rank`. Check these source conflicts before a page states either figure: FY22 audit OPEB contribution
+   ($5,075,423 required vs $1,854,815 paid); 2026 warrant Art. 13 road totals ($22,255,000 / $22,225,000 / $25,000,000);
+   Housing Production Plan, SHI homes lost at 120 Turnpike (15 vs 60); FY25 budget brief free cash ($1,602,386 vs $2,339,466).
+6. **Catalog fixes:** doc 362 is the state finance glossary, not a budget; doc 204 "2024 ATM Warrant" is the
+   April 7, 2025 warrant; docs 176/177 and 197/198 and 236/237 are duplicates; doc 312 has a broken 65 MB text layer; doc 281 "2017 Annual Report" is the stormwater (MS4) permit report.
+7. **Later, optional:** the longer high-value documents (5+ parts, set aside in `cards/later/`, about 390 parts);
+   ~60 meetings flagged only because an agenda was re-fetched (they already have minutes or transcripts).
+8. **Schools step 5:** strategy → investment → results (MCAS, rankings) for the district and each school.
+
+---
+
+## 9. What's next: everything left, in order
+
+_Written 2026-12-11. Section 7 is the short-term list; this is the whole picture. Done so far, for reference:
+collection and catalog, OCR, meeting summaries, document cards for all 13 annual reports (2013-2025), department
+histories and "did it do what it said" (/government), topics with dossiers, ranking and the Five, Money, Schools
+(incl. school pages and the FY28 proposal), /who-serves, the MCP server, the visual language, editor curation._
+
+### A. Finish and keep it running (do first)
+1. **Section 7 items 2-6:** rebuild the Docker images and run `towndigest migrate` (0029-0032 plus the schools
+   migrations); card batches 39-56, validate, import; reconcile the proposed topic ids; rewrite the ~85 stale topic
+   pages; catalog fixes.
+2. **Nightly summaries are failing:** the Gemini summaries hit 503s on 2026-12-11. Add a retry with back-off and a
+   fallback provider, or the nightly run silently falls behind again.
+3. **Topic areas:** confirm or change the 71 proposed groupings (Admin → Topics → Grouping). Yours to decide.
+4. **Curation follow-ups (small):** a unit test for the key-number label refresh after a correction
+   (`corrections._refresh_sources`); uploading pictures through the MCP tools (site only today).
+
+### B. Make topic pages more reliable
+5. **AI decision-path pass per topic:** the "who decides / steps ahead" strip is pieced together from votes and next
+   steps in meeting summaries, so some steps are loosely related. A `town-writer` pass that writes the path from the
+   topic's evidence, every step cited, checked by a validator. Recommended next build: no decisions needed.
+6. **Document cards, remaining pieces:** an API provider path so new documents get cards in the nightly run; joining a
+   department section split across two parts; a reader-facing view of a document's card (today editors see it per page).
+7. **Longer high-value documents** (section 7 item 7, ~390 parts: Master Plan, Water CIP and others), when the usage
+   budget allows.
+
+### C. Goals and strategy (Phase 3 and 5 of section 2)
+8. **Per-goal running summary:** roll goal-tagged meeting items, cards and topics up into a short "where it stands"
+   per Select Board goal on /goals.
+9. **Plans → goals (Phase 3):** read the town's plans and studies (Master Plan, Housing Production Plan, Open Space
+   and Recreation Plan, Hazard Mitigation, Climate Action) and draft goals for approval. Needs you to pick which plans
+   count and how they sit beside the Select Board's yearly goals.
+10. **Schools step 5:** strategy → investment → results (MCAS, rankings) for the district and each school; school-level
+    MCAS; the Algonquin FY28 recommended budget.
+11. **Alignment (Phase 5, Pass E):** a monthly report on whether the town's time and money match its goals.
+12. **Ask (Phase 5, Pass F):** an `/ask` page that answers residents' questions with citations, on the MCP read tools.
+    Needs a decision on public access and cost limits (section 4, open question 2).
+
+### D. Audiences (section 1)
+13. Household tax impact next to every tax figure; "What can I do?" on open topics (comment by, attend, contact, apply
+    for a seat); interest lenses on the home page; follow a topic or board and get updates (section 1, open question 4).
+
+### E. Waiting on you
+- Databank, Schedule A and SHI exports for /about.
+- Section 1 open questions (audience, influence, following) and section 2 open questions 4-5 (outcome rubric,
+  police logs and permits as statistics feeds).
+- Money page gaps: CPA, water and Algonquin regional debt need their source documents.
 
 ---
 

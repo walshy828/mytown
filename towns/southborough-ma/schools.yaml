@@ -354,3 +354,298 @@ decision_path:
   - {who: School Committee, what: "Votes the school budget after a public hearing. Only the Committee decides how school money is spent."}
   - {who: Select Board and Advisory Committee, what: "Fit it into the town budget and recommend it to Town Meeting."}
   - {who: Town Meeting, what: "Votes one total for the schools. It can change the total but not individual lines."}
+
+# ---------------- Algonquin Regional High School (grades 9-12) ----------------
+# Run by the Northborough-Southborough Regional School Committee for both towns. Where the two towns differ (students,
+# share of the assessment, grade 9 intake) the numbers are kept per town (nb = Northborough, sb = Southborough).
+# Sources: the Nov 18, 2026 Regional School Committee packet (doc 66) and the FY27 regional budget book (doc 175).
+# Hand-kept (not a patchable section): update it from each new Regional School Committee packet.
+algonquin:
+  as_of: 2026-11-18
+  source_note: Regional School Committee packet, November 18, 2026 (principal's report, test results, enrollment, October finance reports, FY28 preliminary budget)
+  name: Algonquin Regional High School
+  address: 79 Bartlett Street, Northborough
+  principal: Sean Bevan
+  about: >-
+    Algonquin is the one public high school for both Northborough and Southborough students in grades 9-12. The
+    Regional School Committee (members from both towns) runs it and votes its budget. Each town then pays an
+    assessment, split by each town's share of Algonquin's students on October 1 of the year before. The district has
+    one superintendent with the two K-8 districts.
+
+  # --- who goes here ---
+  enrollment:
+    as_of: 2026-10-01
+    cite: {doc: 66, page: 102}
+    grades: ["9", "10", "11", "12", "Post-grad"]
+    nb: [157, 189, 195, 179, 8]
+    sb: [129, 112, 125, 110, 4]
+    other: 1
+    nb_total: 728
+    sb_total: 480
+    total: 1209
+    note: >-
+      "Post-grad" is a program for students through age 22. The page also prints 61.52% and 38.48% as the towns'
+      shares, which the headcounts do not reproduce (480 of 1,209 is 39.7%). The district's enrollment memo, not yet
+      released, sets the FY28 split.
+    june_projection: {nb: 750, sb: 502, total: 1253, cite: {doc: 66, page: 102}}
+  # Share of Algonquin students by town on October 1 (this sets the assessment the following year).
+  share_history_cite: {doc: 175, page: 55}
+  share_history:
+    - {fy: 2006, nb: 62.40, sb: 37.60}
+    - {fy: 2007, nb: 61.37, sb: 38.63}
+    - {fy: 2008, nb: 62.12, sb: 37.88}
+    - {fy: 2009, nb: 61.80, sb: 38.20}
+    - {fy: 2010, nb: 61.14, sb: 38.86}
+    - {fy: 2011, nb: 58.68, sb: 41.32}
+    - {fy: 2012, nb: 57.99, sb: 42.01}
+    - {fy: 2013, nb: 57.03, sb: 42.97}
+    - {fy: 2014, nb: 58.39, sb: 41.61}
+    - {fy: 2015, nb: 58.30, sb: 41.70}
+    - {fy: 2016, nb: 57.38, sb: 42.62}
+    - {fy: 2017, nb: 58.84, sb: 41.16}
+    - {fy: 2018, nb: 58.23, sb: 41.77}
+    - {fy: 2019, nb: 59.59, sb: 40.41}
+    - {fy: 2020, nb: 61.67, sb: 38.33}
+    - {fy: 2021, nb: 63.15, sb: 36.85}
+    - {fy: 2022, nb: 63.64, sb: 36.36}
+    - {fy: 2023, nb: 61.08, sb: 38.92}
+    - {fy: 2024, nb: 61.22, sb: 38.78}
+    - {fy: 2025, nb: 61.73, sb: 38.27}
+    - {fy: 2026, nb: 60.99, sb: 39.01}
+    - {fy: 2027, nb: 61.30, sb: 38.70}
+  # Of each town's eighth-graders, how many were at Algonquin on October 1 of grade 9 (9th graders vs the number expected).
+  grade9_cite: {doc: 175, page: 56}
+  grade9:
+    - {year: "2015-16", nb_expected: 216, nb: 222, sb_expected: 181, sb: 152}
+    - {year: "2016-17", nb_expected: 203, nb: 206, sb_expected: 166, sb: 143}
+    - {year: "2017-18", nb_expected: 246, nb: 244, sb_expected: 157, sb: 141}
+    - {year: "2018-19", nb_expected: 221, nb: 200, sb_expected: 152, sb: 135}
+    - {year: "2019-20", nb_expected: 203, nb: 206, sb_expected: 144, sb: 117}
+    - {year: "2020-21", nb_expected: 206, nb: 194, sb_expected: 152, sb: 118}
+    - {year: "2021-22", nb_expected: 200, nb: 174, sb_expected: 133, sb: 122}
+    - {year: "2022-23", nb_expected: 169, nb: 160, sb_expected: 116, sb: 113}
+    - {year: "2023-24", nb_expected: 189, nb: 181, sb_expected: 133, sb: 111}
+    - {year: "2024-25", nb_expected: 210, nb: 190, sb_expected: 137, sb: 125}
+    - {year: "2025-26", nb_expected: 189, nb: 185, sb_expected: 138, sb: 115}
+  grade9_text: >-
+    "Expected" assumes every eighth-grader goes on to Algonquin. Over 2015-16 to 2025-26, 95.9% of Northborough's
+    eighth-graders and 86.8% of Southborough's arrived in grade 9; Southborough's was 83.3% in 2025-26 (91.2% a year
+    earlier). The packet does not say where the others went.
+  total_projection_cite: {doc: 66, page: 110}
+  total_history: [[2016, 1439], [2017, 1465], [2018, 1448], [2019, 1392], [2020, 1353], [2021, 1264], [2022, 1212], [2023, 1176], [2024, 1181], [2025, 1193], [2026, 1197]]
+  total_projected: [[2027, 1209], [2028, 1223], [2029, 1232], [2030, 1257], [2031, 1278], [2032, 1226]]
+  total_note: >-
+    Grades 9-12 for both towns by school year starting in the year shown (2026 = 2026-27), from the state-approved
+    forecaster NESDEC. The forecast is more reliable in the first three years.
+  k12_cite: {doc: 66, page: 112}
+  k12_sb: {now: 1695, in_10_years: 1924}
+  k12_nb: {now: 2326, in_10_years: 2286}
+  k12_text: >-
+    The forecast has Southborough K-12 enrollment rising from 1,695 to 1,924 by 2036-37 while Northborough's stays
+    near 2,300, so Southborough's share of Algonquin students should climb over the next decade.
+
+  # --- the money: what each town pays ---
+  assessments_cite: {doc: 175, page: 57}
+  assessment_note: >-
+    "Non-exempt" assessments are the part of each town's payment that falls under its Proposition 2 1/2 levy limit
+    (debt for the building projects is voted separately). FY27 is the budget book's January estimate.
+    "E&D" is surplus money the district applied to lower both assessments.
+  assessments:
+    - {fy: 2017, nb_pct: 58.84, sb_pct: 41.16, nb_assessment: 10071651, sb_assessment: 7081996, e_d: 600000}
+    - {fy: 2018, nb_pct: 58.26, sb_pct: 41.74, nb_assessment: 10406325, sb_assessment: 7419994, e_d: 500000}
+    - {fy: 2019, nb_pct: 59.59, sb_pct: 40.41, nb_assessment: 11304714, sb_assessment: 7633941, e_d: 300000}
+    - {fy: 2020, nb_pct: 61.67, sb_pct: 38.33, nb_assessment: 12252513, sb_assessment: 7631929, e_d: 0}
+    - {fy: 2021, nb_pct: 63.15, sb_pct: 36.85, nb_assessment: 12587175, sb_assessment: 7356821, e_d: 300000}
+    - {fy: 2022, nb_pct: 63.64, sb_pct: 36.36, nb_assessment: 12893497, sb_assessment: 7477733, e_d: 675000}
+    - {fy: 2023, nb_pct: 61.08, sb_pct: 38.92, nb_assessment: 12833497, sb_assessment: 8168383, e_d: 660000}
+    - {fy: 2024, nb_pct: 61.22, sb_pct: 38.78, nb_assessment: 13421085, sb_assessment: 8508457, e_d: 675000}
+    - {fy: 2025, nb_pct: 61.54, sb_pct: 38.46, nb_assessment: 14024335, sb_assessment: 8803306, e_d: 675000}
+    - {fy: 2026, nb_pct: 60.99, sb_pct: 39.01, nb_assessment: 14963059, sb_assessment: 9485293, e_d: 675000}
+    - {fy: 2027, nb_pct: 61.30, sb_pct: 38.70, nb_assessment: 15954669, sb_assessment: 10059389, e_d: 0}
+  capital_assessment: {fy: 2027, nb_pct: 61.26, sb_pct: 38.74, total: 477000, nb: 292210, sb: 184790, cite: {doc: 175, page: 21}}
+  fy27_assessment: {sb: 10731901, text: "After the October 29, 2026 re-vote of the FY27 budget at $31,521,177 with extra state aid, Southborough's assessment was $10,731,901.", cite: {meeting: 39}}
+  budget_history:
+    - {fy: 2026, amount: 29690194, pct: 6.53}
+    - {fy: 2027, amount: 31416287, pct: 5.81}
+    - {fy: 2028, amount: 32361950, pct: 3.01, proposed: true}
+  budget_history_cite: {doc: 66, page: 145}
+  fy28:
+    amount: 32361950
+    increase: 945663
+    pct: 3.01
+    stage: First draft (Nov 18); the revised preliminary comes Dec 16, the recommended budget Jan 20, and the vote Feb 24, 2027.
+    cite: {doc: 66, page: 145}
+    drivers_cite: {doc: 66, page: 151}
+    drivers:
+      - {name: Special education transportation, fy27: 727911, fy28: 1046113, pct: 43.71}
+      - {name: Health insurance, fy27: 3438361, fy28: 3718150, pct: 8.14}
+      - {name: Regular transportation, fy27: 1950336, fy28: 2060565, pct: 5.65}
+      - {name: Employee retirement system, fy27: 828212, fy28: 911035, pct: 10.00}
+      - {name: Classroom technology, fy27: 118550, fy28: 183834, pct: 55.07}
+      - {name: School choice and charter tuition, fy27: 300000, fy28: 350000, pct: 16.67}
+    offset: {amount: 1118063, text: "The first request was $33,480,013 (+6.57%). Special education state reimbursement (Circuit Breaker) of $1,118,063, $383,809 more than last year, brings it to $32,361,950.", cite: {doc: 66, page: 149}}
+  assessment_outlook: >-
+    The district's memo with each town's FY28 assessment and enrollment shares is not out yet (the calendar lists it as
+    "to be determined"). With 480 of 1,209 students on October 1, 2026, Southborough's share of students is 39.7%,
+    up from the 38.70% that set FY27, so Southborough's share of the assessment is likely to rise. Our arithmetic, not
+    the district's.
+  calendar_cite: {doc: 66, page: 136}
+
+  # This year so far: the October 31 finance report.
+  this_year:
+    as_of: 2026-10-31
+    cite: {doc: 66, page: 130}
+    budget: 31416287
+    spent: 7600733
+    committed: 23200455
+    left: 615099
+    left_pct: 1.96
+    regular: {budget: 25818310, left: 915258, left_pct: 3.54}
+    sped: {budget: 5597977, left: -300158, left_pct: -5.36}
+    sped_text: >-
+      Special education is $300,158 over budget, mostly out-of-district tuition ($353,254 over) and special education
+      transportation ($185,515 over). Regular education has $915,258 left, so the whole budget is still $615,099 under.
+    memo_cite: {doc: 66, page: 119}
+    memo: >-
+      The finance office asked the Committee to accept the report and approve seven spending codes that are over
+      budget, together by $67,086; the largest is school choice tuition at $52,209 over.
+    revenue_cite: {doc: 66, page: 131}
+    revenue: >-
+      By October 31 the district had received $8.72 million of $34.49 million in expected revenue (25.3%): town
+      assessments $6.96 million of $27.85 million, state Chapter 70 aid $1.29 million of $3.87 million, and Circuit
+      Breaker special education reimbursement $276,404 of $1,114,675. State transportation aid of $1,164,240 had not
+      yet arrived.
+    grants_cite: {doc: 66, page: 132}
+    grants: {total: 549702, text: "Nine FY27 grants. The largest is the federal special education grant (IDEA), $386,083. A $15,000 state grant pays for planning the Innovation Career Pathways program.", cite: {doc: 66, page: 132}}
+
+  # --- results ---
+  results:
+    cite: {doc: 66, page: 94}
+    mcas:
+      years: [2024, 2025, 2026]
+      ela: {arhs: [85, 78, 71], state: [57, 51, 46]}
+      math: {arhs: [77, 70, 73], state: [48, 45, 44]}
+      science: {arhs: [82, 79, 68], state: [49, 46, 41]}
+    mcas_text: >-
+      Share of 10th graders meeting or exceeding expectations. Algonquin is 25 to 27 points above the state in each
+      subject in 2026, but ELA and science have fallen each year since 2024.
+    sat: {testers: 234, arhs: 1236, ma: 1128, us: 1045, text: "SAT, August 2025 to July 2026: Algonquin average 1236 against 1128 for Massachusetts and 1045 for the nation.", cite: {doc: 66, page: 95}}
+    ap:
+      cite: {doc: 66, page: 96}
+      years: [2022, 2023, 2024, 2025, 2026]
+      students: [447, 425, 467, 473, 458]
+      exams: [926, 966, 1023, 1031, 1061]
+      pct_3plus: [86.13, 85.88, 86.08, 89.85, 93.23]
+    class_sizes:
+      cite: {doc: 66, page: 90}
+      years: [2022, 2023, 2024, 2025, 2026]
+      enrollment: [1269, 1213, 1194, 1197, 1209]
+      average: [13.1, 12.4, 14.0, 16.5, 17.5]
+      text: >-
+        The school's average class grew from 13.1 students in 2022 to 17.5 in 2026 as teaching jobs were cut (about 13.3
+        full-time positions over five years, per the November 18 meeting). English (21.45), PE and health (22.15) and
+        science (19.72) are the largest in 2026-27; two-thirds of English classes have 21 to 24 students.
+      text_cite: {doc: 66, page: 88}
+      meeting_cite: {meeting: 41}
+
+  # --- strategy and what is under way ---
+  strategy:
+    cite: {doc: 66, page: 134}
+    long_standing:
+      - Student and staff well-being (social, emotional and physical)
+      - Recruit, keep and support high-quality staff, programs and technology
+      - Keep class sizes within School Committee policy
+      - Prepare every student for college, career and life
+      - Carry out the School Improvement Plans and the district's strategic plan (Vision 2026)
+      - Fund the short- and long-term building plan
+    fy28:
+      - {name: Keep instruction strong and equitable, text: "Hold funding for high-quality instruction and equal access to programs."}
+      - {name: Healthcare costs with the two towns, text: "Work with Northborough and Southborough on lower health costs while keeping good benefits. A new agreement already cuts about $450,000 gross, $324,742 net, in FY28 (p. 159).", cite: {doc: 66, page: 159}}
+      - {name: Communications, text: "Build a communications plan to show students' and staff's work, and put its cost in the five-year forecast.", cite: {doc: 66, page: 135}}
+      - {name: Plan for special education costs, text: "Manage tuition, transportation and Circuit Breaker money, and set up a Special Education Stabilization Fund, which needs warrant articles at both Town Meetings.", cite: {doc: 66, page: 135}}
+      - {name: A five-year financial outlook, text: "Lay out cost pressures, enrollment and staffing changes and savings ahead.", cite: {doc: 66, page: 135}}
+  initiatives:
+    - name: Cell phone management
+      status: underway
+      text: >-
+        Goals set in summer 2026: less distraction and less leaving class, better well-being, and a plan for digital
+        wellness teaching. In October the school decided not to adopt the "Doorman" phone-locking app in 2026-27 (doubts
+        that it works reliably for every student, and privacy concerns). Meetings with grade-level groups, department
+        heads and School Council continue. Next: tell families, and refine the current classroom phone storage with staff
+        and student leaders.
+      cite: {doc: 66, page: 82}
+    - name: Digital wellness
+      status: underway
+      text: >-
+        A partnership with the EDC MetroWest Digital Wellness Collaborative, and a new district committee that includes
+        Southborough Youth and Family Services and Northborough's health department. The committee has produced a
+        monthly family guide (done); parent events are being considered. Semester 2 plans: staff learning on AI, new
+        health and PE standards, and guidance workshops.
+      cite: {doc: 66, page: 84}
+    - name: Accreditation (NEASC)
+      status: underway
+      text: >-
+        Algonquin filed its First Report of Progress in March 2026. On September 21, 2026 NEASC praised progress on
+        curriculum mapping, teacher training in universal design for learning and the revised graduation requirements.
+        Work continues on its recommendation that every course have written curriculum documents.
+      cite: {doc: 66, page: 87}
+    - name: New graduation requirements
+      status: done
+      text: "The Committee voted 7-1 on October 15, 2025 for more math, arts and world language in the requirements."
+      cite: {meeting: 1311}
+    - name: Math supports
+      status: underway
+      text: >-
+        Title I pays for a part-time tutor who works in math classes. Math Lab is a new pass/fail course (1.25 credits,
+        no homework) for students who need to build foundations before high school math; success will be judged against
+        similar students in earlier years. The packet does not say when it started.
+      cite: {doc: 66, page: 97}
+    - name: Innovation Career Pathways
+      status: underway
+      text: >-
+        The school has a $15,000 state planning grant and a team, and is focusing on Business and Finance (entrepreneurship).
+        Part A of the application was due October 29, 2026 (the packet does not say it was filed); Part B is due
+        February 2027, state designations come in April 2027, and the first group, now in grade 9, would start the
+        program in fall 2027.
+      cite: {doc: 66, page: 99}
+    - name: Concussion management
+      status: done
+      text: "A new concussion program, SWAY Medical, replaces ImPACT."
+      cite: {doc: 66, page: 72}
+    - name: Uniform replacement
+      status: underway
+      text: "A five-year replacement cycle: 10 team items in 2026-27, 7 in 2027-28, 8 in 2028-29, 6 in 2029-30 and 9 in 2030-31. The packet gives no cost."
+      cite: {doc: 66, page: 73}
+    - name: Special Education Stabilization Fund
+      status: planned
+      text: "The Committee voted 9-0 on January 21, 2026 to set up the fund. It still needs a warrant article at both Town Meetings, and the FY27 budget does not fund it."
+      cite: {meeting: 1314}
+
+  # --- the building ---
+  capital:
+    cite: {doc: 66, page: 133}
+    total: 4283000
+    fy28: 560000
+    years: {"2028": 560000, "2029": 1248000, "2030": 1050000, "2031": 810000, "2032": 430000, "2033": 185000}
+    items:
+      - {name: Security system upgrades, amount: 1300000, text: "$100,000 in FY28, then $400,000 a year for three years."}
+      - {name: Sidewalk repairs, amount: 300000, text: "$150,000 in each of two years."}
+      - {name: Air-conditioning split units, amount: 290000, text: "Replacing end-of-life units at about $25,000 a room."}
+      - {name: Carpet replacement, amount: 275000, text: "Library, three offices and guidance, over four years."}
+      - {name: Eye wash stations, amount: 225000}
+      - {name: Touch-free water fountains, amount: 190000, text: "22 units."}
+      - {name: Building management system, amount: 150000}
+    long_term:
+      - {name: Flat roof replacement, amount: 21000000, text: "$7 million a year over three years."}
+      - {name: Gym roofs (A, B, C), amount: 4500000}
+      - {name: Parking lot reclamation, amount: 2500000}
+      - {name: Roof-top heating and cooling unit cycle, amount: 1000000}
+    long_term_note: "These larger projects have no funding source yet. Parking lot sealcoating ($450,000) and cafeteria fountains ($60,000) are planned from the parking-fee and food-service revolving accounts."
+    sb_share_text: "Capital is split by the same enrollment shares: for FY27's $477,000, Southborough pays $184,790 (38.74%)."
+
+  # --- what we can't show yet ---
+  gaps:
+    - "Fall athletics participation and results: the packet's athletics slide lists the topics but no numbers."
+    - "Student demographics (race, income, English learners) for the whole school are published by the state, not by town of residence, so there is no Southborough-only breakdown."
+    - "Where Southborough eighth-graders who do not attend Algonquin go (other schools, vocational, private)."
+    - "Each town's FY28 assessment: the district's memo has not been issued."
