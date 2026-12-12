@@ -137,6 +137,10 @@ devices with bearer tokens (`MCP_TOKENS`, scopes read/admin; compose service `mc
   Shown on `/schools` (teasers), `/schools/<id>` and `/schools/algonquin` (`components/school-five.tsx`); Research adds
   why each line is there and every item of the last 75 days. Lines link to `/documents/<id>?q=<quote>`, which marks the
   quote (`HlQuote` in `web/src/lib/highlight.tsx`). Design: [docs/school-updates-design.md](docs/school-updates-design.md).
+- "My schools" on `/schools`: a family picks schools (cookie `myschools`, no account; `getMySchools` / `FOLLOWABLE_SCHOOLS`
+  in `web/src/lib/view.ts`, picker `components/my-schools.tsx`) and gets "Your Five": their Fives merged by `mergeFives`
+  (`web/src/lib/school-news.ts`: a shared line shows once with every school it applies to, schools take turns, at most 7).
+  RSS of each school's Five: `/schools/feed/<school>` (one entry per week; absolute links from `WEB_URL`).
 
 ## Admin sign-in and editor curation
 

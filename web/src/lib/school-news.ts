@@ -77,3 +77,58 @@ export const quoteHref = (documentId: number, quote: string, from?: string) => {
   if (from) u.set("from", from);
   return `/documents/${documentId}?${u}#hl`;
 };
+
+export type YourFiveItem = FiveItem & { schools: string[] };
+const SLOT_ORDER: Record<FiveItem["slot"], number> = { do: 0, coming: 1, decided: 2, well: 3, working: 4 };
+const SLOT_CAP: Record<FiveItem["slot"], number> = { do: 3, coming: 2, decided: 2, well: 2, working: 1 };
+
+/** The key that makes two Five lines the same thing (a district item shows in every school's Five). */
+const lineKey = (it: FiveItem) => ("topic_id" in it.source ? `t:${it.source.topic_id}` : `i:${it.source.item_id}`);
+const words = (s: string) => new Set(s.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter((w) => w.length >= 5));
+
+/**
+ * "Your Five" for a family following several schools: each picked school's Five merged, a shared line shown once with
+ * every school it applies to, in slot order, schools taking turns within a slot, at most `max` lines.
+ */
+export function mergeFives(fives: Map<string, SchoolFive>, schools: string[], max = 7): YourFiveItem[] {
+  const merged = new Map<string, YourFiveItem>();
+  const order: string[] = [];
+  // round-robin across schools so one busy school doesn't fill the list
+  const lists = schools.map((s) => (fives.get(s)?.items ?? []).map((it) => ({ s, it })));
+  for (let k = 0; lists.some((l) => k < l.length); k++) {
+    for (const l of lists) {
+      if (k >= l.length) continue;
+      const { s, it } = l[k];
+      let key = lineKey(it);
+      // the same item retold in two schools' newsletters: same slot and date, mostly the same words
+      if (!merged.has(key)) {
+        const w = words(it.text);
+        const twin = order.find((o) => {
+          const m = merged.get(o)!;
+          if (m.slot !== it.slot || m.date !== it.date) return false;
+          const mw = words(m.text);
+          const shared = [...w].filter((x) => mw.has(x)).length;
+          return shared / Math.max(1, Math.min(w.size, mw.size)) >= 0.6;
+        });
+        if (twin) key = twin;
+      }
+      const have = merged.get(key);
+      if (have) {
+        if (!have.schools.includes(s)) have.schools.push(s);
+      } else {
+        merged.set(key, { ...it, schools: [s] });
+        order.push(key);
+      }
+    }
+  }
+  const all = order.map((k) => merged.get(k)!).sort((a, b) => SLOT_ORDER[a.slot] - SLOT_ORDER[b.slot]);
+  const used: Partial<Record<FiveItem["slot"], number>> = {};
+  const out: YourFiveItem[] = [];
+  for (const it of all) {
+    if (out.length >= max) break;
+    if ((used[it.slot] ?? 0) >= SLOT_CAP[it.slot]) continue;
+    used[it.slot] = (used[it.slot] ?? 0) + 1;
+    out.push(it);
+  }
+  return out;
+}

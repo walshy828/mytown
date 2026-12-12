@@ -1,6 +1,6 @@
 # School updates: keeping a parent informed (assessment and plan)
 
-_Written 2026-12-12. Status: step one built 2026-12-12 (collector, summaries, the Five on the school pages). Not built yet: the "My schools" picker and Your Five, `/schools/updates`, per-school RSS, the monthly focus page, Vision 2032 goals._
+_Written 2026-12-12. Status: step one built 2026-12-12 (collector, summaries, the Five on the school pages); step two built 2026-12-12 ("My schools" picker, merged Your Five on `/schools`, RSS per school at `/schools/feed/<school>`). Not built yet: `/schools/updates`, the monthly focus page, Vision 2032 goals._
 
 ## 1. The question
 

@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { FiveHelp, FiveTeasers } from "@/components/school-five";
-import { getAllFives } from "@/lib/school-news";
+import { FiveHelp, FiveTeasers, YourFiveCard } from "@/components/school-five";
+import { MySchoolsPicker } from "@/components/my-schools";
+import { getAllFives, mergeFives } from "@/lib/school-news";
 import { Suspense } from "react";
 import { IndexChart, LineChart } from "@/components/charts";
 import { Help, Term } from "@/components/help";
@@ -13,7 +14,7 @@ import {
   getAccountability, getDese, getSchoolFiscal, getSchoolMeetings, getSchoolRosters, getSchoolSiteSpend, getSchoolsPlan,
   getSchoolTopics, PEERS, proposalHref, rankOf, STATE, valueFor, yearsOf, type DeseSeries, type SchoolsPlan, type YearValue,
 } from "@/lib/schools";
-import { getView } from "@/lib/view";
+import { FOLLOWABLE_SCHOOLS, getMySchools, getView } from "@/lib/view";
 import { Bar, Column, Figure, Frame, millions, money, shortDate, Src } from "./parts";
 import { EditorPlaced } from "@/components/editor-placed";
 
@@ -49,7 +50,12 @@ async function Schools() {
     getDese("mcas_me_pct", "ELA"), getDese("mcas_me_pct", "MATH"), getDese("mcas_students", "ELA"), getDese("mcas_students", "MATH"),
     getAccountability(["Southborough", "Northboro-Southboro"]),
   ]);
-  const fives = await getAllFives();
+  const [fives, mine] = await Promise.all([getAllFives(), getMySchools()]);
+  const followable = FOLLOWABLE_SCHOOLS.map((id) => plan?.schools.find((s) => s.id === id)).filter((s) => s != null);
+  const names = Object.fromEntries(followable.filter((s) => mine.includes(s.id)).map((s) => [s.id, s.short]));
+  const yourFive = mine.length ? mergeFives(fives, mine) : [];
+  const yourNotes = mine.flatMap((id) => fives.get(id)?.notes ?? []);
+  const teaserSchools = [...(plan?.schools ?? [])].sort((a, b) => Number(!!b.regional) - Number(!!a.regional));
   const research = view === "research";
   if (!plan) {
     return (
@@ -124,7 +130,30 @@ async function Schools() {
           Five lines per school from its weekly newsletter and the Superintendent&apos;s letter: what families are asked to do, what&apos;s
           coming up, what a school committee is about to decide, and what went well. Each line links to the words it comes from.
         </p>
-        <FiveTeasers schools={[...plan.schools].sort((a, b) => Number(!!b.regional) - Number(!!a.regional))} fives={fives} research={research} />
+        <div className="mb-4 space-y-1">
+          <MySchoolsPicker schools={followable} picked={mine} />
+          <p className="text-xs text-stone-500">
+            Pick your family&apos;s schools to get one merged list here. Saved in this browser only, no account.{" "}
+            {mine.length > 0 && <>Feeds for a reader app: {mine.map((id, i) => (
+              <span key={id}>{i ? ", " : ""}<a href={`/schools/feed/${id}`} className="text-[var(--brand)] underline">{names[id]}</a></span>
+            ))}.</>}
+          </p>
+        </div>
+        {mine.length > 0 ? (
+          <>
+            <YourFiveCard items={yourFive} names={names} notes={yourNotes} research={research} />
+            {teaserSchools.some((s) => !mine.includes(s.id)) && (
+              <details className="mt-4">
+                <summary className="cursor-pointer text-sm font-medium text-[var(--brand)]">The other schools this week</summary>
+                <div className="mt-3">
+                  <FiveTeasers schools={teaserSchools.filter((s) => !mine.includes(s.id))} fives={fives} research={research} />
+                </div>
+              </details>
+            )}
+          </>
+        ) : (
+          <FiveTeasers schools={teaserSchools} fives={fives} research={research} />
+        )}
       </Section>
 
       {/* ---------------- at a glance ---------------- */}

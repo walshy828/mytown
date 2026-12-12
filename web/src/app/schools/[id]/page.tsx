@@ -138,7 +138,7 @@ async function School({ params }: { params: Promise<{ id: string }> }) {
 
       {/* ---------------- this week (newsletters) ---------------- */}
       <Section id="this-week" title="This week">
-        <SchoolFiveCard five={five} name={school.short} research={research} from={`/schools/${id}`} />
+        <SchoolFiveCard five={five} name={school.short} research={research} from={`/schools/${id}`} feed={id} />
         {research && (
           <div className="mt-6">
             <h3 className="mb-2 font-semibold text-stone-900">Every item from the newsletters, last 75 days</h3>

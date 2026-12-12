@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Help } from "@/components/help";
 import { Icon } from "@/components/visual";
-import { quoteHref, type FiveItem, type SchoolFive, type SchoolPost } from "@/lib/school-news";
+import { quoteHref, type FiveItem, type SchoolFive, type SchoolPost, type YourFiveItem } from "@/lib/school-news";
 import { FIVE_SLOT, POST_KIND } from "@/lib/visual";
 
 /**
@@ -24,7 +24,7 @@ function when(it: FiveItem): string {
 
 const linkCls = "text-xs text-[var(--brand)] underline decoration-stone-300 hover:decoration-[var(--brand)]";
 
-function FiveRow({ it, research, from }: { it: FiveItem; research: boolean; from: string }) {
+function FiveRow({ it, research, from, badges }: { it: FiveItem; research: boolean; from: string; badges?: string[] }) {
   const k = POST_KIND[it.kind] ?? POST_KIND.reminder;
   const s = it.source;
   const w = when(it);
@@ -32,7 +32,14 @@ function FiveRow({ it, research, from }: { it: FiveItem; research: boolean; from
     <li className="flex gap-3 py-3">
       <Icon name={k.icon} size={18} className="mt-0.5 shrink-0 text-[var(--brand)]" label={k.label} />
       <div className="min-w-0">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-500">{FIVE_SLOT[it.slot]}{w ? ` · ${w}` : ""}</p>
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-semibold uppercase tracking-wide text-stone-500">
+          <span>{FIVE_SLOT[it.slot]}{w ? ` · ${w}` : ""}</span>
+          {badges?.map((b) => (
+            <span key={b} className="inline-flex items-center gap-1 rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-medium normal-case tracking-normal text-stone-700">
+              <Icon name="School" size={11} />{b}
+            </span>
+          ))}
+        </p>
         <p className="text-[15px] leading-snug text-stone-900">{it.text}</p>
         <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
           {"topic_id" in s ? (
@@ -70,14 +77,22 @@ export function FiveHelp() {
   );
 }
 
-export function SchoolFiveCard({ five, name, research, from }: { five: SchoolFive | null; name: string; research: boolean; from: string }) {
+export function SchoolFiveCard({ five, name, research, from, feed }: { five: SchoolFive | null; name: string; research: boolean; from: string;
+  /** the school id, for its RSS feed link */ feed?: string }) {
   return (
     <div className="rounded-2xl border border-stone-200 bg-white px-5 py-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="flex items-center gap-2 text-lg font-semibold text-stone-900">
           <Icon name="Newspaper" size={18} className="text-[var(--brand)]" />The {name} Five<FiveHelp />
         </h3>
-        {five && <p className="text-xs text-stone-500">Week of {monthDay(five.week_start)}</p>}
+        <p className="flex items-center gap-3 text-xs text-stone-500">
+          {five && <span>Week of {monthDay(five.week_start)}</span>}
+          {feed && (
+            <a href={`/schools/feed/${feed}`} className="inline-flex items-center gap-1 text-[var(--brand)] hover:underline">
+              <Icon name="Rss" size={12} />RSS feed
+            </a>
+          )}
+        </p>
       </div>
       {five?.items.length ? (
         <ol className="divide-y divide-stone-100">
@@ -169,6 +184,33 @@ export function FiveTeasers({ schools, fives, research }: { schools: { id: strin
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/** /schools for a family that picked its schools: their Fives merged into one list, each line marked with its schools. */
+export function YourFiveCard({ items, names, notes, research }: { items: YourFiveItem[]; names: Record<string, string>;
+  notes: string[]; research: boolean }) {
+  const all = Object.keys(names).length;
+  return (
+    <div className="rounded-2xl border border-stone-200 bg-white px-5 py-4">
+      <h3 className="flex items-center gap-2 text-lg font-semibold text-stone-900">
+        <Icon name="Newspaper" size={18} className="text-[var(--brand)]" />Your Five<FiveHelp />
+      </h3>
+      <p className="text-xs text-stone-500">This week at {Object.values(names).join(", ").replace(/, ([^,]*)$/, " and $1")}{all > 1 ? ", merged: a line that applies to several of your schools shows once" : ""}.</p>
+      {items.length ? (
+        <ol className="divide-y divide-stone-100">
+          {items.map((it, i) => (
+            <FiveRow key={i} it={it} research={research} from="/schools"
+              badges={all > 1 ? (it.schools.length === all ? ["All your schools"] : it.schools.map((s) => names[s] ?? s)) : undefined} />
+          ))}
+        </ol>
+      ) : (
+        <p className="py-3 text-sm text-stone-600">Nothing new from your schools in the last two weeks.</p>
+      )}
+      {notes.map((n) => (
+        <p key={n} className="mt-1 flex items-center gap-1.5 text-xs text-stone-500"><Icon name="CircleDashed" size={13} />{n}</p>
+      ))}
     </div>
   );
 }

@@ -8,12 +8,12 @@ import {
   CircleDashed, ClipboardList, Clock, Construction, Droplet, Droplets, FileText, Files, Flag, Flame, Flower, Footprints,
   Gavel, GraduationCap, Hammer, HeartHandshake, HeartPulse, House, IdCard, Landmark, Library, ListChecks, type LucideIcon,
   Map, Medal, MessagesSquare, Minus, Monitor, MonitorPlay, Mountain, Palette, PawPrint, PiggyBank, Scale, School,
-  ChevronRight, LogIn, LogOut, PencilLine, EyeOff, Trash2, Undo2, UserCheck, ScrollText, Shield, ShieldPlus, Siren, Sparkles, Sprout, Stamp, Store, Target, Trees, TriangleAlert, Truck, Users, Video, Vote,
+  ChevronRight, Rss, LogIn, LogOut, PencilLine, EyeOff, Trash2, Undo2, UserCheck, ScrollText, Shield, ShieldPlus, Siren, Sparkles, Sprout, Stamp, Store, Target, Trees, TriangleAlert, Truck, Users, Video, Vote,
 } from "lucide-react";
 import { areaVisual, bodyIcon, bodySlugFromName, type IconName, parseVote, STATUS, type StatusKind } from "@/lib/visual";
 
 const ICONS: Record<IconName, LucideIcon> = {
-  Landmark, Vote, Gavel, Briefcase, Calculator, Hammer, School, Shield, Flame, Siren, PawPrint, Droplet, Truck, Building2,
+  Landmark, Rss, Vote, Gavel, Briefcase, Calculator, Hammer, School, Shield, Flame, Siren, PawPrint, Droplet, Truck, Building2,
   Library, Stamp, Banknote, ClipboardList, Map, Scale, Trees, Footprints, Mountain, Sprout, HeartPulse, HeartHandshake,
   Users, Bike, Flag, House, Store, ScrollText, Flower, IdCard, Medal, Monitor, Palette, Bus, Accessibility, MonitorPlay,
   Building, CalendarDays, TrendingUp, Milestone, BookOpen, SearchCheck, NotebookPen, Handshake, Tag, Megaphone, PartyPopper, Newspaper, Image, File, Circle, CircleHelp, PiggyBank, GraduationCap, Construction, Droplets, ShieldPlus, TriangleAlert, Clock, Check, ArrowRight, Minus,

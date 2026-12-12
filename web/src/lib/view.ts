@@ -16,3 +16,13 @@ export type Dollars = "nominal" | "real";
 export async function getDollars(): Promise<Dollars> {
   return (await cookies()).get("dollars")?.value === "real" ? "real" : "nominal";
 }
+
+/** Southborough's schools a family can follow (the ids of school_fives), in grade order. */
+export const FOLLOWABLE_SCHOOLS = ["finn", "woodward", "neary", "trottier", "algonquin"] as const;
+
+/** The schools this reader picked on /schools ("My schools", cookie `myschools`, comma-separated ids). No account. */
+export async function getMySchools(): Promise<string[]> {
+  const raw = (await cookies()).get("myschools")?.value ?? "";
+  const ids = decodeURIComponent(raw).split(",").map((s) => s.trim());
+  return FOLLOWABLE_SCHOOLS.filter((s) => ids.includes(s));
+}

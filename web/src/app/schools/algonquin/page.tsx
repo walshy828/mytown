@@ -56,7 +56,7 @@ async function ThisWeek() {
   const posts = research ? await getSchoolPosts("algonquin") : [];
   return (
     <>
-      <SchoolFiveCard five={five} name="Algonquin" research={research} from="/schools/algonquin" />
+      <SchoolFiveCard five={five} name="Algonquin" research={research} from="/schools/algonquin" feed="algonquin" />
       {research && (
         <div className="mt-6">
           <h3 className="mb-2 font-semibold text-stone-900">Every item from the newsletters, last 75 days</h3>

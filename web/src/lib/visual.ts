@@ -8,7 +8,7 @@ import bodyIcons from "./body-icons.json";
 /** Lucide icon names this site uses (components/visual.tsx maps each to its component). */
 export const ICON_NAMES = [
   // bodies
-  "Landmark", "Vote", "Gavel", "Briefcase", "Calculator", "Hammer", "School", "Shield", "Flame", "Siren", "PawPrint",
+  "Landmark", "Rss", "Vote", "Gavel", "Briefcase", "Calculator", "Hammer", "School", "Shield", "Flame", "Siren", "PawPrint",
   "Droplet", "Truck", "Building2", "Library", "Stamp", "Banknote", "ClipboardList", "Map", "Scale", "Trees",
   "Footprints", "Mountain", "Sprout", "HeartPulse", "HeartHandshake", "Users", "Bike", "Flag", "House", "Store",
   "ScrollText", "Flower", "IdCard", "Medal", "Monitor", "Palette", "Bus", "Accessibility", "MonitorPlay", "Building",
