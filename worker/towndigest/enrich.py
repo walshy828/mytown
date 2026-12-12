@@ -27,8 +27,8 @@ from .runctx import Progress
 
 log = logging.getLogger(__name__)
 
-STEPS = ("summaries", "match", "judge", "rank")
-NIGHTLY = ("summaries", "match", "rank")
+STEPS = ("summaries", "match", "judge", "rank", "school-five")
+NIGHTLY = ("summaries", "match", "rank", "school-five")
 JUDGE_MAX_TASKS = 12          # per run: 12 × 25 passages; the rest wait for the next run
 _locks: dict[str, threading.Lock] = {}
 
@@ -201,6 +201,12 @@ def _run(settings, town, steps, trigger, label, topic_ids, provider) -> dict:
                     progress.finish(step, "error" if res["errors"] else "ok", new=counts["evidence_added"],
                                     errors=len(res["errors"]) or None,
                                     note=f"{counts['judged']} passages judged" + (f", {res['waiting']} batches wait" if res["waiting"] else ""))
+                elif step == "school-five":
+                    from . import school_posts
+                    res = school_posts.build_fives(conn, town.slug, today=today)
+                    counts["school_fives"] = sum(1 for n in res["items"].values() if n)
+                    progress.finish(step, "ok", note=f"Week of {res['week_start']}: " +
+                                    ", ".join(f"{k} {v}" for k, v in res["items"].items()))
                 elif step == "rank":
                     snap = snapshot(conn, town.slug, day=today)
                     counts["topics_ranked"] = snap["topics"]

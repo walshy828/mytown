@@ -32,6 +32,8 @@
   towndigest cards --town X --export DIR [--doc ID] [--doc-type T] [--high-value]   document cards (Pass A) hand-off
   towndigest cards --validate FILE...      check card-out files (schema, pages, quotes)
   towndigest cards --town X --import FILE...   store checked document cards
+  towndigest school-posts --town X --export DIR | --validate FILE... | --import FILE... | --five
+                                           school newsletter summaries and each school's weekly Five
   towndigest extract <file-or-url>         text of a PDF, OCR'ing scanned pages (JSON)
   towndigest extract --missing --town X [--dry-run]   re-read stored PDFs that came back (nearly) empty
   towndigest ocr-worker [--jobs N] [--page-threads M] [--once]   read the download queue (what the ocr service runs)
@@ -85,6 +87,16 @@ def main(argv: list[str] | None = None) -> int:
     cd.add_argument("--validate", nargs="+", metavar="FILE", help="check card-out files; no database needed")
     cd.add_argument("--import", dest="imports", nargs="+", metavar="FILE", help="card-out files to store")
     cd.add_argument("--model", default="claude-haiku", help="model label for imported cards")
+    sp = sub.add_parser("school-posts", help="school newsletters: export for an agent, validate, import; build the Five")
+    sp.add_argument("--town")
+    sp.add_argument("--export", metavar="DIR", help="write post-in-<doc>.md tasks for posts without a current summary")
+    sp.add_argument("--doc", type=int, action="append", default=[], help="only this post's document id (repeatable)")
+    sp.add_argument("--redo", action="store_true", help="export posts that already have a current summary too")
+    sp.add_argument("--validate", nargs="+", metavar="FILE", help="check post-out files; no database needed")
+    sp.add_argument("--import", dest="imports", nargs="+", metavar="FILE", help="post-out files to store")
+    sp.add_argument("--model", default="claude-haiku", help="model label for imported summaries")
+    sp.add_argument("--five", action="store_true", help="rebuild this week's Five for every school")
+    sp.add_argument("--today", help="build the Five as of this date (YYYY-MM-DD)")
     up = sub.add_parser("unpause", help="clear a source paused after the site refused connections")
     up.add_argument("--town", required=True)
     up.add_argument("--source", required=True)
@@ -367,6 +379,34 @@ def main(argv: list[str] | None = None) -> int:
                                    for w in written]
             if a.imports:
                 out.update(cards.import_cards(conn, town.slug, [Path(f) for f in a.imports], model=a.model))
+        print(to_json(out))
+        return 0 if not out.get("rejected") else 1
+
+    if a.cmd == "school-posts":
+        from pathlib import Path
+
+        from . import school_posts as sp_
+
+        if a.validate:
+            bad = 0
+            for f in a.validate:
+                problems = sp_.validate_file(Path(f))
+                bad += bool(problems)
+                print(f"{f}: OK" if not problems else f"{f}: {len(problems)} problem(s)\n  " + "\n  ".join(problems))
+            return 1 if bad else 0
+        town = towns.get(a.town or "")
+        if town is None or not (a.export or a.imports or a.five):
+            print("school-posts needs --validate FILE, or --town with --export DIR, --import FILE or --five", file=sys.stderr)
+            return 2
+        out: dict = {}
+        with db.connect(settings.database_url) as conn:
+            if a.export:
+                written = sp_.export_posts(conn, town.slug, Path(a.export), doc_ids=a.doc or None, redo=a.redo)
+                out["exported"] = [f"{w['document_id']} {w['school']} {w['posted']} {w['title']}" for w in written]
+            if a.imports:
+                out.update(sp_.import_posts(conn, town.slug, [Path(f) for f in a.imports], model=a.model))
+            if a.five:
+                out["five"] = sp_.build_fives(conn, town.slug, today=sp_._cli_date(a.today))
         print(to_json(out))
         return 0 if not out.get("rejected") else 1
 

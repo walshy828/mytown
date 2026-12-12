@@ -197,6 +197,8 @@ export async function getBudgetDocs() {
 
 export type DocumentPage = { n: number; text: string; ocr: boolean };
 export type DocumentRead = {
+  /** false for posts we summarize but don't republish (school newsletters); mask_names: student names to hide */
+  republish: boolean | null; mask_names: string[] | null;
   id: number; title: string | null; kind: string; url: string; meeting_id: number | null; meeting_date: string | null;
   board: string | null; pages: DocumentPage[];
 };
@@ -206,7 +208,8 @@ const PAGE_RE = /^--- page (\d+)(?: \(([^)\n]*)\))? ---[ \t]*$/gm;   // same mar
 /** A document's extracted text, split into its pages ("--- page N ---" markers; text without markers is page 1). */
 export async function getDocumentRead(id: number): Promise<DocumentRead | null> {
   const [d] = await q<Omit<DocumentRead, "pages"> & { body: string | null }>(
-    `SELECT d.id, d.title, d.kind, d.url, d.meeting_id, to_char(m.meeting_date,'YYYY-MM-DD') AS meeting_date, b.name AS board, d.body
+    `SELECT d.id, d.title, d.kind, d.url, d.meeting_id, to_char(m.meeting_date,'YYYY-MM-DD') AS meeting_date, b.name AS board, d.body,
+            (d.meta->>'republish')::boolean AS republish, d.meta->'mask_names' AS mask_names
        FROM documents d LEFT JOIN meetings m ON m.id = d.meeting_id LEFT JOIN boards b ON b.id = m.board_id
       WHERE d.town_slug=$1 AND d.id=$2`, [TOWN, id]);
   if (!d) return null;

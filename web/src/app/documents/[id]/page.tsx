@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { Icon } from "@/components/visual";
 import { ScrollTo } from "@/components/scroll-to";
 import { getDocumentRead } from "@/lib/data";
-import { countHits, Hl, parseN } from "@/lib/highlight";
+import { countHits, excerptFor, Hl, HlQuote, parseN, parseQ, quoteHits } from "@/lib/highlight";
 import { safeFrom } from "@/lib/source";
 import { getEditor } from "@/lib/auth";
 import { getCardScope, getDocumentCorrections } from "@/lib/corrections";
@@ -33,7 +33,11 @@ async function Reader({ params, searchParams }: { params: Promise<{ id: string }
   const want = Number(Array.isArray(sp.page) ? sp.page[0] : sp.page);
   const idx = Math.max(0, doc.pages.findIndex((p) => p.n === want));
   const page = doc.pages[idx];
-  const hits = countHits(page.text, n);
+  const quote = parseQ(sp.q);
+  // School newsletters are summarized, not republished: show only the quoted passage, student names hidden.
+  const excerptOnly = doc.republish === false;
+  const shown = excerptOnly ? excerptFor(page.text, quote, doc.mask_names ?? []) : page.text;
+  const hits = quote ? quoteHits(shown ?? "", quote) : countHits(page.text, n);
   const [editor, allCorrections] = await Promise.all([getEditor(), getDocumentCorrections(id)]);
   const editing = !!editor && sp.edit === "1";
   const here = allCorrections.filter((c) => c.page === page.n);
@@ -41,6 +45,7 @@ async function Reader({ params, searchParams }: { params: Promise<{ id: string }
   const keep = (p: number) => {
     const u = new URLSearchParams({ page: String(p) });
     if (n != null) u.set("n", String(n));
+    if (quote) u.set("q", quote);
     if (from) u.set("from", from.href.split("#")[0]);
     return `/documents/${id}?${u}#hl`;
   };
@@ -71,7 +76,13 @@ async function Reader({ params, searchParams }: { params: Promise<{ id: string }
       </div>
 
       {hits > 0 && <ScrollTo id="hl" />}
-      {n != null && (
+      {quote && (
+        <p className={`flex items-center gap-2 rounded-md border px-3 py-2 text-sm ${hits ? "border-amber-300 bg-amber-50 text-stone-800" : "border-stone-300 bg-stone-50 text-stone-700"}`}>
+          <Icon name="SearchCheck" size={15} />
+          {hits ? "The words the summary rests on are marked below." : "The quoted words are not on this page's text. Check the original."}
+        </p>
+      )}
+      {n != null && !quote && (
         <p className={`flex items-center gap-2 rounded-md border px-3 py-2 text-sm ${hits ? "border-amber-300 bg-amber-50 text-stone-800" : "border-stone-300 bg-stone-50 text-stone-700"}`}>
           <Icon name="SearchCheck" size={15} />
           {hits ? `The figure you came to check is marked below${hits > 1 ? ` (${hits} places)` : ""}.`
@@ -129,9 +140,17 @@ async function Reader({ params, searchParams }: { params: Promise<{ id: string }
       {page.ocr && (
         <p className="text-xs text-stone-500">This page was a scan. Its text was read by OCR, so names and numbers may contain errors.</p>
       )}
-      <pre className="overflow-x-auto whitespace-pre-wrap rounded-lg border border-stone-200 bg-white p-4 font-mono text-[13px] leading-relaxed text-stone-800">
-        <Hl text={page.text} n={n} first="hl" />
-      </pre>
+      {excerptOnly && (
+        <p className="text-sm text-stone-600">
+          We show only the passage our summary quotes, with students&apos; names left out. The whole post is on the{" "}
+          <a href={doc.url} target="_blank" rel="noreferrer" className="text-[var(--brand)] underline">school&apos;s website</a>.
+        </p>
+      )}
+      {shown != null && (
+        <pre className="overflow-x-auto whitespace-pre-wrap rounded-lg border border-stone-200 bg-white p-4 font-mono text-[13px] leading-relaxed text-stone-800">
+          {quote ? <HlQuote text={shown} quote={quote} first="hl" /> : <Hl text={shown} n={n} first="hl" />}
+        </pre>
+      )}
     </article>
   );
 }

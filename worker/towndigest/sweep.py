@@ -69,7 +69,9 @@ def chunks_of(body: str) -> list[tuple[int | None, str | None, str]]:
 
 def chunk_documents(conn, town_slug: str, *, doc_ids: list[int] | None = None, limit: int | None = None) -> dict:
     """(Re)build doc_chunks for documents whose text is new or changed. Returns counts."""
-    where, args = ["d.town_slug=%s", "length(coalesce(d.body,'')) >= 40",
+    # school newsletters are not indexed: search snippets would show their text (and students' names); their
+    # summaries are what the site shows (docs/school-updates-design.md §5)
+    where, args = ["d.town_slug=%s", "length(coalesce(d.body,'')) >= 40", "d.kind <> 'school_post'",
                    "(s.document_id IS NULL OR s.body_md5 <> md5(d.body))"], [town_slug]
     if doc_ids:
         where.append("d.id = ANY(%s)")
@@ -130,6 +132,9 @@ def match_topics(conn, town_slug: str, *, topic_ids: list[str] | None = None, do
                        c.rank
                   FROM hits c
                  WHERE c.nth <= {PER_DOC}
+                   -- school newsletters stay searchable but never become topic evidence: they must not move the
+                   -- town-wide ranking (docs/school-updates-design.md §3); their cards carry their own topic_ids
+                   AND NOT EXISTS (SELECT 1 FROM documents sp WHERE sp.id=c.document_id AND sp.kind='school_post')
                    AND NOT EXISTS (SELECT 1 FROM topic_mentions o WHERE o.topic_id=%s AND o.document_id=c.document_id
                                      AND o.source = 'sweep')
                    AND NOT EXISTS (SELECT 1 FROM documents d JOIN topic_mentions m

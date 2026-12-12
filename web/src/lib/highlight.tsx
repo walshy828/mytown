@@ -55,3 +55,73 @@ export function countHits(text: string, n: number | null): number {
   for (const m of text.matchAll(TOKEN)) if (matches(m[0], n)) c++;
   return c;
 }
+
+/**
+ * Highlighting a quoted passage (`?q=<quote>`): a school newsletter summary links to the words it rests on. Matching
+ * ignores case, punctuation and line breaks (the worker's validator compares quotes the same way); "..." splits a quote
+ * into parts that are each marked.
+ */
+function quoteRegexes(quote: string): RegExp[] {
+  return quote.split(/\.\.\.|…/).map((f) => f.match(/[A-Za-z0-9]+/g) ?? []).filter((w) => w.length > 0)
+    .map((w) => new RegExp(w.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[^A-Za-z0-9]+"), "i"));
+}
+
+function quoteSpans(text: string, quote: string): [number, number][] {
+  const spans: [number, number][] = [];
+  for (const re of quoteRegexes(quote)) {
+    const m = re.exec(text);
+    if (m) spans.push([m.index, m.index + m[0].length]);
+  }
+  return spans.sort((a, b) => a[0] - b[0]);
+}
+
+export function parseQ(v: string | string[] | undefined): string | null {
+  const s = (Array.isArray(v) ? v[0] : v)?.trim();
+  return s ? s.slice(0, 400) : null;
+}
+
+/** How many parts of the quote were found in the text (0 = not on this page). */
+export const quoteHits = (text: string, quote: string | null) => (quote ? quoteSpans(text, quote).length : 0);
+
+/** The text with each found part of the quote in a <mark>; the first gets `first` as its id. */
+export function HlQuote({ text, quote, first }: { text: string; quote: string | null; first?: string }): ReactNode {
+  if (!quote || !text) return text;
+  const spans = quoteSpans(text, quote);
+  if (!spans.length) return text;
+  const out: ReactNode[] = [];
+  let last = 0;
+  spans.forEach(([a, b], k) => {
+    if (a < last) return;
+    if (a > last) out.push(text.slice(last, a));
+    out.push(<Mark key={k} id={first && k === 0 ? first : undefined}>{text.slice(a, b)}</Mark>);
+    last = b;
+  });
+  if (last < text.length) out.push(text.slice(last));
+  return <>{out}</>;
+}
+
+/**
+ * For posts we summarize but don't republish (school newsletters): only the lines holding the quote, one line either
+ * side, with student names replaced. Returns null when the quote isn't found (the page then shows no text at all).
+ */
+export function excerptFor(text: string, quote: string | null, mask: string[] = []): string | null {
+  if (!quote) return null;
+  const spans = quoteSpans(text, quote);
+  if (!spans.length) return null;
+  const starts = [0];
+  for (let i = 0; i < text.length; i++) if (text[i] === "\n") starts.push(i + 1);
+  const lineOf = (pos: number) => { let l = 0; while (l + 1 < starts.length && starts[l + 1] <= pos) l++; return l; };
+  const lines = text.split("\n");
+  const keep = new Set<number>();
+  for (const [a, b] of spans) for (let l = lineOf(a) - 1; l <= lineOf(Math.max(a, b - 1)) + 1; l++) if (l >= 0 && l < lines.length) keep.add(l);
+  const out: string[] = [];
+  let prev = -2;
+  for (const l of [...keep].sort((x, y) => x - y)) {
+    if (l > prev + 1 && out.length) out.push("…");
+    out.push(lines[l]);
+    prev = l;
+  }
+  let s = out.join("\n");
+  for (const name of mask) s = s.replace(new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "g"), "[student]");
+  return s;
+}

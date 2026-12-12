@@ -314,6 +314,19 @@ sources:
     url: https://www.mysouthborough.com/feed/
     republish: false               # copyrighted: summarize and link only
 
+  - id: school-news
+    label: "School newsletters (public posts on the schools' ParentSquare Smart Sites)"
+    type: smartsite_feed
+    # schools first, the district last: a cross-posted article is filed under the first site that lists it
+    sites:
+      - {school: algonquin, url: "https://www.arhs.nsboro.k12.ma.us/"}
+      - {school: trottier, url: "https://www.trottier.nsboro.k12.ma.us/"}
+      - {school: neary, url: "https://www.neary.nsboro.k12.ma.us/"}
+      - {school: woodward, url: "https://www.woodward.nsboro.k12.ma.us/"}
+      - {school: finn, url: "https://www.finn.nsboro.k12.ma.us/"}
+      - {school: district, url: "https://www.nsboro.k12.ma.us/"}
+    max_new_per_run: 12
+
 # Aliases unify YouTube titles and Agenda Center names.
 # priority 1 = always on the dashboard; 2 = important; 3 (default) = collected and summarized briefly,
 # promoted only when an item touches money, land, schools or a vote.

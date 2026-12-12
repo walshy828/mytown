@@ -116,3 +116,22 @@ export const DOC_TYPE_ICON: Record<string, IconName> = {
   newsletter: "Newspaper", log: "Shield", tax_record: "Banknote", image: "Image", other: "File",
 };
 export const docTypeIcon = (t: string | null | undefined): IconName => (t && DOC_TYPE_ICON[t]) || "File";
+
+// ---------- school newsletter items (identity, not status: no status colors) ----------
+
+/** What a newsletter item is (school_post_items.kind), and the Five's slots. One icon each. */
+export const POST_KIND: Record<string, { icon: IconName; label: string }> = {
+  achievement: { icon: "Medal", label: "Went well" },
+  initiative: { icon: "Sparkles", label: "New or changing" },
+  issue: { icon: "CircleAlert", label: "Issue" },
+  policy: { icon: "ScrollText", label: "Rule" },
+  event: { icon: "CalendarDays", label: "Event" },
+  deadline: { icon: "Clock", label: "Deadline" },
+  survey: { icon: "MessagesSquare", label: "Your input" },
+  reminder: { icon: "ListChecks", label: "Reminder" },
+  decision: { icon: "Gavel", label: "Being decided" },
+};
+
+export const FIVE_SLOT: Record<string, string> = {
+  do: "Do this", coming: "Coming up", decided: "Being decided", well: "Went well", working: "Being worked on",
+};

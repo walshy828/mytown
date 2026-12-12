@@ -11,6 +11,9 @@ import {
   type Bucket, type MoneyRow,
 } from "@/lib/schools";
 import type { IconName } from "@/lib/visual";
+import { getView } from "@/lib/view";
+import { getSchoolFive, getSchoolPosts } from "@/lib/school-news";
+import { SchoolFiveCard, SchoolPostsList } from "@/components/school-five";
 import { Bar, Figure, Frame, millions, money, shortDate, Src } from "../parts";
 
 /** Location names in the budget books and staff tables for each K-8 school id in schools.yaml. */
@@ -19,7 +22,7 @@ const STAT_NAME: Record<string, string> = { finn: "Finn", woodward: "Woodward", 
 const ROLES = ["K-5 teachers", "Grades 6-8 academic teachers", "Specialists", "Special education staff", "Administration", "Support staff"];
 const BUCKET_ICON: Record<Bucket, IconName> = { people: "Users", programs: "BookOpen", building: "Building2" };
 const GRADE_ORDER = ["K", "1", "2", "3", "4", "5", "6", "7", "8"];
-const SECTIONS = [["glance", "At a glance"], ["classes", "Classes"], ["money", "The money"], ["this-year", "This year so far"],
+const SECTIONS = [["this-week", "This week"], ["glance", "At a glance"], ["classes", "Classes"], ["money", "The money"], ["this-year", "This year so far"],
   ["staff", "Staff"], ["building", "The building"], ["results", "Results"]] as const;
 
 const fy = (y: number) => `FY${String(y).slice(2)}`;
@@ -68,7 +71,10 @@ async function School({ params }: { params: Promise<{ id: string }> }) {
   const site = SITE[id];
   if (!plan || !school || !site) notFound();
 
-  const [rows, stats, reports, topics] = await Promise.all([getK8Money(), getSchoolStats(), getK8Reports(), getSchoolTopics()]);
+  const [rows, stats, reports, topics, view, five] = await Promise.all([getK8Money(), getSchoolStats(), getK8Reports(), getSchoolTopics(),
+    getView(), getSchoolFive(id)]);
+  const research = view === "research";
+  const posts = research ? await getSchoolPosts(id) : [];
   const latest = reports.at(-1);
   const [lines, months] = latest
     ? await Promise.all([getReportLines(latest.id, site), getLocationMonths(reports.map((r) => r.id), site)])
@@ -129,6 +135,17 @@ async function School({ params }: { params: Promise<{ id: string }> }) {
       <nav aria-label="On this page" className="-mt-6 flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {SECTIONS.map(([sid, label]) => <a key={sid} href={`#${sid}`} className="text-[var(--brand)] hover:underline">{label}</a>)}
       </nav>
+
+      {/* ---------------- this week (newsletters) ---------------- */}
+      <Section id="this-week" title="This week">
+        <SchoolFiveCard five={five} name={school.short} research={research} from={`/schools/${id}`} />
+        {research && (
+          <div className="mt-6">
+            <h3 className="mb-2 font-semibold text-stone-900">Every item from the newsletters, last 75 days</h3>
+            <SchoolPostsList posts={posts} from={`/schools/${id}`} />
+          </div>
+        )}
+      </Section>
 
       {/* ---------------- at a glance ---------------- */}
       <Section id="glance" title="At a glance">

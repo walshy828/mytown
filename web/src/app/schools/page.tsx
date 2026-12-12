@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { FiveHelp, FiveTeasers } from "@/components/school-five";
+import { getAllFives } from "@/lib/school-news";
 import { Suspense } from "react";
 import { IndexChart, LineChart } from "@/components/charts";
 import { Help, Term } from "@/components/help";
@@ -35,7 +37,7 @@ const SITE: Record<string, string> = { finn: "Finn School", woodward: "Woodward 
 const STAT_NAME: Record<string, string> = { finn: "Finn", woodward: "Woodward", neary: "Neary", trottier: "Trottier" };
 const ROLES = ["K-5 teachers", "Grades 6-8 academic teachers", "Specialists", "Special education staff", "Administration", "Support staff"];
 const SECTIONS = [
-  ["glance", "At a glance"], ["schools", "The schools"], ["people", "Who leads"], ["money", "The money"],
+  ["this-week", "This week"], ["glance", "At a glance"], ["schools", "The schools"], ["people", "Who leads"], ["money", "The money"],
   ["priorities", "Priorities"], ["outlook", "Risks and opportunities"], ["compare", "How we compare"], ["next", "What's next"],
 ] as const;
 
@@ -47,6 +49,7 @@ async function Schools() {
     getDese("mcas_me_pct", "ELA"), getDese("mcas_me_pct", "MATH"), getDese("mcas_students", "ELA"), getDese("mcas_students", "MATH"),
     getAccountability(["Southborough", "Northboro-Southboro"]),
   ]);
+  const fives = await getAllFives();
   const research = view === "research";
   if (!plan) {
     return (
@@ -114,6 +117,15 @@ async function Schools() {
       <nav aria-label="On this page" className="-mt-6 flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {SECTIONS.map(([id, label]) => <a key={id} href={`#${id}`} className="text-[var(--brand)] hover:underline">{label}</a>)}
       </nav>
+
+      {/* ---------------- this week: each school's Five ---------------- */}
+      <Section id="this-week" title="This week at each school" action={<FiveHelp />}>
+        <p className="mb-4 max-w-3xl text-sm text-stone-600">
+          Five lines per school from its weekly newsletter and the Superintendent&apos;s letter: what families are asked to do, what&apos;s
+          coming up, what a school committee is about to decide, and what went well. Each line links to the words it comes from.
+        </p>
+        <FiveTeasers schools={[...plan.schools].sort((a, b) => Number(!!b.regional) - Number(!!a.regional))} fives={fives} research={research} />
+      </Section>
 
       {/* ---------------- at a glance ---------------- */}
       <Section id="glance" title="At a glance">

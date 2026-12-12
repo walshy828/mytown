@@ -9,10 +9,12 @@ export type NumberSource = {
   doc?: { document_id: number; page: number; title: string } | null;
 };
 
-/** `from` carries the topic page the reader came from, so the source page can link back. Only our own topic paths. */
+/** `from` carries the page the reader came from, so the source page can link back. Only our own topic and school paths. */
 export function safeFrom(v: string | string[] | undefined): { href: string; label: string } | null {
   const s = Array.isArray(v) ? v[0] : v;
-  return s && /^\/topics\/[A-Za-z0-9%_.-]+$/.test(s) ? { href: `${s}#key-numbers`, label: "the topic" } : null;
+  if (s && /^\/topics\/[A-Za-z0-9%_.-]+$/.test(s)) return { href: `${s}#key-numbers`, label: "the topic" };
+  if (s && /^\/schools(\/[a-z0-9-]+)?$/.test(s)) return { href: s, label: s === "/schools" ? "Schools" : "the school page" };
+  return null;
 }
 
 const tail = (n: number, from?: string) => `n=${n}${from ? `&from=${encodeURIComponent(from)}` : ""}`;

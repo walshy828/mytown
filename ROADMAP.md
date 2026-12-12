@@ -18,6 +18,7 @@ A place to get ideas out and work out how they fit. Not a commitment list.
 | 7 | [Schools money and the December 2026 refresh: finish what's open](#7-schools-money-and-the-december-2026-refresh-finish-whats-open) | `building`, updated 2026-12-11 |
 | 8 | [Editor curation: remove, hide, add, correct](docs/admin-curation-design.md) | `shipped` 2026-12-11 (all seven steps) |
 | 9 | [What's next: everything left, in order](#9-whats-next-everything-left-in-order) | `ready`, written 2026-12-11 |
+| 10 | [School newsletters and each school's Five](docs/school-updates-design.md) | `building`: step one shipped 2026-12-12; next: My schools + Your Five, RSS, /schools/updates |
 
 ---
 

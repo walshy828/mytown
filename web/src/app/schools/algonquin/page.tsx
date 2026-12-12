@@ -2,7 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Help } from "@/components/help";
 import { LineChart } from "@/components/line-chart";
-import { PageHeader, Section } from "@/components/ui";
+import { Suspense } from "react";
+import { Loading, PageHeader, Section } from "@/components/ui";
+import { SchoolFiveCard, SchoolPostsList } from "@/components/school-five";
+import { getSchoolFive, getSchoolPosts } from "@/lib/school-news";
+import { getView } from "@/lib/view";
 import { Icon, StatusPill } from "@/components/visual";
 import { getAlgonquin, type Algonquin } from "@/lib/schools";
 import type { StatusKind } from "@/lib/visual";
@@ -10,7 +14,7 @@ import { Bar, Figure, Frame, millions, money, shortDate, Src } from "../parts";
 
 export const metadata = { title: "Algonquin Regional High School · Schools" };
 
-const SECTIONS = [["glance", "At a glance"], ["students", "Who goes here"], ["money", "The money"], ["results", "Results"],
+const SECTIONS = [["this-week", "This week"], ["glance", "At a glance"], ["students", "Who goes here"], ["money", "The money"], ["results", "Results"],
   ["strategy", "Strategy and projects"], ["building", "The building"], ["gaps", "What we can't show"]] as const;
 
 const fy = (y: number) => `FY${String(y).slice(2)}`;
@@ -45,6 +49,24 @@ const STATUS: Record<Algonquin["initiatives"][number]["status"], { kind: StatusK
   done: { kind: "done", label: "Done" }, underway: { kind: "active", label: "Under way" }, planned: { kind: "open", label: "Planned" },
 };
 
+/** The newsletter part reads the database and the reader's Simple/Research choice, so it streams in on its own. */
+async function ThisWeek() {
+  const [view, five] = await Promise.all([getView(), getSchoolFive("algonquin")]);
+  const research = view === "research";
+  const posts = research ? await getSchoolPosts("algonquin") : [];
+  return (
+    <>
+      <SchoolFiveCard five={five} name="Algonquin" research={research} from="/schools/algonquin" />
+      {research && (
+        <div className="mt-6">
+          <h3 className="mb-2 font-semibold text-stone-900">Every item from the newsletters, last 75 days</h3>
+          <SchoolPostsList posts={posts} from="/schools/algonquin" />
+        </div>
+      )}
+    </>
+  );
+}
+
 export default function AlgonquinPage() {
   const a = getAlgonquin();
   if (!a) notFound();
@@ -72,6 +94,10 @@ export default function AlgonquinPage() {
       <nav aria-label="On this page" className="-mt-6 flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {SECTIONS.map(([sid, label]) => <a key={sid} href={`#${sid}`} className="text-[var(--brand)] hover:underline">{label}</a>)}
       </nav>
+
+      <Section id="this-week" title="This week">
+        <Suspense fallback={<Loading />}><ThisWeek /></Suspense>
+      </Section>
 
       {/* ---------------- at a glance ---------------- */}
       <Section id="glance" title="At a glance">

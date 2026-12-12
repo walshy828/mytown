@@ -118,6 +118,26 @@ devices with bearer tokens (`MCP_TOKENS`, scopes read/admin; compose service `mc
   copies it in and rebuilds the JSON. Only the plan sections are patchable; `district`, `schools`, `decision_path` stay
   hand-kept.
 
+## School newsletters and each school's Five
+
+- The `school-news` source (`adapters/smartsite_feed.py`, type `smartsite_feed`) reads the posts each school marks public
+  on its ParentSquare Smart Site (`<school>.nsboro.k12.ma.us` and the district site): the weekly principal's newsletters
+  and the Superintendent's "NSboro News", stored as documents of kind `school_post` (`meta.school`, `meta.links`,
+  `meta.parentsquare_url`). Home pages list only the latest ~4 posts, so history builds from the first run. Click-tracker
+  links are dropped. Posts are not indexed for search (`sweep.chunk_documents` skips them: snippets would show students'
+  names) and never become topic evidence, so they don't move the town ranking. The reader shows a post only as the
+  quoted passage with names masked (`meta.republish = false`, `meta.mask_names`, `excerptFor` in `highlight.tsx`).
+- Summaries: `towndigest school-posts --town X --export DIR` → one `town-reader` (Haiku) agent per few posts writes
+  `post-out-<doc>.json` and runs `school-posts --validate` (quotes in the post, figures in quotes, dates near the post date,
+  known schools / links / topic ids, and **no student names**: `student_names()` lists the names to leave out) →
+  spot-check → `school-posts --import`. Stored in `school_post_cards` / `school_post_items` (migration 0034).
+- The Five: `school-posts --five` (and enrich step `school-five`, in `ENRICH_NIGHTLY_STEPS`) applies fixed slot rules
+  (`pick_five`: do this, coming up, being decided from a school topic's `next_deadline`, went well, being worked on;
+  items under 14 days old, no reminders, no committee notices, repeats shown once) into `school_fives` per Monday.
+  Shown on `/schools` (teasers), `/schools/<id>` and `/schools/algonquin` (`components/school-five.tsx`); Research adds
+  why each line is there and every item of the last 75 days. Lines link to `/documents/<id>?q=<quote>`, which marks the
+  quote (`HlQuote` in `web/src/lib/highlight.tsx`). Design: [docs/school-updates-design.md](docs/school-updates-design.md).
+
 ## Admin sign-in and editor curation
 
 - `/admin` needs a signed-in editor: `towndigest editors add --email X --name "Y"` (in Docker:
