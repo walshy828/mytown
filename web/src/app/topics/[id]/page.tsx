@@ -15,6 +15,9 @@ import { getView } from "@/lib/view";
 import { schoolPagesForTopic } from "@/lib/schools";
 import { type NumberSource } from "@/lib/source";
 import { Source, SourceList } from "@/components/source";
+import { More } from "@/components/more";
+import { SectionNav } from "@/components/section-nav";
+import { Clamp } from "@/components/clamp";
 import { getEditor } from "@/lib/auth";
 import { citeLines, type Cite, type Curation, curationIndex, type EditorItem, getCiteTitles, getCurations, getEditorContent } from "@/lib/curation";
 import { CurateMenu, UndoCuration } from "@/components/curate";
@@ -129,6 +132,45 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
   const near = area ? all.filter((x) => x.topic_id !== topicId && x.topic_id !== parent?.topic_id && !subs.includes(x)
     && x.status !== "closed" && inArea(x, area.area_id)).slice(0, 4) : [];
 
+  // One renderer per list, so the first few and the "Show more" rest look the same.
+  const numberCard = (n: (typeof numbers)[number], i: number) => (
+    <li key={i} className="rounded-xl border border-stone-200 bg-white p-4">
+      <p className="font-display text-2xl font-semibold text-stone-900">{n.est ? "~" : ""}{n.value}</p>
+      <p className="mt-0.5 text-sm text-stone-600">{n.label}</p>
+      <p className="text-xs text-stone-400">{n.est ? "estimate" : ""}{n.est && n.as_of ? " · " : ""}{n.as_of ? `as of ${short(n.as_of)}` : ""}</p>
+      <SourceLinks src={n.source} n={n.raw} from={from} />
+      {editing && <CurateMenu className="mt-2" target={{ target_kind: "key_number", topic_id: topicId, unit: n.unit, value: n.raw, label: n.label }} />}
+    </li>
+  );
+  const timelineItem = (e: (typeof fullTimeline)[number], i: number) => (
+    <li key={i} className="relative">
+      <span className="absolute -left-[37px] grid h-6 w-6 place-items-center rounded-full border border-stone-300 bg-white" aria-hidden>
+        <BodyIcon name={e.body} size={13} />
+      </span>
+      <p className="text-sm text-stone-500">{short(e.date)}{e.body ? ` · ${e.body}` : ""}</p>
+      <p className="leading-relaxed text-stone-800">{e.entry}</p>
+      {e.added && <><div className="mt-1"><EditorMark kind="timeline_event" /></div><CiteLinks cites={e.added.citations} titles={cites} /></>}
+      {e.added && editing && <ContentActions v={values(e.added)} topicId={topicId} />}
+      {e.meeting_id && <Source to={{ meeting: e.meeting_id }} kind="Read the meeting summary" className="mt-1" />}
+      {editing && !e.added && <CurateMenu className="mt-1" target={{ target_kind: "timeline", topic_id: topicId, date: e.date, meeting_id: e.meeting_id, entry: e.entry }} />}
+    </li>
+  );
+  const docsFirst = research ? t.docs : t.docs.filter((d) => d.relevance === "about").slice(0, 5);
+  const docItem = (d: (typeof t.docs)[number], i: number) => (
+    <li key={i} className="text-sm">
+      {d.title && <p className="text-stone-800">{d.title}</p>}
+      {d.quote && <blockquote className="mt-1 border-l-2 border-stone-300 pl-3 text-stone-600">&ldquo;{d.quote}&rdquo;</blockquote>}
+      <p className="mt-1 text-xs text-stone-500">
+        <Source variant="bare" to={d.document_id ? { doc: d.document_id, page: d.page } : { url: d.url, page: d.page }}
+          q={d.quote && d.quote.length <= 300 ? d.quote : null} from={from}
+          label={<>{d.doc_title ?? "Document"}{d.page ? `, page ${d.page}` : ""}</>} />
+        {d.date ? ` · ${short(d.date)}` : ""}
+        {research && ` · ${d.source === "card" ? "document card" : "search match"}${d.relevance === "mention" ? ", passing mention" : ""}`}
+      </p>
+      {editing && <CurateMenu className="mt-1" target={{ target_kind: "mention", topic_id: topicId, ref: d.ref, label: `${d.doc_title ?? "Document"}${d.page ? `, page ${d.page}` : ""}` }} />}
+    </li>
+  );
+
   return (
     <article className="space-y-8 md:space-y-10">
       <ViewBeacon topicId={topicId} />
@@ -163,10 +205,12 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
             <p className="mt-2 text-sm text-stone-500">The editor added this topic to follow. A fuller summary appears as meetings and documents about it are read.</p>
           )}
           {data.why_it_matters && (
-            <p className="mt-4 leading-relaxed text-stone-700"><span className="font-semibold text-stone-900">Why it matters. </span>{data.why_it_matters}</p>
+            <Clamp lines={3} className="mt-4">
+              <p className="leading-relaxed text-stone-700"><span className="font-semibold text-stone-900">Why it matters. </span>{data.why_it_matters}</p>
+            </Clamp>
           )}
         </div>
-        <div className="rounded-2xl bg-[var(--brand)] p-5 md:p-6 text-white">
+        <div className="order-first rounded-2xl bg-[var(--brand)] p-5 text-white md:p-6 lg:order-none">
           {next ? (
             <>
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">{next.past ? "Latest step" : "What happens next"}</p>
@@ -202,6 +246,14 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
       )}
       </div>
 
+      <SectionNav items={[
+        ...(path.length > 0 || data.who_decides ? [{ id: "path", label: "Decision path" }] : []),
+        ...(risks.length + opps.length + questions.length > 0 ? [{ id: "outlook", label: "Risks and questions" }] : []),
+        ...(numbers.length + editorNumbers.length > 0 ? [{ id: "key-numbers", label: "Key numbers" }] : []),
+        { id: "timeline", label: "Timeline" },
+        ...(t.docs.length > 0 ? [{ id: "documents", label: "Documents" }] : []),
+      ]} />
+
       {(notes.length > 0 || editing) && (
         <Section title="From the editor">
           <div className="space-y-4">
@@ -226,7 +278,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
 
       {/* Decision path */}
       {(path.length > 0 || data.who_decides) && (
-        <Section title="The decision path">
+        <Section title="The decision path" id="path">
           {data.who_decides && (
             <div className="mb-5 rounded-xl border border-[var(--brand)]/15 bg-sky-50/50 p-4">
               <p className="text-xs font-semibold uppercase tracking-wide text-[var(--brand)]">Who has the final say</p>
@@ -234,8 +286,17 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
               <p className="mt-1 text-sm text-stone-700">{data.who_decides}</p>
             </div>
           )}
-          <p className="-mt-1 mb-5 text-sm text-stone-500">Steps already taken and the ones ahead, from meeting records.
-            {!research && done.length > shownDone.length && ` Showing the last ${shownDone.length} of ${done.length} past steps; switch to Research for all.`}</p>
+          <p className="-mt-1 mb-3 text-sm text-stone-500">Steps already taken and the ones ahead, from meeting records.</p>
+          {!research && done.length > shownDone.length && (
+            <More count={done.length - shownDone.length} noun={done.length - shownDone.length === 1 ? "earlier step" : "earlier steps"} className="-mt-1 mb-4">
+              <ol className="space-y-2 border-l-2 border-stone-200 pl-4 text-sm">
+                {done.slice(0, done.length - shownDone.length).map((p, i) => (
+                  <li key={i}><span className="text-stone-500">{p.date ? short(p.date) : "Date not set"}{p.who ? ` · ${p.who}` : ""}</span>
+                    <span className="block text-stone-600">{p.what}</span></li>
+                ))}
+              </ol>
+            </More>
+          )}
           <ol className="relative ml-3 border-l-2 border-stone-200">
             {[...shownDone, ...ahead].map((p, i) => {
               const firstAhead = !p.done && (i === shownDone.length);
@@ -264,7 +325,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
 
       {/* Risks / opportunities / questions */}
       {(risks.length > 0 || opps.length > 0 || questions.length > 0) && (
-        <section className="grid gap-4 lg:grid-cols-3">
+        <section id="outlook" className="grid scroll-mt-28 gap-4 lg:grid-cols-3">
           <Column title="Risks" tone="red" items={risks} research={research} />
           <Column title="Opportunities" tone="green" items={opps} research={research} />
           <Column title="Open questions" tone="sky" items={questions} research={research} />
@@ -284,39 +345,26 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
                 {editing && <ContentActions v={values(a)} topicId={topicId} />}
               </li>
             ))}
-            {(research ? numbers : numbers.slice(0, 6)).map((n, i) => (
-              <li key={i} className="rounded-xl border border-stone-200 bg-white p-4">
-                <p className="font-display text-2xl font-semibold text-stone-900">{n.est ? "~" : ""}{n.value}</p>
-                <p className="mt-0.5 text-sm text-stone-600">{n.label}</p>
-                <p className="text-xs text-stone-400">{n.est ? "estimate" : ""}{n.est && n.as_of ? " · " : ""}{n.as_of ? `as of ${short(n.as_of)}` : ""}</p>
-                <SourceLinks src={n.source} n={n.raw} from={from} />
-                {editing && <CurateMenu className="mt-2" target={{ target_kind: "key_number", topic_id: topicId, unit: n.unit, value: n.raw, label: n.label }} />}
-              </li>
-            ))}
+            {(research ? numbers : numbers.slice(0, 6)).map(numberCard)}
           </ul>
+          {!research && (
+            <More count={numbers.length - 6} noun="key numbers">
+              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{numbers.slice(6).map(numberCard)}</ul>
+            </More>
+          )}
           {editing && <AddContent kind="key_number" topicId={topicId} />}
         </Section>
       )}
 
-      <Section title="Timeline">
+      <Section title="Timeline" id="timeline">
         <ol className="relative ml-3 space-y-5 border-l border-stone-300 pl-6">
-          {(research ? fullTimeline : fullTimeline.slice(0, 6)).map((e, i) => (
-            <li key={i} className="relative">
-              <span className="absolute -left-[37px] grid h-6 w-6 place-items-center rounded-full border border-stone-300 bg-white" aria-hidden>
-                <BodyIcon name={e.body} size={13} />
-              </span>
-              <p className="text-sm text-stone-500">{short(e.date)}{e.body ? ` · ${e.body}` : ""}</p>
-              <p className="leading-relaxed text-stone-800">{e.entry}</p>
-              {e.added && <><div className="mt-1"><EditorMark kind="timeline_event" /></div><CiteLinks cites={e.added.citations} titles={cites} /></>}
-              {e.added && editing && <ContentActions v={values(e.added)} topicId={topicId} />}
-              {e.meeting_id && <Source to={{ meeting: e.meeting_id }} kind="Read the meeting summary" className="mt-1" />}
-              {editing && !e.added && <CurateMenu className="mt-1" target={{ target_kind: "timeline", topic_id: topicId, date: e.date, meeting_id: e.meeting_id, entry: e.entry }} />}
-            </li>
-          ))}
+          {(research ? fullTimeline : fullTimeline.slice(0, 6)).map(timelineItem)}
         </ol>
         {editing && <AddContent kind="timeline_event" topicId={topicId} />}
-        {!research && fullTimeline.length > 6 && (
-          <p className="mt-4 text-sm text-stone-500">{fullTimeline.length - 6} earlier entries. Switch to Research (top right) to see the full timeline.</p>
+        {!research && (
+          <More count={fullTimeline.length - 6} noun="earlier entries">
+            <ol className="relative ml-3 space-y-5 border-l border-stone-300 pl-6">{fullTimeline.slice(6).map(timelineItem)}</ol>
+          </More>
         )}
       </Section>
 
@@ -329,25 +377,14 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
       </Section>
 
       {t.docs.length > 0 && (
-        <Section title="In the town's documents">
+        <Section title="In the town's documents" id="documents">
           <ul className="space-y-4">
-            {(research ? t.docs : t.docs.filter((d) => d.relevance === "about").slice(0, 5)).map((d, i) => (
-              <li key={i} className="text-sm">
-                {d.title && <p className="text-stone-800">{d.title}</p>}
-                {d.quote && <blockquote className="mt-1 border-l-2 border-stone-300 pl-3 text-stone-600">&ldquo;{d.quote}&rdquo;</blockquote>}
-                <p className="mt-1 text-xs text-stone-500">
-                  <Source variant="bare" to={d.document_id ? { doc: d.document_id, page: d.page } : { url: d.url, page: d.page }}
-                    q={d.quote && d.quote.length <= 300 ? d.quote : null} from={from}
-                    label={<>{d.doc_title ?? "Document"}{d.page ? `, page ${d.page}` : ""}</>} />
-                  {d.date ? ` · ${short(d.date)}` : ""}
-                  {research && ` · ${d.source === "card" ? "document card" : "search match"}${d.relevance === "mention" ? ", passing mention" : ""}`}
-                </p>
-                {editing && <CurateMenu className="mt-1" target={{ target_kind: "mention", topic_id: topicId, ref: d.ref, label: `${d.doc_title ?? "Document"}${d.page ? `, page ${d.page}` : ""}` }} />}
-              </li>
-            ))}
+            {docsFirst.map(docItem)}
           </ul>
-          {!research && t.docs.length > 5 && (
-            <p className="mt-4 text-sm text-stone-500">{t.docs.length} passages in all. Switch to Research (top right) to see every one.</p>
+          {!research && (
+            <More count={t.docs.length - docsFirst.length} noun="passages">
+              <ul className="space-y-4">{t.docs.filter((d) => !docsFirst.includes(d)).map(docItem)}</ul>
+            </More>
           )}
         </Section>
       )}
@@ -511,7 +548,15 @@ function Column({ title, tone, items, research }: { title: string; tone: keyof t
           ))}
         </ul>
       ) : <p className="mt-3 text-sm text-stone-500">None noted yet.</p>}
-      {!research && items.length > shown.length && <p className="mt-3 text-xs text-stone-500">+{items.length - shown.length} more in Research view</p>}
+      {!research && (
+        <More count={items.length - shown.length} noun="">
+          <ul className="space-y-3 text-sm leading-relaxed text-stone-700">
+            {items.slice(shown.length).map((x, i) => (
+              <li key={i} className="flex gap-2"><span aria-hidden className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${c.dot}`} />{x}</li>
+            ))}
+          </ul>
+        </More>
+      )}
     </div>
   );
 }

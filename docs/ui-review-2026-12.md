@@ -168,6 +168,11 @@ bottom page bar with a page-number jump. Meeting items show ▶ video-moment chi
 and ISO dates. Not yet: pictures for documents with no kept PDF (most non-must-read files); a highlight box on the
 picture itself (needs OCR word positions).
 
+Step 3 done 2026-12-13 (topic pages): sticky "On this page" bar under the header (`components/section-nav.tsx`,
+active section marked); on phones What happens next comes first and Why it matters clamps to 3 lines with Read more
+(`components/clamp.tsx`); every "+N more in Research view" / "switch to Research" note on the topic page is now
+"Show N more" opening in place (`components/more.tsx`, native details). Other pages still have Research-only notes.
+
 
 1. `<Source>` component + route every cite through the in-site reader (1a, 1b). Mostly plumbing; biggest trust win.
 2. Reader: page image view, readable text, phone navigation (1e); video timestamp chips (1f).
