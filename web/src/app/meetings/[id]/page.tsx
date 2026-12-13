@@ -13,6 +13,12 @@ import { safeFrom } from "@/lib/source";
 import { getEditor } from "@/lib/auth";
 import { getMeetingCorrections, type Correction } from "@/lib/corrections";
 import { CorrectSource, UndoCorrection } from "@/components/corrections";
+import { SectionNav } from "@/components/section-nav";
+import { Section } from "@/components/ui";
+import { AgendaItems, BoardNeighbors, OpenItems, PrepGlance, RawAgenda, StageRail, TopicsBackground } from "@/components/meeting-prep";
+import {
+  agendaLines, getAliases, getBoardNeighbors, getBoardOpenItems, getMeetingPreview, getMeetingTopics, meetingStage, STAGE,
+} from "@/lib/meeting-page";
 
 export default function MeetingPage({ params, searchParams }: PageProps<"/meetings/[id]">) {
   return (
@@ -32,16 +38,67 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
   const focus = n != null && Number.isInteger(itemNo) && itemNo >= 0 ? { item: itemNo, n } : null;
   const from = safeFrom(sp.from);
   if (!Number.isInteger(id)) notFound();
-  const [m, ai, editor] = await Promise.all([getMeeting(id), getMeetingSummary(id), getEditor()]);
+  const [m, ai, editor, pv] = await Promise.all([getMeeting(id), getMeetingSummary(id), getEditor(), getMeetingPreview(id)]);
   if (!m) notFound();
   const editing = !!editor && sp.edit === "1";
-  const corrections = editor ? await getMeetingCorrections(id) : [];
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  const { stage, steps } = meetingStage(m, !!ai, today);
+  const before = STAGE[stage].before;
+  const preview = pv?.preview ?? null;
+  const topicIds = [...(preview?.items.map((i) => i.topic_id) ?? []), ...(ai?.summary.items.filter((i) => !i.editor_removed).map((i) => i.topic_id) ?? [])];
+  const [corrections, topics, aliases, near, open] = await Promise.all([
+    editor ? getMeetingCorrections(id) : Promise.resolve([] as Correction[]),
+    getMeetingTopics(id, m.meeting_date, topicIds),
+    getAliases(topicIds),
+    getBoardNeighbors(id, m.board, m.meeting_date),
+    stage === "planning" ? getBoardOpenItems(m.board, m.meeting_date) : Promise.resolve([]),
+  ]);
   const date = new Date(m.meeting_date + "T12:00:00").toLocaleDateString("en-US", {
     weekday: "long", month: "long", day: "numeric", year: "numeric",
   });
-  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
   const transcripts = m.docs.filter((d) => d.kind === "transcript");
   const others = m.docs.filter((d) => d.kind !== "transcript");
+  const agendaDoc = m.docs.find((d) => d.kind === "agenda") ?? null;
+  const packet = m.docs.find((d) => d.kind === "packet") ?? null;
+  const backTo = `from=${encodeURIComponent(`/meetings/${m.id}`)}`;
+  const time = preview?.start_time ?? m.zoom?.time ?? null;
+  const previewCredit = pv ? `Agenda guide written by AI (${pv.source === "agent" ? "Claude" : pv.provider ?? "AI"}${pv.model ? ` · ${pv.model}` : ""}) from the agenda${packet ? " and packet" : ""}, ${new Date(pv.created_at).toLocaleDateString()}. May contain errors; check the documents.` : "";
+  // After the meeting: an agenda item links to the summary item on the same topic.
+  const summaryFor = ai ? (topicId: string | null) => {
+    if (!topicId) return null;
+    const real = aliases.get(topicId) ?? topicId;
+    const idx = ai.summary.items.findIndex((it) => !it.editor_removed && (aliases.get(it.topic_id) ?? it.topic_id) === real);
+    return idx >= 0 ? { idx, title: ai.summary.items[idx].title } : null;
+  } : undefined;
+  const nav = before
+    ? [{ id: "prep", label: "Before you go" }, { id: "agenda", label: "Agenda" }, { id: "topics", label: "Background" }, { id: "open", label: "Still open" }]
+    : [{ id: "summary", label: "Summary" }, { id: "happened", label: "What happened" }, { id: "details", label: "Dates and people" },
+       { id: "agenda", label: "On the agenda" }, { id: "topics", label: "Background" }, { id: "transcript", label: "Transcript" }];
+
+  const zoomBox = m.zoom && m.status !== "canceled" && m.meeting_date >= today ? (
+    <div className="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm">
+      <h3 className="font-medium text-sky-900">Join by Zoom{m.zoom.time ? ` · ${m.zoom.time}` : ""}</h3>
+      <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-2 text-stone-700">
+        {m.zoom.url && (
+          <a href={m.zoom.url} className="rounded-md bg-sky-700 px-3 py-1.5 font-medium text-white hover:bg-sky-800">
+            Open Zoom link
+          </a>
+        )}
+        {m.zoom.webinar_id && <span>Webinar ID <strong className="font-mono">{m.zoom.webinar_id}</strong></span>}
+        {m.zoom.passcode && <span>Passcode <strong className="font-mono">{m.zoom.passcode}</strong></span>}
+      </div>
+      <p className="mt-2 text-xs text-stone-500">
+        From the town&apos;s <a className="underline" href="https://www.southboroughma.gov/674/Virtual-Meetings">Virtual Meetings</a> page.
+        By phone: 312-626-6799, then the ID and passcode (audience only). Public comment is not offered at every meeting.
+      </p>
+    </div>
+  ) : null;
+
+  const agendaBody = preview && preview.items.length > 0
+    ? <AgendaItems preview={preview} meetingId={m.id} packetId={packet?.id ?? null} topics={topics} aliases={aliases} credit={previewCredit} summaryFor={summaryFor} />
+    : agendaDoc?.body
+      ? <RawAgenda lines={agendaLines(agendaDoc.body)} href={`/documents/${agendaDoc.id}?${backTo}`} />
+      : null;
 
   return (
     <article className="space-y-6">
@@ -51,14 +108,16 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
           : <Link href="/meetings" className="text-sm text-stone-500 hover:underline">← All meetings</Link>}
         <h1 className="mt-2 flex items-center gap-2.5 text-2xl font-semibold"><BodyIcon name={m.board} size={24} />{m.board}</h1>
         <BoardSeats name={m.board} size={18} className="mt-2" />
-        <p className="text-stone-600">{date}{m.status === "canceled" && " · canceled"}</p>
+        <p className="text-stone-600">{date}{time ? ` · ${time}` : ""}</p>
       </div>
 
-      <section className="flex flex-wrap gap-3 text-sm">
+      <StageRail stage={stage} steps={steps} />
+
+      <section aria-label="Documents and video" className="flex flex-wrap gap-3 text-sm">
         {others.map((d) => (
-          <a key={d.id} href={d.body ? `/documents/${d.id}?from=${encodeURIComponent(`/meetings/${m.id}`)}` : d.url}
+          <a key={d.id} href={d.body !== undefined || d.chars ? `/documents/${d.id}?${backTo}` : d.url}
             className="inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-3 py-1.5 hover:bg-stone-100">
-            <Icon name={d.kind === "agenda" ? "ListChecks" : d.kind === "packet" ? "Files" : "FileText"} size={15} className="text-stone-500" />
+            <Icon name={d.kind === "agenda" ? "ListChecks" : d.kind === "packet" ? "Files" : d.kind === "minutes" ? "NotebookPen" : "FileText"} size={15} className="text-stone-500" />
             {d.kind === "agenda" ? "Agenda" : d.kind === "packet" ? "Packet" : d.kind === "minutes" ? "Minutes" : d.kind}
             {d.meta?.revised ? " (revised)" : ""}
             {(d.meta?.text_method === "ocr" || d.meta?.text_method === "mixed") && (
@@ -70,93 +129,128 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
           </a>
         ))}
         {m.video_urls.map((v, i) => (
-          <a key={v} href={v} className="rounded-md border border-stone-300 bg-white px-3 py-1.5 hover:bg-stone-100">
-            Video{m.video_urls.length > 1 ? ` ${i + 1}` : ""}
+          <a key={v} href={v} className="inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-3 py-1.5 hover:bg-stone-100">
+            <Icon name="Video" size={15} className="text-stone-500" />Video{m.video_urls.length > 1 ? ` ${i + 1}` : ""}
           </a>
         ))}
       </section>
 
-      {m.zoom && m.status !== "canceled" && m.meeting_date >= today && (
-        <section className="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm">
-          <h2 className="font-medium text-sky-900">Join by Zoom{m.zoom.time ? ` · ${m.zoom.time}` : ""}</h2>
-          <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-2 text-stone-700">
-            {m.zoom.url && (
-              <a href={m.zoom.url} className="rounded-md bg-sky-700 px-3 py-1.5 font-medium text-white hover:bg-sky-800">
-                Open Zoom link
-              </a>
+      {stage !== "canceled" && <SectionNav items={nav} />}
+
+      {before ? (
+        <>
+          <PrepGlance meetingId={m.id} date={m.meeting_date} preview={preview} time={time} packetId={packet?.id ?? null} prev={near.prev} zoom={zoomBox} />
+
+          <Section id="agenda" title="Agenda">
+            {agendaBody ?? (
+              <p className="text-sm text-stone-600">The agenda isn&apos;t posted yet. It will appear here, with a plain-language guide to each item, once the board posts it.</p>
             )}
-            {m.zoom.webinar_id && <span>Webinar ID <strong className="font-mono">{m.zoom.webinar_id}</strong></span>}
-            {m.zoom.passcode && <span>Passcode <strong className="font-mono">{m.zoom.passcode}</strong></span>}
-          </div>
-          <p className="mt-2 text-xs text-stone-500">
-            From the town&apos;s <a className="underline" href="https://www.southboroughma.gov/674/Virtual-Meetings">Virtual Meetings</a> page.
-            By phone: 312-626-6799, then the ID and passcode (audience only). Public comment is not offered at every meeting.
-          </p>
-        </section>
-      )}
+          </Section>
 
-      {m.flags.includes("multiple-videos") && (
-        <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          This meeting was uploaded more than once; both transcripts are shown.
-        </p>
-      )}
+          {topics.length > 0 && (
+            <Section id="topics" title="Background">
+              <p className="-mt-1 mb-3 text-sm text-stone-600">The topics on this agenda: what each is, what happened last time and what comes next.</p>
+              <TopicsBackground topics={topics} meetingId={m.id} />
+            </Section>
+          )}
 
-      {focus && ai && <ScrollTo id={`item-${focus.item}`} />}
-      {focus && ai && (
-        <p className="flex items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-stone-800">
-          <Icon name="SearchCheck" size={15} />The figure you came to check is marked in the highlighted item below.
-        </p>
-      )}
-
-      {editor && ai && <MeetingEditorBar id={id} editing={editing} corrections={corrections} items={ai.summary.items.map((it) => it.title)} />}
-
-      {ai ? (
-        <SummaryView
-          controls={editing ? Object.fromEntries(ai.summary.items.map((it, i) => [i, it.editor_removed
-            ? <UndoCorrection id={it.editor_removed.id} />
-            : <CorrectSource target={{ meeting_id: id, item_idx: i }} />])) : undefined}
-          focus={focus}
-          s={ai.summary}
-          videoId={transcripts[0] ? String(transcripts[0].meta?.video_id ?? "") || null : null}
-          credit={`AI summary (${ai.source === "claude_desktop" ? "Claude Desktop" : `${ai.provider}${ai.model ? ` · ${ai.model}` : ""}`}), ${new Date(ai.created_at).toLocaleDateString()}. May contain errors; check the documents and video.`}
-        />
+          {open.length > 0 && (
+            <Section id="open" title="Still open from earlier meetings">
+              <p className="-mt-1 mb-3 text-sm text-stone-600">Matters this board left with a next step at its recent meetings. Some may come back at this one.</p>
+              <OpenItems items={open} />
+            </Section>
+          )}
+        </>
       ) : (
-        transcripts.length > 0 && <p className="text-sm text-stone-500">No AI summary yet.</p>
-      )}
+        <>
+          {m.flags.includes("multiple-videos") && (
+            <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              This meeting was uploaded more than once; both transcripts are shown.
+            </p>
+          )}
 
-      {transcripts.length === 0 && (
-        <p className="text-sm text-stone-500">No transcript yet. Captions can take a few days to appear after a livestream.</p>
-      )}
+          {focus && ai && <ScrollTo id={`item-${focus.item}`} />}
+          {focus && ai && (
+            <p className="flex items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-stone-800">
+              <Icon name="SearchCheck" size={15} />The figure you came to check is marked in the highlighted item below.
+            </p>
+          )}
 
-      {transcripts.map((t) => {
-        const vid = String(t.meta?.video_id ?? "");
-        return (
-          <section key={t.id}>
-            <h2 className="mb-1 text-lg font-semibold text-[var(--brand)]">Full transcript</h2>
-            {t.meta?.caption_kind === "auto" && (
-              <p className="mb-3 text-xs text-stone-500">
-                Automatic captions: names and numbers are often wrong. Click a timestamp to check the video.
-              </p>
-            )}
-            <div className="max-h-[70vh] space-y-1 overflow-y-auto rounded-lg border border-stone-200 bg-white p-4 text-sm leading-relaxed">
-              {(t.body ?? "").split("\n").map((line, i) => {
-                const mm = LINE_RE.exec(line);
-                if (!mm) return <p key={i}>{line}</p>;
-                const secs = Number(mm[1]) * 3600 + Number(mm[2]) * 60 + Number(mm[3]);
-                return (
-                  <p key={i} className="flex gap-3">
-                    <a href={`https://www.youtube.com/watch?v=${vid}&t=${secs}s`}
-                      className="shrink-0 font-mono text-xs leading-6 text-[var(--brand)] hover:underline">
-                      {mm[1]}:{mm[2]}:{mm[3]}
-                    </a>
-                    <span>{mm[4]}</span>
-                  </p>
-                );
-              })}
+          {editor && ai && <MeetingEditorBar id={id} editing={editing} corrections={corrections} items={ai.summary.items.map((it) => it.title)} />}
+
+          {ai ? (
+            <div id="summary" className="scroll-mt-28">
+              <SummaryView
+                controls={editing ? Object.fromEntries(ai.summary.items.map((it, i) => [i, it.editor_removed
+                  ? <UndoCorrection id={it.editor_removed.id} />
+                  : <CorrectSource target={{ meeting_id: id, item_idx: i }} />])) : undefined}
+                focus={focus}
+                s={ai.summary}
+                videoId={transcripts[0] ? String(transcripts[0].meta?.video_id ?? "") || null : null}
+                credit={`AI summary (${ai.source === "claude_desktop" ? "Claude Desktop" : `${ai.provider}${ai.model ? ` · ${ai.model}` : ""}`}), ${new Date(ai.created_at).toLocaleDateString()}. May contain errors; check the documents and video.`}
+              />
             </div>
-          </section>
-        );
-      })}
+          ) : stage !== "canceled" && (
+            <p id="summary" className="scroll-mt-28 rounded-lg border border-stone-200 bg-white px-4 py-3 text-sm text-stone-600">
+              {transcripts.length ? "The transcript is in; the summary is being written." : "No transcript yet. Captions can take a few days to appear after a livestream; the summary follows."}
+            </p>
+          )}
+
+          {agendaBody && stage !== "canceled" && (
+            <Section id="agenda" title="On the agenda">
+              {ai ? (
+                <details className="group">
+                  <summary className="cursor-pointer text-sm text-stone-600">
+                    {preview?.items.length ? `${preview.items.length} agenda items, with the packet pages behind each` : "The agenda as posted"}
+                    <span className="text-stone-400"> (show)</span>
+                  </summary>
+                  <div className="mt-3">{agendaBody}</div>
+                </details>
+              ) : agendaBody}
+            </Section>
+          )}
+
+          {topics.length > 0 && stage !== "canceled" && (
+            <Section id="topics" title="Background">
+              <TopicsBackground topics={topics} meetingId={m.id} />
+            </Section>
+          )}
+
+          {transcripts.map((t) => {
+            const vid = String(t.meta?.video_id ?? "");
+            return (
+              <section key={t.id} id="transcript" className="scroll-mt-28">
+                <details>
+                  <summary className="cursor-pointer text-lg font-semibold text-[var(--brand)]">Full transcript</summary>
+                  {t.meta?.caption_kind === "auto" && (
+                    <p className="mb-3 mt-1 text-xs text-stone-500">
+                      Automatic captions: names and numbers are often wrong. Click a timestamp to check the video.
+                    </p>
+                  )}
+                  <div className="mt-2 max-h-[70vh] space-y-1 overflow-y-auto rounded-lg border border-stone-200 bg-white p-4 text-sm leading-relaxed">
+                    {(t.body ?? "").split("\n").map((line, i) => {
+                      const mm = LINE_RE.exec(line);
+                      if (!mm) return <p key={i}>{line}</p>;
+                      const secs = Number(mm[1]) * 3600 + Number(mm[2]) * 60 + Number(mm[3]);
+                      return (
+                        <p key={i} className="flex gap-3">
+                          <a href={`https://www.youtube.com/watch?v=${vid}&t=${secs}s`}
+                            className="shrink-0 font-mono text-xs leading-6 text-[var(--brand)] hover:underline">
+                            {mm[1]}:{mm[2]}:{mm[3]}
+                          </a>
+                          <span>{mm[4]}</span>
+                        </p>
+                      );
+                    })}
+                  </div>
+                </details>
+              </section>
+            );
+          })}
+        </>
+      )}
+
+      <BoardNeighbors prev={near.prev} next={near.next} />
     </article>
   );
 }

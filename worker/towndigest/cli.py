@@ -32,6 +32,8 @@
   towndigest cards --town X --export DIR [--doc ID] [--doc-type T] [--high-value]   document cards (Pass A) hand-off
   towndigest cards --validate FILE...      check card-out files (schema, pages, quotes)
   towndigest cards --town X --import FILE...   store checked document cards
+  towndigest previews --town X --export DIR [--meeting ID ...] [--days 14] [--redo] | --import FILE...
+  towndigest previews --validate FILE...   meeting previews (Pass P): agenda + packet, item by item, for meeting prep
   towndigest school-posts --town X --export DIR | --validate FILE... | --import FILE... | --five
                                            school newsletter summaries and each school's weekly Five
   towndigest extract <file-or-url>         text of a PDF, OCR'ing scanned pages (JSON)
@@ -87,6 +89,15 @@ def main(argv: list[str] | None = None) -> int:
     cd.add_argument("--validate", nargs="+", metavar="FILE", help="check card-out files; no database needed")
     cd.add_argument("--import", dest="imports", nargs="+", metavar="FILE", help="card-out files to store")
     cd.add_argument("--model", default="claude-haiku", help="model label for imported cards")
+    pv = sub.add_parser("previews", help="meeting previews (Pass P): agenda + packet item by item, for meeting prep")
+    pv.add_argument("--town")
+    pv.add_argument("--export", metavar="DIR", help="write prep-in-<meeting>.md tasks for upcoming meetings without a current preview")
+    pv.add_argument("--meeting", type=int, action="append", default=[], help="only this meeting id (repeatable)")
+    pv.add_argument("--days", type=int, default=14, help="export meetings this many days ahead (default 14)")
+    pv.add_argument("--redo", action="store_true", help="export meetings that already have a current preview too")
+    pv.add_argument("--validate", nargs="+", metavar="FILE", help="check prep-out files; no database needed")
+    pv.add_argument("--import", dest="imports", nargs="+", metavar="FILE", help="prep-out files to store")
+    pv.add_argument("--model", default="claude-haiku", help="model label for imported previews")
     sp = sub.add_parser("school-posts", help="school newsletters: export for an agent, validate, import; build the Five")
     sp.add_argument("--town")
     sp.add_argument("--export", metavar="DIR", help="write post-in-<doc>.md tasks for posts without a current summary")
@@ -150,7 +161,7 @@ def main(argv: list[str] | None = None) -> int:
     en = sub.add_parser("enrich", help="the refresh process (see docs/enrichment-design.md)")
     en.add_argument("action", choices=["status", "run"])
     en.add_argument("--town", required=True)
-    en.add_argument("--steps", default=None, help="comma list of summaries,match,judge,rank (default: the nightly steps)")
+    en.add_argument("--steps", default=None, help="comma list of summaries,previews,match,judge,rank,school-five (default: the nightly steps)")
     en.add_argument("--topic", action="append", default=[], help="judge/match only this topic (repeatable)")
     mc = sub.add_parser("mcp", help="MCP server on stdio (docs/enrichment-design.md §5)")
     mc.add_argument("--town", help="town slug (default: the only configured town)")
@@ -381,6 +392,34 @@ def main(argv: list[str] | None = None) -> int:
                                    for w in written]
             if a.imports:
                 out.update(cards.import_cards(conn, town.slug, [Path(f) for f in a.imports], model=a.model))
+        print(to_json(out))
+        return 0 if not out.get("rejected") else 1
+
+    if a.cmd == "previews":
+        from pathlib import Path
+
+        from .ai import preview
+
+        if a.validate:
+            bad = 0
+            for f in a.validate:
+                problems = preview.validate_file(Path(f))
+                bad += bool(problems)
+                print(f"{f}: OK" if not problems else f"{f}: {len(problems)} problem(s)\n  " + "\n  ".join(problems))
+            return 1 if bad else 0
+        town = towns.get(a.town or "")
+        if town is None or not (a.export or a.imports):
+            print("previews needs --validate FILE, or --town with --export DIR or --import FILE", file=sys.stderr)
+            return 2
+        out: dict = {}
+        with db.connect(settings.database_url) as conn:
+            if a.export:
+                written = preview.export_previews(conn, town.slug, town.name, Path(a.export), meeting_ids=a.meeting or None,
+                                                  days=a.days, redo=a.redo)
+                out["exported"] = [f"{w['meeting_id']} {w['date']} {w['board']}{' + packet' if w['packet'] else ''} "
+                                   f"({w['chars']:,} chars)" for w in written]
+            if a.imports:
+                out.update(preview.import_previews(conn, town.slug, [Path(f) for f in a.imports], model=a.model))
         print(to_json(out))
         return 0 if not out.get("rejected") else 1
 

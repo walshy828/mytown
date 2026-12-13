@@ -56,6 +56,17 @@ The process that runs these steps is in [enrichment-design.md](enrichment-design
 - Garbled OCR table: read the page image, set `read_from: page_image`; if still unclear, leave it out and add a caveat.
 - Skip boilerplate (tables of contents, officer lists, vital statistics, oaths).
 
+### Meeting preview (Pass P) → `prep-out-<meeting>.json`
+- For an upcoming meeting, from its agenda and packet only: one entry per agenda item, in order. Skip call to order,
+  adjourn and the next meeting date. A hearing with several permits is one item.
+- `what` is for a resident who has never heard of the matter; `ask` is what the board is asked to decide or do at this
+  meeting; `history` only what the agenda or packet says about earlier or later sessions ("continued from…").
+- `agenda_quote` is the agenda's own words, verbatim. `packet` lists the pages worth reading for the item (application,
+  staff or peer-review memo, plan sheet, draft decision, letters), each with a verbatim quote from that page.
+- `decision_due` only when the agenda or packet prints the deadline. `topic_id` only from KNOWN TOPICS, never new.
+- No figure that isn't printed in the agenda or the item's packet quotes. What happened at the meeting is the summary's
+  job (Pass B), not the preview's.
+
 ### Topic match judgement (sweep, step 5) → `topic-judge-out-*.json`
 For each candidate passage you get the topic's title, brief, search terms and exclude terms, plus the passage and its
 source. Decide:

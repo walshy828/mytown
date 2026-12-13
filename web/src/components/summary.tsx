@@ -142,13 +142,13 @@ export function SummaryView({ s, videoId, credit, focus, controls }: {
       <Glance s={s} />
 
       {s.items.length > 0 && (
-        <div>
+        <div id="happened" className="scroll-mt-28">
           <h2 className="mb-2 flex items-center gap-2 text-lg font-semibold text-[var(--brand)]"><Icon name="ListChecks" size={19} />What happened</h2>
           <ul className="space-y-3">{s.items.map((it, i) => <Item key={i} it={it} videoId={videoId} id={`item-${i}`} num={i + 1} n={focus?.item === i ? focus.n : null} controls={controls?.[i]} />)}</ul>
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div id="details" className="grid scroll-mt-28 gap-4 sm:grid-cols-2">
         {s.deadlines.length > 0 && (
           <div>
             <IconHeading icon="CalendarDays" className="mb-1">Dates mentioned</IconHeading>

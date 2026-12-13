@@ -3,11 +3,12 @@
 
 Steps, in order (each is skipped when it has nothing to do):
   summaries  meetings whose input changed -> API summaries (the configured AI_PROVIDER), as after collection
+  previews   upcoming meetings whose agenda or packet changed -> meeting previews (ai/preview.py), checked like agent files
   match      new or changed document text -> passages; topics' search terms -> candidates (no AI)
   judge      pending candidates -> API verdicts through the same checker as agent files (opt-in: off nightly)
   rank       today's scores -> topic_score_history; the Five before and after
 
-Nightly default: summaries, match, rank. Judge, reconcile and dossiers stay with agents (Claude Code) until the
+Nightly default: summaries, previews, match, rank, school-five. Judge, reconcile and dossiers stay with agents (Claude Code) until the
 output has earned trust; `judge` can be asked for from the admin page, the CLI or MCP.
 """
 from __future__ import annotations
@@ -27,8 +28,8 @@ from .runctx import Progress
 
 log = logging.getLogger(__name__)
 
-STEPS = ("summaries", "match", "judge", "rank", "school-five")
-NIGHTLY = ("summaries", "match", "rank", "school-five")
+STEPS = ("summaries", "previews", "match", "judge", "rank", "school-five")
+NIGHTLY = ("summaries", "previews", "match", "rank", "school-five")
 JUDGE_MAX_TASKS = 12          # per run: 12 × 25 passages; the rest wait for the next run
 _locks: dict[str, threading.Lock] = {}
 
@@ -171,6 +172,19 @@ def _run(settings, town, steps, trigger, label, topic_ids, provider) -> dict:
                     note = out["api"] if isinstance(out.get("api"), str) else None
                     progress.finish(step, "error" if api.get("errors") else "notice" if note else "ok", new=n,
                                     errors=len(api.get("errors") or []) or None, note=note)
+                elif step == "previews":
+                    from .ai import preview
+                    prov = provider or get_provider("meeting")
+                    if prov is None:
+                        progress.finish(step, "notice", note="no API provider configured (AI_PROVIDER and its key)")
+                        continue
+                    res = preview.preview_with_api(conn, town.slug, town.name, prov, today=today, progress=progress)
+                    counts["previews"] = len(res["previewed"])
+                    errors += [{"source": "previews", "error": f"meeting {e['meeting_id']}: {e['error']}"} for e in res["errors"]]
+                    progress.finish(step, "error" if res["errors"] else "ok", new=len(res["previewed"]) or None,
+                                    errors=len(res["errors"]) or None,
+                                    note=f"{len(res['previewed'])} upcoming meetings previewed"
+                                    + (f", {res['waiting']} wait for the next run" if res["waiting"] else ""))
                 elif step == "match":
                     progress.detail("indexing new or changed documents")
                     chunked = sweep.chunk_documents(conn, town.slug)
