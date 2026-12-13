@@ -80,3 +80,9 @@ Written from the topic's accepted evidence only (you get it all, newest first, w
 - `timeline`: only events not already in the existing timeline (you get it), one sentence each, with source.
 - `open_questions`, `risks`, `opportunities`: as stated in the record, attributed where someone raised them.
 - `status`: `open` (being worked on), `watching` (quiet, expected to return), `closed` (decided and done).
+- `key_numbers[].role`: `gap`, `offset` (shrinks a gap), `request`, `cost`, `revenue`, `total` or `other`; the page groups
+  figures by it.
+- `sources`: every sentence of `what_it_is` and `why_it_matters`, and each risk, opportunity and open question, copied
+  exactly with the evidence ids (E1, E2, ...) that state it, at most 3. The page shows each as a numbered source mark
+  that opens the meeting item or document page. `[]` only for a sentence explaining a general term. A dollar figure or
+  percent must be printed in an evidence line the sentence cites (the validator checks).

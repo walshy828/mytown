@@ -89,10 +89,11 @@ def test_save_edit_archive_and_dossier_handoff(settings, tmp_path):  # noqa: F81
         # The writer repeats the editor's number and event: import keeps them off its part of the page.
         page = {"topic_id": TID, "title": "x", "status": "open", "what_it_is": "The budget.", "why_it_matters": "Taxes.",
                 "who_decides": None, "next_deadline": None,
-                "key_numbers": [{"label": "Shortfall", "value": 2610000, "unit": "usd", "as_of": None, "is_estimate": True}],
+                "key_numbers": [{"label": "Shortfall", "value": 2610000, "unit": "usd", "as_of": None, "is_estimate": True, "role": "gap"}],
                 "timeline": [{"date": "2026-12-02", "body": "Select Board", "entry": "The board asked for two budgets.",
                               "meeting_id": mid}],
                 "open_questions": [], "risks": [], "opportunities": []}
+        page["sources"] = [{"field": f, "index": None, "text": page[f], "evidence": ["E1"]} for f in ("what_it_is", "why_it_matters")]
         out = tmp_path / f"dossier-out-{TID}.json"
         out.write_text(json.dumps(page))
         assert topic_passes.import_dossiers(conn, town.slug, [out])["imported"] == [TID]

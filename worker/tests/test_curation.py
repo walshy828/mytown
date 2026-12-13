@@ -124,10 +124,11 @@ def test_dossier_honours_removed_figures_and_events(settings, tmp_path):  # noqa
         page = {"topic_id": TID, "title": "x", "status": "open", "what_it_is": "The town's next budget.",
                 "why_it_matters": "Tax bills may rise.", "who_decides": None, "next_deadline": None,
                 "key_numbers": [{"label": "Projected levy shortfall", "value": 2610000, "unit": "usd", "as_of": None,
-                                 "is_estimate": True}],
+                                 "is_estimate": True, "role": "gap"}],
                 "timeline": [{"date": "2026-12-02", "body": "Select Board", "entry": "The board asked for two budgets.",
                               "meeting_id": mid}],
                 "open_questions": [], "risks": [], "opportunities": []}
+        page["sources"] = [{"field": f, "index": None, "text": page[f], "evidence": ["E1"]} for f in ("what_it_is", "why_it_matters")]
         out = tmp_path / f"dossier-out-{TID}.json"
         out.write_text(json.dumps(page))
         problems = topic_passes.validate_dossier(out)
@@ -153,3 +154,44 @@ def test_editors_add_and_password(settings):  # noqa: F811
         assert editors.verify_password("a long enough password", row["password_hash"])
         editors.set_disabled(conn, "ed@example.org", True)
         assert editors.list_editors(conn)[0]["disabled_at"] is not None
+
+
+def test_dossier_sentence_sources(settings, tmp_path):  # noqa: F811
+    """Every sentence names the evidence that states it; figures must be printed there; import stores links."""
+    with db.connect(settings.database_url) as conn:
+        town, mid = _topic_with_summary(conn)
+        topic_passes.export_dossiers(conn, town.slug, tmp_path)
+        manifest = json.loads((tmp_path / "dossiers-manifest.json").read_text())[TID]
+        assert manifest["evidence_to"]["E1"] == {"meeting": mid, "item": 0}
+        assert '"_to"' not in (tmp_path / f"dossier-in-{TID}.md").read_text()
+
+        page = {"topic_id": TID, "title": "x", "status": "open",
+                "what_it_is": "The town is planning its FY28 budget. Proposition 2½ limits yearly tax increases.",
+                "why_it_matters": "The shortfall is about $2.61 million. Taxes could rise $9 million.",
+                "who_decides": None, "next_deadline": None, "key_numbers": [], "timeline": [],
+                "open_questions": [], "risks": ["Cuts to services."], "opportunities": []}
+        src = [{"field": "what_it_is", "index": None, "text": "The town is planning its FY28 budget.", "evidence": ["E1"]},
+               {"field": "what_it_is", "index": None, "text": "Proposition 2½ limits yearly tax increases.", "evidence": []},
+               {"field": "why_it_matters", "index": None, "text": "The shortfall is about $2.61 million.", "evidence": ["E1"]},
+               {"field": "why_it_matters", "index": None, "text": "Taxes could rise $9 million.", "evidence": ["E7"]}]
+        out = tmp_path / f"dossier-out-{TID}.json"
+        out.write_text(json.dumps({**page, "sources": src}))
+        problems = topic_passes.validate_dossier(out)
+        assert any("E7 not in EVIDENCE" in p for p in problems)
+        assert any("$9 million is not printed" in p for p in problems)
+        assert any("risks: entries [0]" in p for p in problems)
+
+        src[3] = {"field": "why_it_matters", "index": None, "text": "Taxes could rise.", "evidence": ["E1"]}
+        out.write_text(json.dumps({**page, "sources": src[:3]}))
+        assert any("'Taxes could rise $9 million.' has no entry" in p for p in topic_passes.validate_dossier(out))
+
+        page["why_it_matters"] = "The shortfall is about $2.61 million. Taxes could rise."
+        src.append({"field": "risks", "index": 0, "text": "Cuts to services.", "evidence": ["E1", "E1"]})
+        out.write_text(json.dumps({**page, "sources": src}))
+        assert topic_passes.validate_dossier(out) == []
+        assert topic_passes.import_dossiers(conn, town.slug, [out])["imported"] == [TID]
+        data = conn.execute("SELECT data FROM topics WHERE topic_id=%s", (TID,)).fetchone()["data"]
+        by = {(s["field"], s["text"]): s["cites"] for s in data["sources"]}
+        assert by[("why_it_matters", "The shortfall is about $2.61 million.")] == [{"meeting": mid, "item": 0}]
+        assert by[("what_it_is", "Proposition 2½ limits yearly tax increases.")] == []
+        assert by[("risks", "Cuts to services.")] == [{"meeting": mid, "item": 0}]   # duplicates dropped

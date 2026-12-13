@@ -126,6 +126,31 @@ class TopicUpdate(Strict):
     opportunities: list[str]
 
 
+NumberRole = Literal["gap", "offset", "request", "cost", "revenue", "total", "other"]
+
+
+class DossierKeyNumber(KeyNumber):
+    role: NumberRole = Field(description=(
+        "What the figure is, so the page can group them: gap (a shortfall or deficit), offset (savings or new money "
+        "that would shrink a gap), request (spending someone asked for), cost (the price of a project or item), "
+        "revenue (income: taxes, fees, grants), total (a whole budget or levy), other"))
+
+
+class SentenceSource(Strict):
+    field: Literal["what_it_is", "why_it_matters", "who_decides", "next_deadline", "risks", "opportunities", "open_questions"]
+    index: int | None = Field(description="For risks / opportunities / open_questions: which entry (0-based); else null")
+    text: str = Field(description="One sentence copied exactly from that field")
+    evidence: list[str] = Field(description="Evidence ids (E1, E2, ...) that state it; [] only for background that "
+                                            "explains a term and is not about Southborough's record")
+
+
+class TopicDossier(TopicUpdate):
+    """The topic page as the dossier pass writes it: TopicUpdate plus where each sentence comes from."""
+    key_numbers: list[DossierKeyNumber]
+    sources: list[SentenceSource] = Field(description="Every sentence of what_it_is and why_it_matters, and each "
+                                                      "risk, opportunity and open question, with the evidence ids that state it")
+
+
 class DigestItem(Strict):
     section: Category
     topic_id: str

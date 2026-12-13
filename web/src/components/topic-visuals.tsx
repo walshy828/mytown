@@ -96,31 +96,51 @@ export function TimelineLanes({ events, lanes = 5 }: { events: LaneEvent[]; lane
   );
 }
 
+const ROLE: Record<string, string> = {
+  gap: "The gap", offset: "What could close it", total: "Whole budgets", request: "Asked for", cost: "What things cost",
+  revenue: "Money coming in", other: "Other figures",
+};
+const ROLE_ORDER = ["gap", "offset", "total", "request", "cost", "revenue", "other"];
+
 /**
- * Dollar key numbers drawn to one scale, so a $1.4M gap and a $5,000 grant read at their real size. Each bar names its
- * figure and jumps to its card (where the source is). Estimates are drawn lighter and marked "~".
+ * Dollar key numbers drawn to one scale, so a $1.4M gap and a $5,000 grant read at their real size. When the writer
+ * gave each figure a role, they are grouped (the gap, then what could close it, ...) — still one scale, and nothing is
+ * added up: a bar is only ever a figure the record prints. Each bar jumps to its card (where the source is).
+ * Estimates are drawn lighter and marked "~".
  */
-export function AmountBars({ items }: { items: { label: string; value: string; raw: number; est: boolean; anchor: string }[] }) {
-  const rows = items.filter((n) => n.raw > 0).sort((a, b) => b.raw - a.raw).slice(0, 8);
+export function AmountBars({ items }: { items: { label: string; value: string; raw: number; est: boolean; anchor: string; role?: string | null }[] }) {
+  const rows = items.filter((n) => n.raw > 0).sort((a, b) => b.raw - a.raw).slice(0, 10);
   if (rows.length < 3) return null;
   const most = rows[0].raw;
+  const grouped = rows.some((n) => n.role);
+  const groups = grouped
+    ? ROLE_ORDER.map((r) => ({ role: r, rows: rows.filter((n) => (n.role ?? "other") === r) })).filter((g) => g.rows.length)
+    : [{ role: null as string | null, rows }];
+  const bar = (n: (typeof rows)[number]) => (
+    <li key={n.anchor}>
+      <a href={`#${n.anchor}`} className="group grid grid-cols-[5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-0.5 sm:grid-cols-[5.5rem_minmax(0,22rem)_minmax(0,1fr)]">
+        <span className="text-right font-display text-base font-semibold tabular-nums text-stone-900">{n.est ? "~" : ""}{n.value}</span>
+        <span className="h-3 rounded bg-stone-100 sm:order-last" aria-hidden>
+          <span className={`block h-full rounded ${n.est ? "bg-[var(--brand)]/35" : "bg-[var(--brand)]"}`}
+            style={{ width: `${Math.max(1.5, (100 * n.raw) / most)}%` }} />
+        </span>
+        <span className="col-start-2 truncate text-xs text-stone-600 group-hover:text-[var(--brand)] group-hover:underline sm:col-start-auto sm:text-sm" title={n.label}>{n.label}</span>
+      </a>
+    </li>
+  );
   return (
     <figure className="mb-4 rounded-xl border border-stone-200 bg-white p-4">
-      <figcaption className="mb-3 text-xs text-stone-500">The dollar figures to one scale, largest first. Lighter bars are estimates. Click one for its card and source.</figcaption>
-      <ul className="space-y-2">
-        {rows.map((n) => (
-          <li key={n.anchor}>
-            <a href={`#${n.anchor}`} className="group grid grid-cols-[5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-0.5 sm:grid-cols-[5.5rem_minmax(0,22rem)_minmax(0,1fr)]">
-              <span className="text-right font-display text-base font-semibold tabular-nums text-stone-900">{n.est ? "~" : ""}{n.value}</span>
-              <span className="h-3 rounded bg-stone-100 sm:order-last" aria-hidden>
-                <span className={`block h-full rounded ${n.est ? "bg-[var(--brand)]/35" : "bg-[var(--brand)]"}`}
-                  style={{ width: `${Math.max(1.5, (100 * n.raw) / most)}%` }} />
-              </span>
-              <span className="col-start-2 truncate text-xs text-stone-600 group-hover:text-[var(--brand)] group-hover:underline sm:col-start-auto sm:text-sm" title={n.label}>{n.label}</span>
-            </a>
-          </li>
+      <figcaption className="mb-3 text-xs text-stone-500">
+        The dollar figures to one scale{grouped ? ", grouped by what they are" : ", largest first"}. Lighter bars are estimates. Click one for its card and source.
+      </figcaption>
+      <div className="space-y-4">
+        {groups.map((g) => (
+          <div key={g.role ?? "all"}>
+            {g.role && <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-stone-500">{ROLE[g.role] ?? g.role}</p>}
+            <ul className="space-y-2">{g.rows.map(bar)}</ul>
+          </div>
         ))}
-      </ul>
+      </div>
     </figure>
   );
 }

@@ -20,6 +20,8 @@ import { SectionNav } from "@/components/section-nav";
 import { Clamp } from "@/components/clamp";
 import { AmountBars, BodyBars, TimelineLanes } from "@/components/topic-visuals";
 import { OpenOnHash } from "@/components/open-on-hash";
+import { Cited, SourceNotes } from "@/components/cited";
+import { sourceCtx, type SourceCtx } from "@/lib/sentence-cites";
 import { getEditor } from "@/lib/auth";
 import { citeLines, type Cite, type Curation, curationIndex, type EditorItem, getCiteTitles, getCurations, getEditorContent } from "@/lib/curation";
 import { CurateMenu, UndoCuration } from "@/components/curate";
@@ -106,8 +108,8 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
     : t.items.map((r) => ({ date: r.meeting_date, body: r.board, entry: `${r.item.title}: ${r.item.summary}`, meeting_id: r.meeting_id as number | null })))
     .filter((e) => !cur.event(e.date, e.meeting_id, e.entry));
   const numbers = (data.key_numbers?.length
-    ? data.key_numbers.map((k) => ({ label: k.label, unit: k.unit, value: unitFmt(k.value, k.unit), raw: k.value, est: k.is_estimate, as_of: k.as_of, source: k.source ?? null }))
-    : t.items.flatMap((r) => r.item.amounts.map((a) => ({ label: a.label, unit: "usd", value: usd(a.amount_usd), raw: a.amount_usd, est: a.is_estimate, as_of: r.meeting_date as string | null, source: null as NumberSource | null }))))
+    ? data.key_numbers.map((k) => ({ label: k.label, unit: k.unit, value: unitFmt(k.value, k.unit), raw: k.value, est: k.is_estimate, as_of: k.as_of, source: k.source ?? null, role: k.role ?? null }))
+    : t.items.flatMap((r) => r.item.amounts.map((a) => ({ label: a.label, unit: "usd", value: usd(a.amount_usd), raw: a.amount_usd, est: a.is_estimate, as_of: r.meeting_date as string | null, source: null as NumberSource | null, role: null as string | null }))))
     .filter((n) => !cur.figure(n.unit, n.raw));
   // What the editor added: shown first, marked, never overwritten by AI rewrites.
   const notes = added.filter((a) => a.kind === "summary" || a.kind === "note");
@@ -119,6 +121,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
     ...editorEvents.map((a) => ({ date: a.data.date!, body: a.data.body ?? null, entry: a.body ?? "", meeting_id: null as number | null, added: a as EditorItem | null })),
   ].sort((a, b) => b.date.localeCompare(a.date));
   const from = `/topics/${encodeURIComponent(topicId)}`;
+  const ctx = await sourceCtx(data.sources, from);
   const risks = data.risks ?? [...new Set(t.items.flatMap((r) => r.item.risks))];
   const opps = data.opportunities ?? [...new Set(t.items.flatMap((r) => r.item.opportunities))];
   const questions = data.open_questions ?? [];
@@ -203,15 +206,17 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
       <section className="grid gap-4 lg:grid-cols-[1fr_20rem]">
         <div className="rounded-2xl border border-stone-200 bg-white p-5 md:p-6">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">Catch me up</p>
-          {(data.what_it_is ?? t.topic?.brief) && <p className="mt-2 leading-relaxed text-stone-800 md:text-lg">{data.what_it_is ?? t.topic?.brief}</p>}
+          {(data.what_it_is ?? t.topic?.brief) && <p className="mt-2 leading-relaxed text-stone-800 md:text-lg">
+            {data.what_it_is ? <Cited text={data.what_it_is} field="what_it_is" ctx={ctx} /> : t.topic?.brief}</p>}
           {!data.what_it_is && t.topic?.brief && (
             <p className="mt-2 text-sm text-stone-500">The editor added this topic to follow. A fuller summary appears as meetings and documents about it are read.</p>
           )}
           {data.why_it_matters && (
             <Clamp lines={3} className="mt-4">
-              <p className="leading-relaxed text-stone-700"><span className="font-semibold text-stone-900">Why it matters. </span>{data.why_it_matters}</p>
+              <p className="leading-relaxed text-stone-700"><span className="font-semibold text-stone-900">Why it matters. </span><Cited text={data.why_it_matters} field="why_it_matters" ctx={ctx} /></p>
             </Clamp>
           )}
+          <SourceNotes ctx={ctx} fields={["what_it_is", "why_it_matters"]} className="mt-4" />
         </div>
         <div className="order-first rounded-2xl bg-[var(--brand)] p-5 text-white md:p-6 lg:order-none">
           {next ? (
@@ -329,9 +334,9 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
       {/* Risks / opportunities / questions */}
       {(risks.length > 0 || opps.length > 0 || questions.length > 0) && (
         <section id="outlook" className="grid scroll-mt-28 gap-4 lg:grid-cols-3">
-          <Column title="Risks" tone="red" items={risks} research={research} />
-          <Column title="Opportunities" tone="green" items={opps} research={research} />
-          <Column title="Open questions" tone="sky" items={questions} research={research} />
+          <Column title="Risks" tone="red" items={risks} research={research} field={data.risks ? "risks" : null} ctx={ctx} />
+          <Column title="Opportunities" tone="green" items={opps} research={research} field={data.opportunities ? "opportunities" : null} ctx={ctx} />
+          <Column title="Open questions" tone="sky" items={questions} research={research} field="open_questions" ctx={ctx} />
         </section>
       )}
 
@@ -540,28 +545,32 @@ const TONE = {
   sky: { bar: "border-t-sky-700", title: "text-sky-900", dot: "bg-sky-700", icon: "CircleHelp" as IconName },
 };
 
-function Column({ title, tone, items, research }: { title: string; tone: keyof typeof TONE; items: string[]; research: boolean }) {
+function Column({ title, tone, items, research, field, ctx }: {
+  title: string; tone: keyof typeof TONE; items: string[]; research: boolean;
+  /** The page field these items are (null: gathered from meeting items, so no sentence sources). */ field: string | null; ctx: SourceCtx;
+}) {
   const c = TONE[tone];
+  const line = (x: string, i: number) => (
+    <li key={i} className="flex gap-2"><span aria-hidden className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${c.dot}`} />
+      <span>{field ? <Cited text={x} field={field} index={i} ctx={ctx} /> : x}</span></li>
+  );
   const shown = research ? items : items.slice(0, 3);
   return (
     <div className={`rounded-2xl border border-stone-200 border-t-4 ${c.bar} bg-white p-5`}>
       <h2 className={`flex items-center gap-2 font-display text-xl font-semibold ${c.title}`}><Icon name={c.icon} size={20} />{title}</h2>
       {shown.length ? (
         <ul className="mt-3 space-y-3 text-sm leading-relaxed text-stone-700">
-          {shown.map((x, i) => (
-            <li key={i} className="flex gap-2"><span aria-hidden className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${c.dot}`} />{x}</li>
-          ))}
+          {shown.map(line)}
         </ul>
       ) : <p className="mt-3 text-sm text-stone-500">None noted yet.</p>}
       {!research && (
         <More count={items.length - shown.length} noun="">
           <ul className="space-y-3 text-sm leading-relaxed text-stone-700">
-            {items.slice(shown.length).map((x, i) => (
-              <li key={i} className="flex gap-2"><span aria-hidden className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${c.dot}`} />{x}</li>
-            ))}
+            {items.slice(shown.length).map((x, i) => line(x, i + shown.length))}
           </ul>
         </More>
       )}
+      {field && <SourceNotes ctx={ctx} fields={[field]} className="mt-4" />}
     </div>
   );
 }
