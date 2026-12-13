@@ -40,7 +40,7 @@ export function StageRail({ stage, steps }: { stage: Stage; steps: StageStep[] }
                 </span>
                 <span className={`mt-1 text-xs ${st.state === "current" ? "font-semibold text-stone-900" : st.state === "done" ? "text-stone-700" : "text-stone-400"}`}>
                   {st.label}
-                  <span className="sr-only">: {st.state === "done" ? "done" : st.state === "current" ? "now" : st.state === "missed" ? "none" : "not yet"}</span>
+                  <span className="sr-only">: {st.state === "done" ? "done" : st.state === "current" ? "next" : st.state === "missed" ? "none" : "not yet"}</span>
                 </span>
                 {st.note && <span className="text-[11px] leading-tight text-stone-400">{st.note}</span>}
               </li>
@@ -69,7 +69,7 @@ export function PrepGlance({ meetingId, date, preview, time, packetId, prev, zoo
   const items = preview?.items ?? [];
   const hearings = items.map((it, i) => ({ it, i })).filter((x) => x.it.public_input);
   const due = items.map((it, i) => ({ it, i })).filter((x) => x.it.decision_due).sort((a, b) => a.it.decision_due!.localeCompare(b.it.decision_due!));
-  const decide = items.map((it, i) => ({ it, i })).filter((x) => x.it.ask && x.it.kind !== "minutes" && x.it.kind !== "routine");
+  const decide = items.map((it, i) => ({ it, i })).filter((x) => x.it.ask && !x.it.public_input && !["minutes", "routine", "report"].includes(x.it.kind));
   const pages = new Set(items.flatMap((it) => it.packet.map((p) => p.page)));
   const row = (icon: Parameters<typeof Icon>[0]["name"], children: React.ReactNode) => (
     <li className="flex gap-2.5"><Icon name={icon} size={16} className="mt-0.5 shrink-0 text-stone-500" /><div>{children}</div></li>
@@ -86,7 +86,7 @@ export function PrepGlance({ meetingId, date, preview, time, packetId, prev, zoo
         {preview?.location && row("MapPin", preview.location)}
         {preview?.remote && !zoom && row("Video", preview.remote)}
         {hearings.length > 0 && row("Megaphone", <>You can speak at {hearings.length === 1 ? "the public hearing" : `${hearings.length} public hearings`}: {jump(hearings)}.</>)}
-        {decide.length > 0 && row("Gavel", <>The board is asked to act on {decide.length} {decide.length === 1 ? "item" : "items"}: {jump(decide)}.</>)}
+        {decide.length > 0 && row("Gavel", <>{hearings.length ? "Also before the board" : "Before the board"}: {jump(decide)}.</>)}
         {due.length > 0 && row("CalendarClock", <>Decision deadlines: {due.map((x, k) => (
           <span key={x.i}>{k > 0 && "; "}<a href={`#agenda-${x.i}`} className="text-[var(--brand)] hover:underline">{x.it.title}</a> by {dayOf(x.it.decision_due!)}</span>))}.</>)}
         {packetId && row("Files", <>The <a href={`/documents/${packetId}?${back(meetingId)}`} className="text-[var(--brand)] hover:underline">packet</a> holds the supporting documents.
@@ -138,10 +138,10 @@ function AgendaItem({ it, i, meetingId, packetId, topic, after }: {
         <div className="mt-3">
           <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-stone-500"><Icon name="Files" size={12} />In the packet</p>
           <ul className="mt-1 space-y-1 text-sm">
-            {it.packet.map((p) => (
-              <li key={p.page} className="flex gap-2">
+            {it.packet.map((p, j) => (
+              <li key={j} className="flex gap-2">
                 <a href={`/documents/${packetId}?page=${p.page}&q=${encodeURIComponent(p.quote.slice(0, 160))}&${back(meetingId)}`}
-                  className="shrink-0 rounded border border-stone-200 px-1.5 text-xs leading-5 tabular-nums text-[var(--brand)] hover:border-[var(--brand)]">p. {p.page}</a>
+                  className="shrink-0 self-start rounded border border-stone-200 px-1.5 text-xs leading-5 tabular-nums text-[var(--brand)] hover:border-[var(--brand)]">p. {p.page}</a>
                 <span className="text-stone-700">{tidy(p.what)}</span>
               </li>
             ))}

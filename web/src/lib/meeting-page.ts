@@ -67,7 +67,7 @@ export function meetingStage(m: { meeting_date: string; status: string; docs: { 
   const steps: StageStep[] = [
     { key: "scheduled", label: "Scheduled", state: "done" },
     { key: "agenda", label: "Agenda", state: has("agenda") ? "done" : past ? "missed" : "ahead", note: has("agenda") ? undefined : past ? "none on file" : undefined },
-    { key: "packet", label: "Packet", state: has("packet") ? "done" : past ? "missed" : "ahead", note: has("packet") ? undefined : past ? "none posted" : "not yet" },
+    { key: "packet", label: "Packet", state: has("packet") ? "done" : past ? "missed" : "ahead", note: has("packet") || !past ? undefined : "none posted" },
     { key: "meeting", label: "Meeting", state: past ? "done" : "ahead" },
     { key: "summary", label: "Summary", state: hasSummary ? "done" : "ahead" },
     { key: "minutes", label: "Minutes", state: has("minutes") ? "done" : "ahead", note: has("minutes") ? undefined : past ? "approved at a later meeting" : undefined },
@@ -89,8 +89,8 @@ export type MeetingTopic = {
 };
 
 /** The topics on this meeting's agenda, packet or summary (aliases resolved), each with the latest meeting item on it
- *  before this meeting: "last time this came up". */
-export async function getMeetingTopics(meetingId: number, date: string, ids: (string | null | undefined)[]): Promise<MeetingTopic[]> {
+ *  before this meeting: "last time this came up" (this board's own last session on it first). */
+export async function getMeetingTopics(meetingId: number, date: string, ids: (string | null | undefined)[], board: string): Promise<MeetingTopic[]> {
   const wanted = [...new Set(ids.filter((x): x is string => !!x))];
   const rows = await q<MeetingTopic & { ord: number }>(
     `WITH asked AS (
@@ -110,11 +110,12 @@ export async function getMeetingTopics(meetingId: number, date: string, ids: (st
                CROSS JOIN LATERAL jsonb_array_elements(s.summary->'items') WITH ORDINALITY AS x(it, n)
               WHERE s.town_slug=$1 AND m.meeting_date < $4::date AND s.meeting_id <> $2 AND it->'editor_removed' IS NULL
                 AND (it->>'topic_id'=t.topic_id OR it->>'topic_id' IN (SELECT alias_id FROM topic_aliases WHERE town_slug=$1 AND topic_id=t.topic_id))
-              ORDER BY m.meeting_date DESC, x.n LIMIT 1) AS last
+              -- This board's own last session on it (within six months) first: that is what continues tonight.
+              ORDER BY (b.name = $5 AND m.meeting_date >= $4::date - 183) DESC, m.meeting_date DESC, x.n LIMIT 1) AS last
        FROM resolved r JOIN topics t ON t.town_slug=$1 AND t.topic_id=r.topic_id
       WHERE NOT t.hidden AND t.topic_id !~ '-general$'
       ORDER BY r.ord, t.title`,
-    [TOWN, meetingId, wanted, date]);
+    [TOWN, meetingId, wanted, date, board]);
   return rows.map(({ ord: _ord, ...t }) => t);
 }
 
@@ -163,6 +164,7 @@ export async function getBoardOpenItems(board: string, before: string, days = 12
       WHERE s.town_slug=$1 AND b.name=$2 AND m.meeting_date < $3::date AND m.meeting_date >= $3::date - $4::int
         AND it->'editor_removed' IS NULL AND it->'decision'->>'status' IN ('scheduled','discussed','deferred')
         AND coalesce(it->'decision'->>'next_step', '') <> ''
+        AND coalesce(it->'decision'->>'decide_by', '9999') >= to_char($3::date - 14, 'YYYY-MM-DD')   -- not long past due
       ORDER BY coalesce(it->>'topic_id', it->>'title'), m.meeting_date DESC`,
     [TOWN, board, before, days]).then((r) => r.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8));
 }

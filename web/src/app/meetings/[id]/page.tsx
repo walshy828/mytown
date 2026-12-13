@@ -48,7 +48,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
   const topicIds = [...(preview?.items.map((i) => i.topic_id) ?? []), ...(ai?.summary.items.filter((i) => !i.editor_removed).map((i) => i.topic_id) ?? [])];
   const [corrections, topics, aliases, near, open] = await Promise.all([
     editor ? getMeetingCorrections(id) : Promise.resolve([] as Correction[]),
-    getMeetingTopics(id, m.meeting_date, topicIds),
+    getMeetingTopics(id, m.meeting_date, topicIds, m.board),
     getAliases(topicIds),
     getBoardNeighbors(id, m.board, m.meeting_date),
     stage === "planning" ? getBoardOpenItems(m.board, m.meeting_date) : Promise.resolve([]),
