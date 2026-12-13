@@ -611,7 +611,7 @@ function RoadmapView({ steps, round, off, research }: { steps: Step[]; round: st
             <li key={i} className="relative min-w-0">
               {i > 0 && <span aria-hidden className={`absolute right-1/2 top-3 h-0.5 w-full -translate-y-1/2 ${s.done || isNow ? "bg-[var(--status-done)]" : "bg-stone-200"}`} style={{ marginRight: 12 }} />}
               <a href={`#${s.anchor}`} className="group relative flex flex-col items-center text-center">
-                <span className={`relative grid h-6 w-6 place-items-center rounded-full border-2 ${s.done ? "border-[var(--status-done)] bg-[var(--status-done)] text-white"
+                <span className={`relative z-10 grid h-6 w-6 place-items-center rounded-full border-2${s.done ? "border-[var(--status-done)] bg-[var(--status-done)] text-white"
                   : isNow ? "border-[var(--status-active)] bg-[var(--status-active)] text-white ring-2 ring-[var(--accent)] ring-offset-2" : "border-dashed border-stone-300 bg-white text-stone-500"}`}>
                   {s.done ? <Icon name="Check" size={13} strokeWidth={3} /> : isNow ? <Icon name="ArrowRight" size={13} strokeWidth={3} /> : <BodyIcon name={s.who} size={12} className="" />}
                 </span>
