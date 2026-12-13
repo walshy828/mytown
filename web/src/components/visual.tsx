@@ -158,24 +158,50 @@ export const ATTACHMENTS: { key: "agenda" | "packet" | "minutes" | "video" | "su
 ];
 export type AttachmentKey = (typeof ATTACHMENTS)[number]["key"];
 
+export type AttachmentLink = { href: string; external?: boolean; label?: string };
+
 /** A meeting's attachments as a row of icons: dark when present, faint when not (so "no minutes yet" shows).
- *  Icon-only, so the words are in the label and the page shows AttachmentLegend once above the list. */
-export function AttachmentIcons({ has, className = "" }: { has: Set<AttachmentKey>; className?: string }) {
+ *  Icon-only, so the words are in the label and the page shows AttachmentLegend once above the list.
+ *  With `links`, each present icon opens that file (agenda, packet, minutes, video, summary) in one click. */
+export function AttachmentIcons({ has, links, className = "" }: {
+  has: Set<AttachmentKey>; links?: Partial<Record<AttachmentKey, AttachmentLink>>; className?: string;
+}) {
   const present = ATTACHMENTS.filter((a) => has.has(a.key)).map((a) => a.label.toLowerCase());
+  if (!links) {
+    return (
+      <span className={`inline-flex items-center gap-1.5 ${className}`} role="img"
+        aria-label={present.length ? `Has ${present.join(", ")}` : "Nothing posted yet"}
+        title={present.length ? `Has: ${present.join(", ")}` : "Nothing posted yet"}>
+        {ATTACHMENTS.map((a) => <Icon key={a.key} name={a.icon} size={15} className={has.has(a.key) ? "text-stone-600" : "text-stone-200"} />)}
+      </span>
+    );
+  }
+  const missing = ATTACHMENTS.filter((a) => !has.has(a.key)).map((a) => a.label.toLowerCase());
   return (
-    <span className={`inline-flex items-center gap-1.5 ${className}`} role="img"
-      aria-label={present.length ? `Has ${present.join(", ")}` : "Nothing posted yet"}
-      title={present.length ? `Has: ${present.join(", ")}` : "Nothing posted yet"}>
-      {ATTACHMENTS.map((a) => <Icon key={a.key} name={a.icon} size={15} className={has.has(a.key) ? "text-stone-600" : "text-stone-200"} />)}
+    <span className={`inline-flex items-center gap-0.5 ${className}`}>
+      {ATTACHMENTS.map((a) => {
+        const l = has.has(a.key) ? links[a.key] : undefined;
+        if (!l) return <span key={a.key} className="p-1"><Icon name={a.icon} size={15} className={has.has(a.key) ? "text-stone-600" : "text-stone-200"} /></span>;
+        const label = l.label ?? `Open ${a.label.toLowerCase()}`;
+        return (
+          <a key={a.key} href={l.href} aria-label={label} title={label}
+            {...(l.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+            className="rounded p-1 text-stone-600 hover:bg-[var(--brand)]/10 hover:text-[var(--brand)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]">
+            <Icon name={a.icon} size={15} />
+          </a>
+        );
+      })}
+      {missing.length > 0 && <span className="sr-only">Not posted: {missing.join(", ")}</span>}
     </span>
   );
 }
 
-export function AttachmentLegend({ className = "" }: { className?: string }) {
+export function AttachmentLegend({ className = "", clickable = false }: { className?: string; clickable?: boolean }) {
   return (
     <ul className={`flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-500 ${className}`} aria-label="Key">
       {ATTACHMENTS.map((a) => <li key={a.key} className="inline-flex items-center gap-1"><Icon name={a.icon} size={13} className="text-stone-600" />{a.label}</li>)}
       <li className="inline-flex items-center gap-1"><Icon name="FileText" size={13} className="text-stone-200" />Faint: not posted</li>
+      {clickable && <li className="text-stone-400">Click an icon to open it</li>}
     </ul>
   );
 }

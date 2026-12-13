@@ -151,28 +151,54 @@ export async function getTopic(topicId: string) {
 
 // ---------------- meetings & boards ----------------
 
+/** One posted file of a meeting, for the list's quick links: the first of its kind, and how many of that kind. */
+export type MeetingDocLink = { id: number; url: string; body: boolean; n: number };
+
 export type MeetingListRow = {
   id: number; meeting_date: string; status: string; board: string; board_slug: string; priority: number;
-  kinds: string[]; has_video: boolean; headline: string | null; importance: string | null;
+  kinds: string[]; has_video: boolean; video_url: string | null; headline: string | null; importance: string | null;
+  docs: Partial<Record<"agenda" | "packet" | "minutes", MeetingDocLink>>;
 };
 
-export async function getMeetingList(opts: { board?: string; limit?: number; offset?: number }) {
+/** Meetings for the /meetings list. `when`: held ones newest first (past), coming ones soonest first (upcoming), or
+ *  both (all). `days` limits past meetings to the last N days. `perBoard` keeps only each board's first N rows. */
+export async function getMeetingList(opts: {
+  board?: string; limit?: number; offset?: number; when?: "past" | "upcoming" | "all"; days?: number | null;
+  order?: "newest" | "oldest"; perBoard?: number;
+}) {
+  const when = opts.when ?? "all";
+  const asc = when === "upcoming" || opts.order === "oldest";
   return q<MeetingListRow>(
-    `SELECT m.id, to_char(m.meeting_date,'YYYY-MM-DD') AS meeting_date, m.status, b.name AS board, b.slug AS board_slug, b.priority,
-            coalesce((SELECT array_agg(DISTINCT d.kind) FROM documents d WHERE d.meeting_id=m.id), '{}') AS kinds,
-            coalesce(array_length(m.video_urls, 1), 0) > 0 AS has_video,
+    `WITH base AS (
+       SELECT m.id, m.meeting_date AS d, to_char(m.meeting_date,'YYYY-MM-DD') AS meeting_date, m.status, b.name AS board,
+              b.slug AS board_slug, b.priority, m.video_urls,
+              row_number() OVER (PARTITION BY b.id ORDER BY m.meeting_date ${asc ? "ASC" : "DESC"}, m.id) AS rn
+         FROM meetings m JOIN boards b ON b.id = m.board_id
+        WHERE m.town_slug = $1 AND ($2::text IS NULL OR b.slug = $2)
+          AND ($5::text <> 'past' OR m.meeting_date <= current_date)
+          AND ($5::text <> 'upcoming' OR m.meeting_date > current_date)
+          AND ($6::int IS NULL OR m.meeting_date >= current_date - $6::int))
+     SELECT x.id, x.meeting_date, x.status, x.board, x.board_slug, x.priority,
+            coalesce((SELECT array_agg(DISTINCT d.kind) FROM documents d WHERE d.meeting_id=x.id), '{}') AS kinds,
+            coalesce(array_length(x.video_urls, 1), 0) > 0 AS has_video, x.video_urls[1] AS video_url,
+            coalesce((SELECT jsonb_object_agg(k.kind, k.j) FROM (
+                SELECT DISTINCT ON (d.kind) d.kind,
+                       jsonb_build_object('id', d.id, 'url', d.url, 'body', d.body IS NOT NULL,
+                                          'n', count(*) OVER (PARTITION BY d.kind)) AS j
+                  FROM documents d WHERE d.meeting_id = x.id AND d.kind IN ('agenda','packet','minutes')
+                 ORDER BY d.kind, d.published_at NULLS LAST, d.id) k), '{}') AS docs,
             s.summary->>'headline' AS headline, s.summary->>'importance' AS importance
-       FROM meetings m JOIN boards b ON b.id = m.board_id LEFT JOIN meeting_summaries s ON s.meeting_id = m.id
-      WHERE m.town_slug = $1 AND ($2::text IS NULL OR b.slug = $2)
-      ORDER BY m.meeting_date DESC, b.priority, b.name
+       FROM base x LEFT JOIN meeting_summaries s ON s.meeting_id = x.id
+      WHERE ($7::int IS NULL OR x.rn <= $7::int)
+      ORDER BY x.d ${asc ? "ASC" : "DESC"}, x.priority, x.board
       LIMIT $3 OFFSET $4`,
-    [TOWN, opts.board ?? null, opts.limit ?? 60, opts.offset ?? 0],
+    [TOWN, opts.board ?? null, opts.limit ?? 60, opts.offset ?? 0, when, opts.days ?? null, opts.perBoard ?? null],
   );
 }
 
 export type BoardRow = {
   id: number; slug: string; name: string; priority: number; meetings: number; last_meeting: string | null;
-  next_meeting: string | null; open_seats: number | null;
+  next_meeting: string | null; open_seats: number | null; recent: number;
 };
 
 export async function getBoards() {
@@ -180,6 +206,7 @@ export async function getBoards() {
     `WITH latest AS (SELECT id FROM vacancy_snapshots WHERE town_slug=$1 ORDER BY captured_at DESC LIMIT 1)
      SELECT b.id, b.slug, b.name, b.priority,
             count(m.id) FILTER (WHERE m.status <> 'canceled')::int AS meetings,
+            count(m.id) FILTER (WHERE m.status <> 'canceled' AND m.meeting_date > current_date - 365)::int AS recent,
             to_char(max(m.meeting_date) FILTER (WHERE m.meeting_date <= current_date AND m.status <> 'canceled'),'YYYY-MM-DD') AS last_meeting,
             to_char(min(m.meeting_date) FILTER (WHERE m.meeting_date > current_date AND m.status <> 'canceled'),'YYYY-MM-DD') AS next_meeting,
             (SELECT sum(v.open_seats)::int FROM vacancies v WHERE v.snapshot_id = (SELECT id FROM latest) AND v.board_id = b.id) AS open_seats
