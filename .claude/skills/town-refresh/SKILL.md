@@ -47,6 +47,13 @@ Runs on its own in the `ocr` service. Only act on documents whose text is missin
 the documents); spot-check, then `summarize --town southborough-ma --import DIR/summary-out-*.json`.
 Importing rebuilds the meeting's topic evidence; an item with a new topic id creates a `discovered` topic.
 
+### 2b. Meeting previews — `town-reader` (Haiku) — *built*
+For meetings in the next two weeks whose agenda or packet is new or changed (the nightly `previews` step does the same
+with the API): `towndigest previews --town X --export DIR [--days 14] [--meeting ID ...]` → one agent per few
+`prep-in-<meeting>.md` (one alone for a big packet), each writes `prep-out-<meeting>.json` and runs
+`previews --validate` until OK → spot-check one with a packet → `previews --town X --import DIR/prep-out-*.json`.
+An agenda with no items passes with a caveat. Import refuses a file when the agenda or packet changed since export.
+
 ### 3. Document cards — `town-reader` (Haiku) — *built*
 `cards --town southborough-ma --export DIR --doc ID ...` (or `--doc-type report --high-value`), agents write
 `card-out-<doc>-<part>.json` and run `cards --validate` until OK, spot-check, then `cards --import`.

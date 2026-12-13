@@ -62,6 +62,20 @@ key number; import stores `data.sources` (meeting item / document page links), s
 (`web/src/lib/sentence-cites.ts`). The validator rejects a sentence with a dollar figure or percent its cited evidence
 doesn't print.
 
+## Meeting pages by stage (prep before, summary after)
+
+- `/meetings/<id>` works out the meeting's stage when the page renders (`meetingStage` in `web/src/lib/meeting-page.ts`):
+  Scheduled (no agenda) → Agenda posted → Packet posted → Today → Summary coming → Summarized (→ Minutes), or Canceled.
+  It shows a rail of those steps and a sticky section nav. Before the meeting: Before you go, Agenda, Background, Still open.
+  After it: Summary, What happened, Dates and people, On the agenda, Background, Transcript.
+- The agenda guide comes from meeting previews (Pass P, `worker/towndigest/ai/preview.py`, table `meeting_previews`,
+  migration 0035): one entry per agenda item with its plain meaning, what's asked, public input, decision due date, topic and
+  packet pages (verbatim quotes, checked). Written by the nightly `previews` enrichment step (API) or the agent hand-off
+  (`towndigest previews --export/--validate/--import`, town-refresh step 2b). Stale when the agenda or packet changes.
+  Without one the page shows the agenda as posted.
+- "Last time" on an item or topic is the latest meeting-summary item on that topic, this board's own session first.
+  Design: [docs/meeting-page-design.md](docs/meeting-page-design.md).
+
 ## Topic roadmaps (decision path)
 
 Home's Five cards and the topic page's decision path draw the same stages: `topics.data.roadmap` (3-7 stages of the
