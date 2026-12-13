@@ -25,7 +25,7 @@ export default function DocumentsPage({ searchParams }: PageProps<"/documents">)
   return (
     <div>
       <PageHeader title="Documents"
-        intro="Every file the town has posted on its website, listed by title and sorted by type, board and year. Files marked “worth reading” are the ones the AI will read next; “must-read” files (annual reports, plans, budgets, audits, warrants) are captured in full, with an image of every scanned page." />
+        intro="Every file the town has posted on its website, sorted by type, board and year. Key documents (annual reports, budgets, plans, audits, warrants) open here page by page, with the page as printed beside its text." />
       <Suspense fallback={<Loading />}>
         <Catalog searchParams={searchParams} />
       </Suspense>
@@ -65,6 +65,21 @@ async function Catalog({ searchParams }: { searchParams: Promise<Record<string, 
   };
   const pill = (active: boolean) => `flex justify-between gap-2 rounded px-2 py-1 ${active ? "bg-stone-200 font-medium" : "hover:bg-stone-100"}`;
 
+  const deep = view === "research";
+  const facetList = (
+    <>
+        <Facet title="Type" all={href({ type: undefined, page: undefined })} active={f.type}
+        items={facets.types.map((x) => ({ key: x.value ?? "untriaged", label: x.value ? TYPE_LABEL[x.value] ?? x.value : "Not sorted yet", n: x.n,
+          href: href({ type: x.value ?? "untriaged", page: undefined }) }))} pill={pill} />
+      <Facet title="Board or department" all={href({ board: undefined, page: undefined })} active={f.board}
+        items={facets.boards.filter((x) => x.value).slice(0, 25).map((x) => ({ key: x.value!, label: x.value!.replaceAll("-", " "), n: x.n,
+          href: href({ board: x.value!, page: undefined }) }))} pill={pill} />
+      <Facet title="Year" all={href({ year: undefined, page: undefined })} active={f.year ? String(f.year) : undefined}
+        items={facets.years.filter((x) => x.value).sort((a, b) => Number(b.value) - Number(a.value)).slice(0, 30).map((x) => ({
+          key: x.value!, label: x.value!, n: x.n, href: href({ year: x.value!, page: undefined }) }))} pill={pill} />
+    </>
+  );
+
   if (!t || t.live + t.gone === 0) {
     return <Empty>The catalog is empty. It fills in as the nightly run lists the town&apos;s Document Center and Archive Center.</Empty>;
   }
@@ -72,11 +87,12 @@ async function Catalog({ searchParams }: { searchParams: Promise<Record<string, 
   return (
     <div className="grid gap-8 lg:grid-cols-4">
       <aside className="space-y-6 text-sm lg:col-span-1">
+        {/* Simple view: what a reader needs. Research view: how the collection is doing (read, skipped, not sorted). */}
         <p className="text-stone-600">
-          {t.live.toLocaleString()} files listed{t.archive ? ` (${t.archive} from the Archive Center)` : ""};{" "}
-          {t.keep.toLocaleString()} worth reading ({t.high.toLocaleString()} must-read)
-          {t.untriaged ? <>, {t.untriaged.toLocaleString()} <Link href={href({ type: "untriaged", page: undefined })} className="underline">not sorted yet</Link></> : null}.
-          {t.gone ? <> {t.gone.toLocaleString()} <Link href={href({ gone: f.gone ? undefined : "1" })} className="underline">removed from the site</Link>.</> : null}
+          {t.live.toLocaleString()} files, {t.high.toLocaleString()} of them key documents.
+          {deep && <>{" "}{t.archive ? `${t.archive} from the Archive Center; ` : ""}{t.keep.toLocaleString()} worth reading
+            {t.untriaged ? <>, {t.untriaged.toLocaleString()} <Link href={href({ type: "untriaged", page: undefined })} className="underline">not sorted yet</Link></> : null}.
+            {t.gone ? <> {t.gone.toLocaleString()} <Link href={href({ gone: f.gone ? undefined : "1" })} className="underline">removed from the site</Link>.</> : null}</>}
           {t.last_seen && <span className="block text-xs text-stone-400">Last checked {t.last_seen}</span>}
         </p>
         <SearchBox action="/documents" defaultValue={f.q} label="Search documents"
@@ -90,20 +106,18 @@ async function Catalog({ searchParams }: { searchParams: Promise<Record<string, 
           <h2 className="mb-1 font-semibold text-stone-500">Show</h2>
           <ul>
             <li><Link href={href({ keep: undefined, page: undefined })} className={pill(!f.keep)}>Everything</Link></li>
-            <li><Link href={href({ keep: "high", page: undefined })} className={pill(f.keep === "high")}>Must-read</Link></li>
-            <li><Link href={href({ keep: "yes", page: undefined })} className={pill(f.keep === "yes")}>Worth reading</Link></li>
-            <li><Link href={href({ keep: "no", page: undefined })} className={pill(f.keep === "no")}>Skipped</Link></li>
+            <li><Link href={href({ keep: "high", page: undefined })} className={pill(f.keep === "high")}>Key documents</Link></li>
+            {(deep || f.keep === "yes" || f.keep === "no") && <>
+              <li><Link href={href({ keep: "yes", page: undefined })} className={pill(f.keep === "yes")}>Worth reading</Link></li>
+              <li><Link href={href({ keep: "no", page: undefined })} className={pill(f.keep === "no")}>Skipped</Link></li>
+            </>}
           </ul>
         </div>
-        <Facet title="Type" all={href({ type: undefined, page: undefined })} active={f.type}
-          items={facets.types.map((x) => ({ key: x.value ?? "untriaged", label: x.value ? TYPE_LABEL[x.value] ?? x.value : "Not sorted yet", n: x.n,
-            href: href({ type: x.value ?? "untriaged", page: undefined }) }))} pill={pill} />
-        <Facet title="Board or department" all={href({ board: undefined, page: undefined })} active={f.board}
-          items={facets.boards.filter((x) => x.value).slice(0, 25).map((x) => ({ key: x.value!, label: x.value!.replaceAll("-", " "), n: x.n,
-            href: href({ board: x.value!, page: undefined }) }))} pill={pill} />
-        <Facet title="Year" all={href({ year: undefined, page: undefined })} active={f.year ? String(f.year) : undefined}
-          items={facets.years.filter((x) => x.value).sort((a, b) => Number(b.value) - Number(a.value)).slice(0, 30).map((x) => ({
-            key: x.value!, label: x.value!, n: x.n, href: href({ year: x.value!, page: undefined }) }))} pill={pill} />
+        <div className="hidden space-y-6 lg:block">{facetList}</div>
+        <details className="rounded-lg border border-stone-200 bg-white px-3 py-2 lg:hidden">
+          <summary className="cursor-pointer font-medium text-stone-700">Filter by type, board or year{f.type || f.board || f.year ? " (on)" : ""}</summary>
+          <div className="mt-3 space-y-6">{facetList}</div>
+        </details>
       </aside>
 
       <div className="lg:col-span-3">
@@ -122,10 +136,10 @@ async function Catalog({ searchParams }: { searchParams: Promise<Record<string, 
                 </a>
                 {r.file_ext && r.file_ext !== "pdf" && <span className="text-xs uppercase text-stone-400">{r.file_ext}</span>}
                 <span className="ml-auto flex flex-wrap gap-1.5">
-                  {r.high_value && <Badge tone="brand">must-read</Badge>}
+                  {r.high_value && <Badge tone="brand">key document</Badge>}
                   {/* One icon per row (the type, at the start); the board stays a word. */}
                   {r.board && <Badge>{r.board.replaceAll("-", " ")}</Badge>}
-                  {r.doc_type ? <Badge tone="stone">{TYPE_LABEL[r.doc_type] ?? r.doc_type}</Badge> : <Badge tone="amber">not sorted</Badge>}
+                  {r.doc_type ? <Badge tone="stone">{TYPE_LABEL[r.doc_type] ?? r.doc_type}</Badge> : deep ? <Badge tone="stone">not sorted</Badge> : null}
                   {r.collection && <Badge tone="sky">archive</Badge>}
                 </span>
               </li>

@@ -173,6 +173,14 @@ active section marked); on phones What happens next comes first and Why it matte
 (`components/clamp.tsx`); every "+N more in Research view" / "switch to Research" note on the topic page is now
 "Show N more" opening in place (`components/more.tsx`, native details). Other pages still have Research-only notes.
 
+Step 4 done 2026-12-13: Decisions grouped by topic (a busy topic shows two, the rest open in place; 8 topics, then
+"Show N more topics"), every decision row links to the exact meeting item it comes from (`ItemRow.idx`), page intro
+shortened with a Help popover. Calendar: one row per body per day with that day's items under it (same item written
+by several meetings shown once, "Board of Health meeting" items that only restate the row dropped, Northborough boards
+tagged). Meeting page: item kinds are identity chips with icons ("Getting attention" amber → "Being discussed", "Good to
+know" chip dropped), Decided / Next as labeled rows, back link → All meetings. Documents: plain-reader wording ("key
+documents"; worth-reading / skipped / not sorted only in Research), filters fold into one block on phones.
+
 
 1. `<Source>` component + route every cite through the in-site reader (1a, 1b). Mostly plumbing; biggest trust win.
 2. Reader: page image view, readable text, phone navigation (1e); video timestamp chips (1f).

@@ -57,7 +57,7 @@ export type BadgeTone = "stone" | "red" | "green" | "amber" | "sky" | "brand";
 export const CATEGORY: Record<string, { label: string; tone: BadgeTone }> = {
   must_know: { label: "Must know", tone: "brand" },
   money: { label: "Money", tone: "stone" },
-  attention: { label: "Getting attention", tone: "amber" },
+  attention: { label: "Being discussed", tone: "stone" },
   nice: { label: "Good to know", tone: "stone" },
 };
 

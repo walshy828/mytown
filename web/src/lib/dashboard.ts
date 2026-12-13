@@ -5,14 +5,16 @@ import type { NumberSource } from "./source";
 
 /** A summary item with the meeting it came from. */
 export type ItemRow = { meeting_id: number; meeting_date: string; board: string; priority: number; item: SummaryItem;
+  /** The item's place in its meeting summary (the meeting page's #item-N). */ idx?: number;
   /** topic_mentions.ref of this item ('mi:<meeting>:<index>'), on topic pages only */ ref?: string };
 
 const ITEM_SELECT = `
-  SELECT s.meeting_id, to_char(m.meeting_date,'YYYY-MM-DD') AS meeting_date, b.name AS board, b.priority, it AS item
+  SELECT s.meeting_id, to_char(m.meeting_date,'YYYY-MM-DD') AS meeting_date, b.name AS board, b.priority, it AS item,
+         (x.ord - 1)::int AS idx
     FROM meeting_summaries s
     JOIN meetings m ON m.id = s.meeting_id
     JOIN boards b ON b.id = m.board_id
-    CROSS JOIN LATERAL jsonb_array_elements(s.summary->'items') it
+    CROSS JOIN LATERAL jsonb_array_elements(s.summary->'items') WITH ORDINALITY AS x(it, ord)
    WHERE s.town_slug = $1 AND it->'editor_removed' IS NULL`;
 
 /** Decisions still ahead: scheduled/discussed items from the last N days, soonest deadline first. */

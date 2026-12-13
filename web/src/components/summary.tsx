@@ -2,6 +2,7 @@ import type { MeetingSummary, SummaryItem } from "@/lib/data";
 import { Hl, Mark } from "@/lib/highlight";
 import { Icon, IconHeading, MoneyTag, StatusPill, VoteDots } from "./visual";
 import { CorrectionNotes } from "./correction-notes";
+import type { IconName } from "@/lib/visual";
 
 /** "0:02:06" → "2:06"; "1:11:30" stays. */
 const clock = (t: string) => t.replace(/^0:0?(?=\d:)/, "").replace(/^0:(?=\d\d:)/, "");
@@ -11,11 +12,13 @@ const stop = (t: string) => t.trim().replace(/[.\s]+$/, "");
 const dayOf = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d)
   ? new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : d;
 
-const CATEGORY: Record<string, { label: string; cls: string }> = {
-  must_know: { label: "Must know", cls: "bg-[var(--brand)]/10 text-[var(--brand-ink)] font-medium" },
-  money: { label: "Money", cls: "bg-stone-100 text-stone-800" },
-  attention: { label: "Getting attention", cls: "bg-amber-50 text-amber-900" },
-  nice: { label: "Good to know", cls: "bg-stone-100 text-stone-700" },
+/** What kind of item it is: identity, so an icon and a pale tint, never a status color (docs/visual-language.md).
+ *  "Good to know" is the default and gets no chip: a label on every item says nothing. */
+const CATEGORY: Record<string, { label: string; cls: string; icon: IconName } | null> = {
+  must_know: { label: "Must know", cls: "bg-[var(--brand)]/10 text-[var(--brand-ink)] font-medium", icon: "Target" },
+  money: { label: "Money", cls: "bg-stone-100 text-stone-800", icon: "Banknote" },
+  attention: { label: "Being discussed", cls: "bg-stone-100 text-stone-700", icon: "MessagesSquare" },
+  nice: null,
 };
 
 const usd = (n: number) =>
@@ -61,13 +64,13 @@ function Item({ it, videoId, id, n, controls }: { it: SummaryItem; videoId: stri
       </li>
     );
   }
-  const cat = CATEGORY[it.category] ?? CATEGORY.nice;
+  const cat = CATEGORY[it.category] ?? null;
   const d = it.decision;
   return (
     <li id={id} className={`scroll-mt-24 rounded-lg border bg-white p-4 ${n != null ? "border-amber-400 ring-2 ring-amber-200" : "border-stone-200"}`}>
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="font-medium">{it.title}</h3>
-        <Badge className={cat.cls}>{cat.label}</Badge>
+        {cat && <Badge className={`inline-flex items-center gap-1 ${cat.cls}`}><Icon name={cat.icon} size={12} />{cat.label}</Badge>}
         {it.tax_impact.level !== "none" && it.tax_impact.level !== "unknown" && <MoneyTag>tax impact: {it.tax_impact.level}</MoneyTag>}
         {d.status === "voted" && <StatusPill kind="done">voted</StatusPill>}
       </div>
@@ -85,10 +88,26 @@ function Item({ it, videoId, id, n, controls }: { it: SummaryItem; videoId: stri
       )}
       {d.vote && <p className="mt-2 text-sm text-stone-500"><VoteDots vote={d.vote} /></p>}
       {(d.outcome || d.next_step) && (
-        <p className="mt-1 text-sm text-stone-600">
-          {d.outcome && <>Decided: {stop(d.outcome)}. </>}
-          {d.next_step && <>Next: {stop(d.next_step)}{d.decided_by_body ? ` — ${d.decided_by_body}` : ""}{d.decide_by ? `, by ${dayOf(d.decide_by)}` : ""}.</>}
-        </p>
+        <dl className="mt-2 space-y-1 text-sm text-stone-700">
+          {d.outcome && (
+            <div className="flex gap-2">
+              <dt className="flex w-[4.5rem] shrink-0 items-center gap-1 font-medium text-stone-900"><Icon name="Gavel" size={13} className="text-stone-500" />Decided</dt>
+              <dd>{stop(d.outcome)}.</dd>
+            </div>
+          )}
+          {d.next_step && (
+            <div className="flex gap-2">
+              <dt className="flex w-[4.5rem] shrink-0 items-center gap-1 font-medium text-stone-900"><Icon name="ArrowRight" size={13} className="text-stone-500" />Next</dt>
+              <dd>{stop(d.next_step)}{(() => {
+                // Name the body only when the sentence doesn't already ("…ABCC approval is still needed").
+                const body = d.decided_by_body && !d.next_step.toLowerCase().includes(d.decided_by_body.replace(/\s*\(.*\)$/, "").toLowerCase().replace(/^(the |state )/, ""))
+                  ? d.decided_by_body : null;
+                const parts = [body, d.decide_by ? `by ${dayOf(d.decide_by)}` : null].filter(Boolean);
+                return parts.length ? ` (${parts.join(", ")})` : "";
+              })()}.</dd>
+            </div>
+          )}
+        </dl>
       )}
       {it.tax_impact.note && <p className="mt-1 text-xs text-stone-500">{it.tax_impact.note}</p>}
       {videoId && it.transcript_times.length > 0 && (

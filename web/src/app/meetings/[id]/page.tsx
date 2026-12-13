@@ -46,7 +46,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
       <div>
         {from
           ? <Link href={from.href} className="text-sm text-stone-500 hover:underline">← Back to {from.label}</Link>
-          : <Link href="/" className="text-sm text-stone-500 hover:underline">← Overview</Link>}
+          : <Link href="/meetings" className="text-sm text-stone-500 hover:underline">← All meetings</Link>}
         <h1 className="mt-2 flex items-center gap-2.5 text-2xl font-semibold"><BodyIcon name={m.board} size={24} />{m.board}</h1>
         <p className="text-stone-600">{date}{m.status === "canceled" && " · canceled"}</p>
       </div>
