@@ -6,6 +6,7 @@ import { Empty, fmtDate, Loading, PageHeader, Section } from "@/components/ui";
 import { Help } from "@/components/help";
 import { BodyIcon, GoalTag, Icon } from "@/components/visual";
 import { More } from "@/components/more";
+import { AgendaGrid } from "@/components/agenda-grid";
 import { bodyKey, itemKey, otherTown, restatesRow } from "@/lib/calendar";
 import { tidy } from "@/lib/dates";
 import { getMeetings } from "@/lib/data";
@@ -32,6 +33,7 @@ async function Decisions({ searchParams }: { searchParams: PageProps<"/decisions
   const [view, sp] = await Promise.all([getView(), searchParams]);
   const deep = view === "research";
   const query = sectionQuery(sp);
+  const grid = sp.cal === "grid";
   const header = (
     <>
       <PageHeader title="Decisions"
@@ -63,14 +65,21 @@ async function Decisions({ searchParams }: { searchParams: PageProps<"/decisions
   return (
     <div className="space-y-10">
       {header}
-      <div className="grid gap-10 lg:grid-cols-5">
-        <Section title="Decisions ahead, most important first" className="lg:col-span-3">
-          <Open research={deep} />
-        </Section>
-        <Section title="Calendar" className="lg:col-span-2">
-          <Calendar deep={deep} />
-        </Section>
-      </div>
+      {grid ? (
+        <>
+          <Section title="Decisions ahead, most important first"><Open research={deep} /></Section>
+          <Section title="Calendar by board and week" action={<CalendarToggle grid={grid} />}><Calendar deep={deep} grid={grid} /></Section>
+        </>
+      ) : (
+        <div className="grid gap-10 lg:grid-cols-5">
+          <Section title="Decisions ahead, most important first" className="lg:col-span-3">
+            <Open research={deep} />
+          </Section>
+          <Section title="Calendar" className="lg:col-span-2" action={<CalendarToggle grid={grid} />}>
+            <Calendar deep={deep} grid={grid} />
+          </Section>
+        </div>
+      )}
       <Section title={deep ? "Votes in the last 90 days" : "Recent votes"}>
         <Votes days={deep ? 90 : 30} />
       </Section>
@@ -136,7 +145,17 @@ function weekOf(date: string) {
   return d.toISOString().slice(0, 10);
 }
 
-async function Calendar({ deep }: { deep: boolean }) {
+function CalendarToggle({ grid }: { grid: boolean }) {
+  const cls = (on: boolean) => `inline-flex items-center gap-1 rounded-md px-2 py-0.5 ${on ? "bg-[var(--brand)] text-white" : "text-[var(--brand)] hover:underline"}`;
+  return (
+    <span className="inline-flex items-center gap-1 text-xs" role="group" aria-label="Calendar layout">
+      <Link href="/decisions" className={cls(!grid)} aria-pressed={!grid}><Icon name="ListChecks" size={13} />List</Link>
+      <Link href="/decisions?cal=grid" className={cls(grid)} aria-pressed={grid}><Icon name="CalendarDays" size={13} />By board</Link>
+    </span>
+  );
+}
+
+async function Calendar({ deep, grid }: { deep: boolean; grid: boolean }) {
   const [meetings, deadlines] = await Promise.all([getMeetings(0, deep ? 60 : 42), getDeadlines()]);
   const days = new Map<string, Day>();
   const day = (date: string, body: string | null) => {
@@ -159,6 +178,7 @@ async function Calendar({ deep }: { deep: boolean }) {
   const entries = [...days.values()].sort((a, b) => a.date.localeCompare(b.date) || Number(!a.meeting) - Number(!b.meeting));
   if (!entries.length) return <Empty>Nothing posted yet for the coming weeks.</Empty>;
 
+  if (grid) return <AgendaGrid entries={entries} showMinor={deep} />;
   const weeks = new Map<string, Day[]>();
   for (const e of entries) weeks.set(weekOf(e.date), [...(weeks.get(weekOf(e.date)) ?? []), e]);
   const item = (x: Day["items"][number], i: number) => (

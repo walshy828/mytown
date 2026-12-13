@@ -173,6 +173,15 @@ active section marked); on phones What happens next comes first and Why it matte
 (`components/clamp.tsx`); every "+N more in Research view" / "switch to Research" note on the topic page is now
 "Show N more" opening in place (`components/more.tsx`, native details). Other pages still have Research-only notes.
 
+Step 4 done 2026-12-13 (§4 visuals): Home's Five cards carry a mini decision path (`MiniPath`: done check, next ringed,
+later hollow, board icons; steps from `lib/decision-path.ts`, shared with the topic page) and a money bar (`MoneyBar`);
+"Why it matters" clamps to one line in Simple. Decisions has a "By board" calendar (`?cal=grid`, `components/agenda-grid.tsx`:
+weeks across, boards down, navy date tiles). Money: the fees chart uses brand ink (`BarChart ink`), long bar labels wrap
+instead of truncating, and "Source:" footnotes are chips (`SourceFoot` for cited pages, `SourceTag` for named sources
+with no page). Documents shows a page-1 thumbnail for key documents (`components/page-thumb.tsx`; hides itself when no
+picture is held). `BoardSeats` (`components/board-seats.tsx`) puts the seat grid on decision rows, the meeting page and
+government body pages. Not yet: seat grids on topic pages and the Five.
+
 Step 4 done 2026-12-13: Decisions grouped by topic (a busy topic shows two, the rest open in place; 8 topics, then
 "Show N more topics"), every decision row links to the exact meeting item it comes from (`ItemRow.idx`), page intro
 shortened with a Help popover. Calendar: one row per body per day with that day's items under it (same item written

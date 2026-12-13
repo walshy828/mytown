@@ -8,7 +8,8 @@ import { nextStep, shortDecider } from "@/components/topic-bits";
 import { AreaMark, BodyChain, BodyIcon, BodyName, GoalTag, Icon } from "@/components/visual";
 import type { IconName } from "@/lib/visual";
 import { Badge, CATEGORY, fmtDate, Loading, Section, usd } from "@/components/ui";
-import { getTopic, type ItemRow } from "@/lib/dashboard";
+import { getTopic } from "@/lib/dashboard";
+import { decisionPath, type Step } from "@/lib/decision-path";
 import { type Area, getAreas, inArea } from "@/lib/areas";
 import { getGoalTitles, getTopicAliases, getTopicRankHistory, getTopicScore, getTopicScores, type TopicScore } from "@/lib/priority";
 import { getView } from "@/lib/view";
@@ -17,6 +18,7 @@ import { type NumberSource } from "@/lib/source";
 import { Source, SourceList } from "@/components/source";
 import { More } from "@/components/more";
 import { SectionNav } from "@/components/section-nav";
+import { DeciderSeats } from "@/components/board-seats";
 import { Clamp } from "@/components/clamp";
 import { AmountBars, BodyBars, TimelineLanes } from "@/components/topic-visuals";
 import { OpenOnHash } from "@/components/open-on-hash";
@@ -41,34 +43,6 @@ const unitFmt = (v: number, unit: string) =>
 
 const long = (d: string) => fmtDate(d, { month: "long", day: "numeric", year: "numeric" });
 const short = (d: string) => fmtDate(d, { month: "short", day: "numeric", year: "numeric" });
-
-type Step = { date: string | null; who: string | null; what: string; done: boolean; meeting_id?: number | null };
-
-/**
- * The decision path, built from the record: votes already taken on this topic, decisions still ahead
- * (with their deciding body and date), and the topic's next deadline. Sorted by date.
- */
-function decisionPath(items: ItemRow[], next: ReturnType<typeof nextStep>, research: boolean): Step[] {
-  const today = new Date().toISOString().slice(0, 10);
-  const done: Step[] = [], ahead: Step[] = [];
-  const seen = new Set<string>();
-  // The topic's own next deadline goes first, so it wins over item-level steps on the same date.
-  if (next) (next.past ? done : ahead).push({ date: next.date, who: next.body, what: next.what, done: next.past });
-  if (next?.date) seen.add(`${next.date}|${next.body}`);
-  for (const r of [...items].reverse()) {
-    const d = r.item.decision;
-    if (d.status === "voted") {
-      const k = `${r.meeting_date}|${(d.outcome ?? r.item.title).toLowerCase().slice(0, 50)}`;
-      if (!seen.has(k)) { seen.add(k); done.push({ date: r.meeting_date, who: r.board, what: d.outcome ?? r.item.title, done: true, meeting_id: r.meeting_id }); }
-    } else if (["scheduled", "discussed"].includes(d.status) && d.next_step && (research ? true : !!d.decide_by) && (!d.decide_by || d.decide_by >= today)) {
-      const who = d.decided_by_body ?? r.board;
-      const k = `${d.decide_by}|${who}`;
-      if (!seen.has(k)) { seen.add(k); ahead.push({ date: d.decide_by, who, what: d.next_step, done: false, meeting_id: r.meeting_id }); }
-    }
-  }
-  const byDate = (a: Step, b: Step) => (a.date ?? "9999").localeCompare(b.date ?? "9999");
-  return [...done.sort(byDate), ...ahead.sort(byDate)];
-}
 
 /** Where a key number is printed: the meeting item (and packet page) that opens with the figure highlighted. */
 function SourceLinks({ src, n, from }: { src: NumberSource | null; n: number; from: string }) {
@@ -290,7 +264,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
           {data.who_decides && (
             <div className="mb-5 rounded-xl border border-[var(--brand)]/15 bg-sky-50/50 p-4">
               <p className="text-xs font-semibold uppercase tracking-wide text-[var(--brand)]">Who has the final say</p>
-              {shortDecider(data.who_decides) && <BodyChain names={shortDecider(data.who_decides)!.split(" → ")} className="mt-1.5 font-medium text-stone-900" />}
+              {shortDecider(data.who_decides) && <DeciderSeats names={shortDecider(data.who_decides)!.split(" → ")} size={14} className="mt-1.5 font-medium text-stone-900" />}
               <p className="mt-1 text-sm text-stone-700">{data.who_decides}</p>
             </div>
           )}

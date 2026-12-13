@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SourceTag } from "@/components/source";
 import { Suspense } from "react";
 import { MoneyRow } from "@/components/blocks";
 import { BarChart, IndexChart, LineChart, type Fmt, type IndexSeries } from "@/components/charts";
@@ -286,7 +287,7 @@ async function Budget() {
                 <WaffleDrill trees={trees} years={waffleYears} initialYear={waffleYears.includes(2026) ? 2026 : waffleYears[waffleYears.length - 1]}
                   requestedYears={[...requestedYears]} />
                 <HowToRead help={DRILL_HELP} />
-                <p className="mt-2 text-xs text-stone-400">Source: Town budget documents; Northborough-Southborough school district budget books</p>
+                <p className="mt-2"><SourceTag>Town budget documents; Northborough-Southborough school district budget books</SourceTag></p>
               </div>
               <details className="mt-3 max-w-3xl text-sm">
                 <summary className="cursor-pointer text-stone-500">Show the top level as a list</summary>

@@ -1,5 +1,6 @@
 import { citeHref } from "@/lib/source";
 import Link from "next/link";
+import { PageThumb } from "@/components/page-thumb";
 import { dayOf } from "@/lib/dates";
 import { Suspense } from "react";
 import { Badge, Empty, Loading, PageHeader } from "@/components/ui";
@@ -132,6 +133,10 @@ async function Catalog({ searchParams }: { searchParams: Promise<Record<string, 
             {shown.map((r) => (
               <li key={`${r.source}:${r.item_id}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2">
                 <span className="w-12 shrink-0 text-stone-500">{r.year ?? ""}</span>
+                {/* Key documents show their first page; the picture is hidden when we hold none. */}
+                {r.high_value && r.document_id && r.status !== "gone" && (
+                  <a href={citeHref({ doc: r.document_id, page: 1 })} tabIndex={-1} aria-hidden className="self-start"><PageThumb doc={r.document_id} title={r.title} /></a>
+                )}
                 <a href={citeHref({ url: r.url })} className={`inline-flex items-start gap-2 ${r.status === "gone" ? "text-stone-400 line-through" : "font-medium text-[var(--brand)] hover:underline"}`}>
                   <Icon name={docTypeIcon(r.doc_type)} size={15} className="mt-[3px] text-stone-500" />{r.title}
                 </a>

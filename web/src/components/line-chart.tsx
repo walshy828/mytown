@@ -1,5 +1,6 @@
 "use client";
 
+import { SourceTag } from "@/components/source";
 import { useState } from "react";
 import { C, Caption, indexAt, niceTicks, TableView, Tooltip, TrendNote, type Pt } from "@/components/chart-parts";
 import { HowToRead } from "@/components/help";
@@ -157,7 +158,7 @@ export function LineChart({ title, subtitle, points, fmt, axisFmt, zeroBased = f
       {cpath && <p className="text-xs text-stone-500"><span className="mr-1 inline-block w-4 border-t-2 border-dashed border-stone-400 align-middle" />{compareName ?? "Before adjustment"}</p>}
       {secondary && <p className="text-xs text-stone-500"><span className="mr-1 inline-block h-2.5 w-4 rounded-sm bg-[#2a78d6]/10 align-middle" />Shaded gap = room left under the limit</p>}
       <TrendNote points={pts} help={help} prefix={trendPrefix} />
-      {source && <p className="text-xs text-stone-400">Source: {source}</p>}
+      {source && <p className="mt-2"><SourceTag>{source}</SourceTag></p>}
       {help && <HowToRead help={help} />}
       <TableView rows={pts} valueLabel={secondary ? primaryName : title} fmt={f}
         more={[...(secondary && sec ? [{ name: secondary.name, fmt: f, points: sec }] : []), ...(ratio && rat ? [{ name: ratio.name, fmt: rf, points: rat }] : [])]} />
@@ -228,7 +229,7 @@ export function IndexChart({ title, subtitle, series, source, help }: {
         </svg>
         {tip && <Tooltip {...tip} />}
       </div>
-      {source && <p className="text-xs text-stone-400">Source: {source}</p>}
+      {source && <p className="mt-2"><SourceTag>{source}</SourceTag></p>}
       {help && <HowToRead help={help} />}
     </figure>
   );

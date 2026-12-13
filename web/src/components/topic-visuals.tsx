@@ -1,4 +1,6 @@
-import { BodyIcon } from "./visual";
+import type { Step } from "@/lib/decision-path";
+import { fmtDate, usd } from "./ui";
+import { BodyIcon, Icon } from "./visual";
 
 /**
  * Small pictures for a topic page (docs/visual-language.md: amounts as shapes with the number beside them, identity in
@@ -144,5 +146,61 @@ export function AmountBars({ items }: { items: { label: string; value: string; r
         ))}
       </div>
     </figure>
+  );
+}
+
+/**
+ * Where a topic is on its way to a decision, as a rail of dots (Home's Five cards): votes already taken (check), the
+ * step that comes next (filled, ringed) and the ones after it (hollow), each with its board's icon. The words are
+ * written under the rail, so the picture only helps you scan.
+ */
+export function MiniPath({ steps, max = 5, className = "" }: { steps: Step[]; max?: number; className?: string }) {
+  if (!steps.length) return null;
+  const doneN = steps.filter((s) => s.done).length;
+  const nowAt = steps.findIndex((s) => !s.done);
+  // Keep the latest done step and what's ahead; older votes fold into "+N".
+  const from = Math.max(0, Math.min(doneN - 1, nowAt < 0 ? steps.length - 1 : nowAt - 1));
+  const shown = steps.slice(from, from + max), hidden = steps.length - from - shown.length;
+  const now = nowAt >= 0 ? steps[nowAt] : null;
+  const label = (s: Step) => `${s.done ? "Done" : s === now ? "Next" : "Later"}: ${s.who ?? "step"}${s.date ? `, ${fmtDate(s.date, { month: "short", day: "numeric" })}` : ""}. ${s.what}`;
+  return (
+    <div className={className}>
+      <ol className="flex items-center" aria-label="Decision path">
+        {from > 0 && <li className="mr-1.5 text-[11px] text-stone-500" title={`${from} earlier step${from === 1 ? "" : "s"}`}>+{from}</li>}
+        {shown.map((s, i) => {
+          const isNow = s === now;
+          const look = s.done ? "border-[var(--status-done)] bg-white text-[var(--status-done)]"
+            : isNow ? "border-[var(--brand)] bg-[var(--brand)] text-white ring-2 ring-[var(--accent)] ring-offset-1"
+            : "border-dashed border-stone-300 bg-white text-stone-500";
+          return (
+            <li key={i} className="flex items-center" title={label(s)}>
+              {i > 0 && <span aria-hidden className={`h-px w-4 sm:w-6 ${s.done ? "bg-[var(--status-done)]" : "bg-stone-300"}`} />}
+              <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full border ${look}`}>
+                {s.done ? <Icon name="Check" size={13} /> : <BodyIcon name={s.who} size={13} className="" />}
+              </span>
+              <span className="sr-only">{label(s)}</span>
+            </li>
+          );
+        })}
+        {hidden > 0 && <li className="ml-1.5 text-[11px] text-stone-500" title={`${hidden} more step${hidden === 1 ? "" : "s"} after these`}>+{hidden}</li>}
+      </ol>
+      <p className="mt-1 text-xs text-stone-600">
+        {now ? <><span className="font-medium text-stone-800">Next: </span>{now.who ?? "decision"}{now.date ? `, ${fmtDate(now.date, { month: "short", day: "numeric" })}` : ""}</>
+          : <span>{doneN} step{doneN === 1 ? "" : "s"} done, none scheduled</span>}
+      </p>
+    </div>
+  );
+}
+
+/** Money at stake: a `$` glyph, a bar sized by the topic's money weight (0–1 against the other topics), the amount. */
+export function MoneyBar({ usd: amount, weight, className = "" }: { usd: number; weight: number; className?: string }) {
+  return (
+    <div className={`flex items-center gap-2 ${className}`} role="img" aria-label={`${usd(amount)} at stake`}>
+      <Icon name="Banknote" size={16} className="shrink-0 text-stone-500" />
+      <span className="h-2 flex-1 rounded-full bg-stone-100" aria-hidden>
+        <span className="block h-full rounded-full bg-[var(--brand-ink)]" style={{ width: `${Math.max(6, Math.min(100, Math.round(weight * 100)))}%` }} />
+      </span>
+      <span className="font-display text-sm font-semibold tabular-nums text-stone-900">{usd(amount)}</span>
+    </div>
   );
 }

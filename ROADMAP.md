@@ -19,6 +19,7 @@ A place to get ideas out and work out how they fit. Not a commitment list.
 | 8 | [Editor curation: remove, hide, add, correct](docs/admin-curation-design.md) | `shipped` 2026-12-11 (all seven steps) |
 | 9 | [What's next: everything left, in order](#9-whats-next-everything-left-in-order) | `ready`, written 2026-12-11 |
 | 10 | [School newsletters and each school's Five](docs/school-updates-design.md) | `building`: steps one and two shipped 2026-12-12 (collector, summaries, Fives, My schools + Your Five, RSS); next: /schools/updates, monthly focus page |
+| 11 | [Visit analytics: what residents look at, what nobody sees](#11-visit-analytics-what-residents-look-at-what-nobody-sees) | `idea`, added 2026-12-13 |
 
 ---
 
@@ -634,6 +635,70 @@ histories and "did it do what it said" (/government), topics with dossiers, rank
 - Section 1 open questions (audience, influence, following) and section 2 open questions 4-5 (outcome rubric,
   police logs and permits as statistics feeds).
 - Money page gaps: CPA, water and Algonquin regional debt need their source documents.
+
+---
+
+## 11. Visit analytics: what residents look at, what nobody sees
+
+_Added 2026-12-13. Status: `idea`._
+
+### Idea
+Today only topic pages count readers (`topic_views_daily`, unique readers per day, feeding up to 10 points of "reader
+interest" in the score; `web/src/lib/views.ts`, `worker/towndigest/rank.py`). Widen that to every kind of page, then use
+it two ways: show residents what is getting attention, and show editors where attention is missing.
+
+### What to count
+One privacy-safe view event per page kind and item, same method as today (daily salt, hashed viewer, Do Not Track and
+Global Privacy Control honored, bots and editors skipped, no accounts, nothing personal stored):
+- Topics (already done), decisions, meetings (and a meeting item), documents (and the page read), budget pages and
+  budget documents, goals, `/schools` and each school page, Algonquin, /who-serves, /government departments.
+- Also useful, still anonymous: searches typed (terms only, no IDs), what a "What can I do?" or follow click leads to,
+  and the quoted passages and key-number source links people open.
+- Needs a generic table, e.g. `page_views_daily (town_slug, kind, item_id, day, uniques)`, next to the topic one.
+  The topic table can stay as is or be folded in.
+
+### Use 1: bubble up what's hot (for residents)
+- A "Hot right now" strip on the home page: the items with the biggest jump in unique readers over the last 7 days
+  versus their own normal, across kinds (a topic, a decision, a budget document, a school). Show the kind icon and
+  word, never a bare count. Needs a floor (like the current 25 readers in 14 days) so a handful of visits can't
+  surface anything.
+- "Recently viewed by others" and "most read this week" on topic, school and budget pages.
+- Ranking: extend reader interest in `rank.py` / `priority.ts` (kept in step) from topics to other ranked lists, with the
+  same cap so attention never outweighs what the record says matters.
+
+### Use 2: see what's being missed (for editors)
+- A coverage view in Admin: each Select Board goal and strategic initiative (`goals.yaml`, /goals) next to its
+  readers, its meeting and document activity, and the date it last moved. Flag the ones with real activity and few
+  readers ("important, unseen") and the ones with readers and no activity ("people care, nothing is happening").
+- Goals with no views at all in 30 days, and topics tagged to a goal that nobody opens, become a to-do list for what
+  to feature, rewrite or promote (Five boost, home page placement, newsletter).
+- Trend lines per kind and goal so a board can see whether a push on an issue changed attention.
+- Optional later: a MCP read tool (`attention`) so Claude can answer "which goals get no attention?"
+
+### Challenges
+- **Small town, small numbers.** A few hundred readers means noisy ranks and, worse, a possible way to single people
+  out. Keep a minimum count before showing anything, show ranges not exact counts, and never show per-person paths.
+- **Popularity is not importance.** A sewer-bill scare out-reads a zoning bylaw that matters more. Show attention
+  beside importance, and keep the cap on how far it can move the score.
+- **Gaming and bots.** Reuse the bot filter, one count per viewer per day, ignore editors. A shared link spike should
+  count once per person, not once per refresh.
+- **Privacy promise.** Say what is counted on the About page. No cookies beyond the existing random viewer id, no
+  third-party analytics scripts, no IP storage. Delete raw hits after a day (as now); keep only daily counts.
+- **Feedback loop.** Hot items get more visits because they are shown as hot. Rank the jump against an item's own
+  baseline and decay it quickly.
+
+### Proposal: smallest useful first
+1. Generic page-view table and a `recordView(kind, id)` for meetings, documents, budget, goals and schools; reuse the
+   existing skip rules. Counts only, nothing shown yet.
+2. Admin → "Attention" tab: goals and initiatives against readers and activity, flagged as above.
+3. "Hot right now" on the home page with the floor and cross-kind ranking; extend `rank.py` and `priority.ts` together.
+4. Per-page "most read this week" and the search-terms report.
+
+### Open questions for you
+1. Which goes first, the editor view (goals nobody sees) or the public "Hot right now" strip?
+2. Show readers publicly (ranges, "popular this week") or only use them to order things?
+3. Minimum readers before something can surface (25 in 14 days today; same for other kinds?)
+4. Should the Select Board get a periodic attention report on its own goals?
 
 ---
 

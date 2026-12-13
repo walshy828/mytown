@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SummaryView } from "@/components/summary";
 import { BodyIcon } from "@/components/visual";
+import { BoardSeats } from "@/components/board-seats";
 import { getMeeting, getMeetingSummary } from "@/lib/data";
 import { parseN } from "@/lib/highlight";
 import { Icon, StatusPill } from "@/components/visual";
@@ -49,6 +50,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
           ? <Link href={from.href} className="text-sm text-stone-500 hover:underline">← Back to {from.label}</Link>
           : <Link href="/meetings" className="text-sm text-stone-500 hover:underline">← All meetings</Link>}
         <h1 className="mt-2 flex items-center gap-2.5 text-2xl font-semibold"><BodyIcon name={m.board} size={24} />{m.board}</h1>
+        <BoardSeats name={m.board} size={18} className="mt-2" />
         <p className="text-stone-600">{date}{m.status === "canceled" && " · canceled"}</p>
       </div>
 

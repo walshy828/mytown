@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SourceTag } from "@/components/source";
 import { Help, HowToRead } from "@/components/help";
 import type { ChartHelp } from "@/lib/budget-help";
 import type { Drill, DrillLine } from "@/lib/budget-detail";
@@ -97,7 +98,7 @@ export function DrillDownChart({ drill, source, help }: { drill: Drill; source?:
           </details>
         ))}
       </div>
-      {source && <p className="mt-2 text-xs text-stone-400">Source: {source}</p>}
+      {source && <p className="mt-2"><SourceTag>{source}</SourceTag></p>}
       <HowToRead help={help} />
     </figure>
   );

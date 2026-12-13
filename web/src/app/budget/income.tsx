@@ -1,3 +1,4 @@
+import { SourceFoot, SourceTag } from "@/components/source";
 import Link from "next/link";
 import { BarChart } from "@/components/charts";
 import { Help, Term } from "@/components/help";
@@ -52,7 +53,7 @@ export async function MoneyIn({ research }: { research: boolean }) {
           <h3 className="font-display text-xl font-semibold text-stone-900">Each kind of money, {fy(cur.fy)}</h3>
           <Split year={cur} />
           <Note>
-            Source: the town&apos;s budget recap (the &ldquo;revenue&rdquo; side). Property tax is the <Term k="levy-limit">levy limit</Term>
+            <SourceTag className="mr-1.5">The town&apos;s budget recap (the &ldquo;revenue&rdquo; side)</SourceTag> Property tax is the <Term k="levy-limit">levy limit</Term>
             {cur.levyBalance ? <>; {usd(cur.levyBalance)} of it was left unused after the budget</> : null}.
             Fees and excise are the town&apos;s &ldquo;local receipts&rdquo;; the recap doesn&apos;t itemize them (see below for the state&apos;s breakdown).
           </Note>
@@ -174,7 +175,9 @@ function HomesAndBusinesses({ inc, home }: { inc: Income; home: Awaited<ReturnTy
                   voted {CLASSIFICATION_VOTE.tally} to keep a single rate for {fy(CLASSIFICATION_VOTE.fy)}, as the Assessors recommended.</>
                 : <>The rates differ: businesses are charged more per $1,000 than homes.</>}
             </p>
-            <Note>Source: state Municipal Databank, tax rates by class{same ? <>; the vote is from the Select Board&apos;s draft minutes, page {CLASSIFICATION_VOTE.source.page}</> : null}.</Note>
+            <SourceFoot srcs={same ? [CLASSIFICATION_VOTE.source] : []}>
+              <SourceTag className="mr-1.5">State Municipal Databank, tax rates by class</SourceTag>{same ? "The vote is from the Select Board's draft minutes." : null}
+            </SourceFoot>
           </div>
         )}
         <div>
@@ -276,7 +279,7 @@ function Fees({ inc }: { inc: Income }) {
   return (
     <div className="mt-10 grid gap-6 lg:grid-cols-[1fr_20rem]">
       <BarChart title={`Fees, excise and other local money, ${fy(a.fy)}`} subtitle="Everything that isn't property tax or state aid"
-        items={items} fmt={usd} source="Massachusetts DLS Municipal Databank (Schedule A) and tax levy report"
+        items={items} fmt={usd} ink source="Massachusetts DLS Municipal Databank (Schedule A) and tax levy report"
         help={{ what: "The town's revenue as it reports to the state, minus property tax levy and state aid.", why: "These are the local charges (permits, fees, excise) that residents and businesses pay directly, and they ease the load on property tax.", lean: "neutral" }} />
       <div className="space-y-3 text-[15px] leading-relaxed text-stone-700">
         <p>Fees and excise together are a small slice next to property tax, but they grow with activity in town (cars, permits, services) instead of being capped at 2½%.</p>

@@ -5,10 +5,14 @@ import { Suspense } from "react";
 import { MeetingList, MoneyRow, RiskList, VoteRow } from "@/components/blocks";
 import { DecisionRow } from "@/components/decision-row";
 import { Bodies, EditorNote, HeatBadge, NewToFive, ScoreHelp, ScoreMeter, Sparkline, TrendTag } from "@/components/priority";
-import { firstSentence, NextStep, shortDecider } from "@/components/topic-bits";
+import { firstSentence, NextStep, nextStep, shortDecider } from "@/components/topic-bits";
 import { Empty, fmtDate, Loading, MoreLink, Section, usd } from "@/components/ui";
 import { AreaMark, BodyChain, BodyIcon, GoalTag, Icon } from "@/components/visual";
+import { DeciderSeats } from "@/components/board-seats";
 import { More } from "@/components/more";
+import { MiniPath, MoneyBar } from "@/components/topic-visuals";
+import { decisionPath, type Step } from "@/lib/decision-path";
+import { getTopic } from "@/lib/dashboard";
 import { bodyKey, itemKey, otherTown, restatesRow } from "@/lib/calendar";
 import { tidy } from "@/lib/dates";
 import { type Area, getAreas } from "@/lib/areas";
@@ -87,6 +91,11 @@ async function Five({ research }: { research: boolean }) {
   const areaOf = new Map(areas.map((a) => [a.area_id, a]));
   const top = scores.filter((t) => t.status !== "closed").slice(0, TOP_N);
   if (!top.length) return <Empty>No topics yet. They appear as meetings get AI summaries.</Empty>;
+  // Each card's decision path comes from the topic's own meeting items.
+  const paths = new Map<string, Step[]>(await Promise.all(top.map(async (t) => {
+    const d = await getTopic(t.topic_id);
+    return [t.topic_id, d ? decisionPath(d.items, nextStep(t), research) : []] as [string, Step[]];
+  })));
   return (
     <section aria-labelledby="five" className="relative">
       <div className="mb-3 flex items-baseline justify-between gap-3">
@@ -100,14 +109,14 @@ async function Five({ research }: { research: boolean }) {
         <span className="shrink-0 whitespace-nowrap"><MoreLink href="/topics"><span className="max-sm:hidden">See every topic</span><span className="sm:hidden">All topics</span></MoreLink></span>
       </div>
       <ol className="space-y-3">
-        {top.map((t) => <FiveCard key={t.topic_id} t={t} research={research} area={t.area_id ? areaOf.get(t.area_id) : undefined}
+        {top.map((t) => <FiveCard key={t.topic_id} t={t} research={research} area={t.area_id ? areaOf.get(t.area_id) : undefined} path={paths.get(t.topic_id) ?? []}
           weekAgo={history.known ? history.weekAgo.get(t.topic_id) ?? null : undefined} />)}
       </ol>
     </section>
   );
 }
 
-function FiveCard({ t, research, weekAgo, area }: { t: TopicScore; research: boolean; weekAgo: number | null | undefined; area?: Area }) {
+function FiveCard({ t, research, weekAgo, area, path }: { t: TopicScore; research: boolean; weekAgo: number | null | undefined; area?: Area; path: Step[] }) {
   const decider = shortDecider(t.data.who_decides);
   return (
     <li className="group relative overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition hover:border-stone-300 hover:shadow-md">
@@ -130,10 +139,11 @@ function FiveCard({ t, research, weekAgo, area }: { t: TopicScore; research: boo
           </h3>
           <p className="mt-1.5 leading-snug text-stone-700"><span className="line-clamp-3 sm:line-clamp-none">{firstSentence(t.data.what_it_is ?? t.brief ?? undefined, 260)}</span></p>
           {t.data.why_it_matters && (
-            <p className="mt-1.5 hidden leading-snug text-stone-700 sm:block">
+            <p className={`mt-1.5 hidden leading-snug text-stone-700 sm:block ${research ? "" : "line-clamp-1"}`}>
               <span className="font-semibold text-stone-900">Why it matters: </span>{firstSentence(t.data.why_it_matters, 280)}
             </p>
           )}
+          <MiniPath steps={path} className="mt-3" />
           {research && (
             <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-stone-500">
               <span className="inline-flex items-center gap-2"><Sparkline weekly={t.weekly} heat={t.heat} /> 16 weeks</span>
@@ -148,13 +158,13 @@ function FiveCard({ t, research, weekAgo, area }: { t: TopicScore; research: boo
           {decider && (
             <div className="hidden md:block">
               <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">Who decides</p>
-              <BodyChain names={decider.split(" → ")} className="mt-0.5 text-sm text-stone-800" />
+              <DeciderSeats names={decider.split(" → ")} className="mt-0.5 text-sm text-stone-800" />
             </div>
           )}
           {t.biggest_usd && (
             <div className="hidden md:block">
               <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">Biggest dollar figure</p>
-              <p className="inline-flex items-center gap-1.5 font-display text-lg font-semibold text-stone-900"><Icon name="Banknote" size={18} className="text-stone-500" />{usd(t.biggest_usd)}</p>
+              <MoneyBar usd={t.biggest_usd} weight={t.money} className="mt-0.5" />
               {t.biggest_src?.what && <p className="text-sm leading-snug text-stone-600">{t.biggest_src.what}</p>}
               {t.biggest_src && (
                 <Source variant="chip" to={t.biggest_src.to} kind={"meeting" in t.biggest_src.to ? "Meeting" : undefined}

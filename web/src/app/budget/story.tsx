@@ -1,3 +1,4 @@
+import { SourceFoot } from "@/components/source";
 import Link from "next/link";
 import { Term } from "@/components/help";
 import { BalanceBars, DebtTimeline, DriverBars, FutureBars } from "@/components/money";
@@ -70,10 +71,9 @@ function Limit({ o, home, cur }: { o: O; home: Home | null; cur: number }) {
             Room left under the <Term k="levy-limit">levy limit</Term> after paying for the budget, from the Select Board&apos;s revenue and spending outlook.
           </p>
           <BalanceBars years={o.years} balance={o.balance} current={cur} />
-          <SourceNote>
-            Source: <a href={srcUrl(o.source)} className="underline">{o.source.title}, page {o.source.page}</a> (the &ldquo;REVCAP&rdquo; sheet).
-            Years after this one are the town&apos;s own projection and will change as the budget is built.
-          </SourceNote>
+          <SourceFoot srcs={[o.source]}>
+            The &ldquo;REVCAP&rdquo; sheet. Years after this one are the town&apos;s own projection and will change as the budget is built.
+          </SourceFoot>
         </div>
         <div className="space-y-4 text-[15px] leading-relaxed text-stone-700">
           <p>
@@ -126,7 +126,7 @@ function Drivers({ o, research }: { o: O; research: boolean }) {
           </p>
         </div>
       </div>
-      <SourceNote>Source: <a href={srcUrl(o.source)} className="underline">{o.source.title}, page {o.source.page}</a>. Grouped by us; the Research view lists every line.</SourceNote>
+      <SourceFoot srcs={[o.source]}>Grouped by us; the Research view lists every line.</SourceFoot>
       {research && <OutlookTable o={o} />}
     </Section>
   );
@@ -198,11 +198,10 @@ function Debt({ debt, o, home, cur, research }: {
         each loan&apos;s interest falls year to year.
       </p>
       <DebtTimeline rows={debt.projects} from={debt.year} research={research} />
-      <SourceNote>
-        Source: <a href={srcUrl(debt.source)} className="underline">{debt.source.title}, page {debt.source.page}</a> (payments by project) and
-        page {debt.source.excluded_page} (which are excluded). Community Preservation bonds (Town House, Library, Burnett House), water bonds and
+      <SourceFoot srcs={[debt.source, ...(debt.source.excluded_page ? [{ ...debt.source, page: debt.source.excluded_page }] : [])]}>
+        The first page shows payments by project, the second which are excluded. Community Preservation bonds (Town House, Library, Burnett House), water bonds and
         the town&apos;s share of Algonquin Regional debt are paid from other accounts and aren&apos;t listed here.
-      </SourceNote>
+      </SourceFoot>
 
       {fut && (
         <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_20rem]">
@@ -213,7 +212,7 @@ function Debt({ debt, o, home, cur, research }: {
               <span className="ml-3 mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-[var(--accent)]" />interest · grouped years shown as a yearly average
             </p>
             <FutureBars rows={fut.rows} />
-            <SourceNote>Source: <a href={srcUrl(fut.source)} className="underline">{fut.source.title}, page {fut.source.page}</a> (audited; bonds issued since then are not included).</SourceNote>
+            <SourceFoot srcs={[fut.source]}>Audited; bonds issued since then are not included.</SourceFoot>
           </div>
           <div className="space-y-3 text-[15px] leading-relaxed text-stone-700">
             <p>The audited statements show the town&apos;s general bonds fully repaid by <strong>{lastYear ? fy(lastYear) : "—"}</strong>, with payments falling steadily as older bonds retire.</p>
