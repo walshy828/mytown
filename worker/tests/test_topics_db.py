@@ -307,9 +307,12 @@ def test_dossier_roundtrip(settings, tmp_path):  # noqa: F811
         page = {"topic_id": "fy28-budget-override", "title": "Ignored", "status": "open",
                 "what_it_is": "The town's next budget.", "why_it_matters": "Tax bills may rise.",
                 "who_decides": "Town Meeting", "next_deadline": {"date": "2027-01-05", "what": "Budget vote", "body": "Select Board"},
-                "key_numbers": [{"label": "Projected levy shortfall", "value": 2610000, "unit": "usd", "as_of": "2026-12", "is_estimate": True}],
+                "key_numbers": [{"label": "Projected levy shortfall", "value": 2610000, "unit": "usd", "as_of": "2026-12", "is_estimate": True, "role": "gap"}],
                 "timeline": [{"date": "2026-12-02", "body": "Select Board", "entry": "Asked for two budgets.", "meeting_id": mid}],
-                "open_questions": [], "risks": ["Override may fail"], "opportunities": []}
+                "open_questions": [], "risks": ["Override may fail"], "opportunities": [],
+                "sources": [{"field": "what_it_is", "index": None, "text": "The town's next budget.", "evidence": ["E1"]},
+                            {"field": "why_it_matters", "index": None, "text": "Tax bills may rise.", "evidence": ["E1"]},
+                            {"field": "risks", "index": 0, "text": "Override may fail", "evidence": ["E1"]}]}
         out = tmp_path / "dossier-out-fy28-budget-override.json"
         out.write_text(json.dumps({**page, "key_numbers": [{**page["key_numbers"][0], "value": 9999999}]}))
         assert any("not printed" in p for p in topic_passes.validate_dossier(out))

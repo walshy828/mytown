@@ -109,10 +109,12 @@ const ROLE_ORDER = ["gap", "offset", "total", "request", "cost", "revenue", "oth
  * Estimates are drawn lighter and marked "~".
  */
 export function AmountBars({ items }: { items: { label: string; value: string; raw: number; est: boolean; anchor: string; role?: string | null }[] }) {
-  const rows = items.filter((n) => n.raw > 0).sort((a, b) => b.raw - a.raw).slice(0, 10);
+  const all = items.filter((n) => n.raw > 0).sort((a, b) => b.raw - a.raw);
+  const grouped = all.some((n) => n.role);
+  // Grouped, a small figure may be the whole of its group ("what could close it"), so keep them all.
+  const rows = grouped ? all.slice(0, 20) : all.slice(0, 10);
   if (rows.length < 3) return null;
   const most = rows[0].raw;
-  const grouped = rows.some((n) => n.role);
   const groups = grouped
     ? ROLE_ORDER.map((r) => ({ role: r, rows: rows.filter((n) => (n.role ?? "other") === r) })).filter((g) => g.rows.length)
     : [{ role: null as string | null, rows }];

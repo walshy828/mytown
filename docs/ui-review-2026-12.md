@@ -189,6 +189,16 @@ entry, `components/open-on-hash.tsx` opens a closed "Show more" around it); meet
 match). Not done: the bridge/waterfall (gap → offsets → override) needs each key number tagged with its role
 (gap, offset, request), which the topic writer doesn't produce yet: a step-6 companion.
 
+Step 6 done 2026-12-13: the dossier pass (`TopicDossier` in worker/towndigest/ai/schemas.py) lists the evidence ids
+behind every sentence of what_it_is / why_it_matters and each risk, opportunity and question (`sources`), and gives
+each key number a `role`. The validator requires every sentence to be listed, every cited id to exist, and every
+dollar figure or percent to be printed in a line the sentence cites; import stores the links as `data.sources`
+(meeting item or document page + quote). The topic page shows numbered source marks after each sentence
+(`components/cited.tsx`, `lib/sentence-cites.ts`) with a "Sources for this section" list under each block, and groups
+the dollar bars by role (the gap, what could close it, asked for, ...). No bar adds anything up, so this stands in for
+the waterfall. Proof: FY28 town budget rewritten 2026-12-13 (38 marks). Every other topic page gets marks and roles at
+its next rewrite (town-refresh, or `towndigest topics export --dossier DIR --topic ID`).
+
 
 1. `<Source>` component + route every cite through the in-site reader (1a, 1b). Mostly plumbing; biggest trust win.
 2. Reader: page image view, readable text, phone navigation (1e); video timestamp chips (1f).

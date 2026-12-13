@@ -60,7 +60,7 @@ export function runs(text: string, field: string, index: number | null, ctx: Sou
   for (const { s, at } of spots) {
     const end = at + norm(s.text).length;
     if (at < pos) continue; // overlapping sentence: keep the first
-    const marks = s.cites.map((c) => ctx.notes.get(key(c))!).filter(Boolean);
+    const marks = s.cites.map((c) => ctx.notes.get(key(c))!).filter(Boolean).sort((a, b) => a.n - b.n);
     out.push({ text: flat.slice(pos, end), marks });
     pos = end;
   }

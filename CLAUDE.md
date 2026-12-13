@@ -57,6 +57,11 @@ links to `/meetings/<id>?item=N&n=<value>` or `/documents/<id>?page=P&n=<value>`
 and mark the figure (`web/src/lib/highlight.tsx`; its matcher must stay in step with `_token_is`). Fill in or redo
 existing pages: `towndigest topics sources --town X [--topic ID] [--force]`.
 
+Sentences carry sources too: the dossier writer lists the evidence ids behind each sentence (`sources`) and a `role` per
+key number; import stores `data.sources` (meeting item / document page links), shown as numbered marks on the topic page
+(`web/src/lib/sentence-cites.ts`). The validator rejects a sentence with a dollar figure or percent its cited evidence
+doesn't print.
+
 ## Topic areas (grouping)
 
 Every topic has a home `area_id` (topic_areas: Budgets and taxes, Schools, ...), optional `also_area_ids`, and
