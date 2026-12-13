@@ -1,3 +1,4 @@
+import { citeHref } from "@/lib/source";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Badge, Card, Empty, fmtDate, Loading, PageHeader, Section } from "@/components/ui";
@@ -228,7 +229,7 @@ async function Goals() {
 
       <p className="text-sm text-stone-600">
         {plan.members}{" "}
-        <a href={plan.source_url ?? "#"} className="text-[var(--brand)] hover:underline">Read the goals document (PDF)</a>.
+        <a href={plan.source_url ? citeHref({ url: plan.source_url }) : "#"} className="text-[var(--brand)] hover:underline">Read the goals document (PDF)</a>.
         &ldquo;SB&rdquo; is the Select Board member leading a goal; &ldquo;Dept&rdquo; is the staff or committee working on it.
       </p>
 
@@ -285,7 +286,7 @@ async function Goals() {
         <ul className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
           {docs.map((d) => (
             <li key={d.id} className="flex items-baseline gap-2">
-              <a href={d.url} className="text-[var(--brand)] hover:underline">{d.title}</a>
+              <a href={citeHref({ url: d.url })} className="text-[var(--brand)] hover:underline">{d.title}</a>
               <span className="text-xs text-stone-500">{d.pages ? `${d.pages} pp.` : ""}</span>
               {d.scanned && <Badge tone="amber">scan · needs OCR</Badge>}
               {d.ocr && <Badge tone="stone">scan · read by OCR</Badge>}
@@ -405,7 +406,7 @@ function GoalCard({ g, deep, counts, act, max, hits, ai, articles, rollup, actBy
             );
           })}
           {g.documents.map((d) => (
-            <a key={d.url} href={d.url} className="rounded border border-stone-300 px-2 py-1 hover:bg-stone-100">📄 {d.label}</a>
+            <a key={d.url} href={citeHref({ url: d.url })} className="rounded border border-stone-300 px-2 py-1 hover:bg-stone-100">📄 {d.label}</a>
           ))}
           {g.links.map((l2) => (
             <Link key={l2.href} href={l2.href} className="rounded bg-stone-100 px-2 py-1 text-[var(--brand)] hover:underline">{l2.label} →</Link>
@@ -435,7 +436,7 @@ function GoalCard({ g, deep, counts, act, max, hits, ai, articles, rollup, actBy
               <p className="text-xs text-stone-500">
                 {h.meeting_id
                   ? <Link href={`/meetings/${h.meeting_id}`} className="text-[var(--brand)] hover:underline">{h.board}, {h.meeting_date && short(h.meeting_date)}</Link>
-                  : <a href={h.url} className="text-[var(--brand)] hover:underline">{h.title}</a>}
+                  : <a href={citeHref({ url: h.url })} className="text-[var(--brand)] hover:underline">{h.title}</a>}
                 {" · "}{KIND[h.kind] ?? h.kind}
               </p>
               <p className="text-stone-700"><Highlight text={h.snippet} /></p>
@@ -459,8 +460,8 @@ function TownMeeting({ articles, goals }: { articles: WarrantArticle[]; goals: G
       <p className="text-sm text-stone-600">
         Results are from the Town Clerk&apos;s certified minutes. Recommendations are the Select Board&apos;s and Advisory
         Committee&apos;s votes (for–against–abstain).{" "}
-        {first.warrant_url && <a href={first.warrant_url} className="text-[var(--brand)] hover:underline">Warrant (PDF)</a>}
-        {first.results_url && <> · <a href={first.results_url} className="text-[var(--brand)] hover:underline">Minutes with results (PDF)</a></>}
+        {first.warrant_url && <a href={citeHref({ url: first.warrant_url })} className="text-[var(--brand)] hover:underline">Warrant (PDF)</a>}
+        {first.results_url && <> · <a href={citeHref({ url: first.results_url })} className="text-[var(--brand)] hover:underline">Minutes with results (PDF)</a></>}
       </p>
       <div className="overflow-x-auto rounded-lg border border-stone-200 bg-white">
         <table className="w-full text-sm">

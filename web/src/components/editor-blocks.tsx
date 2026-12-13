@@ -2,12 +2,12 @@
  * How editor items look wherever they appear (topic pages, Schools, Money): docs/admin-curation-design.md.
  * Server components. Editor content is identity, not status: a plain mark with an icon and a word, no status color.
  */
+import { Source, SourceList } from "@/components/source";
 import Link from "next/link";
 import { Icon } from "@/components/visual";
 import { Rich } from "@/components/rich";
 import { fmtDate } from "@/components/ui";
 import type { Cite, EditorItem } from "@/lib/curation";
-import { docHref } from "@/lib/source";
 import { EditorChart, type ChartData } from "@/components/editor-chart";
 
 const short = (d: string) => fmtDate(d, { month: "short", day: "numeric", year: "numeric" });
@@ -41,19 +41,12 @@ export type CiteTitles = { docs: Map<number, string>; meetings: Map<number, stri
 /** Links to the pages an editor item cites (the in-site reader; a key number opens with its figure marked). */
 export function CiteLinks({ cites, titles, n, from }: { cites: Cite[]; titles: CiteTitles; n?: number; from?: string }) {
   if (!cites.length) return null;
-  const link = "inline-flex items-start gap-1.5 text-[var(--brand)] hover:underline";
   return (
-    <div className="mt-2 space-y-1 border-t border-stone-100 pt-2 text-xs">
-      {cites.map((c, i) => "doc" in c ? (
-        <Link key={i} href={n != null ? docHref(c.doc, c.page, n, from) : `/documents/${c.doc}?page=${c.page}`} className={link}>
-          <Icon name="FileText" size={13} className="mt-px shrink-0" /><span><span className="font-medium">Page {c.page}:</span> {titles.docs.get(c.doc) ?? `Document ${c.doc}`}</span>
-        </Link>
-      ) : (
-        <Link key={i} href={`/meetings/${c.meeting}`} className={link}>
-          <Icon name="ListChecks" size={13} className="mt-px shrink-0" /><span><span className="font-medium">Meeting:</span> {titles.meetings.get(c.meeting) ?? `Meeting ${c.meeting}`}</span>
-        </Link>
-      ))}
-    </div>
+    <SourceList>
+      {cites.map((c, i) => "doc" in c
+        ? <Source key={i} to={{ doc: c.doc, page: c.page }} label={titles.docs.get(c.doc) ?? `Document ${c.doc}`} n={n} from={from} />
+        : <Source key={i} to={{ meeting: c.meeting }} label={titles.meetings.get(c.meeting) ?? `Meeting ${c.meeting}`} />)}
+    </SourceList>
   );
 }
 

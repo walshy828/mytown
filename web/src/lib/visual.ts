@@ -19,7 +19,7 @@ export const ICON_NAMES = [
   // document types
   "Milestone", "BookOpen", "SearchCheck", "NotebookPen", "Handshake", "Tag", "Megaphone", "PartyPopper", "Newspaper", "Image", "File",
   // meeting attachments and documents
-  "ListChecks", "Files", "FileText", "Video", "Sparkles", "MessagesSquare", "ChevronRight",
+  "ListChecks", "Files", "FileText", "Video", "Sparkles", "MessagesSquare", "ChevronRight", "ExternalLink",
   // editing (signed-in editors only)
   "LogIn", "LogOut", "PencilLine", "EyeOff", "Trash2", "Undo2", "UserCheck",
 ] as const;

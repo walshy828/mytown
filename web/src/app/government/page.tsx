@@ -1,3 +1,4 @@
+import { citeHref } from "@/lib/source";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Empty, Loading, Section, usd } from "@/components/ui";
@@ -166,7 +167,7 @@ async function Departments() {
     <Section title={`Departments and boards, in their own words (${r.year} Annual Report)`}>
       <p className="-mt-1 mb-5 max-w-3xl text-sm text-stone-500">
         Each year every department and board reports what it did, who leads it, and what it plans next.
-        AI summaries of the <a href={r.url} className="text-[var(--brand)] hover:underline">{r.year} Annual Town Report</a>, with page numbers so you can check them.
+        AI summaries of the <a href={citeHref({ url: r.url })} className="text-[var(--brand)] hover:underline">{r.year} Annual Town Report</a>, with page numbers so you can check them.
         {!research && " Tap the counts on a card to see what it did, its plans and its challenges."}
       </p>
       <ul className="grid gap-4 md:grid-cols-2">
@@ -274,7 +275,7 @@ function ProfileCard({ p, research, url, hid, roster, maxBudget }: {
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
         {hid && <Link href={`/government/${hid}`} className="font-medium text-[var(--brand)] hover:underline">History, numbers and promises kept →</Link>}
         {p.pages.length > 0 && (
-          <a href={`${url}#page=${p.pages[0]}`} className="text-[var(--brand)] hover:underline">
+          <a href={citeHref({ url, page: p.pages[0] })} className="text-[var(--brand)] hover:underline">
             Report page{p.pages.length > 1 ? "s" : ""} {p.pages[0]}{p.pages.length > 1 ? `–${p.pages.at(-1)}` : ""} →
           </a>
         )}

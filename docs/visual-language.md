@@ -245,3 +245,14 @@ color. Changes from the review:
    colors in both; Research just adds the numbers behind them.
 3. Area tints: OK to give each of the nine areas a pale color, or keep areas icon-only and leave color for status?
    Recommend pale tints on chips only.
+
+## Sources (added 2026-12-13)
+
+Every "where does this come from" link uses `<Source>` (`web/src/components/source.tsx`) or, for a plain link,
+`citeHref` (`web/src/lib/source.ts`). Never build `${url}#page=N` by hand: Google Drive ignores `#page=` and so does
+iOS Safari on PDFs. `citeHref` sends meetings to the summary item, stored documents to the site's reader at the page
+(with `n`/`q` to mark a figure or quote), and any other town file through `/source`, which opens the reader when we
+hold the text and the original otherwise (known hosts and catalogued files only). Variants: `line` under a card,
+`chip` inline or in a sidebar, `bare` for a plain text link. Icons: `ListChecks` meeting, `FileText` document,
+`Files` packet page.
+

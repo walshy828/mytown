@@ -53,7 +53,9 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
 
       <section className="flex flex-wrap gap-3 text-sm">
         {others.map((d) => (
-          <a key={d.id} href={d.url} className="rounded-md border border-stone-300 bg-white px-3 py-1.5 hover:bg-stone-100">
+          <a key={d.id} href={d.body ? `/documents/${d.id}?from=${encodeURIComponent(`/meetings/${m.id}`)}` : d.url}
+            className="inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-3 py-1.5 hover:bg-stone-100">
+            <Icon name={d.kind === "agenda" ? "ListChecks" : d.kind === "packet" ? "Files" : "FileText"} size={15} className="text-stone-500" />
             {d.kind === "agenda" ? "Agenda" : d.kind === "packet" ? "Packet" : d.kind === "minutes" ? "Minutes" : d.kind}
             {d.meta?.revised ? " (revised)" : ""}
             {(d.meta?.text_method === "ocr" || d.meta?.text_method === "mixed") && (

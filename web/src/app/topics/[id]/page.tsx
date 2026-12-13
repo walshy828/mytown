@@ -13,7 +13,8 @@ import { type Area, getAreas, inArea } from "@/lib/areas";
 import { getGoalTitles, getTopicAliases, getTopicRankHistory, getTopicScore, getTopicScores, type TopicScore } from "@/lib/priority";
 import { getView } from "@/lib/view";
 import { schoolPagesForTopic } from "@/lib/schools";
-import { docHref, meetingHref, type NumberSource } from "@/lib/source";
+import { type NumberSource } from "@/lib/source";
+import { Source, SourceList } from "@/components/source";
 import { getEditor } from "@/lib/auth";
 import { citeLines, type Cite, type Curation, curationIndex, type EditorItem, getCiteTitles, getCurations, getEditorContent } from "@/lib/curation";
 import { CurateMenu, UndoCuration } from "@/components/curate";
@@ -65,24 +66,15 @@ function decisionPath(items: ItemRow[], next: ReturnType<typeof nextStep>, resea
 /** Where a key number is printed: the meeting item (and packet page) that opens with the figure highlighted. */
 function SourceLinks({ src, n, from }: { src: NumberSource | null; n: number; from: string }) {
   if (!src) return <p className="mt-2 border-t border-stone-100 pt-2 text-xs text-stone-400">No source page found yet.</p>;
-  const link = "inline-flex items-start gap-1.5 text-[var(--brand)] hover:underline";
   return (
-    <div className="mt-2 space-y-1 border-t border-stone-100 pt-2 text-xs">
-      {src.kind === "meeting" ? (
-        <Link href={meetingHref(src, n, from)} className={link} title="Opens the meeting summary with this figure highlighted">
-          <Icon name="ListChecks" size={13} className="mt-px shrink-0" /><span><span className="font-medium">Meeting summary:</span> {src.label}</span>
-        </Link>
-      ) : (
-        <Link href={docHref(src.document_id!, src.page!, n, from)} className={link} title="Opens the document page with this figure highlighted">
-          <Icon name="FileText" size={13} className="mt-px shrink-0" /><span><span className="font-medium">Page {src.page}:</span> {src.label}</span>
-        </Link>
-      )}
+    <SourceList>
+      {src.kind === "meeting"
+        ? <Source to={{ meeting: src.meeting_id!, item: src.item ?? 0 }} kind="Meeting summary" label={src.label} n={n} from={from} />
+        : <Source to={{ doc: src.document_id!, page: src.page }} label={src.label} n={n} from={from} />}
       {src.kind === "meeting" && src.doc && (
-        <Link href={docHref(src.doc.document_id, src.doc.page, n, from)} className={link}>
-          <Icon name="Files" size={13} className="mt-px shrink-0" /><span><span className="font-medium">Packet page {src.doc.page}:</span> {src.doc.title}</span>
-        </Link>
+        <Source to={{ doc: src.doc.document_id, page: src.doc.page }} kind={`Packet page ${src.doc.page}`} icon="Files" label={src.doc.title} n={n} from={from} />
       )}
-    </div>
+    </SourceList>
   );
 }
 
@@ -317,7 +309,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
               <p className="leading-relaxed text-stone-800">{e.entry}</p>
               {e.added && <><div className="mt-1"><EditorMark kind="timeline_event" /></div><CiteLinks cites={e.added.citations} titles={cites} /></>}
               {e.added && editing && <ContentActions v={values(e.added)} topicId={topicId} />}
-              {e.meeting_id && <Link href={`/meetings/${e.meeting_id}`} className="text-xs text-[var(--brand)] hover:underline">Meeting details →</Link>}
+              {e.meeting_id && <Source to={{ meeting: e.meeting_id }} kind="Read the meeting summary" className="mt-1" />}
               {editing && !e.added && <CurateMenu className="mt-1" target={{ target_kind: "timeline", topic_id: topicId, date: e.date, meeting_id: e.meeting_id, entry: e.entry }} />}
             </li>
           ))}
@@ -344,9 +336,9 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
                 {d.title && <p className="text-stone-800">{d.title}</p>}
                 {d.quote && <blockquote className="mt-1 border-l-2 border-stone-300 pl-3 text-stone-600">&ldquo;{d.quote}&rdquo;</blockquote>}
                 <p className="mt-1 text-xs text-stone-500">
-                  <a href={`${d.url}${d.page ? `#page=${d.page}` : ""}`} className="text-[var(--brand)] hover:underline" target="_blank" rel="noreferrer">
-                    {d.doc_title ?? "Document"}{d.page ? `, page ${d.page}` : ""}
-                  </a>
+                  <Source variant="bare" to={d.document_id ? { doc: d.document_id, page: d.page } : { url: d.url, page: d.page }}
+                    q={d.quote && d.quote.length <= 300 ? d.quote : null} from={from}
+                    label={<>{d.doc_title ?? "Document"}{d.page ? `, page ${d.page}` : ""}</>} />
                   {d.date ? ` · ${short(d.date)}` : ""}
                   {research && ` · ${d.source === "card" ? "document card" : "search match"}${d.relevance === "mention" ? ", passing mention" : ""}`}
                 </p>

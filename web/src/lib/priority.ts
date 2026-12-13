@@ -1,4 +1,5 @@
 import "server-only";
+import type { CiteTo } from "./source";
 import { cache } from "react";
 import { q, TOWN } from "./db";
 import { getOpenDecisions, type ItemRow, type TopicDetail } from "./dashboard";
@@ -76,7 +77,7 @@ export type TopicScore = {
   strategic: boolean;
   money: number;          // 0–1
   biggest_usd: number | null;
-  biggest_src: { href: string; label: string; external?: boolean } | null;  // where the biggest figure comes from
+  biggest_src: { to: CiteTo; label: string; n: number } | null;  // where the biggest figure comes from
   goal_ids: string[];
   mentions: number;
   documents: number;      // documents with evidence (cards, search matches)
@@ -98,7 +99,7 @@ export type TopicScore = {
 
 type MentionRow = {
   topic_id: string; source: string; relevance: string; meeting_date: string; board: string; priority: number;
-  meeting_id: number | null; document_id: number | null; doc_title: string | null; doc_url: string | null;
+  meeting_id: number | null; document_id: number | null; doc_title: string | null; doc_url: string | null; page: number | null; ref: string;
   category: string; tax_level: string | null; goal_ids: string[]; max_amount: number | null;
 };
 
@@ -117,6 +118,9 @@ export const usdKey = (m: { document_id: number | null; meeting_id: number | nul
 export const FIGURE_MAX_AGE_DAYS = 400;
 
 const DAY = 86_400_000;
+/** "mi:<meeting>:<item>" refs carry the summary item a mention came from. */
+const itemOf = (ref: string) => { const m = /^mi:\d+:(\d+)$/.exec(ref); return m ? Number(m[1]) : null; };
+const shortDay = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 const today = () => new Date(new Date().toISOString().slice(0, 10) + "T12:00:00").getTime();
 const age = (d: string) => Math.max(0, (today() - new Date(d + "T12:00:00").getTime()) / DAY);
 
@@ -135,7 +139,7 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
          FROM topics WHERE town_slug=$1 AND NOT hidden`, [TOWN]),
     q<MentionRow>(
       `SELECT m.topic_id, m.source, m.relevance, to_char(m.event_date,'YYYY-MM-DD') AS meeting_date, coalesce(m.board,'') AS board,
-              coalesce(m.board_priority, 3) AS priority, m.meeting_id, m.document_id, d.title AS doc_title, d.url AS doc_url,
+              coalesce(m.board_priority, 3) AS priority, m.meeting_id, m.document_id, d.title AS doc_title, d.url AS doc_url, m.page, m.ref,
               coalesce(m.category,'nice') AS category, m.tax_level, m.goal_ids, m.max_usd AS max_amount
          FROM topic_mentions m LEFT JOIN documents d ON d.id = m.document_id
         WHERE m.town_slug=$1 AND m.status='accepted' AND m.event_date IS NOT NULL`, [TOWN]),
@@ -176,11 +180,11 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
       if (a <= 30) m30 += 1; else if (a <= 60) mPrev += 1;
       if (m.max_amount && a <= FIGURE_MAX_AGE_DAYS && (!biggest || m.max_amount > biggest) && !t.usd_ignore?.includes(usdKey(m))) {
         biggest = m.max_amount;
-        bigSrc = m.document_id && m.doc_url
-          ? { href: m.doc_url, label: m.doc_title ?? "Document", external: true }
+        bigSrc = m.document_id
+          ? { to: { doc: m.document_id, page: m.page }, label: m.doc_title ?? "Document", n: m.max_amount }
           : m.meeting_id
-            ? { href: `/meetings/${m.meeting_id}`, label: `${m.board}, ${m.meeting_date}` }
-            : { href: `/topics/${t.topic_id}#mentions`, label: "Topic sources" };
+            ? { to: { meeting: m.meeting_id, item: itemOf(m.ref) }, label: `${m.board}, ${shortDay(m.meeting_date)}`, n: m.max_amount }
+            : null;
       }
       if (m.tax_level === "high") tax = "high"; else if (m.tax_level === "medium" && !tax) tax = "medium";
       m.goal_ids.forEach((g) => goals.add(g));
@@ -188,7 +192,12 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
     for (const k of t.data.key_numbers ?? [])
       if (k.unit === "usd" && (!biggest || k.value > biggest) && !t.usd_ignore?.includes(`key:${k.label}`)) {
         biggest = k.value;
-        bigSrc = { href: `/topics/${t.topic_id}#key-numbers`, label: k.label };
+        const ks = k.source;
+        bigSrc = ks?.kind === "meeting" && ks.meeting_id
+          ? { to: { meeting: ks.meeting_id, item: ks.item ?? 0 }, label: k.label, n: k.value }
+          : ks?.kind === "document" && ks.document_id
+            ? { to: { doc: ks.document_id, page: ks.page }, label: k.label, n: k.value }
+            : null;
       }
 
     const money = moneyFactor(biggest);

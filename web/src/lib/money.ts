@@ -1,3 +1,4 @@
+import { citeHref } from "./source";
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
@@ -23,7 +24,9 @@ const load = cache((): MoneyFile | null => {
   try { return JSON.parse(fs.readFileSync(FILE, "utf8")); } catch { return null; }
 });
 
-export const srcUrl = (s: { url: string; page: number }) => `${s.url}#page=${s.page}`;
+/** A Money-page source opens in the site's reader at that page (or the original file when we don't hold its text). */
+export const srcUrl = (s: { url: string; page: number; document_id?: number | null }) =>
+  s.document_id ? citeHref({ doc: s.document_id, page: s.page }) : citeHref({ url: s.url, page: s.page });
 
 export type Driver = { label: string; note: string; from: number; to: number; change: number };
 

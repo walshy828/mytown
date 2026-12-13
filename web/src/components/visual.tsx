@@ -5,7 +5,7 @@
 import Link from "next/link";
 import {
   Accessibility, ArrowRight, CalendarDays, TrendingUp, Milestone, BookOpen, SearchCheck, NotebookPen, Handshake, Tag, Megaphone, PartyPopper, Newspaper, Image, File, Circle, CircleHelp, Banknote, Bike, Briefcase, Building, Building2, Bus, Calculator, Check, CircleAlert,
-  CircleDashed, ClipboardList, Clock, Construction, Droplet, Droplets, FileText, Files, Flag, Flame, Flower, Footprints,
+  CircleDashed, ClipboardList, Clock, Construction, ExternalLink, Droplet, Droplets, FileText, Files, Flag, Flame, Flower, Footprints,
   Gavel, GraduationCap, Hammer, HeartHandshake, HeartPulse, House, IdCard, Landmark, Library, ListChecks, type LucideIcon,
   Map, Medal, MessagesSquare, Minus, Monitor, MonitorPlay, Mountain, Palette, PawPrint, PiggyBank, Scale, School,
   ChevronRight, Rss, LogIn, LogOut, PencilLine, EyeOff, Trash2, Undo2, UserCheck, ScrollText, Shield, ShieldPlus, Siren, Sparkles, Sprout, Stamp, Store, Target, Trees, TriangleAlert, Truck, Users, Video, Vote,
@@ -17,7 +17,7 @@ const ICONS: Record<IconName, LucideIcon> = {
   Library, Stamp, Banknote, ClipboardList, Map, Scale, Trees, Footprints, Mountain, Sprout, HeartPulse, HeartHandshake,
   Users, Bike, Flag, House, Store, ScrollText, Flower, IdCard, Medal, Monitor, Palette, Bus, Accessibility, MonitorPlay,
   Building, CalendarDays, TrendingUp, Milestone, BookOpen, SearchCheck, NotebookPen, Handshake, Tag, Megaphone, PartyPopper, Newspaper, Image, File, Circle, CircleHelp, PiggyBank, GraduationCap, Construction, Droplets, ShieldPlus, TriangleAlert, Clock, Check, ArrowRight, Minus,
-  CircleDashed, Target, CircleAlert, ListChecks, Files, FileText, Video, Sparkles, MessagesSquare, ChevronRight,
+  CircleDashed, Target, CircleAlert, ListChecks, Files, FileText, Video, Sparkles, MessagesSquare, ChevronRight, ExternalLink,
   LogIn, LogOut, PencilLine, EyeOff, Trash2, Undo2, UserCheck,
 };
 

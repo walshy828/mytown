@@ -5,12 +5,12 @@ import { Section } from "@/components/ui";
 import { IconHeading } from "@/components/visual";
 import { usd } from "@/lib/fmt";
 import { CLASSIFICATION_VOTE, GROUPS, LA13_FY27, getIncome, type ClassShare, type Income, type IncomeGroup, type IncomeYear } from "@/lib/income";
-import { getAverageHome } from "@/lib/money";
+import { getAverageHome, srcUrl } from "@/lib/money";
 
 const fy = (y: number) => `FY${String(y).slice(-2)}`;
 const pct = (n: number, d = 0) => `${(n * 100).toFixed(d)}%`;
 const dollars = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
-const link = (s: { url: string; page: number }) => `${s.url}#page=${s.page}`;
+const link = (s: { url: string; page: number; document_id?: number | null }) => srcUrl(s);
 
 /** One swatch per kind of money. The legend always carries the words; color never stands alone. */
 const SWATCH: Record<IncomeGroup, { bg: string; border?: string }> = {

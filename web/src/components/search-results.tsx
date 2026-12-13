@@ -1,3 +1,4 @@
+import { citeHref } from "@/lib/source";
 import Link from "next/link";
 import { HeatBadge } from "@/components/priority";
 import { firstSentence } from "@/components/topic-bits";
@@ -100,7 +101,8 @@ export function Hits({ hits, view, p }: { hits: SearchHit[]; view: View; p: Sear
 
 function Hit({ h, view, p }: { h: SearchHit; view: View; p: SearchParams }) {
   const isMeeting = h.kind === "meeting";
-  const href = isMeeting ? `/meetings/${h.meeting_id}` : h.url ? `${h.url}${h.page ? `#page=${h.page}` : ""}` : null;
+  const href = isMeeting ? `/meetings/${h.meeting_id}`
+    : h.document_id ? citeHref({ doc: h.document_id, page: h.page }, { q: p.q }) : h.url ? citeHref({ url: h.url, page: h.page }, { q: p.q }) : null;
   const label = isMeeting ? (h.board ? `${h.board} meeting` : "Meeting") : h.title ?? "Untitled document";
   const type = h.kind === "card" ? "AI summary" : DOC_TYPE[h.doc_type ?? ""] ?? h.doc_type;
   const more = h.kind === "page" && h.doc_hits > 1 && !p.doc;
@@ -117,10 +119,10 @@ function Hit({ h, view, p }: { h: SearchHit; view: View; p: SearchParams }) {
       <div className="mt-0.5">
         {/* A meeting shows its board's icon; a document its type's. */}
         {href ? (
-          <a href={href} {...(isMeeting ? {} : { target: "_blank", rel: "noreferrer" })} className="inline-flex items-start gap-2 font-medium text-stone-900 hover:underline">
+          <Link href={href} className="inline-flex items-start gap-2 font-medium text-stone-900 hover:underline">
             {isMeeting ? <BodyIcon name={h.board} className="mt-[3px] text-[var(--brand)]" /> : <Icon name={h.kind === "card" ? "Sparkles" : docTypeIcon(h.doc_type)} className="mt-[3px] text-stone-500" />}
             {label}
-          </a>
+          </Link>
         ) : <span className="font-medium text-stone-900">{label}</span>}
         {isMeeting && h.title && <p className="text-sm text-stone-700">{h.title}</p>}
       </div>
@@ -219,7 +221,7 @@ export function BudgetLineHits({ lines }: { lines: BudgetLineHit[] }) {
           {lines.map((l, i) => (
             <tr key={i}>
               <td className="px-3 py-1.5">
-                <a href={l.doc_url} target="_blank" rel="noreferrer" className="text-stone-900 hover:underline">{l.description.toLowerCase()}</a>
+                <Link href={citeHref({ url: l.doc_url })} className="text-stone-900 hover:underline">{l.description.toLowerCase()}</Link>
                 <span className="block text-xs text-stone-500">{l.function_name.toLowerCase()}{l.location ? ` · ${l.location}` : ""}</span>
               </td>
               <td className="px-3 py-1.5 text-stone-600">{ENTITY[l.entity] ?? l.entity}</td>

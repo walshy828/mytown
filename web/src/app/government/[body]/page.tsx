@@ -1,3 +1,4 @@
+import { citeHref } from "@/lib/source";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -137,7 +138,7 @@ async function Body({ params }: { params: PageProps<"/government/[body]">["param
                   <p className="mt-2 text-sm text-red-900"><span className="font-semibold">Challenges: </span>{y.challenges.join(" · ")}</p>
                 )}
                 {y.pages.length > 0 && (
-                  <a href={`${y.url}#page=${y.pages[0]}`} className="mt-2 inline-block text-xs text-[var(--brand)] hover:underline">
+                  <a href={citeHref({ url: y.url, page: y.pages[0] })} className="mt-2 inline-block text-xs text-[var(--brand)] hover:underline">
                     {y.year} Annual Town Report, page{y.pages.length > 1 ? "s" : ""} {y.pages[0]}{y.pages.length > 1 ? `–${y.pages.at(-1)}` : ""} →
                   </a>
                 )}

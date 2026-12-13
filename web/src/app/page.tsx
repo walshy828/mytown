@@ -1,3 +1,4 @@
+import { Source } from "@/components/source";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -150,13 +151,11 @@ function FiveCard({ t, research, weekAgo, area }: { t: TopicScore; research: boo
           {t.biggest_usd && (
             <div className="hidden md:block">
               <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">Biggest dollar figure</p>
-              {t.biggest_src ? (
-                <Link href={t.biggest_src.href} {...(t.biggest_src.external ? { target: "_blank", rel: "noreferrer" } : {})} title={`Where this comes from: ${t.biggest_src.label}`}
-                  className="relative z-10 block hover:underline">
-                  <span className="inline-flex items-center gap-1.5 font-display text-lg font-semibold text-stone-900"><Icon name="Banknote" size={18} className="text-stone-500" />{usd(t.biggest_usd)}</span>
-                  <span className="block text-xs text-stone-500 underline decoration-dotted">Source: {t.biggest_src.label}</span>
-                </Link>
-              ) : <p className="inline-flex items-center gap-1.5 font-display text-lg font-semibold text-stone-900"><Icon name="Banknote" size={18} className="text-stone-500" />{usd(t.biggest_usd)}</p>}
+              <p className="inline-flex items-center gap-1.5 font-display text-lg font-semibold text-stone-900"><Icon name="Banknote" size={18} className="text-stone-500" />{usd(t.biggest_usd)}</p>
+              {t.biggest_src && (
+                <Source variant="chip" to={t.biggest_src.to} kind={"meeting" in t.biggest_src.to ? "Meeting" : undefined}
+                  label={t.biggest_src.label} n={t.biggest_src.n} className="relative z-10 mt-1" />
+              )}
             </div>
           )}
         </aside>

@@ -1,3 +1,4 @@
+import { citeHref } from "@/lib/source";
 import Link from "next/link";
 import { Rich } from "@/components/rich";
 import { Icon } from "@/components/visual";
@@ -10,15 +11,13 @@ export const shortDate = (d: string) => new Date(d + "T12:00:00").toLocaleDateSt
 
 /** A small source link: "packet p. 53" or "School Committee, Nov 9". Never the only place a fact lives. */
 export function Src({ c, children }: { c?: Cite; children?: React.ReactNode }) {
-  if (!c?.url) return null;
+  if (!c?.url && !c?.doc && !c?.meeting) return null;
   const text = children ?? (c.doc ? `${c.date ? `${shortDate(c.date)} packet` : "Document"}${c.page ? `, p. ${c.page}` : ""}`
     : c.date && c.label ? c.label.replace(c.date, shortDate(c.date)) : c.label);
-  const ext = c.url.startsWith("http");
-  return ext ? (
-    <a href={c.url} target="_blank" rel="noreferrer" className="whitespace-nowrap text-xs text-stone-500 underline decoration-stone-300 hover:text-stone-700">{text}</a>
-  ) : (
-    <Link href={c.url} className="whitespace-nowrap text-xs text-stone-500 underline decoration-stone-300 hover:text-stone-700">{text}</Link>
-  );
+  // Cited pages open in the site's reader (the page jump works on phones); meetings on their own page.
+  const href = c.doc ? citeHref({ doc: c.doc, page: c.page }) : c.meeting ? citeHref({ meeting: c.meeting })
+    : c.url!.startsWith("http") ? citeHref({ url: c.url!, page: c.page }) : c.url!;
+  return <Link href={href} className="whitespace-nowrap text-xs text-stone-500 underline decoration-stone-300 hover:text-stone-700">{text}</Link>;
 }
 
 /** A horizontal bar with its number beside it. `value` over `max`; an optional second part (e.g. committed) is lighter. */
