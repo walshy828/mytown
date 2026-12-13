@@ -14,6 +14,8 @@ import { getEditor } from "@/lib/auth";
 import { getMeetingCorrections, type Correction } from "@/lib/corrections";
 import { CorrectSource, UndoCorrection } from "@/components/corrections";
 import { SectionNav } from "@/components/section-nav";
+import { ConnectionsGrid, Elsewhere } from "@/components/connections";
+import { byBoard, getTopicActivity, shiftDay } from "@/lib/activity";
 import { Section } from "@/components/ui";
 import { AgendaItems, BoardNeighbors, OpenItems, PrepGlance, RawAgenda, StageRail, TopicsBackground } from "@/components/meeting-prep";
 import {
@@ -53,6 +55,13 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
     getBoardNeighbors(id, m.board, m.meeting_date),
     stage === "planning" ? getBoardOpenItems(m.board, m.meeting_date) : Promise.resolve([]),
   ]);
+  // Every board's activity on these topics, 90 days back and three weeks ahead (Elsewhere chips, Connections grid).
+  const activity = await getTopicActivity(topics.map((t) => t.topic_id), shiftDay(m.meeting_date, -90), shiftDay(m.meeting_date, 21), id);
+  const elsewhereFor = (topicId: string | null | undefined) => {
+    const real = topicId ? aliases.get(topicId) ?? topicId : null;
+    const groups = real ? byBoard(activity, real, today, m.board) : [];
+    return real && groups.length ? <Elsewhere groups={groups} topicId={real} today={today} /> : null;
+  };
   const date = new Date(m.meeting_date + "T12:00:00").toLocaleDateString("en-US", {
     weekday: "long", month: "long", day: "numeric", year: "numeric",
   });
@@ -71,9 +80,10 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
     return idx >= 0 ? { idx, title: ai.summary.items[idx].title } : null;
   } : undefined;
   const nav = before
-    ? [{ id: "prep", label: "Before you go" }, { id: "agenda", label: "Agenda" }, { id: "topics", label: "Background" }, { id: "open", label: "Still open" }]
+    ? [{ id: "prep", label: "Before you go" }, { id: "agenda", label: "Agenda" }, { id: "topics", label: "Background" }, { id: "connections", label: "Connections" }, { id: "open", label: "Still open" }]
     : [{ id: "summary", label: "Summary" }, { id: "happened", label: "What happened" }, { id: "details", label: "Dates and people" },
-       { id: "agenda", label: "On the agenda" }, { id: "topics", label: "Background" }, { id: "transcript", label: "Transcript" }];
+       { id: "agenda", label: "On the agenda" }, { id: "topics", label: "Background" }, { id: "connections", label: "Connections" },
+       { id: "transcript", label: "Transcript" }];
 
   const zoomBox = m.zoom && m.status !== "canceled" && m.meeting_date >= today ? (
     <div className="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm">
@@ -95,10 +105,19 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
   ) : null;
 
   const agendaBody = preview && preview.items.length > 0
-    ? <AgendaItems preview={preview} meetingId={m.id} packetId={packet?.id ?? null} topics={topics} aliases={aliases} credit={previewCredit} summaryFor={summaryFor} />
+    ? <AgendaItems preview={preview} meetingId={m.id} packetId={packet?.id ?? null} topics={topics} aliases={aliases} credit={previewCredit}
+        summaryFor={summaryFor} activity={activity} board={m.board} today={today} />
     : agendaDoc?.body
       ? <RawAgenda lines={agendaLines(agendaDoc.body)} href={`/documents/${agendaDoc.id}?${backTo}`} />
       : null;
+
+
+  const connections = topics.length > 0 && stage !== "canceled" && (
+    <Section id="connections" title="Connections">
+      <p className="-mt-1 mb-3 text-sm text-stone-600">Which boards are working on the same topics: discussed at a meeting, on an upcoming agenda, or mentioned in their documents.</p>
+      <ConnectionsGrid topics={topics} activity={activity} board={m.board} today={today} />
+    </Section>
+  );
 
   return (
     <article className="space-y-6">
@@ -154,6 +173,8 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
             </Section>
           )}
 
+          {connections}
+
           {open.length > 0 && (
             <Section id="open" title="Still open from earlier meetings">
               <p className="-mt-1 mb-3 text-sm text-stone-600">Matters this board left with a next step at its recent meetings. Some may come back at this one.</p>
@@ -185,6 +206,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
                   ? <UndoCorrection id={it.editor_removed.id} />
                   : <CorrectSource target={{ meeting_id: id, item_idx: i }} />])) : undefined}
                 focus={focus}
+                extras={Object.fromEntries(ai.summary.items.map((it, i) => [i, it.editor_removed ? null : elsewhereFor(it.topic_id)]))}
                 s={ai.summary}
                 videoId={transcripts[0] ? String(transcripts[0].meta?.video_id ?? "") || null : null}
                 credit={`AI summary (${ai.source === "claude_desktop" ? "Claude Desktop" : `${ai.provider}${ai.model ? ` · ${ai.model}` : ""}`}), ${new Date(ai.created_at).toLocaleDateString()}. May contain errors; check the documents and video.`}
@@ -215,6 +237,8 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
               <TopicsBackground topics={topics} meetingId={m.id} />
             </Section>
           )}
+
+          {connections}
 
           {transcripts.map((t) => {
             const vid = String(t.meta?.video_id ?? "");

@@ -56,3 +56,21 @@ def board_from_title_rules(rules: list[dict] | None, category: str, title: str, 
             if bid:
                 return bid
     return None
+
+
+BOARD_NAME_SQL = """SELECT b.name FROM boards b
+                     WHERE b.town_slug=%(town)s AND (b.name=%(raw)s OR b.slug=%(raw)s OR %(raw)s = ANY(b.aliases)
+                           OR lower(b.name) = replace(lower(%(raw)s), '-', ' '))
+                     ORDER BY (b.name=%(raw)s) DESC, b.configured DESC LIMIT 1"""
+
+
+def board_name(conn, town_slug: str, raw: str | None) -> str | None:
+    """A board or department as people read it: the board's own name when one matches (name, slug, alias, or the
+    catalog's 'planning-board' spelling), else the slug in words ('town-clerk' -> 'Town Clerk'). Same rule as
+    migration 0036 and `boardLabelSql` in web/src/lib/activity.ts."""
+    if not raw or not raw.strip():
+        return None
+    row = conn.execute(BOARD_NAME_SQL, {"town": town_slug, "raw": raw.strip()}).fetchone()
+    if row:
+        return row["name"]
+    return raw.replace("-", " ").title() if re.fullmatch(r"[a-z0-9-]+", raw.strip()) else raw.strip()

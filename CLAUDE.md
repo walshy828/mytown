@@ -74,6 +74,9 @@ doesn't print.
   (`towndigest previews --export/--validate/--import`, town-refresh step 2b). Stale when the agenda or packet changes.
   Without one the page shows the agenda as posted.
 - "Last time" on an item or topic is the latest meeting-summary item on that topic, this board's own session first.
+- Connections (`web/src/lib/activity.ts`): every board's activity on a topic, as discussed / on the agenda / mentioned. Drawn as
+  the Elsewhere line under agenda and summary items, the meeting page's Connections grid, and the topic page's "Coming up on
+  agendas". Mention board names go through `boards.board_name` (worker) / `boardLabelSql` (web); keep the two in step.
   Design: [docs/meeting-page-design.md](docs/meeting-page-design.md).
 
 ## Topic roadmaps (decision path)

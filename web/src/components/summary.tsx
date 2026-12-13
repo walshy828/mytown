@@ -52,7 +52,7 @@ function Paragraphs({ text }: { text: string }) {
 /** A figure the reader came to check (from a topic page's key numbers): the item that prints it, and the number. */
 export type Focus = { item: number; n: number };
 
-function Item({ it, videoId, id, n, controls, num }: { it: SummaryItem; videoId: string | null; id: string; n: number | null; controls?: React.ReactNode; num?: number }) {
+function Item({ it, videoId, id, n, controls, num, extra }: { it: SummaryItem; videoId: string | null; id: string; n: number | null; controls?: React.ReactNode; num?: number; extra?: React.ReactNode }) {
   if (it.editor_removed) {
     // Kept as a stub, so item numbers (and links to them) stay put.
     return (
@@ -121,14 +121,16 @@ function Item({ it, videoId, id, n, controls, num }: { it: SummaryItem; videoId:
           ))}
         </p>
       )}
+      {extra && <div className="mt-2">{extra}</div>}
       <CorrectionNotes notes={it.editor_corrections} />
       {controls && <div className="mt-2">{controls}</div>}
     </li>
   );
 }
 
-export function SummaryView({ s, videoId, credit, focus, controls }: {
+export function SummaryView({ s, videoId, credit, focus, controls, extras }: {
   s: MeetingSummary; videoId: string | null; credit: string; focus?: Focus | null;
+  /** More per item index, under the item (the meeting page's Elsewhere chips). */ extras?: Record<number, React.ReactNode>;
   /** Editor controls per item index (the meeting page in edit mode). */ controls?: Record<number, React.ReactNode>;
 }) {
   return (
@@ -144,7 +146,7 @@ export function SummaryView({ s, videoId, credit, focus, controls }: {
       {s.items.length > 0 && (
         <div id="happened" className="scroll-mt-28">
           <h2 className="mb-2 flex items-center gap-2 text-lg font-semibold text-[var(--brand)]"><Icon name="ListChecks" size={19} />What happened</h2>
-          <ul className="space-y-3">{s.items.map((it, i) => <Item key={i} it={it} videoId={videoId} id={`item-${i}`} num={i + 1} n={focus?.item === i ? focus.n : null} controls={controls?.[i]} />)}</ul>
+          <ul className="space-y-3">{s.items.map((it, i) => <Item key={i} it={it} videoId={videoId} id={`item-${i}`} num={i + 1} n={focus?.item === i ? focus.n : null} controls={controls?.[i]} extra={extras?.[i]} />)}</ul>
         </div>
       )}
 

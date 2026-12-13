@@ -35,6 +35,22 @@ The page joins live data the preview doesn't hold: each topic's next deadline an
 item on the topic, this board's own session within six months first), the board's previous and next meeting, and open items.
 Packet links go to `/documents/<packet>?page=P&q=<quote>`, which marks the quote.
 
+## Connections: where else a topic is moving
+
+`web/src/lib/activity.ts` (`getTopicActivity`) lists every board's activity on a set of topics in a date window, in three
+kinds, each shown by glyph and word: **discussed** (a meeting-summary item), **on the agenda** (an item in a meeting preview,
+for a meeting not yet summarized) and **mentioned** (a sweep or card passage in a document or packet; skipped where that
+meeting's summary or preview already lists the topic). `byBoard` groups it per board, leading with the next agenda, else
+the latest discussion.
+
+- Meeting page: an **Elsewhere** line under each agenda and summary item (other boards only, 90 days back and 3 weeks ahead),
+  and a **Connections** grid: this meeting's topics down the side, boards across (this board's other sessions first),
+  one mark per cell linking to that meeting item or document page.
+- Topic page: **Coming up on agendas** (previews in the next 3 weeks) and a **Lately** line of boards from the last 90 days.
+
+Board names: sweep mentions used to store the document catalog's department slug ('planning-board'); they now store the
+board's name (`boards.board_name`, migration 0036 backfilled; the web resolves any left with `boardLabelSql`).
+
 ## Later
 
 - After the meeting, match agenda items to summary items one to one (today by topic only), so "What happened" shows on every

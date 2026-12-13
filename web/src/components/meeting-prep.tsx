@@ -13,6 +13,8 @@ import {
   type BoardMeeting, type MeetingPreview, type MeetingTopic, type OpenItem, type PrepItem, type Stage, type StageStep,
 } from "@/lib/meeting-page";
 import { STATUS } from "@/lib/visual";
+import { byBoard, type Activity } from "@/lib/activity";
+import { Elsewhere } from "./connections";
 
 const back = (id: number) => `from=${encodeURIComponent(`/meetings/${id}`)}`;
 
@@ -101,8 +103,8 @@ export function PrepGlance({ meetingId, date, preview, time, packetId, prev, zoo
 }
 
 /** One agenda item: what it is, what's asked, the packet pages to read, its topic and the last time it came up. */
-function AgendaItem({ it, i, meetingId, packetId, topic, after }: {
-  it: PrepItem; i: number; meetingId: number; packetId: number | null; topic: MeetingTopic | null;
+function AgendaItem({ it, i, meetingId, packetId, topic, after, elsewhere }: {
+  it: PrepItem; i: number; meetingId: number; packetId: number | null; topic: MeetingTopic | null; elsewhere?: React.ReactNode;
   /** After the meeting: the summary item for the same topic. */ after?: { idx: number; title: string } | null;
 }) {
   const k = PREP_KIND[it.kind] ?? PREP_KIND.other;
@@ -148,7 +150,7 @@ function AgendaItem({ it, i, meetingId, packetId, topic, after }: {
           </ul>
         </div>
       )}
-      {(topic || last || after) && (
+      {(topic || last || after || elsewhere) && (
         <div className="mt-3 space-y-1 border-t border-stone-100 pt-2 text-sm">
           {after && (
             <p><a href={`#item-${after.idx}`} className="inline-flex items-center gap-1 font-medium text-[var(--brand)] hover:underline">
@@ -166,6 +168,7 @@ function AgendaItem({ it, i, meetingId, packetId, topic, after }: {
               {topic.next_deadline?.date && topic.next_deadline.date >= new Date().toISOString().slice(0, 10) && <> · next: {dayOf(topic.next_deadline.date)}, {tidy(topic.next_deadline.what)}</>}
             </p>
           )}
+          {elsewhere}
         </div>
       )}
       <details className="mt-2 text-xs text-stone-500">
@@ -176,8 +179,10 @@ function AgendaItem({ it, i, meetingId, packetId, topic, after }: {
   );
 }
 
-export function AgendaItems({ preview, meetingId, packetId, topics, aliases, credit, summaryFor }: {
+export function AgendaItems({ preview, meetingId, packetId, topics, aliases, credit, summaryFor, activity, board, today }: {
   preview: MeetingPreview; meetingId: number; packetId: number | null; topics: MeetingTopic[]; aliases: Map<string, string>;
+  /** Other boards' activity on these topics (Elsewhere chips), this meeting's own board left out. */
+  activity: Activity[]; board: string; today: string;
   credit: string; summaryFor?: (topicId: string | null) => { idx: number; title: string } | null;
 }) {
   return (
@@ -185,8 +190,10 @@ export function AgendaItems({ preview, meetingId, packetId, topics, aliases, cre
       <ol className="space-y-3">
         {preview.items.map((it, i) => {
           const topic = topicFor(topics, it.topic_id, aliases);
+          const groups = topic ? byBoard(activity, topic.topic_id, today, board) : [];
           return <AgendaItem key={i} it={it} i={i} meetingId={meetingId} packetId={packetId} topic={topic}
-            after={summaryFor ? summaryFor(topic?.topic_id ?? it.topic_id) : undefined} />;
+            after={summaryFor ? summaryFor(topic?.topic_id ?? it.topic_id) : undefined}
+            elsewhere={topic && groups.length ? <Elsewhere groups={groups} topicId={topic.topic_id} today={today} /> : undefined} />;
         })}
       </ol>
       {preview.caveats.length > 0 && <p className="text-xs text-stone-500">Caveats: {preview.caveats.join(" ")}</p>}

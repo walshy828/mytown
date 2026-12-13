@@ -19,6 +19,8 @@ import { type NumberSource } from "@/lib/source";
 import { Source, SourceList } from "@/components/source";
 import { More } from "@/components/more";
 import { SectionNav } from "@/components/section-nav";
+import { ComingUp, Elsewhere } from "@/components/connections";
+import { byBoard, getTopicActivity, shiftDay } from "@/lib/activity";
 import { DeciderSeats } from "@/components/board-seats";
 import { Clamp } from "@/components/clamp";
 import { AmountBars, BodyBars, TimelineLanes } from "@/components/topic-visuals";
@@ -67,7 +69,10 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
   if (merged) redirect(`/topics/${encodeURIComponent(merged)}`);
   const [raw, s, all, goals, view, history, areas, editor, curations, sp] = await Promise.all([getTopic(topicId), getTopicScore(topicId), getTopicScores(),
     getGoalTitles(), getView(), getTopicRankHistory(topicId), getAreas(), getEditor(), getCurations(topicId), searchParams]);
-  const added = await getEditorContent(topicId);
+  const todayIso = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  const [added, activity] = await Promise.all([getEditorContent(topicId), getTopicActivity([topicId], shiftDay(todayIso, -90), shiftDay(todayIso, 21))]);
+  const comingUp = activity.filter((a) => a.kind === "agenda" && a.date >= todayIso);
+  const lately = byBoard(activity.filter((a) => a.date < todayIso), topicId, todayIso);
   const cites = await getCiteTitles(added);
   if (!raw) notFound();
   // What an editor removed or hid is off the page for everyone (docs/admin-curation-design.md).
@@ -232,6 +237,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
       </div>
 
       <SectionNav items={[
+        ...(comingUp.length + lately.length > 0 ? [{ id: "coming-up", label: "Coming up" }] : []),
         ...(path.length > 0 || data.who_decides ? [{ id: "path", label: "Decision path" }] : []),
         ...(risks.length + opps.length + questions.length > 0 ? [{ id: "outlook", label: "Risks and questions" }] : []),
         ...(numbers.length + editorNumbers.length > 0 ? [{ id: "key-numbers", label: "Key numbers" }] : []),
@@ -258,6 +264,17 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
             ))}
           </div>
           {editing && <div className="flex flex-wrap gap-3"><AddContent kind="chart" topicId={topicId} /><AddContent kind="slides" topicId={topicId} /><AddContent kind="image" topicId={topicId} /></div>}
+        </Section>
+      )}
+
+      {comingUp.length + lately.length > 0 && (
+        <Section title={comingUp.length ? "Coming up on agendas" : "Across boards"} id="coming-up">
+          {comingUp.length > 0 ? <ComingUp items={comingUp} today={todayIso} />
+            : <p className="text-sm text-stone-600">Not on any posted agenda in the next three weeks.</p>}
+          {lately.length > 0 && (
+            <div className="mt-3"><Elsewhere groups={lately} topicId={topicId} today={todayIso} max={8} label="Lately" /></div>
+          )}
+          <p className="mt-2 text-xs text-stone-500">Boards that discussed this topic, had it on an agenda or mentioned it in their documents in the last 90 days.</p>
         </Section>
       )}
 

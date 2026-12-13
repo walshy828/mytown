@@ -12,6 +12,8 @@ See docs/enrichment-design.md §3 and docs/ai-writing-guide.md ("Topic match jud
 """
 from __future__ import annotations
 
+from .boards import board_name
+
 import json
 import re
 from collections import Counter
@@ -349,7 +351,7 @@ def store_verdicts(conn, town_slug: str, task: dict, out: dict, *, model: str) -
                WHERE topic_mentions.found_by <> 'human'""",
             (town_slug, f"sweep:{tid}:{k['document_id']}:{k['seq']}", tid, task["topic"]["topic_id"], v["verdict"],
              k["meeting_id"], k["document_id"], k["page"], when, (v.get("note") or k["doc_title"] or "")[:300],
-             v["quote"][:400], k["board"] or k["cat_board"], k["priority"], v["confidence"],
+             v["quote"][:400], k["board"] or board_name(conn, town_slug, k["cat_board"]), k["priority"], v["confidence"],
              "accepted" if v["confidence"] in ("high", "medium") else "proposed", f"model:{model}"))
     conn.commit()
     return done
