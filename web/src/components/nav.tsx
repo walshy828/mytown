@@ -10,13 +10,13 @@ const LINKS = [
   { href: "/topics", label: "Topics", note: "Everything the town is working on, ranked" },
   { href: "/decisions", label: "Decisions", note: "What's being decided, by whom, and when" },
   { href: "/budget", label: "Money", note: "The budget, your tax bill and what's driving costs" },
+  { href: "/schools", label: "Schools", note: "Students, staff, the school budget and plans" },
   { href: "/government", label: "Government", note: "Boards, who's who and how to take part", also: ["/goals", "/about", "/involved", "/learn", "/who-serves"] },
 ];
 
-const LIBRARY = [
+const REFERENCE = [
   { href: "/meetings", label: "Meetings", note: "Every agenda, summary and video" },
   { href: "/documents", label: "Documents", note: "Everything the town has posted" },
-  { href: "/schools", label: "Schools", note: "Students, staff, the school budget and plans" },
   { href: "/who-serves", label: "Who serves", note: "Board members, term ends and open seats" },
   { href: "/goals", label: "Select Board goals", note: "The FY27 plan and progress" },
   { href: "/about", label: "Town at a glance", note: "People, homes, schools, spending" },
@@ -33,23 +33,23 @@ export function NavLinks() {
 /** Also used as the Suspense fallback (no active highlight) while the pathname streams in. */
 export function NavLinksView({ path }: { path: string | null }) {
   return (
-    <div className="flex items-center gap-0.5 text-[15px]">
+    <div className="flex items-center gap-0.5 text-[14px] xl:text-[15px]">
       {LINKS.map((l) => {
         const active = isActive(path, l);
         return (
           <Link key={l.href} href={l.href} aria-current={active ? "page" : undefined}
-            className={`relative whitespace-nowrap rounded-md px-3 py-1.5 transition-colors ${active ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10 hover:text-white"}`}>
+            className={`relative whitespace-nowrap rounded-md px-2.5 py-1.5 transition-colors xl:px-3 ${active ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10 hover:text-white"}`}>
             {l.label}
-            {active && <span aria-hidden className="absolute inset-x-3 -bottom-[5px] h-0.5 rounded bg-[var(--accent)]" />}
+            {active && <span aria-hidden className="absolute inset-x-2.5 -bottom-[5px] xl:inset-x-3 h-0.5 rounded bg-[var(--accent)]" />}
           </Link>
         );
       })}
-      <Library path={path} />
+      <Reference path={path} />
     </div>
   );
 }
 
-function Library({ path }: { path: string | null }) {
+function Reference({ path }: { path: string | null }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => setOpen(false), [path]);
@@ -66,12 +66,12 @@ function Library({ path }: { path: string | null }) {
   return (
     <div ref={ref} className="relative">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
-        className={`whitespace-nowrap rounded-md px-3 py-1.5 ${active ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10 hover:text-white"}`}>
-        Library <span aria-hidden className="text-xs">▾</span>
+        className={`whitespace-nowrap rounded-md px-2.5 py-1.5 xl:px-3 ${active ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10 hover:text-white"}`}>
+        Reference <span aria-hidden className="text-xs">▾</span>
       </button>
       {open && (
         <div className="absolute left-0 z-30 mt-2 w-72 overflow-hidden rounded-xl border border-stone-200 bg-white py-1 text-stone-800 shadow-xl">
-          {LIBRARY.map((l) => (
+          {REFERENCE.map((l) => (
             <Link key={l.href} href={l.href} className="block px-4 py-2 hover:bg-stone-50">
               <span className="block font-medium">{l.label}</span>
               <span className="block text-xs text-stone-500">{l.note}</span>
@@ -148,7 +148,7 @@ export function DollarsToggle({ dollars }: { dollars: "nominal" | "real" }) {
 
 /**
  * Phones and tablets: a Menu button that opens a card under the header with search, the sections (with a line
- * on what each is for), the library and the Simple / Research switch. Closes on navigation, Escape or a tap outside.
+ * on what each is for), the reference pages and the Simple / Research switch. Closes on navigation, Escape or a tap outside.
  */
 export function MobileMenu({ search }: { search: React.ReactNode }) {
   const path = usePathname();
@@ -200,9 +200,9 @@ export function MobileMenu({ search }: { search: React.ReactNode }) {
                 })}
               </ul>
             </nav>
-            <p className="mb-1.5 mt-5 text-xs font-semibold uppercase tracking-wide text-stone-500">Library</p>
+            <p className="mb-1.5 mt-5 text-xs font-semibold uppercase tracking-wide text-stone-500">Reference</p>
             <ul className="grid grid-cols-2 gap-2">
-              {LIBRARY.map((l) => (
+              {REFERENCE.map((l) => (
                 <li key={l.href}>
                   <Link href={l.href} aria-current={isActive(path, l) ? "page" : undefined}
                     className="block h-full rounded-lg border border-stone-200 bg-white px-3 py-2 active:bg-stone-50">

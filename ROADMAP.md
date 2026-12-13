@@ -130,7 +130,7 @@ These already line up with the summary categories (`money`, topics, `volunteer_o
 ### Decided 2026-12-08: site structure v2
 
 - **Two modes, not three:** Simple and Research, switched in the header on every page (cookie `view`; old `deep` reads as Research).
-- **Topics are the hub.** Menu: Home · Issues · Decisions · Money · Your government, plus a Library menu (meetings, documents, goals, about, learn).
+- **Topics are the hub.** Menu: Home · Issues · Decisions · Money · Your government, plus a Reference menu (meetings, documents, goals, about, learn).
 - **"The Southborough Five"** on the home page: the top five issues by priority, each with what it is, why it matters, what happens next, who decides and the biggest dollar figure.
 - **Priority score (balanced)**, in [priority.ts](web/src/lib/priority.ts): each mention × where (Select Board/Town Meeting ×3, finance/capital/school committees ×2, working boards ×1.5, others ×1)
   × item importance × 0.5^(age/30 days); then +50% for a Select Board goal and up to +50% for money at stake. Shown 0–100 against the top issue; Research shows the working.

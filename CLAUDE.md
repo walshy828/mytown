@@ -79,7 +79,7 @@ devices with bearer tokens (`MCP_TOKENS`, scopes read/admin; compose service `mc
 [docs/enrichment-design.md](docs/enrichment-design.md) §5 and §10. `worker/towndigest/rank.py` must stay in step with
 `web/src/lib/priority.ts` (activity, boosts, reader interest).
 
-## Schools page (/schools, Library menu)
+## Schools page (/schools, top bar)
 
 - Tables come live from the database: education share and school lines (`fiscal_metrics`), building-level spending
   (`budget_lines`), enrollment/staff (`school_stats` from the budget books and DESE), rosters, topics in area `schools`.
@@ -197,7 +197,7 @@ devices with bearer tokens (`MCP_TOKENS`, scopes read/admin; compose service `mc
   source to the town yaml.
 - Who serves on every board and committee comes from the `roster_pdf` source (the Town Clerk's "Board and Committee Members"
   PDF, parsed from `pdftotext -layout`): members, roles, term ends and vacant seats go in `roster_snapshots` / `roster_entries`
-  (one snapshot per change of the PDF), shown on `/who-serves` (Library). The Select Board page roster above still wins for the
+  (one snapshot per change of the PDF), shown on `/who-serves` (Reference menu). The Select Board page roster above still wins for the
   current chair. The annual report's Town Officers page (page 12) is the cross-check.
 - Request pacing to a host is shared by every client in the worker process, so a catalog run beside the daily run
   still keeps the site's 3-second pace.

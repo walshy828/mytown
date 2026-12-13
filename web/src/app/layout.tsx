@@ -17,7 +17,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-screen text-stone-900 antialiased">
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-1">Skip to content</a>
         <header className="sticky top-0 z-30 bg-[var(--brand)] text-white shadow-sm">
-          <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
+          <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 xl:gap-4">
             <Link href="/" aria-label="Southborough Town Dashboard, home" className="flex shrink-0 items-center gap-2.5">
               <BrandMark className="h-9 w-9 shrink-0 rounded-full ring-1 ring-white/25" />
               <span className="leading-tight">
