@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { More } from "@/components/more";
 import { FiveHelp, FiveTeasers, YourFiveCard } from "@/components/school-five";
 import { MySchoolsPicker } from "@/components/my-schools";
 import { getAllFives, mergeFives } from "@/lib/school-news";
@@ -576,7 +577,18 @@ async function Schools() {
                 ))}
               </ul>
             ) : <Empty>No school topics yet.</Empty>}
-            {!research && topics.length > 10 && <p className="mt-1 text-xs text-stone-500">+{topics.length - 10} more in Research view, or see <Link href="/topics" className="underline">all topics</Link>.</p>}
+            {!research && (
+              <More count={Math.min(topics.length, 40) - 10} noun="school topics">
+                <ul className="divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white text-sm">
+                  {topics.slice(10, 40).map((t) => (
+                    <li key={t.topic_id} className="px-3 py-2">
+                      <Link href={`/topics/${t.topic_id}`} className="font-medium text-[var(--brand)] hover:underline">{t.title}</Link>
+                      {t.last_date && <span className="ml-2 text-xs text-stone-500">last discussed {shortDate(t.last_date)}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </More>
+            )}
           </div>
           <div>
             <h3 className="mb-2 font-semibold text-stone-900">Recent and upcoming school meetings</h3>

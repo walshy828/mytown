@@ -6,6 +6,8 @@ import { Empty, fmtDate, Loading, PageHeader, Section } from "@/components/ui";
 import { Help } from "@/components/help";
 import { BodyIcon, GoalTag, Icon } from "@/components/visual";
 import { More } from "@/components/more";
+import { bodyKey, itemKey, otherTown, restatesRow } from "@/lib/calendar";
+import { tidy } from "@/lib/dates";
 import { getMeetings } from "@/lib/data";
 import { getDeadlines, getRecentVotes } from "@/lib/dashboard";
 import { getRankedDecisions, type RankedDecision } from "@/lib/priority";
@@ -125,13 +127,8 @@ async function Open({ research }: { research: boolean }) {
 }
 
 /** One row per body per day: its meeting (if any) and everything summaries say happens there that day. */
-type Day = { date: string; body: string | null; meeting?: { href: string; canceled: boolean; important: boolean };
+type Day = { date: string; body: string | null; meeting?: { href: string; canceled: boolean; important: boolean; minor: boolean };
   items: { what: string; href: string }[] };
-
-const bodyKey = (b: string | null | undefined) =>
-  (b ?? "").toLowerCase().replace(/&/g, "and").replace(/\b(meeting|the|town of|southborough)\b/g, "").replace(/[^a-z]+/g, " ").trim();
-/** Summaries of joint meetings name the neighbouring town's boards; say so rather than mix them in silently. */
-const otherTown = (b: string | null) => !!b && /northborough/i.test(b) && !/southborough/i.test(b);
 
 function weekOf(date: string) {
   const d = new Date(date + "T12:00:00");
@@ -147,15 +144,16 @@ async function Calendar({ deep }: { deep: boolean }) {
     if (!days.has(k)) days.set(k, { date, body, items: [] });
     return days.get(k)!;
   };
-  for (const m of meetings.filter((m) => deep || (m.status !== "canceled" && m.priority <= 2)))
-    day(m.meeting_date, m.board).meeting = { href: `/meetings/${m.id}`, canceled: m.status === "canceled", important: m.priority <= 1 };
+  // Every board's meetings; the smaller boards and canceled meetings fold into "Show N more" per week (Simple view).
+  for (const m of meetings)
+    day(m.meeting_date, m.board).meeting = { href: `/meetings/${m.id}`, canceled: m.status === "canceled", important: m.priority <= 1,
+                                             minor: m.status === "canceled" || m.priority > 2 };
   for (const d of deadlines) {
     const row = day(d.date!, d.body ?? null);
     // The same plan is often written down by several meetings in slightly different words: keep the first.
-    const k = d.what.toLowerCase().replace(/[^a-z0-9]+/g, " ").slice(0, 48);
-    // "Board of Health meeting, 9:30 a.m." only restates the row it sits in.
-    if (bodyKey(d.body) && k.replace(/^(next|regular) /, "").startsWith(`${bodyKey(d.body)} meeting`)) continue;
-    if (!row.items.some((x) => x.what.toLowerCase().replace(/[^a-z0-9]+/g, " ").slice(0, 48) === k))
+    const k = itemKey(d.what);
+    if (restatesRow(d.what, d.body ?? null)) continue;
+    if (!row.items.some((x) => itemKey(x.what) === k))
       row.items.push({ what: d.what, href: `/meetings/${d.meeting_id}` });
   }
   const entries = [...days.values()].sort((a, b) => a.date.localeCompare(b.date) || Number(!a.meeting) - Number(!b.meeting));
@@ -165,7 +163,38 @@ async function Calendar({ deep }: { deep: boolean }) {
   for (const e of entries) weeks.set(weekOf(e.date), [...(weeks.get(weekOf(e.date)) ?? []), e]);
   const item = (x: Day["items"][number], i: number) => (
     <li key={i} className="flex gap-1.5"><Icon name="Clock" size={13} className="mt-[3px] text-[var(--status-attention)]" />
-      <Link href={x.href} className="hover:underline">{x.what}</Link></li>
+      <Link href={x.href} className="hover:underline">{tidy(x.what)}</Link></li>
+  );
+  // A row folds away only when it is just a minor meeting: anything with items stays in view.
+  const isMinor = (e: Day) => !!e.meeting?.minor && !e.items.length;
+  const entry = (e: Day, i: number) => (
+        <li key={i} className="flex items-baseline gap-3 px-3 py-2 text-sm">
+          <span className="w-20 shrink-0 text-stone-500">{fmtDate(e.date)}</span>
+          <span className="min-w-0 flex-1">
+            <span className="flex items-start gap-2">
+              {e.body || e.meeting
+                ? <BodyIcon name={e.body} size={15} className={`mt-[3px] ${e.meeting?.canceled ? "text-stone-300" : "text-[var(--brand)]"}`} />
+                : <Icon name="Clock" size={15} className="mt-[3px] text-[var(--status-attention)]" label="Deadline" />}
+              <span className="min-w-0">
+                {e.meeting
+                  ? <Link href={e.meeting.href} className={`${e.meeting.canceled ? "text-stone-400 line-through" : e.meeting.important ? "font-medium" : ""} hover:underline`}>{e.body}</Link>
+                  : <span className="text-stone-700">{e.body ?? "Deadline"}</span>}
+                {otherTown(e.body) && <span className="ml-1.5 rounded bg-stone-100 px-1.5 py-0.5 text-[11px] text-stone-600">Northborough</span>}
+                {e.meeting?.canceled && <span className="ml-1.5 text-xs text-stone-400">canceled</span>}
+              </span>
+            </span>
+            {e.items.length > 0 && (
+              <>
+                <ul className="mt-1 space-y-0.5 pl-6 text-[13px] text-stone-600">{e.items.slice(0, 2).map(item)}</ul>
+                {e.items.length > 2 && (
+                  <More count={e.items.length - 2} noun={e.items.length - 2 === 1 ? "item" : "items"} className="pl-6 !mt-0.5 text-xs">
+                    <ul className="space-y-0.5 text-[13px] text-stone-600">{e.items.slice(2).map(item)}</ul>
+                  </More>
+                )}
+              </>
+            )}
+          </span>
+        </li>
   );
   return (
     <div className="space-y-5">
@@ -173,39 +202,15 @@ async function Calendar({ deep }: { deep: boolean }) {
         <div key={wk}>
           <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-stone-500">Week of {fmtDate(wk, { month: "short", day: "numeric" })}</h3>
           <ul className="divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white">
-            {list.map((e, i) => (
-              <li key={i} className="flex items-baseline gap-3 px-3 py-2 text-sm">
-                <span className="w-20 shrink-0 text-stone-500">{fmtDate(e.date)}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-start gap-2">
-                    {e.body || e.meeting
-                      ? <BodyIcon name={e.body} size={15} className={`mt-[3px] ${e.meeting?.canceled ? "text-stone-300" : "text-[var(--brand)]"}`} />
-                      : <Icon name="Clock" size={15} className="mt-[3px] text-[var(--status-attention)]" label="Deadline" />}
-                    <span className="min-w-0">
-                      {e.meeting
-                        ? <Link href={e.meeting.href} className={`${e.meeting.canceled ? "text-stone-400 line-through" : e.meeting.important ? "font-medium" : ""} hover:underline`}>{e.body}</Link>
-                        : <span className="text-stone-700">{e.body ?? "Deadline"}</span>}
-                      {otherTown(e.body) && <span className="ml-1.5 rounded bg-stone-100 px-1.5 py-0.5 text-[11px] text-stone-600">Northborough</span>}
-                      {e.meeting?.canceled && <span className="ml-1.5 text-xs text-stone-400">canceled</span>}
-                    </span>
-                  </span>
-                  {e.items.length > 0 && (
-                    <>
-                      <ul className="mt-1 space-y-0.5 pl-6 text-[13px] text-stone-600">{e.items.slice(0, 2).map(item)}</ul>
-                      {e.items.length > 2 && (
-                        <More count={e.items.length - 2} noun={e.items.length - 2 === 1 ? "item" : "items"} className="pl-6 !mt-0.5 text-xs">
-                          <ul className="space-y-0.5 text-[13px] text-stone-600">{e.items.slice(2).map(item)}</ul>
-                        </More>
-                      )}
-                    </>
-                  )}
-                </span>
-              </li>
-            ))}
+            {(deep ? list : list.filter((e) => !isMinor(e))).map(entry)}
           </ul>
+          {!deep && (
+            <More count={list.filter(isMinor).length} noun="" label={`Show ${list.filter(isMinor).length} more: smaller boards, canceled meetings`} className="text-xs">
+              <ul className="divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white">{list.filter(isMinor).map(entry)}</ul>
+            </More>
+          )}
         </div>
       ))}
-      {!deep && <p className="text-xs text-stone-500">Showing the main boards. Switch to Research (top right) for every board and canceled meetings.</p>}
     </div>
   );
 }

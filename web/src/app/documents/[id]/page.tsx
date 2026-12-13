@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { dayOfStamp } from "@/lib/dates";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Icon } from "@/components/visual";
@@ -139,7 +140,7 @@ async function Reader({ params, searchParams }: { params: Promise<{ id: string }
               {here.map((c) => (
                 <li key={c.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   {c.status === "needs_review" ? <StatusPill kind="attention">Needs review</StatusPill> : <StatusPill kind="done">Applied</StatusPill>}
-                  <span>“{c.wrong}” → “{c.right_text}”. {c.reason} ({c.author}, {c.created_at}){c.review_note ? `. ${c.review_note}` : ""}</span>
+                  <span>“{c.wrong}” → “{c.right_text}”. {c.reason} ({c.author}, {dayOfStamp(c.created_at)}){c.review_note ? `. ${c.review_note}` : ""}</span>
                   <UndoCorrection id={c.id} />
                 </li>
               ))}

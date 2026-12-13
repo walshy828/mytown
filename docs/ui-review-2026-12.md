@@ -206,3 +206,23 @@ its next rewrite (town-refresh, or `towndigest topics export --dossier DIR --top
 4. Calendar dedupe, Decisions grouping, meeting-page clean-up (2.3–2.9).
 5. Visuals: topic vitals strip, swimlane timeline, key-number waterfall, meeting at a glance (4).
 6. Sentence-level cites from the topic writer (1c) — needs a schema change and a dossier re-run, so last.
+
+§2 Workflow finished 2026-12-13:
+- **Home "Meetings this week" (2.5):** now a 7-day strip of day tiles (count, board icons, jump to the day). Under it,
+  each day shows its main boards with up to two lines on what summaries say is expected there; smaller boards fold
+  into "Show N more meetings". The calendar rules (`bodyKey`, `restatesRow`, `itemKey`, `otherTown`) are shared with
+  Decisions in `web/src/lib/calendar.ts`.
+- **Home Five (2.6, 2.11):**
+  - The biggest dollar figure says what it is (`biggest_src.what`, from the key number's label or the mention's title).
+  - The title wraps on phones, so "All topics" no longer runs off the screen (the page was 397px wide at 375).
+- **No "switch to Research" notes left in reader pages (2.2).** Each became a "Show N more" that opens in place:
+  - Decisions calendar: smaller boards and canceled meetings, per week.
+  - Goals: document excerpts.
+  - Schools: school topics past 10.
+- **`More` label prop.** `More` takes an optional `label` for lists where nothing shows above it.
+- **One date style (2.9, 2.10).** `web/src/lib/dates.ts`:
+  - `dayOf` and `isoInText` write ISO dates as words in reader text: sentence-cited prose, deadlines, "last checked",
+    correction notes, boost dates.
+  - `tidy()` removes the "per the captions / according to the transcript" asides and doubled periods from meeting
+    summaries, outcomes, next steps, money labels and calendar lines. It keeps "(captions: …)" quotes, since those
+    record what was heard.

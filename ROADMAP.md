@@ -598,6 +598,13 @@ histories and "did it do what it said" (/government), topics with dossiers, rank
    (`corrections._refresh_sources`); uploading pictures through the MCP tools (site only today).
 
 ### B. Make topic pages more reliable
+
+- **Unfinished (2026-12-13): rewrite every topic page with sentence sources.** The dossier format now lists the evidence
+  behind each sentence and a role per key number (docs/ui-review-2026-12.md step 6). fy28-town-budget is imported. The
+  other 96 are exported to `data/southborough-ma/work/2026-12-13-topic-sources/` in 22 batches (`batches.json`):
+  batches 0-11 written by town-writer agents (39 topics, all validate), **batches 12-21 not
+  run, nothing imported**. Agent brief, pre-import checks and the figures Dan should decide are in that folder's
+  `BRIEF.md`. Run 2 agents at a time.
 5. **AI decision-path pass per topic:** the "who decides / steps ahead" strip is pieced together from votes and next
    steps in meeting summaries, so some steps are loosely related. A `town-writer` pass that writes the path from the
    topic's evidence, every step cited, checked by a validator. Recommended next build: no decisions needed.

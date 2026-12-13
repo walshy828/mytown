@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { dayOf } from "@/lib/dates";
 import { BOARD_WEIGHT_NOTE, BOOST_LABEL, HALF_LIFE_DAYS, HEAT_LABEL, type Heat, INTEREST_MAX, INTEREST_MIN_READERS, TOP_N, type TopicScore } from "@/lib/priority";
 import { usd } from "@/lib/fmt";
 import { Help } from "./help";
@@ -124,7 +125,7 @@ export function EditorNote({ t, research }: { t: TopicScore; research: boolean }
   if (!t.featured && !t.boost) return null;
   const label = t.featured ? "Editor's pick" : `Editor's priority${research ? ` +${t.boost}` : ""}`;
   const detail = [t.boost ? `${BOOST_LABEL[t.boost] ?? "Boost"} +${t.boost} points` : null, t.boost_reason,
-    t.boost_until ? `until ${t.boost_until}` : null].filter(Boolean).join(" · ");
+    t.boost_until ? `until ${dayOf(t.boost_until)}` : null].filter(Boolean).join(" · ");
   return (
     <span className="rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-900" title={detail || undefined}>
       {label}{research && t.boost_reason ? `: ${t.boost_reason}` : ""}

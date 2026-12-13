@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { dayOfStamp } from "@/lib/dates";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SummaryView } from "@/components/summary";
@@ -182,7 +183,7 @@ function MeetingEditorBar({ id, editing, corrections, items }: { id: number; edi
             <li key={c.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
               {c.status === "needs_review" ? <StatusPill kind="attention">Needs review</StatusPill> : <StatusPill kind="done">Applied</StatusPill>}
               <span>Item {(c.item_idx ?? 0) + 1}{items[c.item_idx ?? -1] ? ` (${items[c.item_idx ?? -1]})` : ""}:{" "}
-                {c.action === "remove" ? "removed" : <>“{c.wrong}” → “{c.right_text}”</>}. {c.reason} ({c.author}, {c.created_at})</span>
+                {c.action === "remove" ? "removed" : <>“{c.wrong}” → “{c.right_text}”</>}. {c.reason} ({c.author}, {dayOfStamp(c.created_at)})</span>
               {c.review_note && <span>{c.review_note}.</span>}
               <UndoCorrection id={c.id} />
             </li>

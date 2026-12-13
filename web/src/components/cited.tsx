@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notesFor, runs, type SourceCtx } from "@/lib/sentence-cites";
+import { isoInText } from "@/lib/dates";
 import { Icon } from "./visual";
 
 /**
@@ -11,7 +12,7 @@ export function Cited({ text, field, index = null, ctx }: { text: string; field:
     <>
       {runs(text, field, index, ctx).map((r, i) => (
         <span key={i}>
-          {r.text}
+          {isoInText(r.text)}
           {r.marks.map((m) => (
             <Link key={m.n} href={m.href} aria-label={`Source ${m.n}: ${m.label}`} title={m.label}
               className="relative -top-[0.45em] ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded bg-[var(--brand)]/10 px-1 align-baseline text-[10px] font-semibold not-italic leading-none text-[var(--brand-ink)] no-underline before:absolute before:-inset-2 before:content-[''] hover:bg-[var(--brand)] hover:text-white">

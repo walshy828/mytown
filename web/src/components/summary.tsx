@@ -8,9 +8,7 @@ import type { IconName } from "@/lib/visual";
 const clock = (t: string) => t.replace(/^0:0?(?=\d:)/, "").replace(/^0:(?=\d\d:)/, "");
 /** Drop a trailing period so "Decided: … ." never doubles up. */
 const stop = (t: string) => t.trim().replace(/[.\s]+$/, "");
-/** "2026-08-11" → "Aug 11, 2026"; anything else as written. */
-const dayOf = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d)
-  ? new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : d;
+import { dayOf, tidy } from "@/lib/dates";
 
 /** What kind of item it is: identity, so an icon and a pale tint, never a status color (docs/visual-language.md).
  *  "Good to know" is the default and gets no chip: a label on every item says nothing. */
@@ -75,14 +73,14 @@ function Item({ it, videoId, id, n, controls, num }: { it: SummaryItem; videoId:
         {it.tax_impact.level !== "none" && it.tax_impact.level !== "unknown" && <MoneyTag>tax impact: {it.tax_impact.level}</MoneyTag>}
         {d.status === "voted" && <StatusPill kind="done">voted</StatusPill>}
       </div>
-      <p className="mt-1 text-sm text-stone-700"><Hl text={it.summary} n={n} /></p>
+      <p className="mt-1 text-sm text-stone-700"><Hl text={tidy(it.summary)} n={n} /></p>
       {it.amounts.length > 0 && (
         <p className="mt-2 text-sm">
           {it.amounts.map((a, i) => (
             <span key={i} className="mr-4">
               {n != null && Math.abs(a.amount_usd - n) < 0.5
                 ? <Mark><strong>{a.is_estimate ? "~" : ""}{usd(a.amount_usd)}</strong></Mark>
-                : <strong>{a.is_estimate ? "~" : ""}{usd(a.amount_usd)}</strong>} {a.label}{a.is_estimate ? " (estimate)" : ""}
+                : <strong>{a.is_estimate ? "~" : ""}{usd(a.amount_usd)}</strong>} {tidy(a.label)}{a.is_estimate ? " (estimate)" : ""}
             </span>
           ))}
         </p>
@@ -93,13 +91,13 @@ function Item({ it, videoId, id, n, controls, num }: { it: SummaryItem; videoId:
           {d.outcome && (
             <div className="flex gap-2">
               <dt className="flex w-[4.5rem] shrink-0 items-center gap-1 font-medium text-stone-900"><Icon name="Gavel" size={13} className="text-stone-500" />Decided</dt>
-              <dd>{stop(d.outcome)}.</dd>
+              <dd>{stop(tidy(d.outcome))}.</dd>
             </div>
           )}
           {d.next_step && (
             <div className="flex gap-2">
               <dt className="flex w-[4.5rem] shrink-0 items-center gap-1 font-medium text-stone-900"><Icon name="ArrowRight" size={13} className="text-stone-500" />Next</dt>
-              <dd>{stop(d.next_step)}{(() => {
+              <dd>{stop(tidy(d.next_step))}{(() => {
                 // Name the body only when the sentence doesn't already ("…ABCC approval is still needed").
                 const body = d.decided_by_body && !d.next_step.toLowerCase().includes(d.decided_by_body.replace(/\s*\(.*\)$/, "").toLowerCase().replace(/^(the |state )/, ""))
                   ? d.decided_by_body : null;
@@ -156,7 +154,7 @@ export function SummaryView({ s, videoId, credit, focus, controls }: {
             <IconHeading icon="CalendarDays" className="mb-1">Dates mentioned</IconHeading>
             <ul className="text-sm">
               {s.deadlines.map((d, i) => (
-                <li key={i}><strong>{d.date ?? "TBD"}</strong> {d.what}{d.body ? ` (${d.body})` : ""}</li>
+                <li key={i}><strong>{d.date ? dayOf(d.date) : "Date not set"}</strong> {tidy(d.what)}{d.body ? ` (${d.body})` : ""}</li>
               ))}
             </ul>
           </div>

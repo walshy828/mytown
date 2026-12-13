@@ -77,7 +77,7 @@ export type TopicScore = {
   strategic: boolean;
   money: number;          // 0–1
   biggest_usd: number | null;
-  biggest_src: { to: CiteTo; label: string; n: number } | null;  // where the biggest figure comes from
+  biggest_src: { to: CiteTo; label: string; n: number; /** what the figure is, e.g. "Budget A shortfall" */ what: string | null } | null;  // where the biggest figure comes from
   goal_ids: string[];
   mentions: number;
   documents: number;      // documents with evidence (cards, search matches)
@@ -100,7 +100,7 @@ export type TopicScore = {
 type MentionRow = {
   topic_id: string; source: string; relevance: string; meeting_date: string; board: string; priority: number;
   meeting_id: number | null; document_id: number | null; doc_title: string | null; doc_url: string | null; page: number | null; ref: string;
-  category: string; tax_level: string | null; goal_ids: string[]; max_amount: number | null;
+  category: string; tax_level: string | null; goal_ids: string[]; max_amount: number | null; title: string | null;
 };
 
 type TopicRow = {
@@ -140,7 +140,7 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
     q<MentionRow>(
       `SELECT m.topic_id, m.source, m.relevance, to_char(m.event_date,'YYYY-MM-DD') AS meeting_date, coalesce(m.board,'') AS board,
               coalesce(m.board_priority, 3) AS priority, m.meeting_id, m.document_id, d.title AS doc_title, d.url AS doc_url, m.page, m.ref,
-              coalesce(m.category,'nice') AS category, m.tax_level, m.goal_ids, m.max_usd AS max_amount
+              coalesce(m.category,'nice') AS category, m.tax_level, m.goal_ids, m.max_usd AS max_amount, m.title
          FROM topic_mentions m LEFT JOIN documents d ON d.id = m.document_id
         WHERE m.town_slug=$1 AND m.status='accepted' AND m.event_date IS NOT NULL`, [TOWN]),
     q<{ topic_id: string; first: string; last: string }>(
@@ -181,9 +181,9 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
       if (m.max_amount && a <= FIGURE_MAX_AGE_DAYS && (!biggest || m.max_amount > biggest) && !t.usd_ignore?.includes(usdKey(m))) {
         biggest = m.max_amount;
         bigSrc = m.document_id
-          ? { to: { doc: m.document_id, page: m.page }, label: m.doc_title ?? "Document", n: m.max_amount }
+          ? { to: { doc: m.document_id, page: m.page }, label: m.doc_title ?? "Document", n: m.max_amount, what: m.title }
           : m.meeting_id
-            ? { to: { meeting: m.meeting_id, item: itemOf(m.ref) }, label: `${m.board}, ${shortDay(m.meeting_date)}`, n: m.max_amount }
+            ? { to: { meeting: m.meeting_id, item: itemOf(m.ref) }, label: `${m.board}, ${shortDay(m.meeting_date)}`, n: m.max_amount, what: m.title }
             : null;
       }
       if (m.tax_level === "high") tax = "high"; else if (m.tax_level === "medium" && !tax) tax = "medium";
@@ -194,9 +194,9 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
         biggest = k.value;
         const ks = k.source;
         bigSrc = ks?.kind === "meeting" && ks.meeting_id
-          ? { to: { meeting: ks.meeting_id, item: ks.item ?? 0 }, label: k.label, n: k.value }
+          ? { to: { meeting: ks.meeting_id, item: ks.item ?? 0 }, label: ks.label, n: k.value, what: k.label }
           : ks?.kind === "document" && ks.document_id
-            ? { to: { doc: ks.document_id, page: ks.page }, label: k.label, n: k.value }
+            ? { to: { doc: ks.document_id, page: ks.page }, label: ks.label, n: k.value, what: k.label }
             : null;
       }
 

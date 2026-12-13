@@ -1,5 +1,6 @@
 import { citeHref } from "@/lib/source";
 import Link from "next/link";
+import { More } from "@/components/more";
 import { Suspense } from "react";
 import { Badge, Card, Empty, fmtDate, Loading, PageHeader, Section } from "@/components/ui";
 import { StatusPill } from "@/components/visual";
@@ -429,7 +430,7 @@ function GoalCard({ g, deep, counts, act, max, hits, ai, articles, rollup, actBy
         </div>
       )}
 
-      {deep && hits.length > 0 && (
+      {hits.length > 0 && (deep ? (
         <ul className="mt-2 space-y-2 border-t border-stone-100 pt-2 text-sm">
           {hits.map((h) => (
             <li key={h.doc_id}>
@@ -443,10 +444,23 @@ function GoalCard({ g, deep, counts, act, max, hits, ai, articles, rollup, actBy
             </li>
           ))}
         </ul>
-      )}
-      {!deep && hits.length > 0 && (
-        <p className="mt-1 text-xs text-stone-400">Switch to Research (top right) to see excerpts.</p>
-      )}
+      ) : (
+        <More count={hits.length} noun="" label={`Show ${hits.length} ${hits.length === 1 ? "excerpt" : "excerpts"} from the documents`} className="mt-1 text-xs">
+        <ul className="mt-2 space-y-2 border-t border-stone-100 pt-2 text-sm">
+          {hits.map((h) => (
+            <li key={h.doc_id}>
+              <p className="text-xs text-stone-500">
+                {h.meeting_id
+                  ? <Link href={`/meetings/${h.meeting_id}`} className="text-[var(--brand)] hover:underline">{h.board}, {h.meeting_date && short(h.meeting_date)}</Link>
+                  : <a href={citeHref({ url: h.url })} className="text-[var(--brand)] hover:underline">{h.title}</a>}
+                {" · "}{KIND[h.kind] ?? h.kind}
+              </p>
+              <p className="text-stone-700"><Highlight text={h.snippet} /></p>
+            </li>
+          ))}
+        </ul>
+        </More>
+      ))}
     </div>
   );
 }

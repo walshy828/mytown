@@ -7,10 +7,13 @@ import { DecisionRow } from "@/components/decision-row";
 import { Bodies, EditorNote, HeatBadge, NewToFive, ScoreHelp, ScoreMeter, Sparkline, TrendTag } from "@/components/priority";
 import { firstSentence, NextStep, shortDecider } from "@/components/topic-bits";
 import { Empty, fmtDate, Loading, MoreLink, Section, usd } from "@/components/ui";
-import { AreaMark, BodyChain, GoalTag, Icon } from "@/components/visual";
+import { AreaMark, BodyChain, BodyIcon, GoalTag, Icon } from "@/components/visual";
+import { More } from "@/components/more";
+import { bodyKey, itemKey, otherTown, restatesRow } from "@/lib/calendar";
+import { tidy } from "@/lib/dates";
 import { type Area, getAreas } from "@/lib/areas";
 import { getMeetingHeadlines, getMeetings, getNews, getVacancies } from "@/lib/data";
-import { getCounts, getFiscalMetrics, getMoneyItems, getRecentVotes, getRisksAndOpportunities } from "@/lib/dashboard";
+import { getCounts, getDeadlines, getFiscalMetrics, getMoneyItems, getRecentVotes, getRisksAndOpportunities } from "@/lib/dashboard";
 import { getRankedDecisions, getRankHistory, getTopicScores, TOP_N, type TopicScore } from "@/lib/priority";
 import { getView } from "@/lib/view";
 
@@ -87,14 +90,14 @@ async function Five({ research }: { research: boolean }) {
   return (
     <section aria-labelledby="five" className="relative">
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <div>
-          <h1 id="five" className="whitespace-nowrap font-display text-2xl font-semibold tracking-tight text-[var(--brand-ink)] md:text-3xl">
+        <div className="min-w-0">
+          <h1 id="five" className="font-display sm:whitespace-nowrap text-2xl font-semibold tracking-tight text-[var(--brand-ink)] md:text-3xl">
             The Southborough Five
             <span className="ml-1 align-middle"><ScoreHelp /></span>
           </h1>
           <p className="mt-0.5 hidden text-stone-600 sm:block">The topics the town is spending the most time and money on, and that tie to its goals.</p>
         </div>
-        <span className="whitespace-nowrap"><MoreLink href="/topics"><span className="max-sm:hidden">See every topic</span><span className="sm:hidden">All topics</span></MoreLink></span>
+        <span className="shrink-0 whitespace-nowrap"><MoreLink href="/topics"><span className="max-sm:hidden">See every topic</span><span className="sm:hidden">All topics</span></MoreLink></span>
       </div>
       <ol className="space-y-3">
         {top.map((t) => <FiveCard key={t.topic_id} t={t} research={research} area={t.area_id ? areaOf.get(t.area_id) : undefined}
@@ -152,6 +155,7 @@ function FiveCard({ t, research, weekAgo, area }: { t: TopicScore; research: boo
             <div className="hidden md:block">
               <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">Biggest dollar figure</p>
               <p className="inline-flex items-center gap-1.5 font-display text-lg font-semibold text-stone-900"><Icon name="Banknote" size={18} className="text-stone-500" />{usd(t.biggest_usd)}</p>
+              {t.biggest_src?.what && <p className="text-sm leading-snug text-stone-600">{t.biggest_src.what}</p>}
               {t.biggest_src && (
                 <Source variant="chip" to={t.biggest_src.to} kind={"meeting" in t.biggest_src.to ? "Meeting" : undefined}
                   label={t.biggest_src.label} n={t.biggest_src.n} className="relative z-10 mt-1" />
@@ -174,18 +178,79 @@ async function Decisions({ limit, research }: { limit: number; research: boolean
   return <ol className="space-y-3">{rows.slice(0, limit).map((r, i) => <DecisionRow key={i} r={r} research={research} />)}</ol>;
 }
 
+/**
+ * The next seven days: a strip of day tiles (how many meetings, which boards), then each day's main-board meetings with
+ * what summaries say is expected there. Other boards fold into "N more" per day; the Decisions calendar has the rest.
+ */
 async function Upcoming() {
-  const rows = (await getMeetings(0, 7)).filter((m) => m.status !== "canceled");
-  if (!rows.length) return <Empty>No meetings posted for the next week.</Empty>;
-  return (
-    <ul className="divide-y divide-stone-100 rounded-xl border border-stone-200 bg-white">
-      {rows.map((m) => (
-        <li key={m.id} className="flex gap-3 px-4 py-2.5 text-sm">
-          <span className="w-20 shrink-0 text-stone-500">{fmtDate(m.meeting_date)}</span>
-          <Link href={`/meetings/${m.id}`} className={m.priority <= 1 ? "font-semibold text-stone-900 hover:underline" : "text-stone-700 hover:underline"}>{m.board}</Link>
-        </li>
+  const [rows, deadlines] = await Promise.all([getMeetings(0, 6), getDeadlines()]);
+  const meetings = rows.filter((m) => m.status !== "canceled");
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(today + "T12:00:00"); d.setDate(d.getDate() + i);
+    const iso = d.toISOString().slice(0, 10);
+    return { iso, d, list: meetings.filter((m) => m.meeting_date === iso) };
+  });
+  if (!meetings.length) return <Empty>No meetings posted for the next week.</Empty>;
+  const expected = (date: string, board: string) => {
+    const seen = new Set<string>();
+    return deadlines.filter((x) => x.date === date && bodyKey(x.body) === bodyKey(board) && !restatesRow(x.what, x.body)
+      && !seen.has(itemKey(x.what)) && !!seen.add(itemKey(x.what))).slice(0, 2);
+  };
+  const row = (m: (typeof meetings)[number]) => (
+    <li key={m.id} className="py-2">
+      <Link href={`/meetings/${m.id}`} className={`flex items-center gap-2 hover:underline ${m.priority <= 1 ? "font-semibold text-stone-900" : "text-stone-700"}`}>
+        <BodyIcon name={m.board} size={15} />{m.board}
+        {otherTown(m.board) && <span className="rounded bg-stone-100 px-1.5 text-[11px] font-normal text-stone-600">Northborough</span>}
+      </Link>
+      {expected(m.meeting_date, m.board).map((x, i) => (
+        <p key={i} className="mt-0.5 flex gap-1.5 pl-6 text-[13px] leading-snug text-stone-600">
+          <Icon name="ArrowRight" size={12} className="mt-[3px] shrink-0 text-stone-400" />{tidy(x.what)}
+        </p>
       ))}
-    </ul>
+    </li>
+  );
+  return (
+    <div className="space-y-4">
+      <ol className="grid grid-cols-7 gap-1" aria-label="Meetings in the next seven days">
+        {days.map(({ iso, d, list }, i) => {
+          const label = i === 0 ? "Today" : d.toLocaleDateString("en-US", { weekday: "short" });
+          const body = (
+            <>
+              <span className={`text-[10px] font-semibold uppercase tracking-wide ${i === 0 ? "text-[var(--accent)]" : "text-stone-500"}`}>{label}</span>
+              <span className="font-display text-lg font-semibold leading-none text-stone-900">{d.getDate()}</span>
+              <span className="mt-1 flex h-3 items-center gap-0.5" aria-hidden>
+                {list.slice(0, 3).map((m) => <BodyIcon key={m.id} name={m.board} size={11} />)}
+                {list.length > 3 && <span className="text-[10px] leading-none text-stone-500">+{list.length - 3}</span>}
+              </span>
+              <span className="sr-only">{list.length} meeting{list.length === 1 ? "" : "s"}</span>
+            </>
+          );
+          const cls = `flex flex-col items-center rounded-lg border px-1 py-1.5 ${list.length ? "border-stone-200 bg-white hover:border-[var(--brand)]" : "border-transparent bg-stone-100/60 opacity-60"}`;
+          return <li key={iso}>{list.length ? <a href={`#day-${iso}`} className={cls}>{body}</a> : <span className={cls}>{body}</span>}</li>;
+        })}
+      </ol>
+      <div className="space-y-3">
+        {days.filter((d) => d.list.length).map(({ iso, d, list }) => {
+          // A day with only smaller boards shows them; otherwise they fold away under the main boards.
+          const major = list.filter((m) => m.priority <= 2);
+          const main = major.length ? major : list, rest = major.length ? list.filter((m) => m.priority > 2) : [];
+          return (
+            <section key={iso} id={`day-${iso}`} className="scroll-mt-24 rounded-xl border border-stone-200 bg-white px-4 py-2">
+              <h3 className="pt-1 text-xs font-semibold uppercase tracking-wide text-stone-500">
+                {d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}
+              </h3>
+              <ul className="divide-y divide-stone-100 text-sm">{main.map(row)}</ul>
+              {rest.length > 0 && (
+                <More count={rest.length} noun={rest.length === 1 ? "meeting" : "meetings"} className="pb-1 text-xs">
+                  <ul className="divide-y divide-stone-100 text-sm">{rest.map(row)}</ul>
+                </More>
+              )}
+            </section>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 

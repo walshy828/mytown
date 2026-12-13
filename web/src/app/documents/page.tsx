@@ -1,5 +1,6 @@
 import { citeHref } from "@/lib/source";
 import Link from "next/link";
+import { dayOf } from "@/lib/dates";
 import { Suspense } from "react";
 import { Badge, Empty, Loading, PageHeader } from "@/components/ui";
 import { Icon } from "@/components/visual";
@@ -93,7 +94,7 @@ async function Catalog({ searchParams }: { searchParams: Promise<Record<string, 
           {deep && <>{" "}{t.archive ? `${t.archive} from the Archive Center; ` : ""}{t.keep.toLocaleString()} worth reading
             {t.untriaged ? <>, {t.untriaged.toLocaleString()} <Link href={href({ type: "untriaged", page: undefined })} className="underline">not sorted yet</Link></> : null}.
             {t.gone ? <> {t.gone.toLocaleString()} <Link href={href({ gone: f.gone ? undefined : "1" })} className="underline">removed from the site</Link>.</> : null}</>}
-          {t.last_seen && <span className="block text-xs text-stone-400">Last checked {t.last_seen}</span>}
+          {t.last_seen && <span className="block text-xs text-stone-400">Last checked {dayOf(t.last_seen)}</span>}
         </p>
         <SearchBox action="/documents" defaultValue={f.q} label="Search documents"
           placeholder={titles ? "Search titles" : "Search inside documents"}
