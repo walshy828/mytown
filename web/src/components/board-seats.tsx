@@ -9,8 +9,8 @@ const norm = (s: string) => s.toLowerCase().replace(/\b(the|town of southborough
  * Town Clerk's roster by slug, then by name; shows nothing for a board the roster doesn't list (or one with a long
  * list of members, where squares stop helping). The words ("5 seats, 1 open") sit beside the squares.
  */
-export async function BoardSeats({ slug, name, size = 14, words = true, className = "" }: {
-  slug?: string | null; name?: string | null; size?: number; words?: boolean; className?: string;
+export async function BoardSeats({ slug, name, size = 14, words = true, align, className = "" }: {
+  slug?: string | null; name?: string | null; size?: number; words?: boolean; align?: "left" | "right" | "center"; className?: string;
 }) {
   const roster = await getRoster();
   if (!roster) return null;
@@ -21,7 +21,7 @@ export async function BoardSeats({ slug, name, size = 14, words = true, classNam
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
   return (
     <span className={`inline-flex items-center gap-2 align-middle ${className}`}>
-      <SeatGrid seats={board.seats} today={today} size={size} />
+      <SeatGrid seats={board.seats} today={today} size={size} align={align} />
       {words && <span className="text-xs text-stone-500">{board.seats.length} seats{open ? `, ${open} open` : ""}</span>}
     </span>
   );
@@ -35,7 +35,7 @@ export function DeciderSeats({ names, size = 12, className = "" }: { names: stri
         <li key={n + i} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           {i > 0 && <Icon name="ArrowRight" size={12} className="text-stone-400" />}
           <BodyName name={n} />
-          <BoardSeats name={n} size={size} words={false} />
+          <BoardSeats name={n} size={size} words={false} align="right" />
         </li>
       ))}
     </ol>

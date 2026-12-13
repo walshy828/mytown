@@ -14,7 +14,7 @@ export function Help({ children, label = "What does this mean?", align = "left",
   const pos = align === "right" ? "right-0" : align === "center" ? "left-1/2 -translate-x-1/2" : "left-0";
   const card = "whitespace-normal rounded-md border border-stone-200 bg-white p-3 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-stone-700 shadow-lg";
   return (
-    <span className="group relative inline-flex align-middle">
+    <span className="group/help relative inline-flex align-middle">
       <button type="button" aria-label={label} popoverTarget={id}
         className={trigger
           ? "relative inline-flex cursor-help items-center before:absolute before:-inset-2 before:content-[''] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]"
@@ -23,7 +23,7 @@ export function Help({ children, label = "What does this mean?", align = "left",
       </button>
       {/* Hover preview, for mouse users only (Tailwind's hover variants apply only where the device can hover). */}
       <span aria-hidden
-        className={`pointer-events-none absolute top-full z-30 mt-1.5 hidden w-60 max-w-[80vw] group-hover:block [.group:has(:popover-open)_&]:hidden ${card} ${pos}`}>
+        className={`pointer-events-none absolute top-full z-30 mt-1.5 hidden w-60 max-w-[80vw] group-hover/help:block group-has-[:popover-open]/help:hidden! ${card} ${pos}`}>
         {children}
       </span>
       <span id={id} popover="auto" role="tooltip" className={`help-pop ${card} text-sm`}>

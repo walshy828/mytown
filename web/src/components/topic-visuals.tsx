@@ -1,6 +1,7 @@
 import type { Step } from "@/lib/decision-path";
 import { fmtDate, usd } from "./ui";
-import { BodyIcon, Icon } from "./visual";
+import { Help } from "./help";
+import { BodyIcon, BodyName, Icon } from "./visual";
 
 /**
  * Small pictures for a topic page (docs/visual-language.md: amounts as shapes with the number beside them, identity in
@@ -173,12 +174,19 @@ export function MiniPath({ steps, max = 5, className = "" }: { steps: Step[]; ma
             : isNow ? "border-[var(--brand)] bg-[var(--brand)] text-white ring-2 ring-[var(--accent)] ring-offset-1"
             : "border-dashed border-stone-300 bg-white text-stone-500";
           return (
-            <li key={i} className="flex items-center" title={label(s)}>
+            <li key={i} className="flex items-center">
               {i > 0 && <span aria-hidden className={`h-px w-4 sm:w-6 ${s.done ? "bg-[var(--status-done)]" : "bg-stone-300"}`} />}
-              <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full border ${look}`}>
-                {s.done ? <Icon name="Check" size={13} /> : <BodyIcon name={s.who} size={13} className="" />}
-              </span>
-              <span className="sr-only">{label(s)}</span>
+              <Help label={label(s)} trigger={
+                <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full border ${look}`}>
+                  {s.done ? <Icon name="Check" size={13} /> : <BodyIcon name={s.who} size={13} className="" />}
+                </span>
+              }>
+                <span className="block text-[11px] font-semibold uppercase tracking-wide text-stone-500">
+                  {s.done ? "Done" : isNow ? "Next step" : "Later"}{s.date ? ` · ${fmtDate(s.date, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}` : " · no date yet"}
+                </span>
+                {s.who && <span className="mt-0.5 block font-semibold text-stone-900"><BodyName name={s.who} /></span>}
+                <span className="mt-1 block text-stone-700">{s.what}</span>
+              </Help>
             </li>
           );
         })}

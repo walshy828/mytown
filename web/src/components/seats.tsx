@@ -33,7 +33,7 @@ export function seatLine(s: Seat, today: string): string {
   return `${who}${role}${term}`;
 }
 
-function Square({ s, today, size }: { s: Seat; today: string; size: number }) {
+function Square({ s, today, size, align }: { s: Seat; today: string; size: number; align?: "left" | "right" | "center" }) {
   const st = seatState(s, today);
   const base = "inline-flex items-center justify-center rounded-[4px] text-[9px] font-semibold leading-none";
   const look =
@@ -43,7 +43,7 @@ function Square({ s, today, size }: { s: Seat; today: string; size: number }) {
     : "bg-[var(--brand)]/80 text-white";
   const label = seatLine(s, today);
   return (
-    <Help label={label} trigger={
+    <Help label={label} align={align} trigger={
       <span className={`${base} ${look}`} style={{ width: size, height: size }}>
         {!s.vacant && size >= 20 ? initials(seatName(s)) : null}
       </span>
@@ -54,12 +54,13 @@ function Square({ s, today, size }: { s: Seat; today: string; size: number }) {
 }
 
 /** One square per seat, in the list's order (chairs first where the list puts them first). */
-export function SeatGrid({ seats, today, size = 20 }: { seats: Seat[]; today: string; size?: number }) {
+/** `align`: which edge the tap/hover card hangs from; use "right" where the grid sits at the right edge of a clipped card. */
+export function SeatGrid({ seats, today, size = 20, align }: { seats: Seat[]; today: string; size?: number; align?: "left" | "right" | "center" }) {
   const open = seats.filter((s) => s.vacant).length;
   return (
     <span className="inline-flex flex-wrap gap-1" role="group"
       aria-label={`${seats.length} seats, ${open} open`}>
-      {seats.map((s, i) => <Square key={i} s={s} today={today} size={size} />)}
+      {seats.map((s, i) => <Square key={i} s={s} today={today} size={size} align={align} />)}
     </span>
   );
 }
