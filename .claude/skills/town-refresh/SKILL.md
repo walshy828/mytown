@@ -81,6 +81,14 @@ Editors' decisions are already in each task (REMOVED BY THE EDITOR, EDITOR ADDIT
 editor numbers dropped, timeline events skipped). A topic with `dropped_restated_removals` means the writer ignored an
 editor removal: read that page again before the next run.
 
+### 7b. Roadmaps — `town-writer` (Sonnet) — *built*
+`topics export --town southborough-ma --roadmap DIR [--topic ID] [--redo]` writes `roadmap-in-<topic>.md` for open
+topics with no roadmap or one older than their page (run it after step 7). One `town-writer` agent per ~4 topics writes
+`roadmap-out-<topic>.json`: 3-7 stages of the current round (this year's budget, not last year's), each with the
+meeting items behind it, and one stage on the NEXT DEADLINE date. Validate, read one against its items, then
+`topics import`. Home's Five cards and the topic page draw the same stages (`roadmapPath` in
+`web/src/lib/decision-path.ts`). A roadmap with `by = 'human'` is never overwritten.
+
 ### 8. Rank — *built*
 `topics rank --town southborough-ma` snapshots today's scores and reports the Five and what changed (the nightly
 enrichment run does this too). Put the Five before/after in the report.

@@ -21,15 +21,19 @@ export function nextStep(t: Pick<TopicScore, "data">) {
   return { ...d, past };
 }
 
-export function NextStep({ t, compact = false }: { t: Pick<TopicScore, "data">; compact?: boolean }) {
-  const n = nextStep(t);
+export function NextStep({ t, compact = false, step }: {
+  t: Pick<TopicScore, "data">; compact?: boolean;
+  /** The roadmap's next stage (`nextOf`), when the topic has a roadmap: it wins over data.next_deadline. */
+  step?: ReturnType<typeof nextStep> | null;
+}) {
+  const n = step ?? nextStep(t);
   if (!n) return <p className="text-sm text-stone-500">No next step announced yet.</p>;
   return (
     <div>
       <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">{n.past ? "Latest step" : "What happens next"}</p>
       {n.date && (
         <p className={`mt-0.5 font-display text-lg font-semibold ${n.past ? "text-stone-600" : "text-[var(--brand)]"}`}>
-          {fmtDate(n.date, { weekday: "short", month: "long", day: "numeric" })}
+          {"month" in n && n.month ? fmtDate(n.date, { month: "long", year: "numeric" }) : fmtDate(n.date, { weekday: "short", month: "long", day: "numeric" })}
         </p>
       )}
       <p className={`text-sm text-stone-700 ${compact ? "line-clamp-2 md:line-clamp-3" : ""}`}>{n.what}</p>

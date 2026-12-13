@@ -86,3 +86,13 @@ Written from the topic's accepted evidence only (you get it all, newest first, w
   exactly with the evidence ids (E1, E2, ...) that state it, at most 3. The page shows each as a numbered source mark
   that opens the meeting item or document page. `[]` only for a sentence explaining a general term. A dollar figure or
   percent must be printed in an evidence line the sentence cites (the validator checks).
+
+### Topic roadmap (Pass R, step 7b) → `roadmap-out-<id>.json`
+The few stages a topic goes through to its decision, drawn as a rail of dots on the home page and the topic page.
+- Current round only: this year's budget, this Town Meeting. Earlier rounds stay out.
+- 3-7 big milestones (a request, a review or recommendation, a hearing, a vote, Town Meeting or the ballot), including
+  the ones still ahead. Routine business is never a stage: monthly reports, payroll warrants, minutes.
+- `label`: at most 6 words and 40 characters. `what`: one plain sentence from the items. `body`: the board that acts.
+- `items`: the meeting items that are part of the stage, each under one stage at most. `happened` only when an item
+  says it took place.
+- When the topic has a next deadline today or later, one stage carries exactly its date.

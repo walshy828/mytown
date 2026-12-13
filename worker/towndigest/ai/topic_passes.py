@@ -437,6 +437,10 @@ def import_dossiers(conn, town_slug: str, paths: list[Path]) -> dict:
             rm_and_shown = rm["events"] + [{"key": curation.event_key(x["data"]["date"], (x["citations"][0] if x["citations"] else {}).get("meeting")),
                                             "entry": x["body"] or ""} for x in added if x["kind"] == "timeline_event"]
             attach_sources(conn, town_slug, tid, data)  # where each key number is printed (web: links + highlight)
+            # The roadmap has its own pass (ai/roadmap.py): keep it when the rest of the page is rewritten.
+            if kept := conn.execute("SELECT data->'roadmap' AS r FROM topics WHERE town_slug=%s AND topic_id=%s",
+                                    (town_slug, tid)).fetchone()["r"]:
+                data["roadmap"] = kept
             # The title stays as it is (yours, or the one already shown); the writer only sets the page text and status.
             conn.execute("""UPDATE topics SET data=%s, status=%s, dossier_at=now(), updated_at=now()
                              WHERE town_slug=%s AND topic_id=%s""", (Jsonb(data), upd.status, town_slug, tid))

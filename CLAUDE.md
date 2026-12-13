@@ -62,6 +62,15 @@ key number; import stores `data.sources` (meeting item / document page links), s
 (`web/src/lib/sentence-cites.ts`). The validator rejects a sentence with a dollar figure or percent its cited evidence
 doesn't print.
 
+## Topic roadmaps (decision path)
+
+Home's Five cards and the topic page's decision path draw the same stages: `topics.data.roadmap` (3-7 stages of the
+current round, each with the meeting items behind it), written by the roadmap pass (`worker/towndigest/ai/roadmap.py`,
+`topics export --roadmap DIR`, `town-writer`, validate, import; dossier imports keep it). Done / next is worked out at
+render time from today, the linked items and `next_deadline` (`roadmapPath` in `web/src/lib/decision-path.ts`), so the
+rail and "What happens next" agree. The topic page's rail links to `#stage-N` cards; Home's dots link there too. Topics
+without a roadmap fall back to `decisionPath` (steps read off meeting items). `by = 'human'` roadmaps are never overwritten.
+
 ## Topic areas (grouping)
 
 Every topic has a home `area_id` (topic_areas: Budgets and taxes, Schools, ...), optional `also_area_ids`, and

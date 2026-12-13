@@ -1,4 +1,4 @@
-import type { Step } from "@/lib/decision-path";
+import { stepDate, type Step } from "@/lib/decision-path";
 import { fmtDate, usd } from "./ui";
 import { Help } from "./help";
 import { BodyIcon, BodyName, Icon } from "./visual";
@@ -153,20 +153,23 @@ export function AmountBars({ items }: { items: { label: string; value: string; r
 /**
  * Where a topic is on its way to a decision, as a rail of dots (Home's Five cards): votes already taken (check), the
  * step that comes next (filled, ringed) and the ones after it (hollow), each with its board's icon. The words are
- * written under the rail, so the picture only helps you scan.
+ * written under the rail, so the picture only helps you scan. With a roadmap (steps carry `anchor`) every stage is
+ * shown, the same rail as the topic page's, and each dot's card links to that stage there.
  */
-export function MiniPath({ steps, max = 5, className = "" }: { steps: Step[]; max?: number; className?: string }) {
+export function MiniPath({ steps, max = 5, topicId, className = "" }: { steps: Step[]; max?: number; topicId?: string; className?: string }) {
   if (!steps.length) return null;
+  const roadmap = steps.some((s) => s.anchor);
   const doneN = steps.filter((s) => s.done).length;
   const nowAt = steps.findIndex((s) => !s.done);
-  // Keep the latest done step and what's ahead; older votes fold into "+N".
-  const from = Math.max(0, Math.min(doneN - 1, nowAt < 0 ? steps.length - 1 : nowAt - 1));
-  const shown = steps.slice(from, from + max), hidden = steps.length - from - shown.length;
+  // A roadmap is short and shown whole. Otherwise keep the latest done step and what's ahead; older votes fold into "+N".
+  const from = roadmap ? 0 : Math.max(0, Math.min(doneN - 1, nowAt < 0 ? steps.length - 1 : nowAt - 1));
+  const shown = steps.slice(from, from + (roadmap ? 8 : max)), hidden = steps.length - from - shown.length;
   const now = nowAt >= 0 ? steps[nowAt] : null;
-  const label = (s: Step) => `${s.done ? "Done" : s === now ? "Next" : "Later"}: ${s.who ?? "step"}${s.date ? `, ${fmtDate(s.date, { month: "short", day: "numeric" })}` : ""}. ${s.what}`;
+  const name = (s: Step) => s.label ?? s.who ?? "step";
+  const label = (s: Step) => `${s.done ? "Done" : s === now ? "Next" : "Later"}: ${name(s)}${s.date ? `, ${stepDate(s)}` : ""}. ${s.what}`;
   return (
     <div className={className}>
-      <ol className="flex items-center" aria-label="Decision path">
+      <ol className="flex items-center" aria-label={roadmap ? "Roadmap" : "Decision path"}>
         {from > 0 && <li className="mr-1.5 text-[11px] text-stone-500" title={`${from} earlier step${from === 1 ? "" : "s"}`}>+{from}</li>}
         {shown.map((s, i) => {
           const isNow = s === now;
@@ -182,10 +185,16 @@ export function MiniPath({ steps, max = 5, className = "" }: { steps: Step[]; ma
                 </span>
               }>
                 <span className="block text-[11px] font-semibold uppercase tracking-wide text-stone-500">
-                  {s.done ? "Done" : isNow ? "Next step" : "Later"}{s.date ? ` · ${fmtDate(s.date, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}` : " · no date yet"}
+                  {roadmap ? `Step ${from + i + 1} of ${steps.length} · ` : ""}{s.done ? "Done" : isNow ? "Next step" : "Later"}{s.date ? ` · ${stepDate(s, true)}` : " · no date yet"}
                 </span>
-                {s.who && <span className="mt-0.5 block font-semibold text-stone-900"><BodyName name={s.who} /></span>}
+                {s.label && <span className="mt-0.5 block font-semibold text-stone-900">{s.label}</span>}
+                {s.who && <span className={`mt-0.5 block ${s.label ? "text-stone-600" : "font-semibold text-stone-900"}`}><BodyName name={s.who} /></span>}
                 <span className="mt-1 block text-stone-700">{s.what}</span>
+                {s.anchor && topicId && (
+                  <a href={`/topics/${encodeURIComponent(topicId)}#${s.anchor}`} className="mt-1.5 inline-block font-medium text-[var(--brand)] hover:underline">
+                    See this step on the topic page →
+                  </a>
+                )}
               </Help>
             </li>
           );
@@ -193,7 +202,8 @@ export function MiniPath({ steps, max = 5, className = "" }: { steps: Step[]; ma
         {hidden > 0 && <li className="ml-1.5 text-[11px] text-stone-500" title={`${hidden} more step${hidden === 1 ? "" : "s"} after these`}>+{hidden}</li>}
       </ol>
       <p className="mt-1 text-xs text-stone-600">
-        {now ? <><span className="font-medium text-stone-800">Next: </span>{now.who ?? "decision"}{now.date ? `, ${fmtDate(now.date, { month: "short", day: "numeric" })}` : ""}</>
+        {now ? <><span className="font-medium text-stone-800">Next: </span>{name(now)}{now.date ? `, ${stepDate(now)}` : ""}
+          {roadmap && <span className="text-stone-500"> · step {steps.indexOf(now) + 1} of {steps.length}</span>}</>
           : <span>{doneN} step{doneN === 1 ? "" : "s"} done, none scheduled</span>}
       </p>
     </div>

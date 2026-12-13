@@ -15,7 +15,8 @@ export function OpenOnHash() {
       for (let d = el.closest("details"); d; d = d.parentElement?.closest("details") ?? null) {
         if (!d.open) { d.open = true; closed = true; }
       }
-      if (closed) el.scrollIntoView({ block: "start" });
+      // Also when the page streamed in after the browser's own jump (the target then sits far below).
+      if (closed || Math.abs(el.getBoundingClientRect().top) > 160) el.scrollIntoView({ block: "start" });
       // A brief outline so the eye finds what it jumped to.
       el.style.outline = "2px solid var(--accent)"; el.style.outlineOffset = "4px"; el.style.borderRadius = "8px";
       setTimeout(() => { el.style.outline = ""; el.style.outlineOffset = ""; el.style.borderRadius = ""; }, 2000);

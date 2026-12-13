@@ -1,3 +1,4 @@
+import type { Roadmap } from "./decision-path";
 import type { TopicSource } from "./sentence-cites";
 import "server-only";
 import { q, TOWN } from "./db";
@@ -111,6 +112,7 @@ export type TopicDetail = {
       /** gap, offset, request, cost, revenue, total, other (worker schemas.DossierKeyNumber) */ role?: string | null }[];
     open_questions?: string[]; risks?: string[]; opportunities?: string[];
     /** Where each sentence comes from (dossier pass `sources`). */ sources?: TopicSource[];
+    /** The stages to its decision (roadmap pass); Home's Five card and the topic page draw it. */ roadmap?: Roadmap | null;
   };
 };
 

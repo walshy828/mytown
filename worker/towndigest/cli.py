@@ -20,8 +20,8 @@
   towndigest topics decide --town X PROPOSAL merge|create|reject [--into ID] [--title T]
   towndigest topics chunk --town X [--limit N]   split new/changed document text into searchable passages
   towndigest topics match --town X [--topic ID ...]   passages matching topics' search terms -> candidates (no AI)
-  towndigest topics export --town X --judge DIR | --reconcile DIR | --dossier DIR [--topic ID ...] [--limit N]
-  towndigest topics validate FILE...       judge-out / reconcile-out / dossier-out files (no database needed)
+  towndigest topics export --town X --judge DIR | --reconcile DIR | --dossier DIR | --roadmap DIR [--topic ID ...] [--limit N] [--redo]
+  towndigest topics validate FILE...       judge-out / reconcile-out / dossier-out / roadmap-out files (no database needed)
   towndigest topics import --town X FILE...   store checked judge / reconcile / dossier files
   towndigest enrich status --town X        what the refresh process has waiting (docs/enrichment-design.md)
   towndigest enrich run --town X [--steps summaries,match,judge,rank] [--topic ID]   server-mode enrichment run
@@ -125,6 +125,8 @@ def main(argv: list[str] | None = None) -> int:
     tp.add_argument("--judge", metavar="DIR")
     tp.add_argument("--reconcile", metavar="DIR")
     tp.add_argument("--dossier", metavar="DIR")
+    tp.add_argument("--roadmap", metavar="DIR", help="export: roadmap tasks (stages to each topic's decision)")
+    tp.add_argument("--redo", action="store_true", help="roadmap export: also topics whose roadmap is current")
     tp.add_argument("--limit", type=int)
     tp.add_argument("--model", default=None, help="model label for imported files")
     tp.add_argument("--id")
@@ -580,8 +582,13 @@ def _topics_cmd(settings: Settings, a) -> int:
                 if a.dossier:
                     out["dossier"] = tpass.export_dossiers(conn, a.town, Path(a.dossier), topic_ids=a.topic or None,
                                                            limit=a.limit)
+                if a.roadmap:
+                    from .ai import roadmap
+
+                    out["roadmap"] = roadmap.export_roadmaps(conn, a.town, Path(a.roadmap), topic_ids=a.topic or None,
+                                                             redo=a.redo, limit=a.limit)
                 if not out:
-                    raise topics.TopicError("export needs --judge DIR, --reconcile DIR or --dossier DIR")
+                    raise topics.TopicError("export needs --judge DIR, --reconcile DIR, --dossier DIR or --roadmap DIR")
             elif a.action == "import":
                 out = _topics_import(conn, a.town, a.args, a.model)
             elif a.action == "sync":

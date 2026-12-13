@@ -11,7 +11,7 @@ import { AreaMark, BodyChain, BodyIcon, GoalTag, Icon } from "@/components/visua
 import { DeciderSeats } from "@/components/board-seats";
 import { More } from "@/components/more";
 import { MiniPath, MoneyBar } from "@/components/topic-visuals";
-import { decisionPath, type Step } from "@/lib/decision-path";
+import { nextOf, topicPath, type Step } from "@/lib/decision-path";
 import { getTopic } from "@/lib/dashboard";
 import { bodyKey, itemKey, otherTown, restatesRow } from "@/lib/calendar";
 import { tidy } from "@/lib/dates";
@@ -94,7 +94,7 @@ async function Five({ research }: { research: boolean }) {
   // Each card's decision path comes from the topic's own meeting items.
   const paths = new Map<string, Step[]>(await Promise.all(top.map(async (t) => {
     const d = await getTopic(t.topic_id);
-    return [t.topic_id, d ? decisionPath(d.items, nextStep(t), research) : []] as [string, Step[]];
+    return [t.topic_id, d ? topicPath(d.topic?.data.roadmap, d.items, nextStep(t), research) : []] as [string, Step[]];
   })));
   return (
     <section aria-labelledby="five" className="relative">
@@ -143,7 +143,7 @@ function FiveCard({ t, research, weekAgo, area, path }: { t: TopicScore; researc
               <span className="font-semibold text-stone-900">Why it matters: </span>{firstSentence(t.data.why_it_matters, 280)}
             </p>
           )}
-          <MiniPath steps={path} className="mt-3" />
+          <MiniPath steps={path} topicId={t.topic_id} className="mt-3" />
           {research && (
             <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-stone-500">
               <span className="inline-flex items-center gap-2"><Sparkline weekly={t.weekly} heat={t.heat} /> 16 weeks</span>
@@ -154,7 +154,7 @@ function FiveCard({ t, research, weekAgo, area, path }: { t: TopicScore; researc
           )}
         </div>
         <aside className="col-span-2 space-y-3 border-t border-stone-100 bg-stone-50/70 px-4 py-3 md:col-span-1 md:space-y-4 md:border-l md:border-t-0 md:p-5">
-          <NextStep t={t} compact />
+          <NextStep t={t} step={nextOf(path)} compact />
           {decider && (
             <div className="hidden md:block">
               <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">Who decides</p>

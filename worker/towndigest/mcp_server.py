@@ -653,7 +653,7 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
         return p
 
     @admin_tool(WRITE)
-    def export_work(kind: Literal["summaries", "cards", "judge", "reconcile", "dossier"],
+    def export_work(kind: Literal["summaries", "cards", "judge", "reconcile", "dossier", "roadmap"],
                     meeting_ids: list[int] | None = None, document_ids: list[int] | None = None,
                     topic_ids: list[str] | None = None, since: str | None = None, until: str | None = None,
                     high_value: bool = False, redo: bool = False, limit: int | None = 20, label: str | None = None) -> dict:

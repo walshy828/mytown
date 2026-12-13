@@ -5,11 +5,12 @@ import { Suspense } from "react";
 import { SearchBox } from "@/components/search-box";
 import { EditorNote, HeatBadge, ScoreHelp, ScoreWorking, Sparkline, TrendTag } from "@/components/priority";
 import { nextStep, shortDecider } from "@/components/topic-bits";
-import { AreaMark, BodyChain, BodyIcon, BodyName, GoalTag, Icon } from "@/components/visual";
+import { AreaMark, BodyChain, BodyIcon, BodyName, GoalTag, Icon, StatusPill } from "@/components/visual";
 import type { IconName } from "@/lib/visual";
 import { Badge, CATEGORY, fmtDate, Loading, Section, usd } from "@/components/ui";
 import { getTopic } from "@/lib/dashboard";
-import { decisionPath, type Step } from "@/lib/decision-path";
+import { nextOf, offRoadmap, stepDate, topicPath, type Step } from "@/lib/decision-path";
+import type { ItemRow } from "@/lib/dashboard";
 import { type Area, getAreas, inArea } from "@/lib/areas";
 import { getGoalTitles, getTopicAliases, getTopicRankHistory, getTopicScore, getTopicScores, type TopicScore } from "@/lib/priority";
 import { getView } from "@/lib/view";
@@ -99,8 +100,10 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
   const risks = data.risks ?? [...new Set(t.items.flatMap((r) => r.item.risks))];
   const opps = data.opportunities ?? [...new Set(t.items.flatMap((r) => r.item.opportunities))];
   const questions = data.open_questions ?? [];
-  const next = nextStep({ data });
-  const path = decisionPath(t.items, next, research);
+  const roadmap = data.roadmap?.stages?.length ? data.roadmap : null;
+  const path = topicPath(roadmap, t.items, nextStep({ data }), research);
+  // With a roadmap, "What happens next" is its next stage, so the box and the rail agree.
+  const next = nextOf(path) ?? nextStep({ data });
   const done = path.filter((p) => p.done), ahead = path.filter((p) => !p.done);
   const shownDone = research ? done : done.slice(-3);
   // Where it sits: its area (and others it is listed under), its parent project, its sub-projects, its neighbours.
@@ -196,7 +199,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
           {next ? (
             <>
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">{next.past ? "Latest step" : "What happens next"}</p>
-              {next.date && <p className="mt-2 font-display text-3xl font-semibold">{fmtDate(next.date, { month: "long", day: "numeric" })}</p>}
+              {next.date && <p className="mt-2 font-display text-3xl font-semibold">{"month" in next && next.month ? fmtDate(next.date, { month: "long", year: "numeric" }) : fmtDate(next.date, { month: "long", day: "numeric" })}</p>}
               {next.body && <p className="mt-1 text-sm text-white/70">{next.body}</p>}
               <p className="mt-3 leading-relaxed text-white/90">{next.what}</p>
             </>
@@ -268,6 +271,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
               <p className="mt-1 text-sm text-stone-700">{data.who_decides}</p>
             </div>
           )}
+          {roadmap ? <RoadmapView steps={path} round={roadmap.round} off={offRoadmap(roadmap, t.items)} research={research} /> : <>
           <p className="-mt-1 mb-3 text-sm text-stone-500">Steps already taken and the ones ahead, from meeting records.</p>
           {!research && done.length > shownDone.length && (
             <More count={done.length - shownDone.length} noun={done.length - shownDone.length === 1 ? "earlier step" : "earlier steps"} className="-mt-1 mb-4">
@@ -302,6 +306,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
               );
             })}
           </ol>
+          </>}
         </Section>
       )}
 
@@ -562,4 +567,91 @@ function values(a: EditorItem): ContentValues & { id: number } {
       ...a.data.rows.map((r) => [r.label, ...r.values].join("\t")),
     ].join("\n"),
   };
+}
+
+const itemHref = (r: ItemRow) => {
+  const idx = r.idx ?? Number(r.ref?.split(":")[2] ?? 0);
+  return `/meetings/${r.meeting_id}?item=${idx}#item-${idx}`;
+};
+
+/**
+ * The roadmap: the same stages as Home's Five card, as a rail you can click, then one card per stage with the meeting
+ * records behind it. A rail dot (or a link from Home, /topics/x#stage-3) jumps to its card, which is marked while it
+ * is the page's target (OpenOnHash opens it if it is folded). Items no stage claims are folded at the end.
+ */
+function RoadmapView({ steps, round, off, research }: { steps: Step[]; round: string | null; off: ItemRow[]; research: boolean }) {
+  const now = steps.find((s) => !s.done) ?? null;
+  const pill = (s: Step) => s.done ? <StatusPill kind="done" /> : s === now ? <StatusPill kind="active">Next</StatusPill> : <StatusPill kind="quiet">Later</StatusPill>;
+  return (
+    <div>
+      <p className="-mt-1 mb-3 text-sm text-stone-500">
+        {round ? <><span className="font-medium text-stone-700">{round}:</span> the</> : "The"} steps to a decision, from meeting records. Click a step for the meetings behind it.
+      </p>
+      <ol className="mb-5 grid gap-x-1 gap-y-3 rounded-xl border border-stone-200 bg-white p-4" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }} aria-label="Roadmap">
+        {steps.map((s, i) => {
+          const isNow = s === now;
+          return (
+            <li key={i} className="relative min-w-0">
+              {i > 0 && <span aria-hidden className={`absolute right-1/2 top-3 h-0.5 w-full -translate-y-1/2 ${s.done || isNow ? "bg-[var(--status-done)]" : "bg-stone-200"}`} style={{ marginRight: 12 }} />}
+              <a href={`#${s.anchor}`} className="group relative flex flex-col items-center text-center">
+                <span className={`relative grid h-6 w-6 place-items-center rounded-full border-2 ${s.done ? "border-[var(--status-done)] bg-[var(--status-done)] text-white"
+                  : isNow ? "border-[var(--status-active)] bg-[var(--status-active)] text-white ring-2 ring-[var(--accent)] ring-offset-2" : "border-dashed border-stone-300 bg-white text-stone-500"}`}>
+                  {s.done ? <Icon name="Check" size={13} strokeWidth={3} /> : isNow ? <Icon name="ArrowRight" size={13} strokeWidth={3} /> : <BodyIcon name={s.who} size={12} className="" />}
+                </span>
+                <span className={`mt-1.5 line-clamp-2 text-xs leading-snug group-hover:underline sm:text-[13px] ${isNow ? "font-semibold text-[var(--brand)]" : s.done ? "text-stone-600" : "text-stone-700"}`}>{s.label}</span>
+                <span className="text-[11px] text-stone-500">{stepDate(s)}</span>
+              </a>
+            </li>
+          );
+        })}
+      </ol>
+      <ol className="space-y-3">
+        {steps.map((s, i) => {
+          const isNow = s === now;
+          const rows = s.items ?? [];
+          return (
+            <li key={i} id={s.anchor} className={`scroll-mt-28 rounded-xl border bg-white p-4 target:border-[var(--brand)] target:ring-2 target:ring-[var(--accent)] ${isNow ? "border-[var(--status-active)]/40" : "border-stone-200"}`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-display text-base font-semibold text-stone-900">{i + 1}. {s.label}</p>
+                <span className="flex items-center gap-2 text-sm text-stone-500">{stepDate(s, true)} {pill(s)}</span>
+              </div>
+              {s.who && <BodyName name={s.who} className="mt-0.5 text-sm text-stone-600" />}
+              <p className="mt-1 text-stone-800">{s.what}</p>
+              {rows.length > 0 && (
+                <details className="group mt-2" open={isNow || rows.length <= 2}>
+                  <summary className="cursor-pointer text-sm font-medium text-[var(--brand)] hover:underline">
+                    {rows.length} meeting record{rows.length === 1 ? "" : "s"}
+                  </summary>
+                  <ul className="mt-2 space-y-2 border-l-2 border-stone-200 pl-3 text-sm">
+                    {rows.map((r, j) => (
+                      <li key={j}>
+                        <span className="text-stone-500">{fmtDate(r.meeting_date, { month: "short", day: "numeric", year: "numeric" })} · {r.board}</span>
+                        <span className="block text-stone-700">{r.item.decision?.outcome ?? r.item.decision?.next_step ?? r.item.title}</span>
+                        <Link href={itemHref(r)} className="text-xs text-[var(--brand)] hover:underline">Meeting record →</Link>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+              {s.overdue && <p className="mt-1 text-xs text-stone-500">The date has passed; no meeting record of it yet.</p>}
+              {rows.length === 0 && !s.done && !s.overdue && <p className="mt-1 text-xs text-stone-500">No meeting has taken this up yet.</p>}
+            </li>
+          );
+        })}
+      </ol>
+      {off.length > 0 && (
+        <More count={off.length} noun="" label={`${off.length} other vote${off.length === 1 ? "" : "s"} and step${off.length === 1 ? "" : "s"}, not part of this roadmap (routine business, earlier rounds)`} className="mt-4">
+          <ul className="space-y-2 border-l-2 border-stone-200 pl-4 text-sm">
+            {off.slice(0, research ? 200 : 40).map((r, i) => (
+              <li key={i}>
+                <span className="text-stone-500">{fmtDate(r.meeting_date, { month: "short", day: "numeric", year: "numeric" })} · {r.board}</span>
+                <span className="block text-stone-600">{r.item.decision?.outcome ?? r.item.decision?.next_step ?? r.item.title}</span>
+                <Link href={itemHref(r)} className="text-xs text-[var(--brand)] hover:underline">Meeting record →</Link>
+              </li>
+            ))}
+          </ul>
+        </More>
+      )}
+    </div>
+  );
 }
