@@ -181,6 +181,14 @@ tagged). Meeting page: item kinds are identity chips with icons ("Getting attent
 know" chip dropped), Decided / Next as labeled rows, back link → All meetings. Documents: plain-reader wording ("key
 documents"; worth-reading / skipped / not sorted only in Research), filters fold into one block on phones.
 
+Step 5 done 2026-12-13 (`components/topic-visuals.tsx`, `Glance` in `components/summary.tsx`): topic "Where" tile is
+board bars (icon, name, count bar); key numbers open with the dollar figures drawn to one scale (estimates lighter,
+each bar jumps to its card and source); the timeline opens with lanes by board (wide screens; a dot jumps to the
+entry, `components/open-on-hash.tsx` opens a closed "Show more" around it); meetings open with an at-a-glance strip
+(items, votes, money, still to decide, and a video bar with one numbered segment per item; items are numbered to
+match). Not done: the bridge/waterfall (gap → offsets → override) needs each key number tagged with its role
+(gap, offset, request), which the topic writer doesn't produce yet: a step-6 companion.
+
 
 1. `<Source>` component + route every cite through the in-site reader (1a, 1b). Mostly plumbing; biggest trust win.
 2. Reader: page image view, readable text, phone navigation (1e); video timestamp chips (1f).

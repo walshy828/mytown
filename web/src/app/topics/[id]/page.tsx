@@ -3,7 +3,7 @@ import { ViewBeacon } from "@/components/view-beacon";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { SearchBox } from "@/components/search-box";
-import { Bodies, EditorNote, HeatBadge, ScoreHelp, ScoreWorking, Sparkline, TrendTag } from "@/components/priority";
+import { EditorNote, HeatBadge, ScoreHelp, ScoreWorking, Sparkline, TrendTag } from "@/components/priority";
 import { nextStep, shortDecider } from "@/components/topic-bits";
 import { AreaMark, BodyChain, BodyIcon, BodyName, GoalTag, Icon } from "@/components/visual";
 import type { IconName } from "@/lib/visual";
@@ -18,6 +18,8 @@ import { Source, SourceList } from "@/components/source";
 import { More } from "@/components/more";
 import { SectionNav } from "@/components/section-nav";
 import { Clamp } from "@/components/clamp";
+import { AmountBars, BodyBars, TimelineLanes } from "@/components/topic-visuals";
+import { OpenOnHash } from "@/components/open-on-hash";
 import { getEditor } from "@/lib/auth";
 import { citeLines, type Cite, type Curation, curationIndex, type EditorItem, getCiteTitles, getCurations, getEditorContent } from "@/lib/curation";
 import { CurateMenu, UndoCuration } from "@/components/curate";
@@ -134,7 +136,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
 
   // One renderer per list, so the first few and the "Show more" rest look the same.
   const numberCard = (n: (typeof numbers)[number], i: number) => (
-    <li key={i} className="rounded-xl border border-stone-200 bg-white p-4">
+    <li key={i} id={`kn-${i}`} className="scroll-mt-28 rounded-xl border border-stone-200 bg-white p-4">
       <p className="font-display text-2xl font-semibold text-stone-900">{n.est ? "~" : ""}{n.value}</p>
       <p className="mt-0.5 text-sm text-stone-600">{n.label}</p>
       <p className="text-xs text-stone-400">{n.est ? "estimate" : ""}{n.est && n.as_of ? " · " : ""}{n.as_of ? `as of ${short(n.as_of)}` : ""}</p>
@@ -143,7 +145,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
     </li>
   );
   const timelineItem = (e: (typeof fullTimeline)[number], i: number) => (
-    <li key={i} className="relative">
+    <li key={i} id={`tl-${i}`} className="relative scroll-mt-28">
       <span className="absolute -left-[37px] grid h-6 w-6 place-items-center rounded-full border border-stone-300 bg-white" aria-hidden>
         <BodyIcon name={e.body} size={13} />
       </span>
@@ -173,6 +175,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
 
   return (
     <article className="space-y-8 md:space-y-10">
+      <OpenOnHash />
       <ViewBeacon topicId={topicId} />
       {/* Above the fold: title, catch me up, next step and the at-a-glance strip, kept close together */}
       <div className="space-y-4 md:space-y-5">
@@ -241,7 +244,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
             <span className="flex items-center gap-3"><Sparkline weekly={s.weekly} heat={s.heat} />
               <span className="text-sm text-stone-600">{s.mentions_30d} in 30 days</span></span>
           </Tile>
-          <Tile label={`Where (${s.bodies.length} boards)`}><Bodies t={s} max={3} /></Tile>
+          <Tile label={`Where (${s.bodies.length} board${s.bodies.length === 1 ? "" : "s"})`}><BodyBars bodies={s.bodies} /></Tile>
         </section>
       )}
       </div>
@@ -334,6 +337,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
 
       {(numbers.length > 0 || editorNumbers.length > 0 || editing) && (
         <Section title="Key numbers" id="key-numbers">
+          <AmountBars items={numbers.map((n, i) => ({ ...n, anchor: `kn-${i}` })).filter((n) => n.unit === "usd")} />
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {editorNumbers.map((a) => (
               <li key={`e${a.id}`} className="rounded-xl border border-stone-200 bg-white p-4">
@@ -349,7 +353,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
           </ul>
           {!research && (
             <More count={numbers.length - 6} noun="key numbers">
-              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{numbers.slice(6).map(numberCard)}</ul>
+              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{numbers.slice(6).map((n, i) => numberCard(n, i + 6))}</ul>
             </More>
           )}
           {editing && <AddContent kind="key_number" topicId={topicId} />}
@@ -357,13 +361,14 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
       )}
 
       <Section title="Timeline" id="timeline">
+        <TimelineLanes events={fullTimeline.map((e, i) => ({ date: e.date, body: e.body, entry: e.entry, anchor: `tl-${i}` }))} />
         <ol className="relative ml-3 space-y-5 border-l border-stone-300 pl-6">
           {(research ? fullTimeline : fullTimeline.slice(0, 6)).map(timelineItem)}
         </ol>
         {editing && <AddContent kind="timeline_event" topicId={topicId} />}
         {!research && (
           <More count={fullTimeline.length - 6} noun="earlier entries">
-            <ol className="relative ml-3 space-y-5 border-l border-stone-300 pl-6">{fullTimeline.slice(6).map(timelineItem)}</ol>
+            <ol className="relative ml-3 space-y-5 border-l border-stone-300 pl-6">{fullTimeline.slice(6).map((e, i) => timelineItem(e, i + 6))}</ol>
           </More>
         )}
       </Section>
