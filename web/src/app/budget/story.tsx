@@ -63,7 +63,7 @@ function Limit({ o, home, cur }: { o: O; home: Home | null; cur: number }) {
   const gapHome = home && gap < 0 ? perHome(-gap, o.assessedThousands[last], home.value) : null;
   const spend = o.spending[last] - o.spending[0], rev = o.revenue[last] - o.revenue[0];
   return (
-    <Section title="How close is the town to its limit?">
+    <Section id="limit" title="How close is the town to its limit?">
       <div className="grid gap-8 lg:grid-cols-[1fr_22rem]">
         <div className="rounded-2xl border border-stone-200 bg-white p-6">
           <p className="mb-4 text-sm text-stone-600">
@@ -107,7 +107,7 @@ function Drivers({ o, research }: { o: O; research: boolean }) {
   const a = fy(o.years[0]), b = fy(o.years[o.last]);
   const top = o.spendingDrivers.slice(0, 3).map((d) => d.label.toLowerCase());
   return (
-    <Section title="What's driving the budget">
+    <Section id="drivers" title="What's driving the budget">
       <p className="-mt-1 mb-5 max-w-3xl text-stone-600">
         Change from {a} to {b}. Most of the growth comes from <strong>{top.join(", ")}</strong>.
         Red is what squeezes the budget (costs going up, money going down); green helps.
@@ -169,7 +169,7 @@ function Debt({ debt, o, home, cur, research }: {
   const futTotal = fut ? fut.rows.reduce((a, r) => a + r.principal, 0) : null;
   const lastYear = fut ? Math.max(...fut.rows.map((r) => r.to)) : null;
   return (
-    <Section title="What we're paying off">
+    <Section id="debt" title="What we're paying off">
       <div className="mb-6 grid gap-4 md:grid-cols-3">
         <div className="rounded-2xl border border-stone-200 bg-white p-5">
           <p className="text-sm text-stone-500">Debt payments this year ({fy(debt.year)})</p>

@@ -17,6 +17,7 @@ import {
 } from "@/lib/schools";
 import { FOLLOWABLE_SCHOOLS, getMySchools, getView } from "@/lib/view";
 import { Bar, Column, Figure, Frame, millions, money, shortDate, Src } from "./parts";
+import { SectionNav } from "@/components/section-nav";
 import { EditorPlaced } from "@/components/editor-placed";
 
 export const metadata = { title: "Schools" };
@@ -42,6 +43,8 @@ const SECTIONS = [
   ["this-week", "This week"], ["glance", "At a glance"], ["schools", "The schools"], ["people", "Who leads"], ["money", "The money"],
   ["priorities", "Priorities"], ["outlook", "Risks and opportunities"], ["compare", "How we compare"], ["next", "What's next"],
 ] as const;
+
+const SECTIONS_NAV = SECTIONS.map(([id, label]) => ({ id, label }));
 
 async function Schools() {
   const plan = getSchoolsPlan();
@@ -121,9 +124,7 @@ async function Schools() {
         <p className="text-xs text-stone-500">Plans as of {shortDate(plan.as_of)}: {plan.source_note}</p>
       </PageHeader>
 
-      <nav aria-label="On this page" className="-mt-6 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        {SECTIONS.map(([id, label]) => <a key={id} href={`#${id}`} className="text-[var(--brand)] hover:underline">{label}</a>)}
-      </nav>
+      <SectionNav items={SECTIONS_NAV} />
 
       {/* ---------------- this week: each school's Five ---------------- */}
       <Section id="this-week" title="This week at each school" action={<FiveHelp />}>

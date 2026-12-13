@@ -8,6 +8,7 @@ import { RangeToggle } from "@/components/range";
 import { WaffleDrill } from "@/components/waffle-drill";
 import { Term } from "@/components/help";
 import { DollarsToggle } from "@/components/nav";
+import { SectionNav } from "@/components/section-nav";
 import { Card, Empty, Loading, Section, Stat, usd } from "@/components/ui";
 import { buildDrill } from "@/lib/budget-detail";
 import { buildTree } from "@/lib/budget-tree";
@@ -214,9 +215,15 @@ async function Budget() {
         <div className="mt-5"><MoneySearchBox /></div>
       </header>
 
+      <SectionNav items={[
+        { id: "income", label: "Where it comes from" }, { id: "limit", label: "The limit" }, { id: "drivers", label: "What's driving it" },
+        { id: "debt", label: "Debt" }, { id: "explore", label: "Explore the budget" }, { id: "trends", label: "Trends" },
+        { id: "meetings", label: "At meetings" }, { id: "topics", label: "Budget topics" },
+      ]} />
+
       <MoneyStory research={deep} />
 
-      <div className="border-t border-stone-200 pt-10">
+      <div id="explore" className="scroll-mt-28 border-t border-stone-200 pt-10">
         <h2 className="font-display text-3xl font-semibold tracking-tight text-[var(--brand-ink)]">Explore the budget</h2>
         <p className="mt-1 max-w-3xl text-stone-600">Long-term trends and every line of the budget, from the town&apos;s budget documents and the state&apos;s Municipal Databank.</p>
       </div>
@@ -235,7 +242,7 @@ async function Budget() {
       {key.length > 0 || breakdown || drill ? (
         <>
           <Tiles keySeries={key} />
-          <Section title="Trends" action={<div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2"><RangeToggle /><DollarsToggle dollars={real ? "real" : "nominal"} /></div>}>
+          <Section id="trends" title="Trends" action={<div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2"><RangeToggle /><DollarsToggle dollars={real ? "real" : "nominal"} /></div>}>
             <p className="mb-3 text-sm text-stone-600">
               {real
                 ? <>Dollar amounts are restated in today&apos;s dollars, so a rising line is growing <em>faster than prices</em>. The dashed line is the amount as originally reported.</>
@@ -315,11 +322,11 @@ async function Budget() {
 
       <Suspense fallback={null}><EditorPlaced place="page:budget" /></Suspense>
 
-      <Section title="Money discussed at recent meetings">
+      <Section id="meetings" title="Money discussed at recent meetings">
         <MoneyItems deep={deep} />
       </Section>
 
-      <Section title="Budget topics">
+      <Section id="topics" title="Budget topics">
         <BudgetTopics />
       </Section>
     </div>

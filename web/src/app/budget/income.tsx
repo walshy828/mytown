@@ -34,7 +34,7 @@ export async function MoneyIn({ research }: { research: boolean }) {
   const tax = (y: IncomeYear) => y.parts.property + y.parts.excluded;
   const other = cur.total - tax(cur);
   return (
-    <Section title="Where the money comes from">
+    <Section id="income" title="Where the money comes from">
       <p className="-mt-1 mb-5 max-w-3xl text-stone-600">
         Most of this page is about what the town spends and how far the tax can stretch. This is the other side: what pays for it. About{" "}
         <strong>{Math.round((tax(cur) / cur.total) * 100)} cents of every dollar</strong> comes from property taxes, so what homes and

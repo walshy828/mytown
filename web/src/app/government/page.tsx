@@ -1,6 +1,7 @@
 import { citeHref } from "@/lib/source";
 import Link from "next/link";
 import { Suspense } from "react";
+import { SectionNav } from "@/components/section-nav";
 import { Empty, Loading, Section, usd } from "@/components/ui";
 import { getVacancies } from "@/lib/data";
 import { getBoardCounts, getLatestAnnualReport, getRosters, plainName, type Profile, type Roster } from "@/lib/government";
@@ -25,6 +26,10 @@ export default function GovernmentPage() {
           Here is who does what, what the town is aiming for, and how you can take part.
         </p>
       </header>
+      <SectionNav items={[
+        { id: "structure", label: "Who decides what" }, { id: "explore", label: "Explore" },
+        { id: "promises", label: "Promises kept" }, { id: "departments", label: "Departments and boards" },
+      ]} />
       <Suspense fallback={<Loading />}>
         <Structure />
       </Suspense>
@@ -92,7 +97,7 @@ function Group({ icon, title, sub, children }: { icon: IconName; title: string; 
 async function Structure() {
   const [[c]] = await Promise.all([getBoardCounts()]);
   return (
-    <Section title="Who decides what">
+    <Section id="structure" title="Who decides what">
       <div className="mx-auto max-w-5xl">
         <div className="mx-auto max-w-4xl">
           <Box tone="accent" icon="Users" title="You, the voters" sub="Elect the Select Board and other boards. Every registered voter can speak and vote at Town Meeting." />
@@ -146,7 +151,7 @@ async function Paths() {
     { href: "/learn", kicker: "Plain English", title: "Learn the terms", body: "Levy limit, free cash, overrides, 40B and other words you'll hear at meetings." },
   ];
   return (
-    <section aria-label="Explore" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <section id="explore" aria-label="Explore" className="scroll-mt-28 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {cards.map((x) => (
         <Link key={x.href} href={x.href} className="group rounded-2xl border border-stone-200 bg-white p-5 transition hover:border-stone-300 hover:shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wide text-[var(--accent)]">{x.kicker}</p>
@@ -164,7 +169,7 @@ async function Departments() {
   const research = view === "research";
   const maxBudget = Math.max(0, ...r.profiles.map((p) => p.budget ?? 0));
   return (
-    <Section title={`Departments and boards, in their own words (${r.year} Annual Report)`}>
+    <Section id="departments" title={`Departments and boards, in their own words (${r.year} Annual Report)`}>
       <p className="-mt-1 mb-5 max-w-3xl text-sm text-stone-500">
         Each year every department and board reports what it did, who leads it, and what it plans next.
         AI summaries of the <a href={citeHref({ url: r.url })} className="text-[var(--brand)] hover:underline">{r.year} Annual Town Report</a>, with page numbers so you can check them.
@@ -187,7 +192,7 @@ function PromisesKept() {
   const total = hs.reduce((a, x) => a + x.n, 0);
   const first = Math.min(...hs.flatMap((x) => x.h.years));
   return (
-    <Section title="Did they do what they said?">
+    <Section id="promises" title="Did they do what they said?">
       <p className="-mt-1 mb-5 max-w-3xl text-sm text-stone-500">
         Every plan departments and boards put in their annual reports since {first}, checked against the reports that came after.
         Later reports say <strong className="text-stone-800">{all.done} of {total}</strong> were done and {all.in_progress} were under way.
