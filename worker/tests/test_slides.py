@@ -95,3 +95,32 @@ def test_render_page_with_poppler(tmp_path):
         w.write(f)
     data, width, height = page_images.render_page(pdf, 1)
     assert data[:2] == b"\xff\xd8" and width == page_images.WIDTH and height == 700
+
+
+def test_reader_page_uses_kept_images_and_pdf_without_fetching(settings, tmp_path):  # noqa: F811
+    with db.connect(settings.database_url) as conn:
+        town, _ = _topic_with_summary(conn)
+        doc = _deck(conn, town)
+        h = conn.execute("SELECT content_hash FROM documents WHERE id=%s", (doc,)).fetchone()["content_hash"]
+        d = page_image_dir(tmp_path, town.slug, h)
+        calls = []
+
+        def fake(pdf, page):
+            calls.append(page)
+            return b"\xff\xd8drawn", 1400, 1000
+
+        # Nothing kept: no picture, and no download on a reader's request.
+        assert page_images.reader_info(conn, tmp_path, town.slug, doc) == {"all": False, "pages": []}
+        assert page_images.reader_page(conn, tmp_path, town.slug, doc, 1, render=fake) is None
+        # An OCR page image kept at extraction.
+        d.mkdir(parents=True)
+        (d / "page-2.jpg").write_bytes(b"\xff\xd8ocr")
+        assert page_images.reader_info(conn, tmp_path, town.slug, doc) == {"all": False, "pages": [2]}
+        assert page_images.reader_page(conn, tmp_path, town.slug, doc, 2, render=fake) == b"\xff\xd8ocr"
+        # A kept PDF: every page, drawn once and cached as view-<n>.jpg.
+        (d / "original.pdf").write_bytes(b"%PDF-1.4 fake")
+        assert page_images.reader_info(conn, tmp_path, town.slug, doc)["all"] is True
+        assert page_images.reader_page(conn, tmp_path, town.slug, doc, 3, render=fake) == b"\xff\xd8drawn"
+        assert page_images.reader_page(conn, tmp_path, town.slug, doc, 3, render=fake) == b"\xff\xd8drawn"
+        assert calls == [3] and (d / "view-3.jpg").exists()
+        assert page_images.reader_page(conn, tmp_path, town.slug, 999999, 1, render=fake) is None

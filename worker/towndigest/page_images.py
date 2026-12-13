@@ -117,3 +117,60 @@ def ensure(conn, data_dir: Path, town_slug: str, doc_id: int, pages: list[int], 
     conn.commit()
     log.info("page images: document %s pages %s", doc_id, todo)
     return {"rendered": todo, "kept": sorted(have)}
+
+
+# --- Pictures for the site's document reader (docs/ui-review-2026-12.md §1e) -------------------------------------
+# The reader shows the page itself beside its text. Never fetches anything on a reader's request: it uses a stored
+# slide, a page image kept at extraction (OCR pages, page-<n>.jpg), or draws the page from a kept PDF and caches it
+# beside the other images as view-<n>.jpg.
+
+def _reader_doc(conn, town_slug: str, doc_id: int) -> dict | None:
+    return conn.execute("SELECT id, url, content_hash, meta FROM documents WHERE id=%s AND town_slug=%s",
+                        (doc_id, town_slug)).fetchone()
+
+
+def reader_info(conn, data_dir: Path, town_slug: str, doc_id: int) -> dict:
+    """Which pages of a document have a picture: {"all": true} when a PDF is kept, else the pages with one."""
+    doc = _reader_doc(conn, town_slug, doc_id)
+    if doc is None:
+        return {"all": False, "pages": []}
+    try:
+        find_pdf(conn, data_dir, town_slug, doc, fetch=False)
+        return {"all": True, "pages": []}
+    except ValueError:
+        pass
+    pages = {r["page"] for r in conn.execute("SELECT page FROM page_images WHERE document_id=%s", (doc_id,)).fetchall()}
+    d = page_image_dir(data_dir, town_slug, doc["content_hash"])
+    if d.is_dir():
+        for f in d.glob("*.jpg"):
+            m = re.fullmatch(r"(?:page|view)-(\d+)\.jpg", f.name)
+            if m:
+                pages.add(int(m.group(1)))
+    return {"all": False, "pages": sorted(pages)}
+
+
+def reader_page(conn, data_dir: Path, town_slug: str, doc_id: int, page: int, *,
+                render: Renderer = render_page) -> bytes | None:
+    """JPEG bytes of one page for the reader, or None when we hold no picture and no PDF."""
+    row = conn.execute("SELECT bytes FROM page_images WHERE document_id=%s AND page=%s", (doc_id, page)).fetchone()
+    if row:
+        return bytes(row["bytes"])
+    doc = _reader_doc(conn, town_slug, doc_id)
+    if doc is None:
+        return None
+    d = page_image_dir(data_dir, town_slug, doc["content_hash"])
+    for name in (f"view-{page}.jpg", f"page-{page}.jpg"):
+        if (d / name).exists():
+            return (d / name).read_bytes()
+    try:
+        pdf = find_pdf(conn, data_dir, town_slug, doc, fetch=False)
+    except ValueError:
+        return None
+    try:
+        data, _, _ = render(pdf, page)
+    except ValueError as e:
+        log.warning("reader page %s/%s: %s", doc_id, page, e)
+        return None
+    d.mkdir(parents=True, exist_ok=True)
+    (d / f"view-{page}.jpg").write_bytes(data)
+    return data

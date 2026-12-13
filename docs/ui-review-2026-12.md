@@ -160,6 +160,14 @@ editor cites, Home's biggest figure (now the exact meeting item, figure marked),
 Schools cites, Documents list and meeting attachments all open in the site's reader. The tap-to-preview bottom sheet
 from 1b is still open.
 
+Step 2 done 2026-12-13: the reader shows the page as printed beside its text (phones: Page / Text tabs; opens on the
+text when a figure or quote is marked), from the worker (`GET /page-image`, `page_images.reader_page`: a stored slide,
+an OCR page image, or drawn from a kept PDF and cached as view-<n>.jpg; never fetches on a reader's request). Text
+is reflowed for reading (`web/src/lib/reader-text.ts`), with "Line breaks as printed" for the raw view. Phones get a
+bottom page bar with a page-number jump. Meeting items show ▶ video-moment chips; "Decided/Next" lose doubled periods
+and ISO dates. Not yet: pictures for documents with no kept PDF (most non-must-read files); a highlight box on the
+picture itself (needs OCR word positions).
+
 
 1. `<Source>` component + route every cite through the in-site reader (1a, 1b). Mostly plumbing; biggest trust win.
 2. Reader: page image view, readable text, phone navigation (1e); video timestamp chips (1f).

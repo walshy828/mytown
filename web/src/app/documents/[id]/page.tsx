@@ -11,6 +11,8 @@ import { getCardScope, getDocumentCorrections } from "@/lib/corrections";
 import { CorrectionNotes } from "@/components/correction-notes";
 import { CorrectSource, UndoCorrection } from "@/components/corrections";
 import { StatusPill } from "@/components/visual";
+import { hasPicture, pictureInfo } from "@/lib/page-pictures";
+import { readable } from "@/lib/reader-text";
 
 export const metadata = { title: "Document page" };
 
@@ -38,12 +40,21 @@ async function Reader({ params, searchParams }: { params: Promise<{ id: string }
   const excerptOnly = doc.republish === false;
   const shown = excerptOnly ? excerptFor(page.text, quote, doc.mask_names ?? []) : page.text;
   const hits = quote ? quoteHits(shown ?? "", quote) : countHits(page.text, n);
-  const [editor, allCorrections] = await Promise.all([getEditor(), getDocumentCorrections(id)]);
+  const [editor, allCorrections, pics] = await Promise.all([getEditor(), getDocumentCorrections(id), excerptOnly ? null : pictureInfo(id)]);
+  // The page itself beside its text (wide screens) or as a tab (phones). Phones open on the text when a figure or
+  // quote is marked there, otherwise on the page.
+  const pic = !!pics && hasPicture(pics, page.n);
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+  const view = pic ? (one(sp.view) === "page" || one(sp.view) === "text" ? one(sp.view)! : n != null || quote ? "text" : "page") : "text";
+  const printed = one(sp.layout) === "print";
   const editing = !!editor && sp.edit === "1";
   const here = allCorrections.filter((c) => c.page === page.n);
   const scope = editing ? await getCardScope(id, page.n) : [];
-  const keep = (p: number) => {
+  const keep = (p: number, o: { view?: string; layout?: string } = {}) => {
     const u = new URLSearchParams({ page: String(p) });
+    const v = o.view ?? one(sp.view), l = o.layout ?? one(sp.layout);
+    if (v) u.set("view", v);
+    if (l === "print") u.set("layout", l);
     if (n != null) u.set("n", String(n));
     if (quote) u.set("q", quote);
     if (from) u.set("from", from.href.split("#")[0]);
@@ -53,7 +64,7 @@ async function Reader({ params, searchParams }: { params: Promise<{ id: string }
   const nav = "rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm hover:bg-stone-100";
 
   return (
-    <article className="space-y-5">
+    <article className="space-y-5 pb-16 md:pb-0">
       <div>
         {from
           ? <Link href={from.href} className="text-sm text-stone-500 hover:underline">← Back to {from.label}</Link>
@@ -68,8 +79,8 @@ async function Reader({ params, searchParams }: { params: Promise<{ id: string }
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        {idx > 0 && <Link href={keep(doc.pages[idx - 1].n)} className={nav}>← Page {doc.pages[idx - 1].n}</Link>}
-        {idx < doc.pages.length - 1 && <Link href={keep(doc.pages[idx + 1].n)} className={nav}>Page {doc.pages[idx + 1].n} →</Link>}
+        {idx > 0 && <Link href={keep(doc.pages[idx - 1].n)} className={`${nav} hidden md:inline-block`}>← Page {doc.pages[idx - 1].n}</Link>}
+        {idx < doc.pages.length - 1 && <Link href={keep(doc.pages[idx + 1].n)} className={`${nav} hidden md:inline-block`}>Page {doc.pages[idx + 1].n} →</Link>}
         <a href={pdf} target="_blank" rel="noreferrer" className={`${nav} inline-flex items-center gap-1.5`}>
           <Icon name="Files" size={15} />Original{doc.url.match(/\.pdf(\?|$)/i) ? `, page ${page.n}` : ""}
         </a>
@@ -146,11 +157,72 @@ async function Reader({ params, searchParams }: { params: Promise<{ id: string }
           <a href={doc.url} target="_blank" rel="noreferrer" className="text-[var(--brand)] underline">school&apos;s website</a>.
         </p>
       )}
-      {shown != null && (
-        <pre className="overflow-x-auto whitespace-pre-wrap rounded-lg border border-stone-200 bg-white p-4 font-mono text-[13px] leading-relaxed text-stone-800">
-          {quote ? <HlQuote text={shown} quote={quote} first="hl" /> : <Hl text={shown} n={n} first="hl" />}
-        </pre>
+      {pic && (
+        <div role="tablist" aria-label="How to show this page" className="flex w-fit rounded-lg border border-stone-300 bg-white p-0.5 text-sm lg:hidden">
+          {(["page", "text"] as const).map((v) => (
+            <Link key={v} role="tab" aria-selected={view === v} href={keep(page.n, { view: v })} scroll={false}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 ${view === v ? "bg-[var(--brand)] text-white" : "text-stone-700 hover:bg-stone-100"}`}>
+              <Icon name={v === "page" ? "Image" : "FileText"} size={15} />{v === "page" ? "Page" : "Text"}
+            </Link>
+          ))}
+        </div>
       )}
+
+      <div className={pic ? "lg:grid lg:grid-cols-2 lg:items-start lg:gap-5" : ""}>
+        {pic && (
+          <figure className={`${view === "page" ? "block" : "hidden"} lg:sticky lg:top-4 lg:block`}>
+            <a href={`/api/page-image/${id}/${page.n}`} target="_blank" rel="noreferrer" title="Open the picture full size to zoom">
+              {/* eslint-disable-next-line @next/next/no-img-element -- page pictures from the worker, served as-is */}
+              <img src={`/api/page-image/${id}/${page.n}`} alt={`Page ${page.n} of ${doc.title ?? "the document"}`}
+                className="h-auto w-full rounded-lg border border-stone-200 bg-white shadow-sm" />
+            </a>
+            <figcaption className="mt-1.5 text-xs text-stone-500">
+              The page as printed. Tap it to open full size.{n != null || quote ? " The marked words are in the text." : ""}
+            </figcaption>
+          </figure>
+        )}
+        {shown != null && (
+          <div className={`${view === "text" ? "block" : "hidden"} lg:block`}>
+            <div className="mb-1.5 flex items-center justify-between text-xs text-stone-500">
+              <span>{page.ocr ? "Text read from the scan" : "Text of the page"}</span>
+              <Link href={keep(page.n, { layout: printed ? "read" : "print", view: "text" })} scroll={false} className="text-[var(--brand)] hover:underline">
+                {printed ? "Easier to read" : "Line breaks as printed"}
+              </Link>
+            </div>
+            {printed ? (
+              <pre className="overflow-x-auto whitespace-pre-wrap rounded-lg border border-stone-200 bg-white p-4 font-mono text-[13px] leading-relaxed text-stone-800">
+                {quote ? <HlQuote text={shown} quote={quote} first="hl" /> : <Hl text={shown} n={n} first="hl" />}
+              </pre>
+            ) : (
+              <div className="whitespace-pre-wrap break-words rounded-lg border border-stone-200 bg-white p-4 text-[15px] leading-7 text-stone-800 md:p-6">
+                {quote ? <HlQuote text={readable(shown)} quote={quote} first="hl" /> : <Hl text={readable(shown)} n={n} first="hl" />}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Phones: page controls stay under the thumb. */}
+      <nav aria-label="Pages" className="fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white/95 px-3 py-2 backdrop-blur md:hidden">
+        <div className="mx-auto flex max-w-md items-center justify-between gap-2 text-sm">
+          {idx > 0
+            ? <Link href={keep(doc.pages[idx - 1].n)} className="rounded-md border border-stone-300 px-3 py-2" aria-label={`Page ${doc.pages[idx - 1].n}`}>← {doc.pages[idx - 1].n}</Link>
+            : <span className="w-14" />}
+          <form action={`/documents/${id}`} className="flex items-center gap-1.5 text-stone-600">
+            {n != null && <input type="hidden" name="n" value={n} />}
+            {quote && <input type="hidden" name="q" value={quote} />}
+            {from && <input type="hidden" name="from" value={from.href.split("#")[0]} />}
+            {one(sp.view) && <input type="hidden" name="view" value={one(sp.view)} />}
+            <label htmlFor="pg">Page</label>
+            <input id="pg" name="page" type="number" inputMode="numeric" min={doc.pages[0].n} max={doc.pages[doc.pages.length - 1].n}
+              defaultValue={page.n} className="w-14 rounded-md border border-stone-300 px-2 py-1.5 text-center" />
+            <span>of {doc.pages[doc.pages.length - 1].n}</span>
+          </form>
+          {idx < doc.pages.length - 1
+            ? <Link href={keep(doc.pages[idx + 1].n)} className="rounded-md border border-stone-300 px-3 py-2" aria-label={`Page ${doc.pages[idx + 1].n}`}>{doc.pages[idx + 1].n} →</Link>
+            : <span className="w-14" />}
+        </div>
+      </nav>
     </article>
   );
 }

@@ -1,6 +1,9 @@
 """Tiny HTTP API for the web app's admin page (Run now / Backfill) and health checks.
 
   GET  /health                         -> {"ok": true, "next_runs": {...}}
+  GET  /page-image?town=<slug>&doc=<id>&page=<n>   a picture of one document page for the site's reader (JPEG)
+  GET  /page-image/info?town=<slug>&doc=<id>       -> {"all": bool, "pages": [...]}: which pages have one
+       (both need x-api-token; they never fetch from the town site, see page_images.reader_page)
   POST /run?town=<slug>&since_days=&ahead_days=&sources=a,b&trigger=manual|backfill|custom
   POST /run?town=<slug>&since=YYYY-MM-DD&until=YYYY-MM-DD&sources=a,b&label=...   a custom run: exactly those dates
   POST /run/stop?town=<slug>[&run=<id>]   ask running collection runs to stop (they end after the current step)
@@ -55,12 +58,38 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
             log.info("api: " + fmt, *args)
 
         def do_GET(self):
-            if urlsplit(self.path).path == "/health":
+            u = urlsplit(self.path)
+            if u.path in ("/page-image", "/page-image/info"):
+                return self._page_image(u)
+            if u.path == "/health":
                 self._json(200, {"ok": True, "towns": list(towns),
                                  "running": [s for s, lk in _locks.items() if lk.locked()],
                                  "next_runs": scheduler.next_runs() if scheduler else {}})
             else:
                 self._json(404, {"error": "not found"})
+
+        def _page_image(self, u):
+            from . import db, page_images
+
+            token = self.headers.get("x-api-token", "")
+            if not settings.worker_api_token or not hmac.compare_digest(token, settings.worker_api_token):
+                return self._json(401, {"error": "bad or missing x-api-token"})
+            q = {k: v[0] for k, v in parse_qs(u.query).items()}
+            town = towns.get(q.get("town", ""))
+            doc, page = q.get("doc", ""), q.get("page", "1")
+            if town is None or not doc.isdigit() or not page.isdigit():
+                return self._json(400, {"error": "town, doc and page are required"})
+            with db.connect(settings.database_url) as conn:
+                if u.path == "/page-image/info":
+                    return self._json(200, page_images.reader_info(conn, settings.data_dir, town.slug, int(doc)))
+                data = page_images.reader_page(conn, settings.data_dir, town.slug, int(doc), int(page))
+            if data is None:
+                return self._json(404, {"error": "no picture of that page"})
+            self.send_response(200)
+            self.send_header("content-type", "image/jpeg")
+            self.send_header("content-length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
 
         def do_POST(self):
             u = urlsplit(self.path)

@@ -3,6 +3,14 @@ import { Hl, Mark } from "@/lib/highlight";
 import { Icon, IconHeading, MoneyTag, StatusPill, VoteDots } from "./visual";
 import { CorrectionNotes } from "./correction-notes";
 
+/** "0:02:06" → "2:06"; "1:11:30" stays. */
+const clock = (t: string) => t.replace(/^0:0?(?=\d:)/, "").replace(/^0:(?=\d\d:)/, "");
+/** Drop a trailing period so "Decided: … ." never doubles up. */
+const stop = (t: string) => t.trim().replace(/[.\s]+$/, "");
+/** "2026-08-11" → "Aug 11, 2026"; anything else as written. */
+const dayOf = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d)
+  ? new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : d;
+
 const CATEGORY: Record<string, { label: string; cls: string }> = {
   must_know: { label: "Must know", cls: "bg-[var(--brand)]/10 text-[var(--brand-ink)] font-medium" },
   money: { label: "Money", cls: "bg-stone-100 text-stone-800" },
@@ -78,17 +86,20 @@ function Item({ it, videoId, id, n, controls }: { it: SummaryItem; videoId: stri
       {d.vote && <p className="mt-2 text-sm text-stone-500"><VoteDots vote={d.vote} /></p>}
       {(d.outcome || d.next_step) && (
         <p className="mt-1 text-sm text-stone-600">
-          {d.outcome && <>Decided: {d.outcome}. </>}
-          {d.next_step && <>Next: {d.next_step}{d.decided_by_body ? ` — ${d.decided_by_body}` : ""}{d.decide_by ? `, by ${d.decide_by}` : ""}.</>}
+          {d.outcome && <>Decided: {stop(d.outcome)}. </>}
+          {d.next_step && <>Next: {stop(d.next_step)}{d.decided_by_body ? ` — ${d.decided_by_body}` : ""}{d.decide_by ? `, by ${dayOf(d.decide_by)}` : ""}.</>}
         </p>
       )}
       {it.tax_impact.note && <p className="mt-1 text-xs text-stone-500">{it.tax_impact.note}</p>}
       {videoId && it.transcript_times.length > 0 && (
-        <p className="mt-2 flex flex-wrap gap-2 text-xs">
-          <span className="text-stone-500">Watch:</span>
+        <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="mr-0.5 text-stone-500">Watch it:</span>
           {it.transcript_times.slice(0, 5).map((t) => (
-            <a key={t} href={`https://www.youtube.com/watch?v=${videoId}&t=${toSeconds(t)}s`}
-              className="font-mono text-[var(--brand)] hover:underline">{t}</a>
+            <a key={t} href={`https://www.youtube.com/watch?v=${videoId}&t=${toSeconds(t)}s`} target="_blank" rel="noreferrer"
+              title={`Opens the meeting video at ${clock(t)}`}
+              className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-2 py-0.5 tabular-nums text-stone-700 hover:border-[var(--brand)] hover:text-[var(--brand)]">
+              <Icon name="Video" size={12} />{clock(t)}
+            </a>
           ))}
         </p>
       )}
