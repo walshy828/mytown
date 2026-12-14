@@ -33,3 +33,12 @@ export const getRadar = cache(async (): Promise<{ week: string; items: RadarCard
     `SELECT week_start::text AS week, items, candidates FROM radar_picks WHERE town_slug=$1 ORDER BY week_start DESC LIMIT 1`, [TOWN]);
   return r ?? null;
 });
+
+export type RadarOverride = { ref: string; action: "pin" | "hide"; reason: string | null; author: string; created_at: string };
+
+/** Live editor pins and hides (radar_overrides), newest first. */
+export async function getRadarOverrides(): Promise<RadarOverride[]> {
+  return q<RadarOverride>(
+    `SELECT ref, action, reason, author, created_at::text FROM radar_overrides
+      WHERE town_slug=$1 AND revoked_at IS NULL ORDER BY created_at DESC`, [TOWN]);
+}

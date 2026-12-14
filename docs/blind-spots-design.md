@@ -1,6 +1,6 @@
 # Blind spots: what matters but isn't getting attention
 
-_Design, 2026-12-14. Status: steps 1 (development pipeline), 2 (gaps), 3 (capital ledger, `/capital`) and 4 (stakes/attention scores, Home band) built 2026-12-14; step 5 `idea`. Pins and hides are CLI-only so far (`towndigest radar --pin/--hide`), not yet in Admin. ROADMAP §12._
+_Design, 2026-12-14. Status: steps 1 (development pipeline), 2 (gaps), 3 (capital ledger, `/capital`) and 4 (stakes/attention scores, Home band) built 2026-12-14; step 5 `idea`. Editors pin and hide cards in Admin → Topics → Under the radar (or `towndigest radar --pin/--hide`). ROADMAP §12._
 
 The Southborough Five answers "what's hot": the topics with the most activity, deadlines and money. This adds the other
 half: **what's important but quiet**, and **what the record can't tell us yet**. On the site it's called "Under the radar",
@@ -144,7 +144,7 @@ A band under the Five with 1-3 cards that change each week (Monday, like `school
 Choosing the cards:
 - At most one per kind, so a capital deferral can sit next to a development
 - Nothing that's in the Five. Nothing shown in the last 4 weeks unless something new happened.
-- Editors can pin, hide or swap a card (`curations`, kind `under_radar`).
+- Editors can pin or hide a card (`radar_overrides`; Admin → Topics → Under the radar). Swapping is a hide plus a pin.
 - The selection is stored per week (`radar_picks`) so it's stable and can be audited.
 
 The band follows visual-language.md: icon + word, no new status colors. "Under the radar" is identity, not status, so

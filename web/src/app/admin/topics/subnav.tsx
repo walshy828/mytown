@@ -3,12 +3,13 @@ import Link from "next/link";
 const PAGES = [
   { id: "main", href: "/admin/topics", label: "Review and ranking", tone: "amber", hint: "items to review" },
   { id: "grouping", href: "/admin/topics/grouping", label: "Grouping (areas)", tone: "sky", hint: "to file or confirm" },
+  { id: "radar", href: "/admin/topics/radar", label: "Under the radar", tone: "sky", hint: "cards" },
 ] as const;
 
 const BADGE = { amber: "bg-amber-500 text-white", sky: "bg-sky-600 text-white" };
 const ON = { amber: "border-amber-500 bg-amber-50 text-amber-950", sky: "border-sky-500 bg-sky-50 text-sky-950" };
 
-/** The two pages under the Topics tab, each with the number of things waiting on you. */
+/** The pages under the Topics tab, each with the number of things waiting on you. */
 export function TopicsSubnav({ current, badges = {} }: { current: (typeof PAGES)[number]["id"]; badges?: Partial<Record<(typeof PAGES)[number]["id"], number>> }) {
   return (
     <nav aria-label="Topics pages" className="flex flex-wrap items-center gap-2 text-sm">

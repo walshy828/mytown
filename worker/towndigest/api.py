@@ -304,12 +304,25 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
                         who = str(body.get("author") or "")
                         out = (corrections.save(conn, town.slug, body, author=who) if action == "correction_save"
                                else corrections.revoke(conn, town.slug, int(body.get("id", 0)), by=who))
+                    elif action == "radar":
+                        from . import radar
+
+                        op = body.get("op")
+                        if op not in ("pin", "hide", "clear", "rebuild"):
+                            raise ValueError("op must be pin, hide, clear or rebuild")
+                        if op != "rebuild":
+                            ref = str(body.get("ref") or "")
+                            if not re.match(r"^(topic|capital|gap):\S+$", ref):
+                                raise ValueError("ref must look like topic:<id>, capital:<row id> or gap:<key>")
+                            radar.override(conn, town.slug, ref, None if op == "clear" else op,
+                                           author=str(body.get("author") or "admin"), reason=(body.get("reason") or None))
+                        out = radar.build(conn, town.slug, force=True)
                     elif action == "uncurate":
                         from . import curation
 
                         out = curation.revoke(conn, town.slug, int(body.get("id", 0)), by=str(body.get("author") or ""))
                     else:
-                        return self._json(400, {"error": "action must be create, update, merge, decide, area, area_delete, confirm_grouping, sync, match, curate, uncurate, content_save, content_archive, correction_save or correction_revoke"})
+                        return self._json(400, {"error": "action must be create, update, merge, decide, area, area_delete, confirm_grouping, sync, match, curate, uncurate, content_save, content_archive, correction_save, correction_revoke or radar"})
             except (ValueError, json.JSONDecodeError) as e:   # TopicError is a ValueError
                 return self._json(400, {"error": str(e)})
             except Exception as e:  # noqa: BLE001

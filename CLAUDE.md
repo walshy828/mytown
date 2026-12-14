@@ -131,7 +131,9 @@ information gaps turned into questions for boards, and a capital ledger of defer
   from counts with reasons; radar = stakes × (1 − attention/100), stakes ≥ 40. Weekly picks (enrich step `radar`, after
   `rank`, in `NIGHTLY`): 1-3 cards, one per kind, none from the Five, never a topic and its parent or own gap together,
   nothing from the last 4 weeks without new activity. `towndigest radar --town X [--list | --force]`;
-  editors: `--pin REF` / `--hide REF` / `--clear REF` (REF = `topic:<id>`, `capital:<row id>`, `gap:<key>`).
+  editors: Admin → Topics → Under the radar (`/admin/topics/radar`: this week's cards, every scored item with its reasons,
+  Pin / Hide / Clear, each picking the week again through the worker API action `radar`), or the CLI `--pin REF` /
+  `--hide REF` / `--clear REF` (REF = `topic:<id>`, `capital:<row id>`, `gap:<key>`).
 
 ## Asking questions (MCP server)
 
