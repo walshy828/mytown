@@ -109,6 +109,24 @@ def test_merge_existing_topics_moves_history(settings):  # noqa: F811
             topics.merge_topics(conn, town.slug, "fy28-budget", "fy28-budget-override")   # resolves to itself
 
 
+def test_move_mentions_survives_resync(settings):  # noqa: F811
+    with db.connect(settings.database_url) as conn:
+        town = _town(conn)
+        mid = _seed(conn, town.slug)
+        store_summary(conn, mid, town.slug, MeetingSummary.model_validate(meeting_summary()),
+                      source="test", provider="fake", model=None, input_hash="h")
+        topics.create_topic(conn, town.slug, {"topic_id": "0-main-street", "title": "0 Main Street (12 homes)",
+                                              "parent_topic_id": "fy28-budget-override"})
+        ref = conn.execute("SELECT ref FROM topic_mentions").fetchone()["ref"]
+        with pytest.raises(topics.TopicError):   # wrong source topic: nothing moves
+            topics.move_mentions(conn, town.slug, [ref], "0-main-street", from_topic="no-such-topic")
+        assert topics.move_mentions(conn, town.slug, [ref], "0-main-street") == {"moved": 1, "to": "0-main-street"}
+        topics.sync_meeting(conn, town.slug, mid)   # the summary still says the old topic id
+        conn.commit()
+        assert conn.execute("SELECT topic_id, found_by FROM topic_mentions").fetchall() == \
+            [{"topic_id": "0-main-street", "found_by": "human"}]
+
+
 def test_admin_topic_boost_and_known_topics(settings):  # noqa: F811
     with db.connect(settings.database_url) as conn:
         town = _town(conn)

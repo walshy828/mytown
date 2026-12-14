@@ -57,10 +57,19 @@ export async function getAdminTopics(): Promise<AdminTopic[]> {
     .sort((a, b) => (a.score?.rank ?? 1e9) - (b.score?.rank ?? 1e9) || a.title.localeCompare(b.title));
 }
 
+export type ProjectProposal = {
+  address: string; name: string | null; permits: string[]; boards: string[]; major: boolean;
+  units: number | null; sqft: number | null; due: string | null; first: string | null; last: string | null;
+  parent_topic_id: string | null; search_terms: string[];
+  sources: { document_id: number; page: number | null; board: string; date: string | null; line: string }[];
+};
+
 export type Proposal = {
   id: number; kind: "new_topic" | "merge"; topic_id: string; target_id: string | null; title: string | null;
   payload: {
     mentions?: number; documents?: number; last?: string | null; suggested?: string | null; suggested_score?: number;
+    /** From the development-project sweep (worker/towndigest/projects.py): an address before a land-use board. */
+    project?: ProjectProposal;
     model?: { action: "merge" | "create" | "reject"; into: string | null; title: string | null; brief: string | null; reason: string; by: string };
   };
   proposed_by: string; created_at: string;

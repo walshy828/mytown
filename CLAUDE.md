@@ -95,6 +95,19 @@ Every topic has a home `area_id` (topic_areas: Budgets and taxes, Schools, ...),
 `towndigest topics areas --town X` (marks them `grouping_by='proposed'`; never overwrites `human`). New topics get a
 proposed area from the topics beside them (`topics.propose_areas`, run in sync). Admin: Topics → Grouping (areas).
 
+## Under the radar (blind spots) and development projects
+
+Design: [docs/blind-spots-design.md](docs/blind-spots-design.md) (ROADMAP §12). It covers high-stakes, low-attention items,
+information gaps turned into questions for boards, and a capital ledger of deferrals. Only step 1 is built:
+- Development projects are address-first topics in area `development` (e.g. `0-southville-road`, parent
+  `mbta-communities-housing`). `worker/towndigest/projects.py` (rules, no AI) reads Planning, ZBA and ConCom agendas and
+  minutes for an address plus a permit, skips addresses a topic already covers, and queues the rest as `new_topic`
+  proposals with `payload.project`. Run it with `towndigest topics projects --town X [--dry-run]` or the enrichment step
+  `projects` (in `NIGHTLY`). Creating one in Admin → Topics sets the area, parent and search terms and runs the match.
+- `/development` (Reference menu, `web/src/lib/development.ts`) lists them with the next step and an attention line.
+- `topics.move_mentions` moves evidence between topics and marks it `found_by='human'`, so a resync keeps it there.
+- YouTube auto-transcripts hear "Southville" as "South Hill"; the printed packets are right.
+
 ## Asking questions (MCP server)
 
 `.mcp.json` registers the `mytown` MCP server (`towndigest mcp --town southborough-ma`, stdio): topics and the Five,

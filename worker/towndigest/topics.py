@@ -421,6 +421,28 @@ def merge_topics(conn, town_slug: str, alias_id: str, into: str, *, by: str = "h
     return {"merged": alias_id, "into": into, "mentions_moved": n}
 
 
+def move_mentions(conn, town_slug: str, refs: list[str], to_topic: str, *, from_topic: str | None = None) -> dict:
+    """Move pieces of evidence (topic_mentions refs) to another topic, e.g. when a project is split out of a policy
+    topic. Moved rows are marked found_by='human', so sync_meeting / sync_document keep them where they were put."""
+    to_topic = resolve(alias_map(conn, town_slug), to_topic)
+    if not conn.execute("SELECT 1 FROM topics WHERE town_slug=%s AND topic_id=%s", (town_slug, to_topic)).fetchone():
+        raise TopicError(f"no topic {to_topic}")
+    if not refs:
+        raise TopicError("give the evidence refs to move")
+    sql = "UPDATE topic_mentions SET topic_id=%s, found_by='human' WHERE town_slug=%s AND ref = ANY(%s)"
+    args: list = [to_topic, town_slug, list(refs)]
+    if from_topic:
+        sql += " AND topic_id=%s"
+        args.append(from_topic)
+    n = conn.execute(sql, args).rowcount
+    missing = len(set(refs)) - n
+    if missing:
+        conn.rollback()
+        raise TopicError(f"{missing} of the refs are not evidence" + (f" of {from_topic}" if from_topic else ""))
+    conn.commit()
+    return {"moved": n, "to": to_topic}
+
+
 def _settle_proposal(conn, town_slug: str, topic_id: str, status: str, by: str = "human") -> None:
     conn.execute("""UPDATE topic_proposals SET status=%s, decided_by=%s, decided_at=now()
                      WHERE town_slug=%s AND topic_id=%s AND status='pending'""", (status, by, town_slug, topic_id))
@@ -433,11 +455,26 @@ def decide_proposal(conn, town_slug: str, proposal_id: int, action: str, *, targ
                      (proposal_id, town_slug)).fetchone()
     if p is None:
         raise TopicError("no pending proposal with that id")
+    project = (p["payload"] or {}).get("project")   # from projects.propose: an address before a land-use board
     if action == "merge":
         into = target or p["target_id"] or (p["payload"] or {}).get("suggested")
         if not into:
             raise TopicError("choose the topic to merge into")
+        if project:   # the topic it joins learns the address, so its sweeps find the project's documents
+            conn.execute("""UPDATE topics SET search_terms = ARRAY(SELECT DISTINCT unnest(search_terms || %s::text[]))
+                             WHERE town_slug=%s AND topic_id=%s""", (project.get("search_terms") or [], town_slug,
+                                                                     resolve(alias_map(conn, town_slug), into)))
         return merge_topics(conn, town_slug, p["topic_id"], into)
+    if action == "create" and project:
+        from . import projects, sweep
+        fields = projects.topic_fields(project, title)
+        if not conn.execute("SELECT 1 FROM topic_areas WHERE town_slug=%s AND area_id=%s",
+                            (town_slug, fields["area_id"])).fetchone():
+            fields.pop("area_id")   # areas not loaded yet (topic_areas.yaml): propose_areas fills it in later
+        create_topic(conn, town_slug, {"topic_id": p["topic_id"], **fields})
+        m = sweep.match_topics(conn, town_slug, topic_ids=[p["topic_id"]])
+        conn.commit()
+        return {"created": p["topic_id"], "new_candidates": m.get("new_candidates", 0)}
     if action == "create":
         first = conn.execute("SELECT min(event_date) AS d FROM topic_mentions WHERE town_slug=%s AND topic_id=%s",
                              (town_slug, p["topic_id"])).fetchone()["d"]

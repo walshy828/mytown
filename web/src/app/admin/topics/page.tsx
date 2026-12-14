@@ -48,7 +48,7 @@ async function TopicsAdmin({ searchParams }: { searchParams: PageProps<"/admin/t
 
   const queueItems: FilterItem[] = proposals.map((p) => {
     const m = p.payload.model;
-    const f = freshness(p.last);
+    const f = freshness(p.last ?? p.payload.project?.last);
     const rec = m?.action ?? "none";
     const bar = rec === "merge" ? "border-l-sky-500" : rec === "create" ? "border-l-emerald-500" : rec === "reject" ? "border-l-stone-400" : "border-l-amber-400";
     return {
@@ -60,7 +60,8 @@ async function TopicsAdmin({ searchParams }: { searchParams: PageProps<"/admin/t
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
               <span className="font-medium">{p.title ?? p.topic_id}</span>
               <code className="text-xs text-stone-500">{p.topic_id}</code>
-              <FreshBadge last={p.last} />
+              <FreshBadge last={p.last ?? p.payload.project?.last ?? null} />
+              {p.payload.project && <span className="rounded bg-stone-100 px-1.5 text-[11px] font-medium text-stone-700">development project</span>}
             </div>
             <div className="flex flex-wrap items-baseline gap-x-3 text-xs text-stone-500">
               <span>{p.payload.mentions ?? 0} mention{p.payload.mentions === 1 ? "" : "s"} in {p.payload.documents ?? 0} document{p.payload.documents === 1 ? "" : "s"}</span>

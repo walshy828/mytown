@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { RouteModal } from "@/components/modal";
-import { freshness, getAdminTopics, getProposalResearch, type QueueSort, type ResearchMention } from "@/lib/topics-admin";
+import { freshness, getAdminTopics, getProposalResearch, type ProjectProposal, type QueueSort, type ResearchMention } from "@/lib/topics-admin";
 import { DecisionBar, MergeIntoButton } from "./review-actions";
 import { ago, FreshBadge, Snippet, Span } from "./review-bits";
 
@@ -80,7 +80,8 @@ export async function ReviewModal({ id, sort, query }: { id: number; sort: Queue
             {model.reason ? <span className="text-sky-900"> — {model.reason}</span> : null}
           </p>
         )}
-        <Guidance fresh={fresh} last={r.last} newer={newerElsewhere} filedUnder={r.filedUnder} titleOf={titleOf} />
+        {p.payload.project && <ProjectFacts project={p.payload.project} titleOf={titleOf} />}
+        <Guidance fresh={fresh} last={r.last ?? p.payload.project?.last ?? null} newer={newerElsewhere} filedUnder={r.filedUnder} titleOf={titleOf} />
 
         <dl className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <Fact label="First came up" value={r.first ?? "–"} sub={r.first ? ago(r.first) : ""} />
@@ -183,6 +184,35 @@ export async function ReviewModal({ id, sort, query }: { id: number; sort: Queue
         </section>
       </div>
     </RouteModal>
+  );
+}
+
+/** A development project found on land-use agendas: what the agendas print, and what Create will set up. */
+function ProjectFacts({ project: pr, titleOf }: { project: ProjectProposal; titleOf: (t: string) => string | undefined }) {
+  const size = pr.units ? `${pr.units} units` : pr.sqft ? `${pr.sqft.toLocaleString()} sq ft` : null;
+  return (
+    <section className="space-y-2 rounded-lg border border-stone-200 bg-white p-3 text-sm">
+      <h3 className={h3}>Development project on land-use agendas</h3>
+      <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr]">
+        <dt className="text-stone-500">Address</dt><dd className="font-medium">{pr.address}{pr.name ? ` (${pr.name})` : ""}</dd>
+        <dt className="text-stone-500">Permits</dt><dd>{pr.permits.join(", ")}</dd>
+        <dt className="text-stone-500">Boards</dt><dd>{pr.boards.join(", ")}</dd>
+        {size && <><dt className="text-stone-500">Size</dt><dd>{size}</dd></>}
+        {pr.due && <><dt className="text-stone-500">Decision due</dt><dd>{pr.due}</dd></>}
+        <dt className="text-stone-500">Create sets up</dt>
+        <dd>area Development{pr.parent_topic_id ? `, under ${titleOf(pr.parent_topic_id) ?? pr.parent_topic_id}` : ""}; searches for {pr.search_terms.map((t) => `“${t}”`).join(", ")}</dd>
+      </dl>
+      <ul className="space-y-1 border-l-2 border-stone-100 pl-3">
+        {pr.sources.map((s) => (
+          <li key={`${s.document_id}-${s.page}`}>
+            <Link href={`/documents/${s.document_id}${s.page ? `?page=${s.page}` : ""}`} target="_blank" className="text-xs text-[var(--brand)] hover:underline">
+              {s.board}{s.date ? `, ${s.date}` : ""}{s.page ? `, p. ${s.page}` : ""}
+            </Link>
+            <q className="block text-xs italic text-stone-600">{s.line}</q>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

@@ -702,6 +702,26 @@ Global Privacy Control honored, bots and editors skipped, no accounts, nothing p
 
 ---
 
+## 12. Under the radar: what matters but isn't getting attention
+
+_Added 2026-12-14. Status: step 1 built 2026-12-14 (project sweep, `/development`); steps 2-5 `idea`. Design: [docs/blind-spots-design.md](docs/blind-spots-design.md)._
+
+The Five shows what's hot. This shows the other half, in three kinds:
+- **Quiet but consequential:** high stakes, low attention. Example: 60 apartments at 0 Southville Road, hidden inside the
+  MBTA Communities topic.
+- **Information gaps:** what the record doesn't answer yet, each turned into a neutral question for a board.
+- **Deferred consequences:** a capital ledger tracking requests by year, deferrals, items that come back larger, and an
+  end-of-life chart from assets.yaml.
+
+Build order:
+1. Development pipeline: address-first project topics, a permit-filing sweep, and `/development`.
+2. A `gaps` table plus "questions the record doesn't answer yet" on board and topic pages.
+3. Capital ledger and the `/capital` page.
+4. Stakes score and the rotating "Under the radar" home band.
+5. Feed §11 attention data into the attention score.
+
+---
+
 ## Inbox
 
 - _(drop ideas here, one line each)_

@@ -28,8 +28,8 @@ from .runctx import Progress
 
 log = logging.getLogger(__name__)
 
-STEPS = ("summaries", "previews", "match", "judge", "rank", "school-five")
-NIGHTLY = ("summaries", "previews", "match", "rank", "school-five")
+STEPS = ("summaries", "previews", "projects", "match", "judge", "rank", "school-five")
+NIGHTLY = ("summaries", "previews", "projects", "match", "rank", "school-five")
 JUDGE_MAX_TASKS = 12          # per run: 12 × 25 passages; the rest wait for the next run
 _locks: dict[str, threading.Lock] = {}
 
@@ -185,6 +185,13 @@ def _run(settings, town, steps, trigger, label, topic_ids, provider) -> dict:
                                     errors=len(res["errors"]) or None,
                                     note=f"{len(res['previewed'])} upcoming meetings previewed"
                                     + (f", {res['waiting']} wait for the next run" if res["waiting"] else ""))
+                elif step == "projects":
+                    from . import projects
+                    res = projects.propose(conn, town.slug)
+                    counts["projects_proposed"] = len(res["proposed"])
+                    progress.finish(step, "ok", new=len(res["proposed"]) or None,
+                                    note=f"{len(res['proposed'])} development projects queued for review, "
+                                         f"{len(res['covered'])} already have a topic")
                 elif step == "match":
                     progress.detail("indexing new or changed documents")
                     chunked = sweep.chunk_documents(conn, town.slug)

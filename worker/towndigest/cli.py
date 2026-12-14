@@ -129,7 +129,7 @@ def main(argv: list[str] | None = None) -> int:
     sm.add_argument("--model", default="claude-haiku", help="model label for imported summaries")
     tp = sub.add_parser("topics", help="topic evidence, review queue and admin edits")
     tp.add_argument("action", choices=["sync", "proposals", "create", "update", "merge", "decide", "chunk", "match",
-                                       "export", "validate", "import", "rank", "areas", "sources"])
+                                       "export", "validate", "import", "rank", "areas", "sources", "projects"])
     tp.add_argument("args", nargs="*")
     tp.add_argument("--town")
     tp.add_argument("--topic", action="append", default=[], help="only this topic (repeatable)")
@@ -158,6 +158,7 @@ def main(argv: list[str] | None = None) -> int:
     tp.add_argument("--area", help="home area id (update/create)")
     tp.add_argument("--also", help="other area ids, comma-separated (update/create)")
     tp.add_argument("--force", action="store_true", help="sources: look every number up again, not only those without a source")
+    tp.add_argument("--dry-run", action="store_true", help="projects: list what would be proposed, queue nothing")
     en = sub.add_parser("enrich", help="the refresh process (see docs/enrichment-design.md)")
     en.add_argument("action", choices=["status", "run"])
     en.add_argument("--town", required=True)
@@ -607,6 +608,10 @@ def _topics_cmd(settings: Settings, a) -> int:
                 from . import sweep
 
                 out = sweep.match_topics(conn, a.town, topic_ids=a.topic or None)
+            elif a.action == "projects":
+                from . import projects
+
+                out = projects.propose(conn, a.town, dry_run=a.dry_run)
             elif a.action == "export":
                 from pathlib import Path
 
