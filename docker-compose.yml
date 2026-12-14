@@ -12,7 +12,8 @@ services:
     ports:
       - "127.0.0.1:5433:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      # PGDATA_DIR=/srv/mytown/pgdata puts the database in a host folder; unset keeps the named volume
+      - ${PGDATA_DIR:-pgdata}:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-towndigest}"]
       interval: 5s

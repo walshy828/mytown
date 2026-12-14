@@ -37,6 +37,28 @@ DATA_SRC="${HOST_DATA_DIR:-$ROOT/data}"
 
 docker compose exec -T db pg_isready -U "$PGU" -q || { echo "database container is not running (docker compose up -d db)" >&2; exit 1; }
 
+# Warn when compose holds state this script does not copy: a named volume other than pgdata, or a bind mount
+# of a host folder other than the data folder, the database folder (covered by pg_dump), config (:ro) or the migrations.
+docker compose config --format json 2>/dev/null | python3 -I -c '
+import json, sys
+try: cfg = json.load(sys.stdin)
+except Exception: sys.exit(0)
+known_vols = {"pgdata"}
+odd = set()
+for v in cfg.get("volumes", {}) or {}:
+    if v not in known_vols: odd.add("named volume " + v)
+for name, svc in (cfg.get("services") or {}).items():
+    for m in svc.get("volumes", []) or []:
+        if m.get("type") == "volume" and m.get("source") not in known_vols:
+            odd.add("%s: volume %s" % (name, m.get("source")))
+        if m.get("type") == "bind" and not m.get("read_only") and m.get("target") not in ("/data", "/var/lib/postgresql/data"):
+            odd.add("%s: bind %s -> %s" % (name, m.get("source"), m.get("target")))
+if odd:
+    print("WARNING: compose has state this backup does not copy:", file=sys.stderr)
+    for o in sorted(odd): print("  - " + o, file=sys.stderr)
+    print("  Add it to scripts/backup.sh, or confirm it is disposable.", file=sys.stderr)
+' || true
+
 PAUSED=()
 restart() { for s in "${PAUSED[@]:-}"; do [ -n "$s" ] && docker compose start "$s" >/dev/null || true; done; }
 trap restart EXIT
