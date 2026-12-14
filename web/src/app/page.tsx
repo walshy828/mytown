@@ -20,6 +20,7 @@ import { getMeetingHeadlines, getMeetings, getNews, getVacancies } from "@/lib/d
 import { getCounts, getDeadlines, getFiscalMetrics, getMoneyItems, getRecentVotes, getRisksAndOpportunities } from "@/lib/dashboard";
 import { getRankedDecisions, getRankHistory, getTopicScores, TOP_N, type TopicScore } from "@/lib/priority";
 import { getView } from "@/lib/view";
+import { UnderRadar } from "@/components/under-radar";
 
 export default function Home() {
   return (
@@ -36,6 +37,7 @@ async function Overview() {
   return (
     <div className="space-y-8 md:space-y-10">
       <Five research={research} />
+      <UnderRadar research={research} />
 
       <div className="grid gap-12 lg:grid-cols-3">
         <Section title="Decisions coming up" action={<MoreLink href="/decisions">All decisions</MoreLink>} className="lg:col-span-2">

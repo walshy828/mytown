@@ -28,8 +28,8 @@ from .runctx import Progress
 
 log = logging.getLogger(__name__)
 
-STEPS = ("summaries", "previews", "projects", "match", "judge", "rank", "school-five")
-NIGHTLY = ("summaries", "previews", "projects", "match", "rank", "school-five")
+STEPS = ("summaries", "previews", "projects", "match", "judge", "rank", "radar", "school-five")
+NIGHTLY = ("summaries", "previews", "projects", "match", "rank", "radar", "school-five")
 JUDGE_MAX_TASKS = 12          # per run: 12 × 25 passages; the rest wait for the next run
 _locks: dict[str, threading.Lock] = {}
 
@@ -228,6 +228,11 @@ def _run(settings, town, steps, trigger, label, topic_ids, provider) -> dict:
                     counts["school_fives"] = sum(1 for n in res["items"].values() if n)
                     progress.finish(step, "ok", note=f"Week of {res['week_start']}: " +
                                     ", ".join(f"{k} {v}" for k, v in res["items"].items()))
+                elif step == "radar":
+                    from . import radar
+                    res = radar.build(conn, town.slug, today=today)
+                    progress.finish(step, "ok", note=(f"Week of {res['week']}: " + "; ".join(res["cards"]))
+                                    if res["built"] else f"Week of {res['week']}: already picked")
                 elif step == "rank":
                     snap = snapshot(conn, town.slug, day=today)
                     counts["topics_ranked"] = snap["topics"]

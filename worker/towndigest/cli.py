@@ -189,6 +189,14 @@ def main(argv: list[str] | None = None) -> int:
     ow.add_argument("--page-threads", type=int, default=int(os.environ.get("OCR_PAGE_THREADS", 3)),
                     help="scanned pages OCR'd at once per file (env OCR_PAGE_THREADS, default 3)")
     ow.add_argument("--once", action="store_true", help="stop when the queue is empty")
+    rp = sub.add_parser("radar", help="Under the radar: score candidates and pick this week's cards")
+    rp.add_argument("--town", required=True)
+    rp.add_argument("--force", action="store_true", help="rebuild this week's picks")
+    rp.add_argument("--list", action="store_true", help="print every candidate with its scores, don't store")
+    rp.add_argument("--pin", metavar="REF")
+    rp.add_argument("--hide", metavar="REF")
+    rp.add_argument("--clear", metavar="REF")
+    rp.add_argument("--reason")
     cp = sub.add_parser("capital", help="capital ledger: export capital pages for agents, validate, import, set item keys")
     cp.add_argument("--town")
     cp.add_argument("--export", metavar="DIR", help="write capital-in-<doc>.md tasks")
@@ -467,6 +475,21 @@ def main(argv: list[str] | None = None) -> int:
                 out["five"] = sp_.build_fives(conn, town.slug, today=sp_._cli_date(a.today))
         print(to_json(out))
         return 0 if not out.get("rejected") else 1
+
+    if a.cmd == "radar":
+        from . import radar
+
+        with db.connect(settings.database_url) as conn:
+            if a.pin or a.hide or a.clear:
+                out = radar.override(conn, a.town, a.pin or a.hide or a.clear, "pin" if a.pin else "hide" if a.hide else None,
+                                     author="cli", reason=a.reason)
+            elif a.list:
+                out = [{k: c[k] for k in ("ref", "kind", "title", "stakes", "attention", "radar", "stakes_reasons", "attention_line")}
+                       for c in radar.candidates(conn, a.town)]
+            else:
+                out = radar.build(conn, a.town, force=a.force)
+        print(json.dumps(out, indent=2, default=str))
+        return 0
 
     if a.cmd == "capital":
         from pathlib import Path

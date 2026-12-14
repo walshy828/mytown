@@ -98,7 +98,7 @@ proposed area from the topics beside them (`topics.propose_areas`, run in sync).
 ## Under the radar (blind spots) and development projects
 
 Design: [docs/blind-spots-design.md](docs/blind-spots-design.md) (ROADMAP §12). It covers high-stakes, low-attention items,
-information gaps turned into questions for boards, and a capital ledger of deferrals. Steps 1-3 are built:
+information gaps turned into questions for boards, and a capital ledger of deferrals. Steps 1-4 are built:
 - Development projects are address-first topics in area `development` (e.g. `0-southville-road`, parent
   `mbta-communities-housing`). `worker/towndigest/projects.py` (rules, no AI) reads Planning, ZBA and ConCom agendas and
   minutes for an address plus a permit, skips addresses a topic already covers, and queues the rest as `new_topic`
@@ -123,6 +123,15 @@ information gaps turned into questions for boards, and a capital ledger of defer
   `item_key` (`<dept>:<what>`), set with `capital --keys FILE` (`[{item_key, ids, note}]`, the note says why: unit
   number, wording); `--by human` keys are never changed by the model. The page folds rows into one entry per item per
   year (`toEntries`): put off / cut / taken out and whether it came back, and items that came back at a higher cost.
+- Under the radar (Home band under the Five; `worker/towndigest/radar.py`, `web/src/lib/radar.ts`,
+  `components/under-radar.tsx`, tables `radar_picks` / `radar_overrides`, migration 0038): candidates are development
+  projects, other moving topics with a lasting change (zoning, land, borrowing, override), capital items put off in the
+  last two fiscal years and open gaps. Stakes (homes, sq ft, dollars, lasting change, what it affects) and attention
+  (meetings in 180 days, Select Board / Town Meeting time, reader interest; a policy topic counts its projects') come
+  from counts with reasons; radar = stakes × (1 − attention/100), stakes ≥ 40. Weekly picks (enrich step `radar`, after
+  `rank`, in `NIGHTLY`): 1-3 cards, one per kind, none from the Five, never a topic and its parent or own gap together,
+  nothing from the last 4 weeks without new activity. `towndigest radar --town X [--list | --force]`;
+  editors: `--pin REF` / `--hide REF` / `--clear REF` (REF = `topic:<id>`, `capital:<row id>`, `gap:<key>`).
 
 ## Asking questions (MCP server)
 
