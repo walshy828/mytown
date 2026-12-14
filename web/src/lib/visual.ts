@@ -24,6 +24,8 @@ export const ICON_NAMES = [
   "ListChecks", "Files", "FileText", "Video", "Sparkles", "MessagesSquare", "ChevronRight", "ChevronDown", "ExternalLink",
   // editing (signed-in editors only)
   "LogIn", "LogOut", "PencilLine", "EyeOff", "Trash2", "Undo2", "UserCheck",
+  // admin schedules
+  "Download", "Pause", "Play", "Server",
 ] as const;
 export type IconName = (typeof ICON_NAMES)[number];
 

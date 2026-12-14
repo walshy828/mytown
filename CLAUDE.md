@@ -259,6 +259,8 @@ devices with bearer tokens (`MCP_TOKENS`, scopes read/admin; compose service `mc
   stack has writable mounts other than `/data` and the database folder (state the backup would miss).
 - Secrets (`.env` / Dockhand variables) are not in the backup; set them again on the new site (`POSTGRES_PASSWORD`,
   `ADMIN_SESSION_SECRET`, `WORKER_API_TOKEN`, `WEB_URL`, `MCP_*`).
+- Two copies (e.g. laptop + Docker host): only the system of record (Admin → Schedule) runs timed jobs; a restore
+  carries that choice, so the copy stays quiet until you pick it.
 - Moving: deploy the stack on the new host (database folder `PGDATA_DIR`, files folder `HOST_DATA_DIR`), `touch <files>/.mounted`,
   then `scripts/restore.sh <backup> --db-only` (add files with rsync, or drop `--db-only`). Editors, curations, uploads and
   slide images are in the database. Keep one site as the master after cutover; don't sync both ways.
@@ -274,8 +276,16 @@ devices with bearer tokens (`MCP_TOKENS`, scopes read/admin; compose service `mc
 - Admin tabs: Overview (what's running, what needs attention), Collection (Run now, custom runs, per-source status,
   files too large to download), Run history (filter by kind, one page per run), Topics (ranking, review queue,
   "Run enrichment"), Document catalog, Budget data.
-- After the daily collection the worker starts an enrichment run (`ENRICH_NIGHTLY_STEPS`, default
-  `summaries,match,rank`): API summaries, topic matching, and the daily score snapshot (`topic_score_history`).
+- Timed jobs (Admin → Schedule, `/admin/schedule`; `worker/towndigest/schedules.py`, `web/src/lib/schedules.ts`): the daily
+  collection, enrichment (right after each scheduled collection by default, or its own time; steps chosen there) and
+  the weekly digest. Each: on/off, a time and days or a cron, and a one-time "next run at" that replaces the regular
+  times until it. Stored as `app_settings` key `schedules` (defaults: the town yaml `schedule:` and `ENRICH_NIGHTLY_STEPS`
+  until saved); the scheduler rereads it every 30 s. Saves go through the worker (`GET/POST /schedules`), which checks them.
+  CLI: `towndigest schedule --town X [--runs-on NAME|'*'] [--pause|--resume]`.
+- System of record: each worker has a name (`INSTANCE_NAME`, else the host name); `runs_on` = `*` (every instance) or one
+  name, and only that instance runs timed jobs. It lives in the database, so a copy restored from the master's backup
+  stays quiet. After moving to a new host, set `INSTANCE_NAME` there and `towndigest schedule --runs-on <name>`.
+  `SCHEDULER=off` stops a worker's timed jobs whatever the database says. Run now and custom runs work everywhere.
 - Custom run = chosen sources over exactly the chosen dates: the admin form, or
   `towndigest run --town X --sources agendacenter,youtube --since 2026-01-01 --until 2026-03-31`.
   Only the Agenda Center, YouTube and Drive folder sources use the dates; the rest check their whole page every time.

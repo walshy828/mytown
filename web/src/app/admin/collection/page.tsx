@@ -35,7 +35,7 @@ async function Collection() {
             <h3 className="font-medium">Run now</h3>
             <p className="mt-1 text-sm text-stone-600">
               Same as the daily run: every source, meetings from the last {dailyWindow(sources)} days.
-              {nextRun && <> Next scheduled: {fmtWhen(nextRun)}.</>}
+              {nextRun.next ? <> Next scheduled: {fmtWhen(nextRun.next)}.</> : nextRun.reachable && <> No daily run is scheduled on this instance.</>}
             </p>
             <div className="mt-3"><RunNowButton busy={collecting} /></div>
           </div>

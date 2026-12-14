@@ -7,6 +7,9 @@
   POST /run?town=<slug>&since_days=&ahead_days=&sources=a,b&trigger=manual|backfill|custom
   POST /run?town=<slug>&since=YYYY-MM-DD&until=YYYY-MM-DD&sources=a,b&label=...   a custom run: exactly those dates
   POST /run/stop?town=<slug>[&run=<id>]   ask running collection runs to stop (they end after the current step)
+  GET  /schedules?town=<slug>          -> the timed jobs (collect, enrich, digest), this instance and next times
+  POST /schedules?town=<slug>          body: the whole settings object (towndigest.schedules) -> the saved status
+       (both need x-api-token)
   POST /enrich?town=<slug>&steps=summaries,match,judge,rank[&topic=<id>]   start an enrichment run (default: nightly steps)
   POST /ai?town=<slug>&task=summarize|digest
   POST /catalog?town=<slug>&list=<IDs to list>&read=<files to read>   run the document catalog source alone
@@ -61,12 +64,36 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
             u = urlsplit(self.path)
             if u.path in ("/page-image", "/page-image/info"):
                 return self._page_image(u)
+            if u.path == "/schedules":
+                return self._schedules(u, None)
             if u.path == "/health":
-                self._json(200, {"ok": True, "towns": list(towns),
+                from . import schedules
+                self._json(200, {"ok": True, "towns": list(towns), "instance": schedules.instance_name(),
+                                 "scheduler": scheduler is not None,
                                  "running": [s for s, lk in _locks.items() if lk.locked()],
                                  "next_runs": scheduler.next_runs() if scheduler else {}})
             else:
                 self._json(404, {"error": "not found"})
+
+        def _schedules(self, u, body: bytes | None):
+            """Read (GET) or save (POST) the timed jobs' settings: towndigest.schedules."""
+            from . import db, schedules
+
+            token = self.headers.get("x-api-token", "")
+            if not settings.worker_api_token or not hmac.compare_digest(token, settings.worker_api_token):
+                return self._json(401, {"error": "bad or missing x-api-token"})
+            town = towns.get({k: v[0] for k, v in parse_qs(u.query).items()}.get("town", ""))
+            if town is None:
+                return self._json(400, {"error": f"unknown town; one of {list(towns)}"})
+            with db.connect(settings.database_url) as conn:
+                if body is not None:
+                    try:
+                        schedules.save(conn, town, json.loads(body))
+                    except (ValueError, schedules.ScheduleError) as e:
+                        return self._json(400, {"error": str(e)})
+                out = schedules.status(conn, town)
+            out["scheduler"] = scheduler is not None
+            return self._json(200, out)
 
         def _page_image(self, u):
             from . import db, page_images
@@ -93,6 +120,11 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
 
         def do_POST(self):
             u = urlsplit(self.path)
+            if u.path == "/schedules":
+                size = int(self.headers.get("content-length") or 0)
+                if not 0 < size <= 100_000:
+                    return self._json(400, {"error": "send a JSON body"})
+                return self._schedules(u, self.rfile.read(size))
             if u.path not in ("/run", "/run/stop", "/ai", "/upload", "/catalog", "/catalog/stop", "/topics", "/enrich"):
                 return self._json(404, {"error": "not found"})
             token = self.headers.get("x-api-token", "")

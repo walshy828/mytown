@@ -133,16 +133,17 @@ export async function getHolds(): Promise<{ holds: Hold[]; tooLarge: TooLarge[] 
   return { holds, tooLarge };
 }
 
-/** When the worker's scheduler runs next (asks the worker; null when it can't be reached). */
-export async function getNextRun(): Promise<string | null> {
+/** When the scheduled collection runs next on this instance (asks the worker). `next` is null when the worker
+ * can't be reached (`reachable` false) or nothing is scheduled here (off, paused, or another instance runs it). */
+export async function getNextRun(): Promise<{ reachable: boolean; next: string | null }> {
   await connection();
   try {
     const res = await fetch(`${process.env.WORKER_URL ?? "http://localhost:8077"}/health`,
       { cache: "no-store", signal: AbortSignal.timeout(2000) });
     const body = (await res.json()) as { next_runs?: Record<string, string> };
-    return body.next_runs?.[TOWN] ?? null;
+    return { reachable: true, next: body.next_runs?.[TOWN] ?? null };
   } catch {
-    return null;
+    return { reachable: false, next: null };
   }
 }
 

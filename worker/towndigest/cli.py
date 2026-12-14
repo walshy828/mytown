@@ -5,6 +5,7 @@
                  [--since 2026-01-01 --until 2026-03-31]   (a custom run: exactly those dates)
   towndigest serve [--port 8077]           migrate, then scheduler + Run-now API (what Docker runs)
   towndigest towns                         list configured towns and their sources
+  towndigest schedule --town X [--runs-on NAME|'*'] [--pause | --resume]   show or change the timed jobs (Admin → Schedule)
   towndigest unpause --town X --source agendacenter   resume a source paused after connection refusals
   towndigest boards merge --town X [--apply]   fold the Agenda Center's duplicate school boards into the canonical ones (dry run by default)
   towndigest summarize --town X [--since-days 21]   AI summaries for changed meetings (+ Claude Desktop import/export)
@@ -189,6 +190,11 @@ def main(argv: list[str] | None = None) -> int:
     ow.add_argument("--page-threads", type=int, default=int(os.environ.get("OCR_PAGE_THREADS", 3)),
                     help="scanned pages OCR'd at once per file (env OCR_PAGE_THREADS, default 3)")
     ow.add_argument("--once", action="store_true", help="stop when the queue is empty")
+    sp = sub.add_parser("schedule", help="show the timed jobs; pick the instance that runs them; pause or resume them all")
+    sp.add_argument("--town", required=True)
+    sp.add_argument("--runs-on", metavar="NAME", help="'*' = every instance, or one instance's INSTANCE_NAME (system of record)")
+    sp.add_argument("--pause", action="store_true")
+    sp.add_argument("--resume", action="store_true")
     rp = sub.add_parser("radar", help="Under the radar: score candidates and pick this week's cards")
     rp.add_argument("--town", required=True)
     rp.add_argument("--force", action="store_true", help="rebuild this week's picks")
@@ -483,6 +489,25 @@ def main(argv: list[str] | None = None) -> int:
                 out["five"] = sp_.build_fives(conn, town.slug, today=sp_._cli_date(a.today))
         print(to_json(out))
         return 0 if not out.get("rejected") else 1
+
+    if a.cmd == "schedule":
+        from . import schedules
+
+        with db.connect(settings.database_url) as conn:
+            if a.runs_on or a.pause or a.resume:
+                cfg = schedules.load(conn, towns[a.town])
+                if a.runs_on:
+                    cfg["runs_on"] = a.runs_on
+                if a.pause or a.resume:
+                    cfg["paused"] = bool(a.pause)
+                schedules.save(conn, towns[a.town], cfg)
+            st = schedules.status(conn, towns[a.town])
+        print(f"this instance: {st['instance']}{'' if st['instance_named'] else ' (host name; set INSTANCE_NAME)'}")
+        print(f"runs on: {st['settings']['runs_on']}  paused: {st['settings']['paused']}  ->  {st['why']}")
+        for job, jc in st["settings"]["jobs"].items():
+            how = jc["mode"] if jc["mode"] != "daily" else f"daily {jc['time']} days {jc['days']}"
+            print(f"  {job:8} {'on ' if jc['enabled'] else 'off'} {how:32} next {st['jobs'][job]['next'] or '-'}")
+        return 0
 
     if a.cmd == "radar":
         from . import radar

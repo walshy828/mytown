@@ -75,7 +75,9 @@ async function Overview() {
           <div>
             <h2 className="text-lg font-semibold">{live.length ? "Running now" : "Nothing running"}</h2>
             <p className="text-sm text-stone-600">
-              {nextRun ? <>Next daily run: <strong>{fmtWhen(nextRun)}</strong>. </> : "The worker isn't answering, so the next run time is unknown. "}
+              {nextRun.next ? <>Next daily run: <strong>{fmtWhen(nextRun.next)}</strong> (<Link href="/admin/schedule" className="underline">schedule</Link>). </>
+                : nextRun.reachable ? <>No daily run is scheduled on this instance (<Link href="/admin/schedule" className="underline">schedule</Link>). </>
+                : "The worker isn't answering, so the next run time is unknown. "}
               The daily run checks every source; meetings from the last {dailyWindow(sources)} days.
             </p>
           </div>
