@@ -250,15 +250,24 @@ devices with bearer tokens (`MCP_TOKENS`, scopes read/admin; compose service `mc
 
 ## Backup, restore and moving to another site
 
-- `scripts/backup.sh` writes a compressed `pg_dump` (checked with `pg_restore -l`) plus an rsync mirror of `data/` to `./backups/`
-  (`-o DIR`, `--to user@host:/path` to copy it on, `--no-data`, `--pause` to stop worker+ocr meanwhile, `--keep N` dumps).
-  About 55 MB of database and 2.5 GB of files today; later runs only send changed files.
-- `scripts/restore.sh BACKUP_DIR` replaces the database and `data/` here, runs `towndigest migrate`, then `docker compose up -d`.
-  `--into-db NAME` restores into a new scratch database instead (a safe trial). `.env` is not in the backup (secrets): copy it
-  by hand and change `POSTGRES_PASSWORD`, `ADMIN_SESSION_SECRET`, `WORKER_API_TOKEN`, `WEB_URL`, `MCP_*` for the new host.
-- New site: `git clone`, set up `.env`, `docker compose up -d db`, `scripts/restore.sh <backup>`. Editors, curations, uploads and
-  slide images are all in the database, so they come across. Keep one site as the master after cutover; don't sync both ways.
-- Run `scripts/backup.sh` nightly from cron on the production host. Document paths in the DB are relative to `data/`.
+- `scripts/backup.sh -o DIR` writes a compressed `pg_dump` (checked with `pg_restore -l`) plus an rsync mirror of the data folder
+  (`--db-only` when the files live on a share you back up anyway, `--to user@host:/path` to copy it on, `--pause` to stop
+  worker+ocr meanwhile, `--keep N` dumps). `scripts/restore.sh DIR` replaces the database and files, runs `towndigest migrate`
+  in a one-off container, and starts the stack again (`--into-db NAME` = safe trial into a scratch database, `--db-only`).
+- Both find the stack by its Docker Compose labels (`--project NAME` if there are several), so they work the same for plain
+  `docker compose`, Dockhand or Portainer: no compose file or `.env` needed. Run them on the Docker host. They warn when the
+  stack has writable mounts other than `/data` and the database folder (state the backup would miss).
+- Secrets (`.env` / Dockhand variables) are not in the backup; set them again on the new site (`POSTGRES_PASSWORD`,
+  `ADMIN_SESSION_SECRET`, `WORKER_API_TOKEN`, `WEB_URL`, `MCP_*`).
+- Moving: deploy the stack on the new host (database folder `PGDATA_DIR`, files folder `HOST_DATA_DIR`), `touch <files>/.mounted`,
+  then `scripts/restore.sh <backup> --db-only` (add files with rsync, or drop `--db-only`). Editors, curations, uploads and
+  slide images are in the database. Keep one site as the master after cutover; don't sync both ways.
+- Network-share guard: the scripts refuse to copy files unless `<data folder>/.mounted` exists (`--no-guard` skips it), and with
+  `REQUIRE_DATA_MARKER=1` the worker, ocr and mcp services refuse to start without it (`cli.py`), so an unmounted share can't
+  look like an empty data folder. Create the marker once on the share; it is carried in backups.
+- Build sources: `WORKER_CONTEXT` / `WEB_CONTEXT` (unset = this checkout; Dockhand clones the repo, so leave them unset there; a
+  GitHub URL context also works). `towns/` and `db/migrations/` are baked into the worker image.
+- Run `scripts/backup.sh --db-only` nightly from cron on the production host. Document paths in the DB are relative to the data folder.
 
 ## Collection runs (admin page)
 

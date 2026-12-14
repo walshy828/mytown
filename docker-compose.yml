@@ -1,6 +1,13 @@
 # Town Dashboard stack: Postgres + ingest/AI worker + web app.
 # Local dev: `docker compose up -d db` and run worker/web on the host.
 # Homelab: `docker compose up -d` (all three).
+# Build sources. Unset = this checkout. To build from GitHub instead, set in .env:
+#   WORKER_CONTEXT=https://github.com/walshy828/mytown.git#main
+#   WEB_CONTEXT=https://github.com/walshy828/mytown.git#main:web
+x-worker-build: &worker-build
+  context: ${WORKER_CONTEXT:-.}
+  dockerfile: worker/Dockerfile
+
 services:
   db:
     image: postgres:17-alpine
@@ -20,7 +27,7 @@ services:
       retries: 10
 
   worker:
-    build: ./worker
+    build: *worker-build
     restart: unless-stopped
     depends_on:
       db: {condition: service_healthy}
@@ -28,12 +35,11 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-towndigest}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-towndigest}
       DATA_DIR: /data
+      REQUIRE_DATA_MARKER: ${REQUIRE_DATA_MARKER:-}
       TOWNS_DIR: /app/towns
       MIGRATIONS_DIR: /app/db/migrations
     volumes:
       - ${HOST_DATA_DIR:-./data}:/data
-      - ./towns:/app/towns:ro
-      - ./db/migrations:/app/db/migrations:ro
     # default command (Dockerfile): upgrade yt-dlp, migrate, then scheduler + run API on :8077
     expose: ["8077"]
 
@@ -42,7 +48,7 @@ services:
   # Rebuild it alone with `docker compose up -d --build --no-deps ocr`: without --no-deps, compose also rebuilds and
   # restarts the worker, which ends a download run. Stopping it hands its unfinished files back to the queue.
   ocr:
-    build: ./worker
+    build: *worker-build
     restart: unless-stopped
     depends_on:
       db: {condition: service_healthy}
@@ -51,6 +57,7 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-towndigest}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-towndigest}
       DATA_DIR: /data
+      REQUIRE_DATA_MARKER: ${REQUIRE_DATA_MARKER:-}
       TOWNS_DIR: /app/towns
       MIGRATIONS_DIR: /app/db/migrations
       OCR_JOBS: ${OCR_JOBS:-2}
@@ -58,8 +65,6 @@ services:
       OMP_THREAD_LIMIT: "1"   # one core per Tesseract process; parallelism comes from the jobs and page threads
     volumes:
       - ${HOST_DATA_DIR:-./data}:/data
-      - ./towns:/app/towns:ro
-      - ./db/migrations:/app/db/migrations:ro
     command: ["towndigest", "ocr-worker"]
     stop_grace_period: 20s
 
@@ -67,7 +72,7 @@ services:
   #   docker compose --profile mcp up -d mcp
   # Needs MCP_TOKENS in .env. Listens on 127.0.0.1 only unless MCP_BIND is set (e.g. your Tailscale address).
   mcp:
-    build: ./worker
+    build: *worker-build
     profiles: ["mcp"]
     restart: unless-stopped
     depends_on:
@@ -76,17 +81,16 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-towndigest}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-towndigest}
       DATA_DIR: /data
+      REQUIRE_DATA_MARKER: ${REQUIRE_DATA_MARKER:-}
       TOWNS_DIR: /app/towns
       MIGRATIONS_DIR: /app/db/migrations
     volumes:
       - ${HOST_DATA_DIR:-./data}:/data
-      - ./towns:/app/towns:ro
-      - ./db/migrations:/app/db/migrations:ro
     command: ["towndigest", "mcp", "--http", "--host", "0.0.0.0", "--port", "8078"]
     ports: ["${MCP_BIND:-127.0.0.1}:8078:8078"]
 
   web:
-    build: ./web
+    build: ${WEB_CONTEXT:-./web}
     restart: unless-stopped
     depends_on:
       db: {condition: service_healthy}

@@ -228,6 +228,14 @@ def main(argv: list[str] | None = None) -> int:
     logging.getLogger("httpx").setLevel(logging.WARNING)
     logging.getLogger("pypdf").setLevel(logging.ERROR)   # "Rotated text discovered" on every rotated page
     settings = Settings.from_env()
+    # Network-share guard: with REQUIRE_DATA_MARKER=1 the long-running services refuse to start unless DATA_DIR/.mounted exists
+    # (create it once on the share). An unmounted share otherwise shows up as an empty folder and the worker would
+    # start collecting into it from scratch.
+    if os.environ.get("REQUIRE_DATA_MARKER", "").lower() in ("1", "true", "yes") and a.cmd in ("serve", "ocr-worker", "mcp"):
+        if not (settings.data_dir / ".mounted").exists():
+            print(f"{settings.data_dir}/.mounted is missing: the data share is not mounted (or the marker was never created). "
+                  "Not starting.", file=sys.stderr)
+            return 3
     towns = load_towns(settings.towns_dir)
 
     if a.cmd == "towns":

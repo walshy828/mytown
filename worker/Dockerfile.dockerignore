@@ -1,0 +1,12 @@
+# Used when the build context is the repo root (compose: dockerfile worker/Dockerfile)
+.git
+data
+backups
+web
+docs
+.env*
+worker/.venv
+worker/tests
+worker/assets
+**/__pycache__
+**/.pytest_cache

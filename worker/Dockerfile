@@ -14,11 +14,13 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-eng tesseract-ocr-osd \
  && rm -rf /var/lib/apt/lists/*
 
-COPY pyproject.toml ./
-COPY towndigest ./towndigest
+# Build context is the repo root (so towns/ and db/migrations/ are baked in and a GitHub URL context works).
+COPY worker/pyproject.toml ./
+COPY worker/towndigest ./towndigest
 RUN pip install --no-cache-dir . "yt-dlp[default,curl-cffi]"
 
-# towns/ and db/migrations/ are mounted by docker-compose
+COPY towns /app/towns
+COPY db/migrations /app/db/migrations
 EXPOSE 8077
 # YouTube changes often: pick up the latest yt-dlp on every start, then serve.
 CMD ["sh", "-c", "pip install --no-cache-dir -q -U 'yt-dlp[default,curl-cffi]' || true; exec towndigest serve"]
