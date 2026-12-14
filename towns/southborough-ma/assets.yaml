@@ -1,0 +1,207 @@
+# Town-owned assets for /assets: vehicles, equipment, buildings and land, by department.
+# Build:  cd worker && .venv/bin/python -m towndigest.assets            (writes web/content/assets/assets.json)
+#         add --check to validate only.  Design: docs/assets-design.md
+#
+# Every listed asset and every "known" line carries one `cite`: {url, label} | {doc, page} | {meeting}.
+# Fields shown on the page:  name (unit id or building name) | year | what (make and model, or kind of building) | notes.
+# A missing year or `what` shows as a "needed" tag, so half-known assets are visible as gaps too.
+#
+# `expects` is what each department should have listed. Any expected kind with no assets shows a placeholder.
+# `gaps` adds what we do know about a missing kind (`known`, each cited) and how to fill it (`fill`):
+#   records_request | department_page | capital_plan | assessor_gis | audit_ledger | ask_department
+town: southborough-ma
+as_of: 2026-12-14
+
+# What the audited books say the town owns in total (governmental activities, cost before depreciation).
+ledger:
+  cite: {doc: 203, page: 36}
+  note: >-
+    From the capital assets note of the FY2024 audited statements. These are totals by category, not a list; the
+    note's own heading reads June 30, 2023 while its balances roll forward to the FY2024 total, so check the year.
+  lines:
+    - {label: Land, amount: 22125115}
+    - {label: Buildings and improvements, amount: 84919427}
+    - {label: Machinery, equipment and vehicles, amount: 15376538}
+    - {label: Total capital assets after depreciation, amount: 85304024}
+
+departments:
+  - id: fire
+    name: Fire Department
+    slug: fire
+    expects: [vehicle, equipment, building]
+    assets:
+      - {kind: vehicle, name: Engine 23, year: 2017, what: E-One Typhoon Rescue Pumper,
+         notes: "1,500 gpm pump, 1,000-gallon tank, 30 gallons class A and 20 gallons class B foam.",
+         cite: {url: "https://southboroughma.gov/317/Apparatus", label: "Fire Department apparatus page, read 2026-12-14"}}
+      - {kind: vehicle, name: Engine 22, year: 2021, what: E-One Typhoon Rescue Pumper,
+         notes: "1,500 gpm pump, 1,000-gallon tank, 30 gallons class A foam.",
+         cite: {url: "https://southboroughma.gov/317/Apparatus", label: "Fire Department apparatus page, read 2026-12-14"}}
+      - {kind: vehicle, name: Tower 21, year: 2010, what: Smeal aerial,
+         notes: "1,500 gpm pump, 350-gallon tank, 100-foot aerial, 20 gallons class A foam. Town Meeting approved borrowing for a fire ladder truck on 2024-03-23; the roster does not say whether it replaces this unit.",
+         cite: {url: "https://southboroughma.gov/317/Apparatus", label: "Fire Department apparatus page, read 2026-12-14"}}
+      - {kind: vehicle, name: Ambulance 28, year: 2018, what: Ford F-550 / Horton 4x4 ambulance,
+         cite: {url: "https://southboroughma.gov/317/Apparatus", label: "Fire Department apparatus page, read 2026-12-14"}}
+      - {kind: vehicle, name: Ambulance 29, year: 2014, what: Ford F-550 / Place Custom 4x4 ambulance,
+         cite: {url: "https://southboroughma.gov/317/Apparatus", label: "Fire Department apparatus page, read 2026-12-14"}}
+      - {kind: vehicle, name: Squad 24, year: 2014, what: Ford F-550 / Fire 1 4x4 brush truck,
+         notes: "275 gpm pump, 300-gallon tank.",
+         cite: {url: "https://southboroughma.gov/317/Apparatus", label: "Fire Department apparatus page, read 2026-12-14"}}
+      - {kind: vehicle, name: Car 20, year: 2020, what: Chevrolet Tahoe, notes: Chief's command vehicle.,
+         cite: {url: "https://southboroughma.gov/317/Apparatus", label: "Fire Department apparatus page, read 2026-12-14"}}
+      - {kind: vehicle, name: Car 27, year: 2017, what: Ford Expedition, notes: Fire prevention.,
+         cite: {url: "https://southboroughma.gov/317/Apparatus", label: "Fire Department apparatus page, read 2026-12-14"}}
+      - {kind: vehicle, name: Car 26, year: 2022, what: Chevrolet 3500 4x4 pickup, notes: Work and support truck.,
+         cite: {url: "https://southboroughma.gov/317/Apparatus", label: "Fire Department apparatus page, read 2026-12-14"}}
+      - {kind: vehicle, name: Utility 1, year: 2023, what: Polaris Ranger 4x4,
+         cite: {url: "https://southboroughma.gov/317/Apparatus", label: "Fire Department apparatus page, read 2026-12-14"}}
+    gaps:
+      - kind: equipment
+        what: Medical, rescue and breathing equipment (stretchers, cardiac devices, SCBA, hose, radios)
+        known:
+          - {text: "Lucas chest-compression devices for ambulances bought from the Ambulance Fund (2020 warrant).", cite: {doc: 266, page: 110}}
+          - {text: "Ambulance power stretcher and durable medical equipment bought from the Ambulance Fund (2023 warrant).", cite: {doc: 155, page: 99}}
+        fill: [records_request, ask_department]
+      - kind: building
+        what: Fire stations
+        known:
+          - {text: "Fire apparatus were moved to the Public Safety Building in late 2020; whether any other station is in use is not shown here.", cite: {doc: 266, page: 62}}
+        fill: [department_page, ask_department]
+
+  - id: police
+    name: Police Department
+    slug: police
+    expects: [vehicle, equipment, building]
+    assets: []
+    gaps:
+      - kind: vehicle
+        what: Cruisers and other police vehicles (year, make, unit number)
+        known:
+          - {text: "FY28 request: one replacement cruiser, $77,252 fully equipped. The department asked for one, not the usual two.", cite: {meeting: 10}}
+          - {text: "The reduced FY28 budget (Budget B) would cut one officer and one scheduled cruiser replacement.", cite: {doc: 1630, page: 9}}
+          - {text: "Town Meeting 2024 approved $150,000 from free cash for two police cruisers.", cite: {meeting: 654}}
+        fill: [records_request, ask_department]
+      - kind: equipment
+        what: Body cameras, Tasers, radios, drone and other equipment
+        known:
+          - {text: "A five-year body camera and Taser package, quoted at $272,000, is in the FY28 capital requests.", cite: {meeting: 10}}
+        fill: [records_request, capital_plan]
+      - kind: building
+        what: Police space in the Public Safety Building
+        fill: [department_page]
+
+  - id: public-works
+    name: Public Works (highway, fleet and transfer station)
+    slug: public-works
+    expects: [vehicle, equipment, building]
+    assets:
+      - {kind: equipment, name: Loader, year: 2001, what: Wheel loader (make and model needed),
+         notes: "The 2025 Annual Town Meeting article 15 would replace it, with a 2010 utility dump truck, through lease-purchase financing. Check the outcome of the vote.",
+         cite: {doc: 160, page: 74}}
+    gaps:
+      - kind: vehicle
+        what: Plow trucks, dump trucks, pickups and heavy equipment (unit number, year, make)
+        known:
+          - {text: "FY28 request: first replacement plow truck is a must; a second (Truck 49) could wait a year. Unit numbers come from meeting captions, so check them.", cite: {meeting: 27}}
+          - {text: "2024 Town Meeting borrowing included a trash trailer and a sidewalk tractor.", cite: {meeting: 654}}
+          - {text: "2024 purchases list a Swaploader hook-lift truck and a diesel F-350.", cite: {doc: 154, page: 108}}
+        fill: [records_request, ask_department, capital_plan]
+      - kind: building
+        what: DPW garage, salt shed, transfer station buildings
+        fill: [department_page, assessor_gis]
+
+  - id: water
+    name: Water Department
+    slug: public-works
+    expects: [vehicle, equipment, building]
+    assets:
+      - {kind: vehicle, name: "Truck #39", year: 2015, what: Diesel pickup,
+         notes: "Listed for replacement in the Water CIP together with a 2010 utility dump truck. Costs there are in FY2026 dollars.",
+         cite: {doc: 315, page: 27}}
+      - {kind: vehicle, name: "Utility dump (unit number needed)", year: 2010, what: Utility dump truck,
+         notes: "Listed for replacement in the Water CIP together with Truck #39.",
+         cite: {doc: 315, page: 27}}
+      - {kind: vehicle, name: "Truck (unit number needed)", year: 2006, what: Truck cab and chassis with dump body,
+         notes: Listed for replacement in the Water CIP.,
+         cite: {doc: 315, page: 27}}
+      - {kind: vehicle, name: "Truck #33", what: Water truck with crane,
+         notes: Listed for replacement in the Water CIP; year not given.,
+         cite: {doc: 315, page: 27}}
+      - {kind: vehicle, name: "Truck #34", what: Truck (type needed),
+         notes: Listed for replacement in the Water CIP; year not given.,
+         cite: {doc: 315, page: 27}}
+      - {kind: vehicle, name: "Truck #32", what: Truck (type needed),
+         notes: Listed for replacement in the Water CIP; year not given.,
+         cite: {doc: 315, page: 27}}
+      - {kind: equipment, name: "#57", what: Mini-excavator,
+         notes: Listed for replacement in the Water CIP; year not given.,
+         cite: {doc: 315, page: 27}}
+      - {kind: equipment, name: "#904", what: Utility trailer, notes: Listed for replacement in the Water CIP; year not given.,
+         cite: {doc: 315, page: 27}}
+      - {kind: equipment, name: "#902", what: Trailer vac, notes: Listed for replacement in the Water CIP; year not given.,
+         cite: {doc: 315, page: 27}}
+      - {kind: equipment, name: "#907", what: Mini-trailer, notes: Listed for replacement in the Water CIP; year not given.,
+         cite: {doc: 315, page: 27}}
+      - {kind: building, name: Hosmer pump station, what: Water pump station,
+         notes: HVAC and building envelope repairs and a standby generator are planned in the Water CIP.,
+         cite: {doc: 315, page: 27}}
+      - {kind: building, name: Bolland pump station, what: Water pump station,
+         notes: HVAC and building envelope repairs and a standby generator are planned in the Water CIP.,
+         cite: {doc: 315, page: 27}}
+      - {kind: building, name: Tara Road tank, what: Water storage tank,
+         notes: The state requires cleaning and repainting; the 2026-11-02 meeting captions call it Terra Road.,
+         cite: {doc: 315, page: 27}}
+    gaps: []
+
+  - id: facilities
+    name: Facilities and town buildings
+    slug: facilities
+    expects: [building, land]
+    assets:
+      - {kind: building, name: Public Safety Building, what: Police and fire,
+         notes: Fire apparatus were moved here in late 2020.,
+         cite: {doc: 266, page: 62}}
+    gaps:
+      - kind: building
+        what: Town House, library, senior center, DPW garage, Fayville Hall and other town buildings (address, year built, size)
+        known:
+          - {text: "The library is preparing a building assessment (aim: under $10,000) for a state construction grant round.", cite: {meeting: 6}}
+          - {text: "The Facilities Director is asking for the library parking lot to be replaced in two or three budget years.", cite: {meeting: 65}}
+        fill: [assessor_gis, audit_ledger, records_request]
+      - kind: land
+        what: Town-owned parcels (address, acres, use, who manages it)
+        known:
+          - {text: "The Cemetery Expansion Committee has draft scores for 18 town-owned parcels.", cite: {meeting: 103}}
+          - {text: "The Conservation Commission voted to accept 6.2 acres of open space at 120 Turnpike Road, pending review.", cite: {meeting: 1096}}
+        fill: [assessor_gis, ask_department]
+
+  - id: schools
+    name: Schools (Southborough K-8)
+    slug: school-committee
+    expects: [building]
+    assets:
+      - {kind: building, name: Trottier Middle School, what: Middle school,
+         notes: State-aided roof project; work planned for summer 2027.,
+         cite: {meeting: 42}}
+      - {kind: building, name: Margaret Neary Elementary School, what: Elementary school,
+         notes: Roof work was on track for mid-October 2026; a building project is being studied.,
+         cite: {meeting: 42}}
+      - {kind: building, name: Finn School, what: Elementary school,
+         notes: Floor work is going to bid; a fence repair and sink replacements are in the capital plan.,
+         cite: {meeting: 37}}
+      - {kind: building, name: Woodward School, what: Elementary school,
+         notes: Entrance stairs replacement requested at $250,000.,
+         cite: {meeting: 10}}
+    gaps: []
+
+  - id: parks
+    name: Recreation, parks and conservation land
+    slug: recreation-commission
+    expects: [land]
+    assets: []
+    gaps:
+      - kind: land
+        what: Fields, parks (Fay Park, Fayville Park), golf course, trails and conservation land (Breakneck Hill Farm)
+        known:
+          - {text: "The Recreation Commission schedules all town-owned fields and gyms.", cite: {doc: 160, page: 42}}
+          - {text: "Recreation 10-year capital plan includes a Fayville Park spray and dog park and Neary field upgrades.", cite: {meeting: 73}}
+        fill: [assessor_gis, department_page]

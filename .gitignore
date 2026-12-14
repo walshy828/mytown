@@ -23,3 +23,6 @@ out/
 # safety net: data written from a subfolder
 worker/data/
 web/data/
+
+# database dumps and data mirrors from scripts/backup.sh
+/backups/

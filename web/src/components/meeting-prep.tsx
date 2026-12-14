@@ -34,7 +34,7 @@ export function StageRail({ stage, steps }: { stage: Stage; steps: StageStep[] }
             return (
               <li key={st.key} className="relative flex min-w-[4.75rem] flex-1 flex-col items-center text-center">
                 {i > 0 && <span aria-hidden className={`absolute right-1/2 top-[9px] h-0.5 w-full ${steps[i - 1].state === "done" && st.state !== "ahead" ? "bg-[var(--status-done)]" : "bg-stone-200"}`} />}
-                <span aria-hidden className={`relative grid h-5 w-5 place-items-center rounded-full border-2 bg-[var(--paper)] ${
+                <span aria-hidden className={`relative z-10 grid h-5 w-5 place-items-center rounded-full border-2 bg-[var(--paper)] ${
                   st.state === "missed" ? "border-dashed border-stone-300" : st.state === "ahead" ? "border-stone-300" : ""}`}
                   style={color ? { borderColor: color, background: st.state === "done" ? color : undefined } : undefined}>
                   {st.state === "done" && <Icon name="Check" size={11} strokeWidth={3} className="text-white" />}

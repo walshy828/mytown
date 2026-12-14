@@ -149,6 +149,14 @@ devices with bearer tokens (`MCP_TOKENS`, scopes read/admin; compose service `mc
   copies it in and rebuilds the JSON. Only the plan sections are patchable; `district`, `schools`, `decision_path` stay
   hand-kept.
 
+## Town assets page (/assets, Reference menu)
+
+- Vehicles, equipment, buildings and land by department, one cited row each: `towns/southborough-ma/assets.yaml` ->
+  `cd worker && .venv/bin/python -m towndigest.assets` (writes `web/content/assets/assets.json`; `--check` only validates).
+  Fields: name or unit, year, what it is, notes. Each department's `expects` kinds with nothing listed show a dashed
+  placeholder, and `gaps:` entries carry cited "what we know" plus how to fill it; no row ships without a cite. Design and
+  open source ideas (records request, MassGIS parcels): [docs/assets-design.md](docs/assets-design.md).
+
 ## School newsletters and each school's Five
 
 - The `school-news` source (`adapters/smartsite_feed.py`, type `smartsite_feed`) reads the posts each school marks public
@@ -199,6 +207,18 @@ devices with bearer tokens (`MCP_TOKENS`, scopes read/admin; compose service `mc
   corrected one written to `summary` / `card`, so every reader sees it; `store_summary` / `store_card` re-apply
   corrections after each AI rewrite, and ones that no longer fit go to `needs_review` (Admin → Overview). Lists of summary
   items must skip `it->'editor_removed'`. Rebuild the worker and web images, and run `towndigest migrate` (0029-0032).
+
+## Backup, restore and moving to another site
+
+- `scripts/backup.sh` writes a compressed `pg_dump` (checked with `pg_restore -l`) plus an rsync mirror of `data/` to `./backups/`
+  (`-o DIR`, `--to user@host:/path` to copy it on, `--no-data`, `--pause` to stop worker+ocr meanwhile, `--keep N` dumps).
+  About 55 MB of database and 2.5 GB of files today; later runs only send changed files.
+- `scripts/restore.sh BACKUP_DIR` replaces the database and `data/` here, runs `towndigest migrate`, then `docker compose up -d`.
+  `--into-db NAME` restores into a new scratch database instead (a safe trial). `.env` is not in the backup (secrets): copy it
+  by hand and change `POSTGRES_PASSWORD`, `ADMIN_SESSION_SECRET`, `WORKER_API_TOKEN`, `WEB_URL`, `MCP_*` for the new host.
+- New site: `git clone`, set up `.env`, `docker compose up -d db`, `scripts/restore.sh <backup>`. Editors, curations, uploads and
+  slide images are all in the database, so they come across. Keep one site as the master after cutover; don't sync both ways.
+- Run `scripts/backup.sh` nightly from cron on the production host. Document paths in the DB are relative to `data/`.
 
 ## Collection runs (admin page)
 

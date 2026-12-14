@@ -1,0 +1,42 @@
+from pathlib import Path
+
+import yaml
+
+from towndigest.assets import build
+
+SRC = Path(__file__).resolve().parents[2] / "towns" / "southborough-ma" / "assets.yaml"
+
+
+def _dept(**kw):
+    return {"town": "t", "as_of": "2026-01-01", "departments": [{"id": "d", "name": "D", "slug": "d", **kw}]}
+
+
+def test_real_file_is_valid():
+    out, errors = build(yaml.safe_load(SRC.read_text()))
+    assert errors == []
+    assert out["totals"]["assets"] > 0
+
+
+def test_empty_expected_kind_becomes_gap_with_default_fill():
+    out, errors = build(_dept(expects=["vehicle"], assets=[]))
+    assert errors == []
+    g = out["departments"][0]["gaps"][0]
+    assert g["kind"] == "vehicle" and g["state"] == "empty" and g["fill"]
+
+
+def test_missing_year_counts_as_details_needed():
+    a = {"kind": "vehicle", "name": "T1", "what": "Truck", "cite": {"meeting": 1}}
+    out, errors = build(_dept(expects=["vehicle"], assets=[a]))
+    assert errors == [] and out["totals"]["details_needed"] == 1
+    assert out["departments"][0]["gaps"] == []
+
+
+def test_cite_and_kind_are_required():
+    out, errors = build(_dept(expects=["vehicle"], assets=[{"kind": "boat", "name": "X"}]))
+    assert any("kind" in e for e in errors) and any("cite" in e for e in errors)
+
+
+def test_partial_gap_beside_listed_rows():
+    a = {"kind": "building", "name": "B", "year": 1990, "what": "Hall", "cite": {"doc": 5, "page": 2}}
+    out, errors = build(_dept(expects=["building"], assets=[a], gaps=[{"kind": "building", "what": "More", "fill": ["assessor_gis"]}]))
+    assert errors == [] and out["departments"][0]["gaps"][0]["state"] == "partial"
