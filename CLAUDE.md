@@ -98,7 +98,7 @@ proposed area from the topics beside them (`topics.propose_areas`, run in sync).
 ## Under the radar (blind spots) and development projects
 
 Design: [docs/blind-spots-design.md](docs/blind-spots-design.md) (ROADMAP §12). It covers high-stakes, low-attention items,
-information gaps turned into questions for boards, and a capital ledger of deferrals. Steps 1 and 2 are built:
+information gaps turned into questions for boards, and a capital ledger of deferrals. Steps 1-3 are built:
 - Development projects are address-first topics in area `development` (e.g. `0-southville-road`, parent
   `mbta-communities-housing`). `worker/towndigest/projects.py` (rules, no AI) reads Planning, ZBA and ConCom agendas and
   minutes for an address plus a permit, skips addresses a topic already covers, and queues the rest as `new_topic`
@@ -114,6 +114,15 @@ information gaps turned into questions for boards, and a capital ledger of defer
   trailing-$ spreadsheet figures included). Editor-made and answered gaps are never overwritten; a loaded gap that leaves
   its file is marked dropped. MCP: `list_gaps`, `add_gap`, `answer_gap`. Shown on topic pages (`#unanswered`) and
   `/government/<who>` (`components/open-gaps.tsx`). The site never sends a question; it offers a copy button.
+- Capital ledger (`/capital`, Reference menu; table `capital_requests`, migration 0037, `worker/towndigest/capital.py`,
+  `web/src/lib/capital.ts`): one row per capital item per stage (planned, requested, recommended, warrant, voted,
+  not_funded, deferred, removed, reduced, reassigned) per source page, with a verbatim quote that prints the amount.
+  `towndigest capital --town X --export DIR --doc ID ...` (capital pages found by keyword, or `--pages 30-32`) →
+  one `town-reader` (Haiku) agent per few docs writes `capital-out-<doc>.json` and runs `capital --validate` →
+  `capital --import FILES` (replaces that doc's agent rows, keeps item keys). The same need across years shares an
+  `item_key` (`<dept>:<what>`), set with `capital --keys FILE` (`[{item_key, ids, note}]`, the note says why: unit
+  number, wording); `--by human` keys are never changed by the model. The page folds rows into one entry per item per
+  year (`toEntries`): put off / cut / taken out and whether it came back, and items that came back at a higher cost.
 
 ## Asking questions (MCP server)
 

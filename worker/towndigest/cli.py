@@ -189,6 +189,15 @@ def main(argv: list[str] | None = None) -> int:
     ow.add_argument("--page-threads", type=int, default=int(os.environ.get("OCR_PAGE_THREADS", 3)),
                     help="scanned pages OCR'd at once per file (env OCR_PAGE_THREADS, default 3)")
     ow.add_argument("--once", action="store_true", help="stop when the queue is empty")
+    cp = sub.add_parser("capital", help="capital ledger: export capital pages for agents, validate, import, set item keys")
+    cp.add_argument("--town")
+    cp.add_argument("--export", metavar="DIR", help="write capital-in-<doc>.md tasks")
+    cp.add_argument("--doc", type=int, action="append", default=[], help="with --export: document id (repeatable)")
+    cp.add_argument("--pages", help="with --export and one --doc: pages to use, e.g. 30-32,40")
+    cp.add_argument("--validate", nargs="+", metavar="FILE")
+    cp.add_argument("--import", dest="imports", nargs="+", metavar="FILE")
+    cp.add_argument("--keys", metavar="FILE", help="set item keys: JSON [{item_key, ids, note}]")
+    cp.add_argument("--by", default="model", choices=["model", "human"], help="with --keys: who decided")
     gp = sub.add_parser("gaps", help="questions the record doesn't answer yet: load from the town's yaml files, check, list")
     gp.add_argument("--town", required=True)
     gp.add_argument("--load", action="store_true", help="load gaps.yaml, assets.yaml and schools.yaml gaps into the database")
@@ -458,6 +467,38 @@ def main(argv: list[str] | None = None) -> int:
                 out["five"] = sp_.build_fives(conn, town.slug, today=sp_._cli_date(a.today))
         print(to_json(out))
         return 0 if not out.get("rejected") else 1
+
+    if a.cmd == "capital":
+        from pathlib import Path
+
+        from . import capital
+
+        with db.connect(settings.database_url) as conn:
+            if a.validate:
+                bad = 0
+                for f in a.validate:
+                    errs = capital.validate_file(conn, Path(f))
+                    print(f"{f}: OK" if not errs else f"{f}:\n  " + "\n  ".join(errs))
+                    bad += bool(errs)
+                return 1 if bad else 0
+            if not a.town:
+                print("--town is required", file=sys.stderr)
+                return 2
+            if a.export:
+                pages = None
+                if a.pages:
+                    pages = sorted({p for part in a.pages.split(",") for p in (
+                        range(int(part.split("-")[0]), int(part.split("-")[1]) + 1) if "-" in part else [int(part)])})
+                out = capital.export(conn, a.town, Path(a.export), a.doc, pages=pages)
+            elif a.imports:
+                out = capital.import_files(conn, a.town, [Path(f) for f in a.imports])
+            elif a.keys:
+                out = capital.set_keys(conn, a.town, json.loads(Path(a.keys).read_text()), by=a.by)
+            else:
+                out = conn.execute("""SELECT fiscal_year, stage, count(*) AS n, sum(amount) AS dollars FROM capital_requests
+                                       WHERE town_slug=%s GROUP BY 1,2 ORDER BY 1,2""", (a.town,)).fetchall()
+        print(json.dumps(out, indent=2, default=str))
+        return 1 if isinstance(out, dict) and out.get("errors") else 0
 
     if a.cmd == "gaps":
         from . import gaps

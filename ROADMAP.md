@@ -704,7 +704,7 @@ Global Privacy Control honored, bots and editors skipped, no accounts, nothing p
 
 ## 12. Under the radar: what matters but isn't getting attention
 
-_Added 2026-12-14. Status: steps 1-2 built 2026-12-14 (project sweep, `/development`; gaps table and questions on topic and board pages); steps 3-5 `idea`. Design: [docs/blind-spots-design.md](docs/blind-spots-design.md)._
+_Added 2026-12-14. Status: steps 1-3 built 2026-12-14 (project sweep, `/development`; gaps and questions on topic and board pages; capital ledger and `/capital`, 400 rows FY14-FY28 from warrants, minutes, Advisory and annual reports); steps 4-5 `idea`. Ledger gaps: FY26 table amounts (annual report 2025 pp. 99-101 have no text layer), FY18-FY20 thin, 2014 report p. 94 not read. Design: [docs/blind-spots-design.md](docs/blind-spots-design.md)._
 
 The Five shows what's hot. This shows the other half, in three kinds:
 - **Quiet but consequential:** high stakes, low attention. Example: 60 apartments at 0 Southville Road, hidden inside the

@@ -19,6 +19,7 @@ const REFERENCE = [
   { href: "/documents", label: "Documents", note: "Everything the town has posted" },
   { href: "/who-serves", label: "Who serves", note: "Board members, term ends and open seats" },
   { href: "/development", label: "Development projects", note: "Housing and building proposals before the land-use boards" },
+  { href: "/capital", label: "Capital plan", note: "What the town bought and put off, year by year" },
   { href: "/assets", label: "Town assets", note: "Vehicles, equipment, buildings and land, and what's missing" },
   { href: "/goals", label: "Select Board goals", note: "The FY27 plan and progress" },
   { href: "/about", label: "Town at a glance", note: "People, homes, schools, spending" },
