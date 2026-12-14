@@ -358,6 +358,21 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
                        "more": [p for p in sorted(split) if p not in shown][:20] if not want else [],
                        "text": "\n".join(text), "cards": cards})
 
+    @mcp.tool(annotations=READ)
+    def list_gaps(topic_id: str | None = None, who: str | None = None, page: str | None = None,
+                  status: Literal["open", "answered", "dropped", "all"] = "open") -> dict:
+        """Questions the record doesn't answer yet (information gaps): what the question is, what the record does say
+        (cited), what's missing, who could answer (a department or board id) and a neutral question to ask them.
+        Filter by topic_id, who (e.g. 'cipc', 'public-works'), or page (capital, assets, algonquin, schools)."""
+        from . import gaps
+
+        with conn() as c:
+            tid = resolve_topic(c, topic_id) if topic_id else None
+            rows = gaps.listing(c, slug, topic_id=tid, who=who, page=page, status=None if status == "all" else status)
+        for r in rows:
+            r["link"] = topic_link(r["topic_id"]) if r.get("topic_id") else (f"{web}/{r['page']}" if r.get("page") else None)
+        return _clean({"gaps": rows, "count": len(rows)})
+
     # ---------------- read: goals, decisions, money ----------------
 
     @mcp.tool(annotations=READ)
@@ -774,6 +789,45 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
             data["topic_id"] = resolve_topic(c, topic_id)
             out = tool_error(lambda: curation.curate(c, slug, data, author=who()))
         return _clean({**out, "link": topic_link(data["topic_id"])})
+
+    who_am = who   # add_gap's `who` parameter (the board asked) shadows the helper that names the editor
+
+    @admin_tool(WRITE)
+    def add_gap(what: str, ask: str | None = None, missing: str | None = None, who: str | None = None,
+                who_label: str | None = None, topic_id: str | None = None,
+                page: Literal["capital", "assets", "algonquin", "schools", "budget", "development"] | None = None,
+                known: list[dict] | None = None, gap_key: str | None = None) -> dict:
+        """Add a question the record doesn't answer yet (ask the user and show them the text first). what: the question
+        in plain words. ask: a short neutral question to put to `who` (a department or board id, e.g. 'cipc',
+        'public-works', 'planning-board'). known: what the record does say, [{text, cite}] with cite {doc, page},
+        {meeting} or {url, label}; every $ figure in text must be printed on the cited page. Neutral words only: what
+        the record shows and doesn't, never that a board failed to do something."""
+        from . import gaps
+
+        with conn() as c:
+            tid = resolve_topic(c, topic_id) if topic_id else None
+            out = tool_error(lambda: gaps.add(c, slug, {"what": what, "ask": ask, "missing": missing, "who": who,
+                                                       "who_label": who_label, "topic_id": tid, "page": page,
+                                                       "known": known or [], "gap_key": gap_key}, by=who_am()))
+        return _clean(out)
+
+    @admin_tool(WRITE)
+    def answer_gap(gap_key: str, text: str | None = None, citation: str | None = None, drop: bool = False,
+                   reopen: bool = False) -> dict:
+        """Close a gap (ask the user first): answered, with text and the citation that answers it ('/documents/12?page=4',
+        '/meetings/45', 'doc 12 p 4'); drop=True when it's no longer worth asking; reopen=True to open it again."""
+        from . import gaps
+        from .editor_content import parse_citations
+
+        with conn() as c:
+            if reopen:
+                return _clean(tool_error(lambda: gaps.reopen(c, slug, gap_key, by=who_am())))
+            cite = None
+            if citation:
+                cites = tool_error(lambda: parse_citations(citation))
+                cite = cites[0] if cites else None
+            out = tool_error(lambda: gaps.answer(c, slug, gap_key, text=text, cite=cite, by=who_am(), drop=drop))
+        return _clean(out)
 
     @admin_tool(WRITE)
     def add_editor_content(topic_id: str, kind: Literal["summary", "note", "key_number", "timeline_event", "chart", "slides"],

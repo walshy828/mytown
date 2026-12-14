@@ -9,6 +9,8 @@ import { BoardSeats } from "@/components/board-seats";
 import { Loading, Section } from "@/components/ui";
 import { displayName, getBodyHistory, STATUS_LABEL, tally, type PromiseStatus } from "@/lib/history";
 import { getRosters, plainName } from "@/lib/government";
+import { OpenGaps } from "@/components/open-gaps";
+import { getGaps } from "@/lib/gaps";
 import { getView } from "@/lib/view";
 
 export async function generateMetadata({ params }: PageProps<"/government/[body]">): Promise<Metadata> {
@@ -32,7 +34,8 @@ async function Body({ params }: { params: PageProps<"/government/[body]">["param
   const name = displayName(h);
   const latest = h.timeline.at(-1)!;
   const first = h.years[0], last = h.years.at(-1)!;
-  const roster = (await getRosters()).get(body);
+  const [rosters, gaps] = await Promise.all([getRosters(), getGaps({ who: body })]);
+  const roster = rosters.get(body);
   const reportLead = latest.staff.find((s) => /\b(chair|chief|director|superintendent|commissioner|administrator|manager|clerk|moderator)\b/i.test(s.role) && !/vice/i.test(s.role));
   const lead = roster?.chair ? { name: plainName(roster.chair.name), role: roster.chair.role ?? "Chair" } : reportLead;
 
@@ -53,6 +56,12 @@ async function Body({ params }: { params: PageProps<"/government/[body]">["param
         </p>
         <p className="mt-4 max-w-3xl leading-relaxed text-stone-800">{latest.summary}</p>
       </header>
+
+      {gaps.length > 0 && (
+        <Section title="Questions the record doesn't answer yet">
+          <OpenGaps gaps={gaps} showWho={false} research={research} />
+        </Section>
+      )}
 
       {roster && roster.members.length > 0 && (
         <Section title="Who is on it now">

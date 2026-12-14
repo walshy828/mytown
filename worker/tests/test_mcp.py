@@ -152,3 +152,27 @@ def test_static_tokens():
             raise AssertionError(bad)
         except ValueError:
             pass
+
+
+def test_gap_tools(settings):  # noqa: F811
+    with db.connect(settings.database_url) as conn:
+        town = _town(conn)
+        _data(conn, town)
+        doc = conn.execute("SELECT id FROM documents WHERE external_key='pb:1'").fetchone()["id"]
+    server = build_server(settings, town)
+    (e1, added), (e2, bad), (e3, listed), (e4, answered), (e5, open_now) = _call(
+        server,
+        ("add_gap", {"what": "When does the traffic study come back?", "who": "planning-board", "topic_id": "costco",
+                     "ask": "When is the peer review of the traffic study due?",
+                     "known": [{"text": "The board reviewed the traffic study.", "cite": {"doc": doc, "page": 1}}]}),
+        ("add_gap", {"what": "Bad cite", "known": [{"text": "x", "cite": {"doc": doc, "page": 99}}]}),
+        ("list_gaps", {"topic_id": "costco"}),
+        ("answer_gap", {"gap_key": "costco:when-does-the-traffic-study-come-back", "text": "Due in January.",
+                        "citation": f"doc {doc} p 1"}),
+        ("list_gaps", {"topic_id": "costco"}))
+    assert not (e1 or e3 or e4 or e5) and e2
+    assert added["who"] == "planning-board" and added["origin"] == "editor" and added["created_by"].startswith("assistant")
+    assert listed["count"] == 1 and listed["gaps"][0]["link"].endswith("/topics/costco")
+    assert answered["status"] == "answered" and open_now["count"] == 0
+    names = {t.name for t in asyncio.run(build_server(settings, town, admin=False).list_tools())}
+    assert "list_gaps" in names and "add_gap" not in names

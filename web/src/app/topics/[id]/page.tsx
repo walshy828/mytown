@@ -19,6 +19,8 @@ import { type NumberSource } from "@/lib/source";
 import { Source, SourceList } from "@/components/source";
 import { More } from "@/components/more";
 import { SectionNav } from "@/components/section-nav";
+import { OpenGaps } from "@/components/open-gaps";
+import { getGaps } from "@/lib/gaps";
 import { ComingUp, Elsewhere } from "@/components/connections";
 import { byBoard, getTopicActivity, shiftDay } from "@/lib/activity";
 import { DeciderSeats } from "@/components/board-seats";
@@ -70,7 +72,8 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
   const [raw, s, all, goals, view, history, areas, editor, curations, sp] = await Promise.all([getTopic(topicId), getTopicScore(topicId), getTopicScores(),
     getGoalTitles(), getView(), getTopicRankHistory(topicId), getAreas(), getEditor(), getCurations(topicId), searchParams]);
   const todayIso = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
-  const [added, activity] = await Promise.all([getEditorContent(topicId), getTopicActivity([topicId], shiftDay(todayIso, -90), shiftDay(todayIso, 21))]);
+  const [added, activity, gaps] = await Promise.all([getEditorContent(topicId), getTopicActivity([topicId], shiftDay(todayIso, -90), shiftDay(todayIso, 21)),
+    getGaps({ topicId })]);
   const comingUp = activity.filter((a) => a.kind === "agenda" && a.date >= todayIso);
   const lately = byBoard(activity.filter((a) => a.date < todayIso), topicId, todayIso);
   const cites = await getCiteTitles(added);
@@ -240,6 +243,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
         ...(comingUp.length + lately.length > 0 ? [{ id: "coming-up", label: "Coming up" }] : []),
         ...(path.length > 0 || data.who_decides ? [{ id: "path", label: "Decision path" }] : []),
         ...(risks.length + opps.length + questions.length > 0 ? [{ id: "outlook", label: "Risks and questions" }] : []),
+        ...(gaps.length > 0 ? [{ id: "unanswered", label: "Unanswered" }] : []),
         ...(numbers.length + editorNumbers.length > 0 ? [{ id: "key-numbers", label: "Key numbers" }] : []),
         { id: "timeline", label: "Timeline" },
         ...(t.docs.length > 0 ? [{ id: "documents", label: "Documents" }] : []),
@@ -334,6 +338,12 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
           <Column title="Opportunities" tone="green" items={opps} research={research} field={data.opportunities ? "opportunities" : null} ctx={ctx} />
           <Column title="Open questions" tone="sky" items={questions} research={research} field="open_questions" ctx={ctx} />
         </section>
+      )}
+
+      {gaps.length > 0 && (
+        <Section title="Questions the record doesn't answer yet" id="unanswered">
+          <OpenGaps gaps={gaps} research={research} />
+        </Section>
       )}
 
       {(numbers.length > 0 || editorNumbers.length > 0 || editing) && (

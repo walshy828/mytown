@@ -98,7 +98,7 @@ proposed area from the topics beside them (`topics.propose_areas`, run in sync).
 ## Under the radar (blind spots) and development projects
 
 Design: [docs/blind-spots-design.md](docs/blind-spots-design.md) (ROADMAP §12). It covers high-stakes, low-attention items,
-information gaps turned into questions for boards, and a capital ledger of deferrals. Only step 1 is built:
+information gaps turned into questions for boards, and a capital ledger of deferrals. Steps 1 and 2 are built:
 - Development projects are address-first topics in area `development` (e.g. `0-southville-road`, parent
   `mbta-communities-housing`). `worker/towndigest/projects.py` (rules, no AI) reads Planning, ZBA and ConCom agendas and
   minutes for an address plus a permit, skips addresses a topic already covers, and queues the rest as `new_topic`
@@ -107,13 +107,20 @@ information gaps turned into questions for boards, and a capital ledger of defer
 - `/development` (Reference menu, `web/src/lib/development.ts`) lists them with the next step and an attention line.
 - `topics.move_mentions` moves evidence between topics and marks it `found_by='human'`, so a resync keeps it there.
 - YouTube auto-transcripts hear "Southville" as "South Hill"; the printed packets are right.
+- Gaps ("Questions the record doesn't answer yet", table `gaps`, migration 0036, `worker/towndigest/gaps.py`): what the
+  record says (cited), what's missing, `who` (government page id, or a board slug like `cipc`) and a neutral `ask`.
+  Hand-kept ones live in `towns/<slug>/gaps.yaml`; `assets.yaml` department gaps and `schools.yaml` `algonquin.gaps`
+  load too. `towndigest gaps --town X --load` (`--check` validates: cited page exists, every $ figure printed on it,
+  trailing-$ spreadsheet figures included). Editor-made and answered gaps are never overwritten; a loaded gap that leaves
+  its file is marked dropped. MCP: `list_gaps`, `add_gap`, `answer_gap`. Shown on topic pages (`#unanswered`) and
+  `/government/<who>` (`components/open-gaps.tsx`). The site never sends a question; it offers a copy button.
 
 ## Asking questions (MCP server)
 
 `.mcp.json` registers the `mytown` MCP server (`towndigest mcp --town southborough-ma`, stdio): topics and the Five,
 full-text search over document pages, meeting summaries and cards, meetings, documents by page, goals, decisions, money,
 and admin tools for topics, the refresh hand-off and editor curation (`list_curations`, `curate`,
-`add_editor_content`, `correct_source`, `undo_editor_change`). `--read-only` drops the admin tools. `--http` serves it to other
+`add_editor_content`, `correct_source`, `undo_editor_change`, `add_gap`, `answer_gap`). `--read-only` drops the admin tools. `--http` serves it to other
 devices with bearer tokens (`MCP_TOKENS`, scopes read/admin; compose service `mcp`, profile `mcp`). Design and tool list:
 [docs/enrichment-design.md](docs/enrichment-design.md) §5 and §10. `worker/towndigest/rank.py` must stay in step with
 `web/src/lib/priority.ts` (activity, boosts, reader interest).

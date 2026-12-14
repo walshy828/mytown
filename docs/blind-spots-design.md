@@ -1,6 +1,6 @@
 # Blind spots: what matters but isn't getting attention
 
-_Design, 2026-12-14. Status: step 1 (development pipeline) built 2026-12-14; steps 2-5 `idea`. ROADMAP §12._
+_Design, 2026-12-14. Status: steps 1 (development pipeline) and 2 (gaps) built 2026-12-14; steps 3-5 `idea`. ROADMAP §12._
 
 The Southborough Five answers "what's hot": the topics with the most activity, deadlines and money. This adds the other
 half: **what's important but quiet**, and **what the record can't tell us yet**. On the site it's called "Under the radar",

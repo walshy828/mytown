@@ -1,0 +1,72 @@
+# Questions the record doesn't answer yet: hand-kept gaps (docs/blind-spots-design.md, B. Information gaps).
+# Load with: towndigest gaps --town southborough-ma --load   (--check only validates)
+# Each `known` line cites {doc, page}, {meeting} or {url, label}; a dollar figure in it must be printed on the cited page.
+# `who` is the department or board id the government pages use (/government/<who>), or a board slug where there is none.
+# `ask` is neutral and specific: what to ask, of whom. The site never sends it.
+
+gaps:
+  - key: capital:ten-year-plan
+    what: What is in the town's current 10-year capital plan?
+    missing: >-
+      The plan itself (each item, the year it is planned for and its cost) is not among the documents the site has
+      collected, so the site can't show what is coming or what has been pushed back.
+    known:
+      - {text: "The Capital Planning Policy calls for a 10-year capital plan, overseen by the Capital Planning Committee.", cite: {doc: 343, page: 1}}
+      - {text: "Each fiscal year, department heads are asked to re-assess their capital items for the next ten years and adjust costs and timing.", cite: {doc: 343, page: 2}}
+    who: cipc
+    who_label: Capital Improvement and Planning Committee
+    ask: >-
+      Could the Committee post the current 10-year capital plan, with each item's department, planned year and
+      estimated cost?
+    fill: [capital_plan, records_request]
+    topic_id: capital-plan
+    page: capital
+
+  - key: capital:deferred-requests
+    what: Which capital requests were put off, and did they come back at a higher cost?
+    missing: >-
+      Request lists for FY24 to FY27, and which requests were recommended, funded, reduced or deferred each year.
+      Without them the site can't show the deferred backlog or what waiting has cost.
+    known:
+      - {text: "The FY23 approvals list each item Town Meeting approved and how it was paid for, for example $95,000 to replace a 2012 highway utility dump truck.", cite: {doc: 226, page: 1}}
+    who: cipc
+    who_label: Capital Improvement and Planning Committee
+    ask: >-
+      Of the FY28 capital requests not recommended, which were also requested in FY26 or FY27, and at what amounts?
+    fill: [capital_plan, records_request]
+    topic_id: capital-plan
+    page: capital
+
+  - key: capital:vehicle-replacement-schedule
+    what: When is each town vehicle and large piece of equipment due for replacement?
+    missing: >-
+      A replacement schedule (each unit's year, expected service life and planned replacement year) for DPW, Fire and
+      Police. Without it the site can't show how many vehicles reach the end of their life in the same year.
+    known:
+      - {text: "The FY23 approvals replaced a 2012 highway utility dump truck for $95,000 and a 1988 backhoe with a mini excavator for $115,000.", cite: {doc: 226, page: 1}}
+      - {text: "The water plan schedules water-division fleet replacements by year, such as $100,000 for Truck #32.", cite: {doc: 315, page: 27}}
+    who: public-works
+    who_label: Department of Public Works
+    ask: >-
+      Does the town keep a vehicle and equipment replacement schedule, and could it be posted with each unit's year
+      and planned replacement year?
+    fill: [records_request, ask_department]
+    topic_id: capital-plan
+    page: capital
+
+  - key: capital:water-plan-progress
+    what: Which projects in the 2025 Water System Capital Improvement Plan have been funded or scheduled?
+    missing: >-
+      A year-by-year record of which water plan projects went to Town Meeting or into the water budget, so the plan
+      can be compared with what was actually funded.
+    known:
+      - {text: "Pare Corporation prepared a Water System Capital Improvement Plan for the DPW in October 2025.", cite: {doc: 315, page: 1}}
+      - {text: "Its project schedule totals $19,386,500 from FY2025 to FY2045 in FY2026 dollars, $2,378,500 of it in FY2028.", cite: {doc: 315, page: 27}}
+    who: public-works
+    who_label: Department of Public Works
+    ask: >-
+      Which projects in the October 2025 water plan are in the FY27 and FY28 water budgets or warrant articles, and
+      which have moved to later years?
+    fill: [capital_plan, ask_department]
+    topic_id: water-system
+    page: capital

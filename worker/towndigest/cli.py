@@ -189,6 +189,13 @@ def main(argv: list[str] | None = None) -> int:
     ow.add_argument("--page-threads", type=int, default=int(os.environ.get("OCR_PAGE_THREADS", 3)),
                     help="scanned pages OCR'd at once per file (env OCR_PAGE_THREADS, default 3)")
     ow.add_argument("--once", action="store_true", help="stop when the queue is empty")
+    gp = sub.add_parser("gaps", help="questions the record doesn't answer yet: load from the town's yaml files, check, list")
+    gp.add_argument("--town", required=True)
+    gp.add_argument("--load", action="store_true", help="load gaps.yaml, assets.yaml and schools.yaml gaps into the database")
+    gp.add_argument("--check", action="store_true", help="only validate the yaml gaps (cites exist, dollar figures printed)")
+    gp.add_argument("--topic", help="list: only this topic's gaps")
+    gp.add_argument("--who", help="list: only gaps for this department or board id")
+    gp.add_argument("--status", default="open", help="list: open (default), answered, dropped or all")
     ed = sub.add_parser("editors", help="people who can sign in to /admin (add, passwd, list, disable, enable)")
     ed.add_argument("action", choices=["add", "passwd", "list", "disable", "enable"])
     ed.add_argument("--email")
@@ -451,6 +458,18 @@ def main(argv: list[str] | None = None) -> int:
                 out["five"] = sp_.build_fives(conn, town.slug, today=sp_._cli_date(a.today))
         print(to_json(out))
         return 0 if not out.get("rejected") else 1
+
+    if a.cmd == "gaps":
+        from . import gaps
+
+        with db.connect(settings.database_url) as conn:
+            if a.load or a.check:
+                out = gaps.load(conn, a.town, settings.towns_dir, check_only=a.check)
+            else:
+                out = gaps.listing(conn, a.town, topic_id=a.topic, who=a.who,
+                                   status=None if a.status == "all" else a.status)
+        print(json.dumps(out, indent=2, default=str))
+        return 1 if isinstance(out, dict) and out.get("errors") else 0
 
     if a.cmd == "unpause":
         with db.connect(settings.database_url) as conn:
