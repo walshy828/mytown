@@ -81,7 +81,10 @@ export function TopicForm({ t, areas, onDone }: { t?: TopicFormValues; areas?: A
         <textarea name="brief" rows={2} defaultValue={t?.brief ?? ""} className={input}
           placeholder="What it covers: the project, permits, costs, decisions. And what it doesn't." /></label>
       <label><span className={label}>Search terms (comma-separated)</span>
-        <input name="search_terms" defaultValue={(t?.search_terms ?? []).join(", ")} className={input} placeholder="names, places, addresses people use for it" /></label>
+        <input name="search_terms" defaultValue={(t?.search_terms ?? []).join(", ")} className={input} placeholder="names, places, addresses people use for it" />
+        <span className="mt-1 block text-xs text-stone-500">
+          &quot;PILOT&quot; in quotes matches that exact case. Encompass + prevention | coalition matches only next to one of the words after +.
+        </span></label>
       <label><span className={label}>Exclude terms</span>
         <input name="exclude_terms" defaultValue={(t?.exclude_terms ?? []).join(", ")} className={input} /></label>
       <label><span className={label}>Part of (parent topic id, optional: only for a sub-project)</span>

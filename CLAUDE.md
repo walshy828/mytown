@@ -37,7 +37,9 @@ Rows set by hand (`triage_by = 'human'`) are never overwritten.
 
 1. `towndigest cards --town southborough-ma --export <dir> --doc ID ...` (or `--doc-type report --high-value`) writes one
    `card-in-<doc>-<part>.md` per part (instructions + text), `document_card.schema.json` and `cards-manifest.json`.
-   Parts that already have a current card are skipped.
+   Parts that already have a current card are skipped. It also writes `cards-shared.md` (instructions + TOWN GOALS, read
+   once per agent). Text is cleaned for the model first (`worker/towndigest/ai/clean.py`: running headers, page numbers,
+   spacing, repeated pages); stored text and hashes stay raw. See docs/enrichment-design.md, "Cleaning text for the model".
 2. One `town-reader` (Haiku) agent per few parts. Each writes `card-out-<doc>-<part>.json` and runs
    `towndigest cards --validate <file>` until OK (the validator checks each quote is on the page it cites).
 3. Spot-check, then `towndigest cards --town southborough-ma --import <dir>/card-out-*.json`.

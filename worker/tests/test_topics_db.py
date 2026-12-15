@@ -200,7 +200,13 @@ def test_prompt_lists_admin_topics_first(settings):  # noqa: F811
         mid = _seed(conn, town.slug)
         topics.create_topic(conn, town.slug, {"title": "Costco", "search_terms": ["Costco"]})
         prompt, _ = build_meeting_prompt(conn, mid, town.name, topics.known_topics(conn, town.slug))
-        assert "KNOWN TOPICS: \n- costco (Costco) [look for: Costco]" in prompt
+        # not named in this meeting's text: listed by id and title, first among the others
+        assert "Other topics (id and title only; reuse the id if the text is about one of them):\n- costco (Costco)" in prompt
+        # named: the brief and terms come along
+        topics.create_topic(conn, town.slug, {"title": "Budget talks", "brief": "Talks about budgets.",
+                                              "search_terms": ["budgets"]})
+        prompt, _ = build_meeting_prompt(conn, mid, town.name, topics.known_topics(conn, town.slug))
+        assert "- budget-talks (Budget talks): Talks about budgets. [look for: budgets]" in prompt.split("Other topics")[0]
         assert input_hash([]) == input_hash([])
 
 
@@ -378,3 +384,53 @@ def test_areas_load_propose_confirm_and_delete(settings):  # noqa: F811
         out = topics.delete_area(conn, town.slug, "schools", move_to="public-works")
         assert out["moved"] == 3 and row("neary")["area_id"] == "public-works"
         assert row("school-budget")["also_area_ids"] == []
+
+
+TERMS_PAGES = ("--- page 1 ---\nPayment in lieu of taxes: the PILOT agreement with the college was renewed.\n"
+               "--- page 2 ---\nThe library will pilot a new lending program this spring.\n"
+               "--- page 3 ---\nEncompass prevention coalition met on youth vaping.\n"
+               "--- page 4 ---\nEncompass Health opened a rehabilitation hospital on Route 9.\n")
+
+
+def test_term_rules_case_and_context(settings):  # noqa: F811
+    with db.connect(settings.database_url) as conn:
+        town = _town(conn)
+        topics.create_topic(conn, town.slug, {"title": "PILOT payments", "topic_id": "pilot-payments",
+                                              "search_terms": ["pilot"]})
+        topics.create_topic(conn, town.slug, {"title": "Substance misuse prevention", "topic_id": "prevention",
+                                              "search_terms": ["Encompass"]})
+        db.upsert_document(conn, town.slug, source_id="town_docs", kind="town_doc", external_key="t:1",
+                           url="https://x/t1", content_hash="t1", body=TERMS_PAGES, meta={})
+        conn.commit()
+        sweep.chunk_documents(conn, town.slug)
+        assert sweep.match_topics(conn, town.slug)["by_topic"] == {"pilot-payments": 2, "prevention": 2}
+
+        # tightened terms: only the matching passages stay in the queue
+        topics.update_topic(conn, town.slug, "pilot-payments", {"search_terms": ['"PILOT"']})
+        topics.update_topic(conn, town.slug, "prevention", {"search_terms": ["Encompass + prevention | coalition"]})
+        res = sweep.match_topics(conn, town.slug)
+        assert res["dropped_pending"] == {"pilot-payments": 1, "prevention": 1}
+        pages = {(r["topic_id"], r["page"]) for r in conn.execute(
+            "SELECT k.topic_id, c.page FROM topic_candidates k JOIN doc_chunks c ON c.id=k.chunk_id")}
+        assert pages == {("pilot-payments", 1), ("prevention", 3)}
+        conn.execute("DELETE FROM topic_candidates")
+        sweep.match_topics(conn, town.slug)
+        terms = {r["topic_id"]: r["terms"] for r in conn.execute("SELECT topic_id, terms FROM topic_candidates")}
+        assert terms == {"pilot-payments": ['"PILOT"'], "prevention": ["Encompass + prevention | coalition"]}
+
+
+def test_term_report_flags_noisy_terms(settings):  # noqa: F811
+    with db.connect(settings.database_url) as conn:
+        town = _town(conn)
+        doc_id = _costco(conn, town)
+        sweep.chunk_documents(conn, town.slug)
+        for i in range(9):   # judged history: 7 of 9 "not" for Coslin Drive
+            chunk = conn.execute("""INSERT INTO doc_chunks (town_slug, document_id, seq, page, text)
+                                    VALUES (%s,%s,%s,1,'Coslin Drive') RETURNING id""",
+                                 (town.slug, doc_id, 100 + i)).fetchone()["id"]
+            conn.execute("""INSERT INTO topic_candidates (town_slug, topic_id, chunk_id, document_id, terms, status)
+                            VALUES (%s,'costco',%s,%s,%s,%s)""",
+                         (town.slug, chunk, doc_id, ["Coslin Drive"], "not" if i < 7 else "about"))
+        rep = {r["term"]: r for r in sweep.term_report(conn, town.slug)}
+        assert rep["Coslin Drive"]["noisy"] and rep["Coslin Drive"]["not_share"] == 0.78
+        assert not rep["Costco"]["noisy"]

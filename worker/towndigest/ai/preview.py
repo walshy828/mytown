@@ -28,6 +28,7 @@ from pydantic import Field, ValidationError
 from ..textutil import sha256
 from ..topics import known_topics, topic_lines
 from .cards import _norm, number_in_quote, split_pages
+from .clean import clean_for_ai, clean_pages
 from .schemas import Strict, strict_schema
 
 log = logging.getLogger(__name__)
@@ -173,17 +174,17 @@ def build_input(conn, town_slug: str, town_name: str, meeting_id: int) -> tuple[
         "SELECT topic_id, title, brief, search_terms FROM topics WHERE town_slug=%s AND topic_id = ANY(%s) AND NOT hidden",
         (town_slug, [h for h in hinted if h not in known])).fetchall()]
     topics = extra + list(topics)
-    agenda = docs["agenda"]["body"]
+    agenda = clean_for_ai(docs["agenda"]["body"])
     parts = [
         f"MEETING: {m['board']}, {m['date']} (meeting {meeting_id}, status {m['status']})",
         f"TODAY: {date.today():%Y-%m-%d}",
         "TOPICS ALREADY LINKED TO THIS AGENDA OR PACKET: " + (", ".join(hinted) if hinted else "none"),
-        "KNOWN TOPICS:" + topic_lines(topics),
+        "KNOWN TOPICS:" + topic_lines(topics, agenda + "\n" + ((docs.get("packet") or {}).get("body") or "")),
         f"AGENDA (document {docs['agenda']['id']}):\n{agenda.strip()}",
     ]
     pages: dict[int, str] = {}
     if "packet" in docs:
-        pages = split_pages(docs["packet"]["body"])
+        pages = clean_pages(split_pages(docs["packet"]["body"]))
         text, cut = packet_text(pages)
         parts.append(f"PACKET (document {docs['packet']['id']}, {len(pages)} pages"
                      + (", long pages cut to fit" if cut else "") + f"):\n{text}")

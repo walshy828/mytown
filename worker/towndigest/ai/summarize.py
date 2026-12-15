@@ -9,6 +9,7 @@ from datetime import date, timedelta
 from psycopg.types.json import Jsonb
 
 from ..textutil import sha256
+from .clean import clean_for_ai
 from .prompts import BRIEF_NOTE, MEETING_SYSTEM
 from .providers import AIError, AIRateLimited, Provider
 from ..goals import goal_lines
@@ -62,7 +63,11 @@ def known_topics(conn, town_slug: str, limit: int = 80) -> list[dict]:
     return _known(conn, town_slug, limit)
 
 
-def build_meeting_prompt(conn, meeting_id: int, town_name: str, topics: list[dict]) -> tuple[str, list[str]]:
+def build_meeting_prompt(conn, meeting_id: int, town_name: str, topics: list[dict], *,
+                         goals_in: str | None = None) -> tuple[str, list[str]]:
+    """The model's input for one meeting. Document text is cleaned for the model (clean.clean_for_ai) before the
+    caps apply; KNOWN TOPICS gives briefs only for topics the documents name. With goals_in (a file name) the TOWN
+    GOALS list is left out and the prompt points to that file (agent hand-off: one shared file per folder)."""
     m = conn.execute(
         """SELECT m.town_slug, m.meeting_date, m.title, m.flags, b.name AS board, b.priority FROM meetings m
            JOIN boards b ON b.id=m.board_id WHERE m.id=%s""", (meeting_id,)).fetchone()
@@ -81,11 +86,15 @@ def build_meeting_prompt(conn, meeting_id: int, town_name: str, topics: list[dic
         parts.append(BRIEF_NOTE)
     if "multiple-videos" in (m["flags"] or []):
         parts.append("NOTE: this meeting was uploaded as more than one video; transcripts may overlap or be parts of one meeting.")
-    parts.append("KNOWN TOPICS: " + topic_lines(topics))
-    goals = goal_lines(conn, m["town_slug"])
-    parts.append("TOWN GOALS (adopted by the Select Board; use these ids in goal_ids):\n" + ("\n".join(goals) or "none"))
+    bodies = {d["id"]: clean_for_ai(d["body"] or "", d["kind"]) for d in docs}
+    parts.append("KNOWN TOPICS: " + topic_lines(topics, "\n".join(bodies.values())))
+    if goals_in:
+        parts.append(f"TOWN GOALS: listed in {goals_in} in this folder (use those ids in goal_ids).")
+    else:
+        goals = goal_lines(conn, m["town_slug"])
+        parts.append("TOWN GOALS (adopted by the Select Board; use these ids in goal_ids):\n" + ("\n".join(goals) or "none"))
     for d in docs:
-        body = d["body"] or ""
+        body = bodies[d["id"]]
         cap = CAPS.get(d["kind"], 30_000)
         if len(body) > cap:
             notes.append(f"The {d['kind']} was cut to its first {cap:,} of {len(body):,} characters.")

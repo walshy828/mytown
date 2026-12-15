@@ -672,8 +672,8 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
                     meeting_ids: list[int] | None = None, document_ids: list[int] | None = None,
                     topic_ids: list[str] | None = None, since: str | None = None, until: str | None = None,
                     high_value: bool = False, redo: bool = False, limit: int | None = 20, label: str | None = None) -> dict:
-        """Write task files for one step of the refresh. Each *-in-* file holds its own instructions and names the
-        *-out-* file to write. In Claude Code, give a few files to each subagent (the result names which agent);
+        """Write task files for one step of the refresh. Each *-in-* file names the *-out-* file to write; cards and
+        summaries keep their instructions and TOWN GOALS in one <kind>-shared.md file in the folder (read it once). In Claude Code, give a few files to each subagent (the result names which agent);
         elsewhere, read_work_file one task and submit_work the answer. Keep limit small when doing it inline."""
         out_dir = _work_dir(kind, label)
         with conn() as c:

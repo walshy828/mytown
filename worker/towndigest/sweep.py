@@ -19,7 +19,8 @@ import re
 from collections import Counter
 from pathlib import Path
 
-from .topics import _parse_doc_date, alias_map, resolve, title_date
+from .ai.clean import clean_for_ai
+from .topics import Term, _parse_doc_date, alias_map, parse_term, resolve, title_date
 
 CHUNK_CHARS = 2500
 PAGE_RE = re.compile(r"^--- page (\d+)(?: \([^)\n]*\))? ---[ \t]*$", re.M)
@@ -105,9 +106,27 @@ def _tsquery(terms: list[str]) -> str | None:
     return " || ".join(["phraseto_tsquery('english', %s)"] * len(terms)) if terms else None
 
 
+def _term_sql(term: Term) -> tuple[str, list]:
+    """SQL condition on a doc_chunks row `c` for one parsed search term (topics.parse_term), with its parameters."""
+    sql, args = "c.tsv @@ phraseto_tsquery('english', %s)", [term.phrase]
+    if term.case_sensitive:
+        # Postgres regex word boundaries; the phrase's own spacing may vary in the text
+        sql += " AND c.text ~ %s"
+        args.append(r"\m" + r"\s+".join(re.escape(w) for w in term.phrase.split()) + r"\M")
+    if term.context:
+        sql += f" AND c.tsv @@ ({' || '.join(['plainto_tsquery(%s, %s)'] * len(term.context))})"
+        for w in term.context:
+            args += ["english", w]
+    return f"({sql})", args
+
+
 def match_topics(conn, town_slug: str, *, topic_ids: list[str] | None = None, doc_ids: list[int] | None = None) -> dict:
     """Add a pending candidate for every passage that matches a topic's search terms and isn't already evidence.
-    With doc_ids, only those documents' passages are searched (the nightly step after collection)."""
+    With doc_ids, only those documents' passages are searched (the nightly step after collection).
+
+    Terms follow topics.parse_term: `"PILOT"` matches that case only, `Encompass + prevention | coalition` only
+    with one of the words after `+`. Pending candidates that the current terms no longer match are dropped, so
+    tightening a term also clears its queue. The result lists noisy terms (term_report)."""
     where, args = ["town_slug=%s", "cardinality(search_terms) > 0", "NOT hidden", "status <> 'closed'"], [town_slug]
     if topic_ids:
         where.append("topic_id = ANY(%s)")
@@ -115,23 +134,28 @@ def match_topics(conn, town_slug: str, *, topic_ids: list[str] | None = None, do
     topics = conn.execute(f"SELECT topic_id, search_terms, exclude_terms FROM topics WHERE {' AND '.join(where)}",
                           args).fetchall()
     added: dict[str, int] = {}
+    dropped: dict[str, int] = {}
     for t in topics:
-        terms = [x for x in t["search_terms"] if x.strip()]
-        q = _tsquery(terms)
-        excl = [x for x in t["exclude_terms"] if x.strip()]
+        raw = [x for x in t["search_terms"] if x.strip()]
+        parsed = [parse_term(x) for x in raw]
+        conds = [_term_sql(p) for p in parsed]
+        any_sql = "(" + " OR ".join(c for c, _ in conds) + ")"
+        any_args = [a for _, xs in conds for a in xs]
+        names_sql = "array_remove(ARRAY[" + ", ".join(f"CASE WHEN {c} THEN %s END" for c, _ in conds) + "], NULL)"
+        names_args = [a for (_, xs), r in zip(conds, raw) for a in (*xs, r)]
+        q = _tsquery([p.phrase for p in parsed])
+        excl = [parse_term(x).phrase for x in t["exclude_terms"] if x.strip()]
         excl_sql = f" AND NOT (c.tsv @@ ({_tsquery(excl)}))" if excl else ""
         doc_sql = " AND c.document_id = ANY(%s)" if doc_ids else ""
         n = conn.execute(
             f"""WITH q AS (SELECT ({q}) AS q),
                 hits AS (
-                SELECT c.town_slug, c.id, c.document_id, c.page, c.tsv, ts_rank(c.tsv, q.q) AS rank,
+                SELECT c.town_slug, c.id, c.document_id, c.page, c.tsv, c.text, ts_rank(c.tsv, q.q) AS rank,
                        row_number() OVER (PARTITION BY c.document_id ORDER BY ts_rank(c.tsv, q.q) DESC, c.seq) AS nth
                   FROM doc_chunks c, q
-                 WHERE c.town_slug=%s AND c.tsv @@ q.q{excl_sql}{doc_sql})
+                 WHERE c.town_slug=%s AND c.tsv @@ q.q AND {any_sql}{excl_sql}{doc_sql})
                 INSERT INTO topic_candidates (town_slug, topic_id, chunk_id, document_id, terms, rank)
-                SELECT c.town_slug, %s, c.id, c.document_id,
-                       ARRAY(SELECT x FROM unnest(%s::text[]) x WHERE c.tsv @@ phraseto_tsquery('english', x)),
-                       c.rank
+                SELECT c.town_slug, %s, c.id, c.document_id, {names_sql}, c.rank
                   FROM hits c
                  WHERE c.nth <= {PER_DOC}
                    -- school newsletters stay searchable but never become topic evidence: they must not move the
@@ -145,14 +169,53 @@ def match_topics(conn, town_slug: str, *, topic_ids: list[str] | None = None, do
                    AND NOT EXISTS (SELECT 1 FROM topic_mentions m WHERE m.document_id=c.document_id AND m.topic_id=%s
                                      AND m.source IN ('card', 'admin') AND m.page IS NOT DISTINCT FROM c.page)
                 ON CONFLICT (topic_id, chunk_id) DO NOTHING""",
-            [*terms, town_slug, *excl, *([doc_ids] if doc_ids else []), t["topic_id"], terms, t["topic_id"],
-             t["topic_id"], t["topic_id"]],
+            [*[p.phrase for p in parsed], town_slug, *any_args, *excl, *([doc_ids] if doc_ids else []), t["topic_id"],
+             *names_args, t["topic_id"], t["topic_id"], t["topic_id"]],
         ).rowcount
+        # the queue follows the current terms: a tightened or removed term takes its unjudged passages with it
+        gone = conn.execute(
+            f"""DELETE FROM topic_candidates k USING doc_chunks c
+                 WHERE k.chunk_id=c.id AND k.town_slug=%s AND k.topic_id=%s AND k.status='pending'
+                   AND (NOT {any_sql}{" OR (c.tsv @@ (" + _tsquery(excl) + "))" if excl else ""})""",
+            [town_slug, t["topic_id"], *any_args, *excl]).rowcount
         conn.execute("UPDATE topics SET swept_at=now() WHERE town_slug=%s AND topic_id=%s", (town_slug, t["topic_id"]))
         added[t["topic_id"]] = n
+        if gone:
+            dropped[t["topic_id"]] = gone
     conn.commit()
     return {"topics": len(topics), "new_candidates": sum(added.values()),
-            "by_topic": {k: v for k, v in added.items() if v}}
+            "by_topic": {k: v for k, v in added.items() if v}, "dropped_pending": dropped,
+            "noisy_terms": [r for r in term_report(conn, town_slug, topic_ids=topic_ids) if r["noisy"]]}
+
+
+NOISY_MIN = 8        # judged passages before a term's record counts
+NOISY_SHARE = 0.5    # a term is noisy when at least this share of its judged passages were "not"
+
+
+def term_report(conn, town_slug: str, *, topic_ids: list[str] | None = None) -> list[dict]:
+    """How each current search term has done in judging: passages it found, and how many were about / mention / not.
+    A term judged "not" in at least half of 8+ passages is noisy: tighten it (`"PILOT"`, `Encompass + prevention`)
+    or move it to exclude terms. Worst first."""
+    where, args = ["t.town_slug=%s"], [town_slug]
+    if topic_ids:
+        where.append("t.topic_id = ANY(%s)")
+        args.append(topic_ids)
+    rows = conn.execute(
+        f"""SELECT t.topic_id, term,
+                   count(k.id) FILTER (WHERE k.status IN ('about','mention','not')) AS judged,
+                   count(k.id) FILTER (WHERE k.status='about') AS about,
+                   count(k.id) FILTER (WHERE k.status='mention') AS mention,
+                   count(k.id) FILTER (WHERE k.status='not') AS "not",
+                   count(k.id) FILTER (WHERE k.status='pending') AS pending
+              FROM topics t CROSS JOIN LATERAL unnest(t.search_terms) term
+              LEFT JOIN topic_candidates k ON k.town_slug=t.town_slug AND k.topic_id=t.topic_id AND term = ANY(k.terms)
+             WHERE {' AND '.join(where)}
+             GROUP BY t.topic_id, term""", args).fetchall()
+    out = []
+    for r in rows:
+        share = r["not"] / r["judged"] if r["judged"] else 0.0
+        out.append({**r, "not_share": round(share, 2), "noisy": r["judged"] >= NOISY_MIN and share >= NOISY_SHARE})
+    return sorted(out, key=lambda r: (not r["noisy"], -r["not_share"], -r["judged"]))
 
 
 def after_collection(conn, town_slug: str) -> dict:
@@ -207,7 +270,7 @@ def judge_tasks(conn, town_slug: str, *, topic_ids: list[str] | None = None, lim
                 "topic": {"topic_id": tid, "title": t["title"], "brief": t["brief"],
                           "search_terms": t["search_terms"], "exclude_terms": t["exclude_terms"]},
                 "candidates": [{"candidate_id": c["id"], "source": _source_line(c), "matched": c["terms"],
-                                "passage": _trim(c["text"], c["terms"])} for c in cands[i:i + batch]]})
+                                "passage": _trim(clean_for_ai(c["text"]), c["terms"])} for c in cands[i:i + batch]]})
     return tasks
 
 
@@ -230,7 +293,8 @@ def _trim(text: str, terms: list[str]) -> str:
     if len(text) <= PASSAGE_CHARS:
         return text
     low = text.lower()
-    at = min((low.find(t.lower()) for t in terms if low.find(t.lower()) >= 0), default=0)
+    phrases = [parse_term(t).phrase.lower() for t in terms]
+    at = min((low.find(p) for p in phrases if low.find(p) >= 0), default=0)
     start = max(0, at - PASSAGE_CHARS // 3)
     return ("…" if start else "") + text[start:start + PASSAGE_CHARS] + "…"
 

@@ -17,6 +17,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
+from ..goals import goal_lines
 from ..topics import TOPIC_ID
 from .cards import number_in_quote
 from .prompts import MEETING_SYSTEM
@@ -55,9 +56,10 @@ def export_summaries(conn, town_slug: str, town_name: str, out_dir: Path, *, mee
     mpath = out_dir / MANIFEST
     manifest = json.loads(mpath.read_text()) if mpath.exists() else {}
     topics = known_topics(conn, town_slug)
+    (out_dir / SHARED).write_text(_shared(goal_lines(conn, town_slug)))
     written = []
     for m in todo:
-        prompt, notes = build_meeting_prompt(conn, m["id"], town_name, topics)
+        prompt, notes = build_meeting_prompt(conn, m["id"], town_name, topics, goals_in=SHARED)
         (out_dir / f"summary-in-{m['id']}.md").write_text(_instructions(m["id"]) + prompt)
         entry = {"meeting_id": m["id"], "board": m["board"], "date": str(m["meeting_date"]),
                  "input_hash": m["new_hash"], "notes": notes, "chars": len(prompt)}
@@ -67,14 +69,29 @@ def export_summaries(conn, town_slug: str, town_name: str, out_dir: Path, *, mee
     return written
 
 
+SHARED = "summaries-shared.md"   # instructions and TOWN GOALS, read once per agent instead of in every task file
+VALIDATE = ("`cd /Users/dpw/Documents/Development/mytown/worker && .venv/bin/python -m towndigest.cli summarize --validate "
+            "<this folder>/summary-out-<meeting>.json`")
+
+
+def _shared(goals: list[str]) -> str:
+    return ("# Meeting summaries: instructions for every task in this folder\n\n"
+            "Read this file once, before your first summary-in task. Each task file then holds only its meeting.\n\n"
+            "For each task summary-in-<meeting>.md write summary-out-<meeting>.json in this folder: one JSON object "
+            "matching `meeting_summary.schema.json` (every field present; null or [] when unknown). Follow "
+            "docs/ai-writing-guide.md (\"Meeting summary\" and \"Topics\"). Check it with\n"
+            f"{VALIDATE}\nand fix what it reports with small edits (don't rewrite the whole file) until it prints OK.\n\n"
+            "The documents have been tidied for reading: transcripts carry one [h:mm:ss] mark about every 45 seconds "
+            "(use those marks in transcript_times), and running headers, page numbers and extra spaces are gone.\n\n"
+            f"## Instructions\n\n{MEETING_SYSTEM}\n\n"
+            "## TOWN GOALS (adopted by the Select Board; use these ids in goal_ids)\n\n" + ("\n".join(goals) or "none") + "\n")
+
+
 def _instructions(mid: int) -> str:
     return (f"# Meeting summary task {mid}\n\n"
-            f"Write `summary-out-{mid}.json` in this folder: one JSON object matching `meeting_summary.schema.json` "
-            f"(every field present; null or [] when unknown). Follow docs/ai-writing-guide.md (\"Meeting summary\" and "
-            f"\"Topics\"). Then check it with\n"
-            f"`cd /Users/dpw/Documents/Development/mytown/worker && .venv/bin/python -m towndigest.cli summarize --validate "
-            f"<this folder>/summary-out-{mid}.json` and fix it until it prints OK.\n\n"
-            f"## Instructions\n\n{MEETING_SYSTEM}\n\n## Input\n\n")
+            f"Instructions and TOWN GOALS: `{SHARED}` in this folder (read it once, before your first task).\n"
+            f"Write `summary-out-{mid}.json`, then run {VALIDATE.replace('<meeting>', str(mid))} until it prints OK.\n\n"
+            "## Input\n\n")
 
 
 def _load(path: Path) -> tuple[str, MeetingSummary]:
@@ -126,7 +143,11 @@ def validate_file(path: Path) -> tuple[list[str], list[str]]:
     if not src.exists():
         return [f"no summary-in-{mid}.md next to it"], []
     text = src.read_text().split("## Input", 1)[-1]
-    return check_summary(s, _input_goals(text), text)
+    goals = _input_goals(text)
+    if not goals and (shared := path.parent / SHARED).exists():
+        block = shared.read_text().split("## TOWN GOALS", 1)[-1]
+        goals = {m.group(1) for m in re.finditer(r"^([\w.-]+): ", block, re.M)}
+    return check_summary(s, goals, text)
 
 
 def import_summaries(conn, town_slug: str, paths: list[Path], *, model: str | None = "claude-haiku") -> dict:

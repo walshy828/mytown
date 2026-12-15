@@ -133,6 +133,30 @@ and run history for free.
 Recommendation: server mode for steps 2, 4 and 8 nightly (cheap, keeps the site current); agent mode for 3, 5, 6, 7 on
 demand, at least until you've seen enough output to trust it unattended.
 
+### Cleaning text for the model (built 2026-12-15)
+
+Every AI input is cleaned in the worker before it is written to a task file or sent to the API
+(`worker/towndigest/ai/clean.py`). Stored text, input hashes and import checks keep the raw text; quote checks compare
+letters and digits only, and the card import also accepts a quote found in the cleaned text.
+
+- **Pages** (cards, packets, agendas, minutes, judge passages): running headers and footers kept only the first time
+  (top/bottom three lines that recur on 40% of pages, never table lines), page-number lines and dot leaders dropped,
+  margins and runs of spaces collapsed in ordinary lines; table lines (two or more 4-space gaps) keep their alignment.
+  Blank pages read "(blank page)". In a card export, a page whose words already appeared (same document or an earlier
+  one in the export) reads "(same text as document X page N; not repeated here)". Measured on 188 card parts: text
+  ~21% smaller (characters), plus ~6-7% from repeated pages.
+- **Transcripts**: one `[h:mm:ss]` mark about every 45 seconds instead of one per caption line, sound tags dropped.
+  `transcript_times` still come from those marks.
+- **KNOWN TOPICS** lists the brief and search terms only for topics the text names (title or a search term); the
+  others are listed by id and title (`topic_lines(topics, text)`).
+- **Shared file per folder**: `cards-shared.md` / `summaries-shared.md` hold the instructions and TOWN GOALS once; each
+  task file holds only its own input and points there. The API path still sends goals inline.
+
+Search terms have a small syntax (`topics.parse_term`), used by `topics match`: `"PILOT"` in quotes matches that exact
+case; `Encompass + prevention | coalition` matches only in a passage that also has one of the words after `+`.
+`topics match` drops pending candidates its current terms no longer match and lists noisy terms;
+`topics terms --town X` reports every term judged "not" in at least half of 8+ passages.
+
 ### CLI shape
 
 Built (Phase 1): `enrich status`, `summarize --export/--validate/--import`, `topics sync|proposals|create|update|merge|decide`.

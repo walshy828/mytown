@@ -42,7 +42,8 @@ Runs on its own in the `ocr` service. Only act on documents whose text is missin
 
 ### 2. Meeting summaries — `town-reader` (Haiku) — *built*
 `summarize --town southborough-ma --export DIR [--since D --until D | --meeting ID ... --redo]` → one
-`summary-in-<id>.md` each (the exact prompt the API path sends, with KNOWN TOPICS and their briefs); agents write
+`summary-in-<id>.md` each (the API path's prompt, with cleaned text; KNOWN TOPICS gives briefs only for topics the
+meeting names), plus `summaries-shared.md` (instructions and TOWN GOALS, read once per agent); agents write
 `summary-out-<id>.json` and run `summarize --validate FILE` until OK (it also warns about dollar amounts not printed in
 the documents); spot-check, then `summarize --town southborough-ma --import DIR/summary-out-*.json`.
 Importing rebuilds the meeting's topic evidence; an item with a new topic id creates a `discovered` topic.
@@ -57,6 +58,8 @@ An agenda with no items passes with a caveat. Import refuses a file when the age
 ### 3. Document cards — `town-reader` (Haiku) — *built*
 `cards --town southborough-ma --export DIR --doc ID ...` (or `--doc-type report --high-value`), agents write
 `card-out-<doc>-<part>.json` and run `cards --validate` until OK, spot-check, then `cards --import`.
+The export also writes `cards-shared.md` (instructions and TOWN GOALS): each agent reads it once, then only its parts.
+Text is cleaned first (headers, page numbers, spacing; a page repeated from another document points to it).
 Importing rebuilds the document's topic evidence; initiative ids that aren't topics go to the review queue.
 
 ### 4–5. Match and judge — `town-triage` (Haiku) — *built*
@@ -69,6 +72,10 @@ Importing rebuilds the document's topic evidence; initiative ids that aren't top
   `topics validate FILE` until OK (quotes must be in the passage). Spot-check a few "about" and "not" verdicts against
   the passages, then `topics import --town southborough-ma DIR/judge-out-*.json`. High/medium confidence becomes
   evidence; low is stored as proposed.
+- Noisy terms: `topics terms --town southborough-ma` lists terms judged "not" in half of 8+ passages (`topics match`
+  prints them too). Propose a tighter term to the user (don't change it yourself): `"PILOT"` (exact case) or
+  `needs assessment + youth | family` (only with one of those words). `topics match` then drops the pending passages
+  the new term no longer matches.
 - A topic with no search terms is never matched: for "find everything on X", set terms first
   (`topics update --id X --terms "a, b"`; confirm them with the user).
 
@@ -103,12 +110,16 @@ enrichment run does this too). Put the Five before/after in the report.
 ## Running agents
 
 - One agent per batch of independent items, several in parallel. Haiku for steps 2, 3, 5 (`town-reader`, `town-triage`),
-  never Opus. See CLAUDE.md.
+  never Opus. See CLAUDE.md. Where you can't start subagents (Claude Desktop), don't write summaries or cards inline
+  on a bigger model: leave them for Claude Code or the nightly API run.
+- Batch by size, not count: about 100,000 characters of task files per agent (the manifest gives `chars`); a part
+  bigger than that gets an agent of its own. An agent's context grows with every file it reads.
 - Each brief is self-contained: the input files, the output file names, the schema file, the validator command, and
   "follow docs/ai-writing-guide.md". Agents start with no context.
 - Brief template:
-  > Read `docs/ai-writing-guide.md` (section *<step>*). Inputs: `<DIR>/<pattern>` files <list>. For each, write
-  > `<DIR>/<out-name>` matching `<schema file>`. Run `<validator> <file>` until it prints OK. Reply one line per item:
+  > Read `docs/ai-writing-guide.md` (section *<step>*) and `<DIR>/<kind>-shared.md` (cards and summaries) once.
+  > Inputs: `<DIR>/<pattern>` files <list>. For each, write `<DIR>/<out-name>` matching `<schema file>`. Run
+  > `<validator> <file>` until it prints OK; fix what it reports with Edit, don't rewrite the file. Reply one line per item:
   > `id | OK or problem | headline`, then any new topic ids with one line each on why no known topic fit.
 
 ## Check before importing

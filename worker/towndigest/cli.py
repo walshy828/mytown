@@ -130,7 +130,7 @@ def main(argv: list[str] | None = None) -> int:
     sm.add_argument("--model", default="claude-haiku", help="model label for imported summaries")
     tp = sub.add_parser("topics", help="topic evidence, review queue and admin edits")
     tp.add_argument("action", choices=["sync", "proposals", "create", "update", "merge", "decide", "chunk", "match",
-                                       "export", "validate", "import", "rank", "areas", "sources", "projects"])
+                                       "terms", "export", "validate", "import", "rank", "areas", "sources", "projects"])
     tp.add_argument("args", nargs="*")
     tp.add_argument("--town")
     tp.add_argument("--topic", action="append", default=[], help="only this topic (repeatable)")
@@ -724,6 +724,14 @@ def _topics_cmd(settings: Settings, a) -> int:
                 from . import sweep
 
                 out = sweep.match_topics(conn, a.town, topic_ids=a.topic or None)
+            elif a.action == "terms":
+                from . import sweep
+
+                rows = sweep.term_report(conn, a.town, topic_ids=a.topic or None)
+                out = {"noisy": [r for r in rows if r["noisy"]],
+                       "how_to_fix": 'quote an acronym for exact case ("PILOT"), add context words '
+                                     "(Encompass + prevention | coalition), or move the term to exclude terms",
+                       **({"all": rows} if a.topic else {})}
             elif a.action == "projects":
                 from . import projects
 

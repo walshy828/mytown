@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter, defaultdict
+from dataclasses import dataclass
 from datetime import date, timedelta
 from difflib import SequenceMatcher
 
@@ -243,18 +244,74 @@ def known_topics(conn, town_slug: str, limit: int = 80) -> list[dict]:
             LIMIT %s""", (town_slug, limit)).fetchall()
 
 
-def topic_lines(topics: list[dict]) -> str:
-    """KNOWN TOPICS, one per line: id (title), plus the brief and search terms when the topic has them."""
+@dataclass(frozen=True)
+class Term:
+    """One search term as an editor writes it:
+    - `Coslin Drive`                      the phrase, any case (Postgres full text, so plurals match too)
+    - `"PILOT"`                           in double quotes: the phrase with exactly this case (PILOT, not pilot)
+    - `Encompass + prevention | coalition` the phrase, only in a passage that also has one of the words after `+`
+    The two combine: `"PILOT" + payment | tax-exempt`."""
+    phrase: str
+    case_sensitive: bool = False
+    context: tuple[str, ...] = ()
+
+
+def parse_term(raw: str) -> Term:
+    head, _, ctx = raw.partition("+")
+    head = head.strip()
+    cs = len(head) > 2 and head[0] == head[-1] == '"'
+    phrase = head.strip('"').strip()
+    context = tuple(c.strip().strip('"') for c in ctx.split("|") if c.strip().strip('"')) if ctx else ()
+    return Term(phrase, cs, context)
+
+
+def term_in_text(term: Term, text: str, low: str | None = None) -> bool:
+    """A plain-text check of the same rule (for prompts and tests; matching itself runs in Postgres)."""
+    low = low if low is not None else text.lower()
+    hay, needle = (text, term.phrase) if term.case_sensitive else (low, term.phrase.lower())
+    if not needle or not re.search(rf"(?<!\w){re.escape(needle)}", hay):
+        return False
+    return not term.context or any(re.search(rf"(?<!\w){re.escape(c.lower())}", low) for c in term.context)
+
+
+def _title_phrase(title: str) -> str:
+    return re.split(r"[(:]", title or "")[0].strip()
+
+
+def topic_in_text(t: dict, text: str, low: str | None = None) -> bool:
+    """Does the text name this topic: its title (before any ':' or '('), or one of its search terms?"""
+    low = low if low is not None else text.lower()
+    title = _title_phrase(t.get("title") or "")
+    if len(title) >= 6 and re.search(rf"(?<!\w){re.escape(title.lower())}(?!\w)", low):
+        return True
+    return any(term_in_text(parse_term(s), text, low) for s in (t.get("search_terms") or []) if s.strip())
+
+
+def topic_lines(topics: list[dict], text: str | None = None) -> str:
+    """KNOWN TOPICS, one per line: id (title), plus the brief and search terms when the topic has them.
+
+    With `text` (the document or meeting the model is reading), only topics the text names get their brief and
+    terms; the rest are listed by id and title, enough to reuse the id. That keeps ~80 briefs out of every prompt."""
     if not topics:
         return "none yet"
-    lines = []
-    for t in topics:
+
+    def full(t: dict) -> str:
         s = f"- {t['topic_id']} ({t['title']})"
         if t.get("brief"):
             s += f": {t['brief']}"
         if t.get("search_terms"):
-            s += f" [look for: {', '.join(t['search_terms'])}]"
-        lines.append(s)
+            s += f" [look for: {', '.join(parse_term(x).phrase for x in t['search_terms'])}]"
+        return s
+
+    if text is None:
+        return "\n" + "\n".join(full(t) for t in topics)
+    low = text.lower()
+    named = [t for t in topics if topic_in_text(t, text, low)]
+    rest = [t for t in topics if t not in named]
+    lines = ["Named in this text (with what each covers):"] + ([full(t) for t in named] or ["- none"])
+    if rest:
+        lines += ["Other topics (id and title only; reuse the id if the text is about one of them):"]
+        lines += [f"- {t['topic_id']} ({t['title']})" for t in rest]
     return "\n" + "\n".join(lines)
 
 

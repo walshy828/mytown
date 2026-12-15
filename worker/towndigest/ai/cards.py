@@ -22,6 +22,7 @@ from pydantic import ValidationError
 
 from ..goals import goal_lines
 from ..textutil import sha256
+from .clean import clean_pages, dedupe_pages
 from .prompts import CARD_SYSTEM
 from .schemas import CARD_PROMPT_VERSION, DocumentCard, strict_schema
 from ..topics import propose_unknown, sync_document, topic_lines
@@ -30,6 +31,7 @@ from .summarize import known_topics
 PART_CHARS = 60_000
 PAGE_RE = re.compile(r"^--- page (\d+)(?: \([^)\n]*\))? ---[ \t]*$", re.M)   # "--- page 7 (scanned; text read by OCR) ---" too
 MANIFEST = "cards-manifest.json"
+SHARED = "cards-shared.md"   # instructions and TOWN GOALS, read once per agent instead of in every task file
 
 
 # ---------------- parts ----------------
@@ -134,7 +136,10 @@ def low_conf_pages(meta: dict, first: int, last: int) -> list[int]:
 
 
 def build_card_input(doc: dict, part: int, parts: int, first: int, last: int, text: str, *,
-                     town_name: str, topics: list[dict], goals: list[str]) -> str:
+                     town_name: str, topics: list[dict], goals: list[str] | None) -> str:
+    """The model's input for one part. `text` should already be cleaned (clean.clean_pages). With goals=None the
+    TOWN GOALS list is in the folder's shared file instead (agent hand-off); KNOWN TOPICS gives briefs only for
+    topics this part names."""
     meta = doc.get("meta") or {}
     cat = meta.get("catalog") or {}
     head = [
@@ -151,8 +156,9 @@ def build_card_input(doc: dict, part: int, parts: int, first: int, last: int, te
             head.append("SCANNED: " + (f"pages {', '.join(map(str, ocr))} of this part were" if ocr else "this document was")
                         + " read by OCR, so names and numbers there may contain reading errors."
                         + (f" Low-confidence pages: {', '.join(map(str, low))}." if low else ""))
-    head.append("KNOWN TOPICS: " + topic_lines(topics))
-    head.append("TOWN GOALS (adopted by the Select Board; use these ids in goal_ids):\n" + ("\n".join(goals) or "none"))
+    head.append("KNOWN TOPICS: " + topic_lines(topics, text))
+    head.append(f"TOWN GOALS: listed in {SHARED} in this folder (use those ids in goal_ids)." if goals is None else
+                "TOWN GOALS (adopted by the Select Board; use these ids in goal_ids):\n" + ("\n".join(goals) or "none"))
     return "\n".join(head) + f"\n\n===== TEXT (pages {first}-{last}) =====\n{text}"
 
 
@@ -213,6 +219,8 @@ def check_card(card: DocumentCard, pages: dict[int, str], first: int, last: int,
     (or the page next to it, since a quote may run across a page break), section pages out of range, unknown goal ids."""
     problems: list[str] = []
     normed = {n: _norm(t) for n, t in pages.items()}
+    # the model read cleaned text (running headers dropped): a quote across a page break is found there
+    tidy = {n: _norm(t) for n, t in clean_pages(pages).items()}
     for where, c in _cites(card):
         if c.page is None or not first <= c.page <= last:
             problems.append(f"{where}: page {c.page} is outside this part (pages {first}-{last})")
@@ -222,7 +230,8 @@ def check_card(card: DocumentCard, pages: dict[int, str], first: int, last: int,
             problems.append(f"{where}: empty quote")
             continue
         near = " ".join(normed.get(n, "") for n in (c.page - 1, c.page, c.page + 1))
-        if not all(f in near for f in frags):
+        near_tidy = " ".join(tidy.get(n, "") for n in (c.page - 1, c.page, c.page + 1))
+        if not (all(f in near for f in frags) or all(f in near_tidy for f in frags)):
             problems.append(f"{where}: quote not found on page {c.page}: {c.quote[:80]!r}")
     for where, value, c in _numbers(card):
         if c.read_from == "text" and not number_in_quote(value, c.quote):
@@ -266,11 +275,18 @@ def export_cards(conn, town_slug: str, town_name: str, out_dir: Path, *, doc_ids
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "document_card.schema.json").write_text(json.dumps(strict_schema(DocumentCard), indent=1))
     topics, goals = known_topics(conn, town_slug), goal_lines(conn, town_slug)
+    (out_dir / SHARED).write_text(_shared(goals))
+    seen: dict = {}   # page fingerprint -> (document, page): a page repeated in another document is sent once
     mpath = out_dir / MANIFEST
     manifest = json.loads(mpath.read_text()) if mpath.exists() else {}
     written = []
+    done: set[int] = set()
     for d in _docs(conn, town_slug, doc_ids=doc_ids, doc_type=doc_type, high_value=high_value, limit=limit):
+        if d["id"] in done:   # a document listed twice in the catalog comes back twice
+            continue
+        done.add(d["id"])
         pages = split_pages(d["body"])
+        shown = dedupe_pages(clean_pages(pages), d["id"], seen)
         parts = doc_parts(d["body"], stored_ranges(conn, d["id"]))
         renumber(conn, d["id"], parts)
         have = {r["part"]: r["input_hash"] for r in conn.execute(
@@ -280,8 +296,8 @@ def export_cards(conn, town_slug: str, town_name: str, out_dir: Path, *, doc_ids
             if not redo and have.get(i) == h:
                 continue
             name = f"{d['id']}-{i}"
-            text = build_card_input(d, i, len(parts), first, last, part_text(pages, first, last),
-                                    town_name=town_name, topics=topics, goals=goals)
+            text = build_card_input(d, i, len(parts), first, last, part_text(shown, first, last),
+                                    town_name=town_name, topics=topics, goals=None)
             (out_dir / f"card-in-{name}.md").write_text(_instructions(name) + text)
             entry = {"document_id": d["id"], "part": i, "parts": len(parts), "page_from": first, "page_to": last,
                      "input_hash": h, "title": d["title"], "chars": len(text)}
@@ -291,13 +307,28 @@ def export_cards(conn, town_slug: str, town_name: str, out_dir: Path, *, doc_ids
     return written
 
 
+VALIDATE = ("`cd /Users/dpw/Documents/Development/mytown/worker && .venv/bin/python -m towndigest.cli cards --validate "
+            "<this folder>/card-out-<doc>-<part>.json`")
+
+
+def _shared(goals: list[str]) -> str:
+    return ("# Document cards: instructions for every task in this folder\n\n"
+            "Read this file once, before your first card-in task. Each task file then holds only its document text.\n\n"
+            "For each task card-in-<doc>-<part>.md write card-out-<doc>-<part>.json in this folder: one JSON object "
+            "matching `document_card.schema.json` (every field present; null or [] when unknown). Check it with\n"
+            f"{VALIDATE}\nand fix what it reports with small edits (don't rewrite the whole file) until it prints OK.\n\n"
+            "The text has been tidied for reading: running headers and footers appear once, page numbers, dot leaders "
+            "and extra spaces are gone, and a page repeated from another document says so. Quote the words as they "
+            "appear here.\n\n"
+            f"## Instructions\n\n{CARD_SYSTEM}\n\n"
+            "## TOWN GOALS (adopted by the Select Board; use these ids in goal_ids)\n\n" + ("\n".join(goals) or "none") + "\n")
+
+
 def _instructions(name: str) -> str:
     return (f"# Document card task {name}\n\n"
-            f"Write `card-out-{name}.json` in this folder: one JSON object matching `document_card.schema.json` "
-            f"(every field present; null or [] when unknown). Then check it with\n"
-            f"`cd /Users/dpw/Documents/Development/mytown/worker && .venv/bin/python -m towndigest.cli cards --validate "
-            f"<this folder>/card-out-{name}.json` and fix it until it prints OK.\n\n"
-            f"## Instructions\n\n{CARD_SYSTEM}\n\n## Input\n\n")
+            f"Instructions and TOWN GOALS: `{SHARED}` in this folder (read it once, before your first task).\n"
+            f"Write `card-out-{name}.json`, then run {VALIDATE.replace('<doc>-<part>', name)} until it prints OK.\n\n"
+            "## Input\n\n")
 
 
 def _load(path: Path) -> tuple[str, DocumentCard]:
