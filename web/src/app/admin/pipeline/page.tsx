@@ -1,0 +1,113 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { Loading } from "@/components/ui";
+import { Icon, StatusPill } from "@/components/visual";
+import { getPipeline, type Stage } from "@/lib/pipeline";
+import { fmtAgo } from "@/lib/sources";
+import { CopyPrompt } from "./copy-prompt";
+
+export const metadata = { title: "Pipeline" };
+
+export default function PipelinePage() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <Pipeline />
+    </Suspense>
+  );
+}
+
+const WHO: Record<Stage["who"], { label: string; icon: "Server" | "Clock" | "Play" | "Sparkles" }> = {
+  auto: { label: "Runs on its own", icon: "Server" },
+  nightly: { label: "Nightly run", icon: "Clock" },
+  app: { label: "Button in the app", icon: "Play" },
+  claude: { label: "Claude Code", icon: "Sparkles" },
+};
+
+async function Pipeline() {
+  const p = await getPipeline();
+  const run = (r: typeof p.lastCollect) => r ? `${fmtAgo(r.started_at)} · ${r.status}${r.err ? `, ${r.err} error${r.err > 1 ? "s" : ""}` : ""}` : "never";
+  return (
+    <div className="space-y-6">
+      <p className="max-w-3xl text-sm text-stone-600">
+        Every stage a document or meeting goes through, what is waiting at each, and who moves it on: the nightly run, a button
+        in the app, or Claude Code. Stages run top to bottom.
+      </p>
+
+      <section className="grid gap-4 md:grid-cols-4">
+        <Box title="Documents added" href="/admin/documents">
+          <p className="text-sm"><strong>{p.ingested.h24.toLocaleString()}</strong> in 24 hours · <strong>{p.ingested.d7.toLocaleString()}</strong> in 7 days</p>
+          <p className="mt-1 text-xs text-stone-500">Last: {fmtAgo(p.ingested.last)}</p>
+        </Box>
+        <Box title="Last collection" href="/admin/runs">
+          <p className="text-sm">{run(p.lastCollect)}</p>
+          <p className="mt-1 text-xs text-stone-500">{p.schedule.collect ? "Scheduled" : "Schedule is off"}</p>
+        </Box>
+        <Box title="Last enrichment" href="/admin/runs">
+          <p className="text-sm">{run(p.lastEnrich)}</p>
+          <p className="mt-1 text-xs text-stone-500">Steps: {p.scheduleSteps.join(", ")}</p>
+        </Box>
+        <Box title="Weekly digest" href="/admin/schedule">
+          <p className="text-sm">{p.digest.enabled ? "On" : "Off"} · last {fmtAgo(p.digest.last)}</p>
+          <p className="mt-1 text-xs text-stone-500">Roll-up of the week, sent as a push.</p>
+        </Box>
+      </section>
+
+      {p.missingSteps.length > 0 && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
+          <strong className="font-medium">Your saved nightly list leaves out: {p.missingSteps.join(", ")}.</strong>{" "}
+          A saved list replaces the built-in one, so these never run on their own.{" "}
+          <Link href="/admin/schedule" className="text-[var(--brand)] hover:underline">Tick them on the Schedule page →</Link>
+        </div>
+      )}
+
+      <div className="overflow-x-auto rounded-lg border border-stone-200 bg-white">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-stone-50 text-xs uppercase tracking-wide text-stone-500">
+            <tr><th className="p-3">Stage</th><th className="p-3">Done</th><th className="p-3">Last ran</th><th className="p-3">Waiting</th><th className="p-3">Who moves it</th></tr>
+          </thead>
+          <tbody className="divide-y divide-stone-100">
+            {p.stages.map((s) => <Row key={s.id} s={s} />)}
+          </tbody>
+        </table>
+      </div>
+      <p className="max-w-3xl text-xs text-stone-500">
+        &ldquo;Claude Code&rdquo; rows need a session on this project (the <code>town-refresh</code> skill and Haiku agents).
+        Use the copy button, paste it into Claude Code, and it reports counts before importing.
+      </p>
+    </div>
+  );
+}
+
+function Row({ s }: { s: Stage }) {
+  const w = WHO[s.who];
+  return (
+    <tr className="align-top">
+      <td className="p-3 font-medium">{s.href ? <Link href={s.href} className="hover:underline">{s.label}</Link> : s.label}</td>
+      <td className="p-3 text-stone-700">{s.done}
+        {s.problem && <div className="mt-1"><StatusPill kind="attention">{s.problem}</StatusPill></div>}</td>
+      <td className="p-3 whitespace-nowrap text-stone-600">{s.last ? fmtAgo(s.last) : "—"}</td>
+      <td className="p-3">
+        {s.waiting === null ? <span className="text-stone-400">—</span>
+          : s.waiting === 0 ? <StatusPill kind="done">0</StatusPill>
+          : <><StatusPill kind="active">{s.waiting.toLocaleString()}</StatusPill>{s.waitingNote && <div className="mt-1 text-xs text-stone-500">{s.waitingNote}</div>}</>}
+      </td>
+      <td className="p-3">
+        <span className="inline-flex items-center gap-1.5"><Icon name={w.icon} size={14} />{w.label}</span>
+        <div className="mt-1 text-xs text-stone-500">{s.how}</div>
+        {s.prompt && !!s.waiting && <CopyPrompt text={s.prompt} />}
+      </td>
+    </tr>
+  );
+}
+
+function Box({ title, href, children }: { title: string; href: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-lg border border-stone-200 bg-white p-4">
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className="text-sm font-medium text-stone-500">{title}</h3>
+        <Link href={href} className="text-xs text-[var(--brand)] hover:underline">Open →</Link>
+      </div>
+      <div className="mt-2">{children}</div>
+    </div>
+  );
+}
