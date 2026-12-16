@@ -17,6 +17,8 @@ import { SectionNav } from "@/components/section-nav";
 import { ConnectionsGrid, Elsewhere } from "@/components/connections";
 import { byBoard, getTopicActivity, shiftDay } from "@/lib/activity";
 import { Section } from "@/components/ui";
+import { SimpleFoot } from "@/components/view";
+import { getView } from "@/lib/view";
 import { AgendaItems, BoardNeighbors, OpenItems, PrepGlance, RawAgenda, StageRail, TopicsBackground } from "@/components/meeting-prep";
 import {
   agendaLines, getAliases, getBoardNeighbors, getBoardOpenItems, getMeetingPreview, getMeetingTopics, meetingStage, STAGE,
@@ -36,6 +38,7 @@ const SPEAKER_RE = /^(Speaker \d+|[A-Z][\w.'’-]*(?: [A-Z][\w.'’-]*){0,3}): (
 type SpeakerStat = { label: string; name: string | null; seconds: number | null; turns: number | null };
 
 async function Meeting({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const research = (await getView()) === "research";
   const id = Number((await params).id);
   const sp = await searchParams;
   const n = parseN(sp.n);
@@ -75,7 +78,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
   const packet = m.docs.find((d) => d.kind === "packet") ?? null;
   const backTo = `from=${encodeURIComponent(`/meetings/${m.id}`)}`;
   const time = preview?.start_time ?? m.zoom?.time ?? null;
-  const previewCredit = pv ? `Agenda guide written by AI (${pv.source === "agent" ? "Claude" : pv.provider ?? "AI"}${pv.model ? ` · ${pv.model}` : ""}) from the agenda${packet ? " and packet" : ""}, ${new Date(pv.created_at).toLocaleDateString()}. May contain errors; check the documents.` : "";
+  const previewCredit = pv ? !research ? `Written by AI from the agenda${packet ? " and packet" : ""}; may contain errors.` : `Agenda guide written by AI (${pv.source === "agent" ? "Claude" : pv.provider ?? "AI"}${pv.model ? ` · ${pv.model}` : ""}) from the agenda${packet ? " and packet" : ""}, ${new Date(pv.created_at).toLocaleDateString()}. May contain errors; check the documents.` : "";
   // After the meeting: an agenda item links to the summary item on the same topic.
   const summaryFor = ai ? (topicId: string | null) => {
     if (!topicId) return null;
@@ -94,7 +97,9 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
     : [{ id: "summary", label: "Summary" }, { id: "outcomes", label: "Outcomes" }, { id: "happened", label: "What happened" },
        { id: "open-after", label: "Still open" }, { id: "details", label: "Dates and people" },
        { id: "agenda", label: "On the agenda" }, { id: "topics", label: "Background" }, { id: "connections", label: "Connections" },
-       { id: "transcript", label: "Transcript" }];
+       { id: "transcript", label: "Transcript" }]
+    // Simple has no Connections or Transcript sections, so their nav links would go nowhere.
+    .filter((x) => research || !["connections", "transcript"].includes(x.id));
 
   const zoomBox = m.zoom && m.status !== "canceled" && m.meeting_date >= today ? (
     <div className="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm">
@@ -123,7 +128,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
       : null;
 
 
-  const connections = topics.length > 0 && stage !== "canceled" && (
+  const connections = research && topics.length > 0 && stage !== "canceled" && (
     <Section id="connections" title="Connections">
       <p className="-mt-1 mb-3 text-sm text-stone-600">Which boards are working on the same topics: discussed at a meeting, on an upcoming agenda, or mentioned in their documents.</p>
       <ConnectionsGrid topics={topics} activity={activity} board={m.board} today={today} />
@@ -150,7 +155,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
             <Icon name={d.kind === "agenda" ? "ListChecks" : d.kind === "packet" ? "Files" : d.kind === "minutes" ? "NotebookPen" : "FileText"} size={15} className="text-stone-500" />
             {d.kind === "agenda" ? "Agenda" : d.kind === "packet" ? "Packet" : d.kind === "minutes" ? "Minutes" : d.kind}
             {d.meta?.revised ? " (revised)" : ""}
-            {(d.meta?.text_method === "ocr" || d.meta?.text_method === "mixed") && (
+            {research && (d.meta?.text_method === "ocr" || d.meta?.text_method === "mixed") && (
               <span className="ml-1.5 rounded bg-stone-100 px-1 py-0.5 text-xs text-stone-600"
                 title="This document was posted as a scan. Its text was read by OCR, so names and numbers may contain errors.">
                 scan
@@ -195,7 +200,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
         </>
       ) : (
         <>
-          {m.flags.includes("multiple-videos") && (
+          {research && m.flags.includes("multiple-videos") && (
             <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
               This meeting was uploaded more than once; both transcripts are shown.
             </p>
@@ -213,6 +218,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
           {ai ? (
             <div id="summary" className="scroll-mt-28">
               <SummaryView
+                research={research}
                 controls={editing ? Object.fromEntries(ai.summary.items.map((it, i) => [i, it.editor_removed
                   ? <UndoCorrection id={it.editor_removed.id} />
                   : <CorrectSource target={{ meeting_id: id, item_idx: i }} />])) : undefined}
@@ -252,7 +258,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
 
           {connections}
 
-          {transcripts.map((t) => {
+          {research && transcripts.map((t) => {
             const vid = String(t.meta?.video_id ?? "");
             return (
               <section key={t.id} id="transcript" className="scroll-mt-28">
@@ -288,6 +294,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
       )}
 
       <BoardNeighbors prev={near.prev} next={near.next} />
+      <SimpleFoot research={research} />
     </article>
   );
 }

@@ -256,3 +256,30 @@ hold the text and the original otherwise (known hosts and catalogued files only)
 `chip` inline or in a sidebar, `bare` for a plain text link. Icons: `ListChecks` meeting, `FileText` document,
 `Files` packet page.
 
+
+## 9. Simple vs Research (added 2026-12-16)
+
+Same page, two depths. Simple is for a resident who wants to know what is happening and what is next. Research keeps
+every source, score and detail. The test for anything on a page: *does a resident need this to understand what's
+happening and what's next?* If not, it is Research only.
+
+**Simple never shows:** numbered source marks and "Sources for this section"; source links or chips under figures,
+timeline entries and items ("Read the meeting summary", packet page links, "Source meeting →", "No source page found
+yet"); document-card vs search-match labels; model or provider credits; caveats; OCR/scan notes; name-spelling
+confidence; video timestamps; scores, ranks and the working behind them.
+
+**Simple keeps:** plain sentences; what was decided; what is next and when; a few key numbers (no source line); links
+that are navigation to another page about the same thing (topic page, a meeting from a list, a Five card's title); and
+one short AI disclosure where AI wrote the text: "Written by AI from the meeting video and documents; may contain
+errors." (no model name). Where a page already trims a list (top 3-5), keep the trimming; don't drop a whole section
+that answers "what's next". Editor controls show for editors in both views.
+
+**How to build it**
+- The page reads `getView()` (`web/src/lib/view.ts`) once and passes `research: boolean` down. Components take the
+  prop; don't call `getView` inside shared synchronous components (`Source`, `Cited`, `SourceNotes`: also used by
+  client code).
+- Numbered marks: `<Cited ... plain={!research} />`; render `SourceNotes` only when `research`.
+- Source links under a card or entry: `{research && <Source ... />}`.
+- A server-component spot with no `research` prop at hand: wrap it in `<ResearchOnly>` (`web/src/components/view.tsx`).
+- End each page with `<SimpleFoot research={research} />`, the one line pointing to Research view. Nothing in Research.
+- New list or card components that carry sources, scores or timestamps get a `research` prop from the start.

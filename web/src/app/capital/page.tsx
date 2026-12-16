@@ -6,6 +6,7 @@ import { Icon, StatusPill } from "@/components/visual";
 import { type CapRow, type Entry, STAGE_LABEL, citeHref, getCapital } from "@/lib/capital";
 import { usd } from "@/lib/fmt";
 import { getGaps } from "@/lib/gaps";
+import { getView } from "@/lib/view";
 
 export const metadata = { title: "Capital plan" };
 
@@ -149,7 +150,7 @@ async function Ledger({ searchParams }: { searchParams: Promise<Record<string, s
 
       {gaps.length > 0 && (
         <Section title="Questions the record doesn't answer yet">
-          <OpenGaps gaps={gaps} />
+          <OpenGaps gaps={gaps} research={(await getView()) === "research"} />
         </Section>
       )}
 

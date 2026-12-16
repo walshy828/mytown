@@ -19,6 +19,7 @@ import { type NumberSource } from "@/lib/source";
 import { Source, SourceList } from "@/components/source";
 import { More } from "@/components/more";
 import { SectionNav } from "@/components/section-nav";
+import { SimpleFoot } from "@/components/view";
 import { OpenGaps } from "@/components/open-gaps";
 import { getGaps } from "@/lib/gaps";
 import { ComingUp, Elsewhere } from "@/components/connections";
@@ -128,7 +129,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
       <p className="font-display text-2xl font-semibold text-stone-900">{n.est ? "~" : ""}{n.value}</p>
       <p className="mt-0.5 text-sm text-stone-600">{n.label}</p>
       <p className="text-xs text-stone-400">{n.est ? "estimate" : ""}{n.est && n.as_of ? " · " : ""}{n.as_of ? `as of ${short(n.as_of)}` : ""}</p>
-      <SourceLinks src={n.source} n={n.raw} from={from} />
+      {research && <SourceLinks src={n.source} n={n.raw} from={from} />}
       {editing && <CurateMenu className="mt-2" target={{ target_kind: "key_number", topic_id: topicId, unit: n.unit, value: n.raw, label: n.label }} />}
     </li>
   );
@@ -139,9 +140,9 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
       </span>
       <p className="text-sm text-stone-500">{short(e.date)}{e.body ? ` · ${e.body}` : ""}</p>
       <p className="leading-relaxed text-stone-800">{e.entry}</p>
-      {e.added && <><div className="mt-1"><EditorMark kind="timeline_event" /></div><CiteLinks cites={e.added.citations} titles={cites} /></>}
+      {e.added && <><div className="mt-1"><EditorMark kind="timeline_event" /></div>{research && <CiteLinks cites={e.added.citations} titles={cites} />}</>}
       {e.added && editing && <ContentActions v={values(e.added)} topicId={topicId} />}
-      {e.meeting_id && <Source to={{ meeting: e.meeting_id }} kind="Read the meeting summary" className="mt-1" />}
+      {research && e.meeting_id && <Source to={{ meeting: e.meeting_id }} kind="Read the meeting summary" className="mt-1" />}
       {editing && !e.added && <CurateMenu className="mt-1" target={{ target_kind: "timeline", topic_id: topicId, date: e.date, meeting_id: e.meeting_id, entry: e.entry }} />}
     </li>
   );
@@ -178,7 +179,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
         {s && (
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
             <HeatBadge heat={s.heat} score={research ? s.score : undefined} />
-            <span className="text-xs text-stone-500">#{s.rank} of {all.length} topics by priority <ScoreHelp /></span>
+            {research && <span className="text-xs text-stone-500">#{s.rank} of {all.length} topics by priority <ScoreHelp /></span>}
             <TrendTag trend={s.trend} />
             <EditorNote t={s} research={research} />
           </div>
@@ -192,16 +193,16 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
         <div className="rounded-2xl border border-stone-200 bg-white p-5 md:p-6">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">Catch me up</p>
           {(data.what_it_is ?? t.topic?.brief) && <p className="mt-2 leading-relaxed text-stone-800 md:text-lg">
-            {data.what_it_is ? <Cited text={data.what_it_is} field="what_it_is" ctx={ctx} /> : t.topic?.brief}</p>}
+            {data.what_it_is ? <Cited text={data.what_it_is} field="what_it_is" ctx={ctx} plain={!research} /> : t.topic?.brief}</p>}
           {!data.what_it_is && t.topic?.brief && (
             <p className="mt-2 text-sm text-stone-500">The editor added this topic to follow. A fuller summary appears as meetings and documents about it are read.</p>
           )}
           {data.why_it_matters && (
             <Clamp lines={3} className="mt-4">
-              <p className="leading-relaxed text-stone-700"><span className="font-semibold text-stone-900">Why it matters. </span><Cited text={data.why_it_matters} field="why_it_matters" ctx={ctx} /></p>
+              <p className="leading-relaxed text-stone-700"><span className="font-semibold text-stone-900">Why it matters. </span><Cited text={data.why_it_matters} field="why_it_matters" ctx={ctx} plain={!research} /></p>
             </Clamp>
           )}
-          <SourceNotes ctx={ctx} fields={["what_it_is", "why_it_matters"]} className="mt-4" />
+          {research && <SourceNotes ctx={ctx} fields={["what_it_is", "why_it_matters"]} className="mt-4" />}
         </div>
         <div className="order-first rounded-2xl bg-[var(--brand)] p-5 text-white md:p-6 lg:order-none">
           {next ? (
@@ -356,7 +357,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
                 <p className="mt-0.5 text-sm text-stone-600">{a.data.label}</p>
                 <p className="text-xs text-stone-400">{a.data.is_estimate ? "estimate" : ""}{a.data.is_estimate && a.data.as_of ? " · " : ""}{a.data.as_of ? `as of ${short(a.data.as_of)}` : ""}</p>
                 <div className="mt-2"><EditorMark kind="key_number" /></div>
-                <CiteLinks cites={a.citations} titles={cites} n={a.data.value} from={from} />
+                {research && <CiteLinks cites={a.citations} titles={cites} n={a.data.value} from={from} />}
                 {editing && <ContentActions v={values(a)} topicId={topicId} />}
               </li>
             ))}
@@ -423,7 +424,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
         </Section>
       )}
 
-      {s && s.goal_ids.length > 0 && (
+      {research && s && s.goal_ids.length > 0 && (
         <details className="group rounded-xl border border-stone-200 bg-white px-4 py-3">
           <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded text-xs font-medium text-stone-500 hover:text-stone-800 [&::-webkit-details-marker]:hidden">
             <Icon name="ChevronRight" size={14} className="transition-transform group-open:rotate-90" />
@@ -471,6 +472,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
       )}
 
       {editing && <TakenOff curations={curations} />}
+      <SimpleFoot research={research} />
     </article>
   );
 }
@@ -558,7 +560,7 @@ function Column({ title, tone, items, research, field, ctx }: {
   const c = TONE[tone];
   const line = (x: string, i: number) => (
     <li key={i} className="flex gap-2"><span aria-hidden className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${c.dot}`} />
-      <span>{field ? <Cited text={x} field={field} index={i} ctx={ctx} /> : x}</span></li>
+      <span>{field ? <Cited text={x} field={field} index={i} ctx={ctx} plain={!research} /> : x}</span></li>
   );
   const shown = research ? items : items.slice(0, 3);
   return (
@@ -576,7 +578,7 @@ function Column({ title, tone, items, research, field, ctx }: {
           </ul>
         </More>
       )}
-      {field && <SourceNotes ctx={ctx} fields={[field]} className="mt-4" />}
+      {research && field && <SourceNotes ctx={ctx} fields={[field]} className="mt-4" />}
     </div>
   );
 }
@@ -612,7 +614,7 @@ function RoadmapView({ steps, round, off, research }: { steps: Step[]; round: st
   return (
     <div>
       <p className="-mt-1 mb-3 text-sm text-stone-500">
-        {round ? <><span className="font-medium text-stone-700">{round}:</span> the</> : "The"} steps to a decision, from meeting records. Click a step for the meetings behind it.
+        {round ? <><span className="font-medium text-stone-700">{round}:</span> the</> : "The"} steps to a decision{research ? ", from meeting records. Click a step for the meetings behind it" : ""}.
       </p>
       <ol className="mb-5 grid gap-x-1 gap-y-3 rounded-xl border border-stone-200 bg-white p-4" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }} aria-label="Roadmap">
         {steps.map((s, i) => {
@@ -644,7 +646,7 @@ function RoadmapView({ steps, round, off, research }: { steps: Step[]; round: st
               </div>
               {s.who && <BodyName name={s.who} className="mt-0.5 text-sm text-stone-600" />}
               <p className="mt-1 text-stone-800">{s.what}</p>
-              {rows.length > 0 && (
+              {research && rows.length > 0 && (
                 <details className="group mt-2" open={isNow || rows.length <= 2}>
                   <summary className="cursor-pointer text-sm font-medium text-[var(--brand)] hover:underline">
                     {rows.length} meeting record{rows.length === 1 ? "" : "s"}
@@ -666,7 +668,7 @@ function RoadmapView({ steps, round, off, research }: { steps: Step[]; round: st
           );
         })}
       </ol>
-      {off.length > 0 && (
+      {research && off.length > 0 && (
         <More count={off.length} noun="" label={`${off.length} other vote${off.length === 1 ? "" : "s"} and step${off.length === 1 ? "" : "s"}, not part of this roadmap (routine business, earlier rounds)`} className="mt-4">
           <ul className="space-y-2 border-l-2 border-stone-200 pl-4 text-sm">
             {off.slice(0, research ? 200 : 40).map((r, i) => (

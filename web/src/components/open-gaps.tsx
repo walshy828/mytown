@@ -40,7 +40,7 @@ function GapCard({ g, showWho, research }: { g: Gap; showWho: boolean; research:
       {g.status === "answered" && g.answer ? (
         <p className="text-stone-700">
           {g.answer.text}{" "}
-          <Link href={gapCiteHref(g.answer.cite)} className="text-xs text-[var(--brand)] hover:underline">{gapCiteLabel(g.answer.cite)}</Link>
+          {research && <Link href={gapCiteHref(g.answer.cite)} className="text-xs text-[var(--brand)] hover:underline">{gapCiteLabel(g.answer.cite)}</Link>}
         </p>
       ) : (
         <>
@@ -51,7 +51,7 @@ function GapCard({ g, showWho, research }: { g: Gap; showWho: boolean; research:
                 {g.known.map((k, i) => (
                   <li key={i} className="text-stone-700">
                     {k.text}{" "}
-                    <Link href={gapCiteHref(k.cite)} className="whitespace-nowrap text-xs text-[var(--brand)] hover:underline">{gapCiteLabel(k.cite)}</Link>
+                    {research && <Link href={gapCiteHref(k.cite)} className="whitespace-nowrap text-xs text-[var(--brand)] hover:underline">{gapCiteLabel(k.cite)}</Link>}
                   </li>
                 ))}
               </ul>

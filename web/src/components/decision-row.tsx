@@ -53,7 +53,7 @@ export function DecisionRow({ r, research, inTopic = false }: { r: RankedDecisio
           {money.map((x) => <MoneyTag key={x}>{x}</MoneyTag>)}
           {!inTopic && r.topic_title && <Link href={`/topics/${it.topic_id}`} className="rounded-full px-1 text-[var(--brand)] hover:underline">{r.topic_title} →</Link>}
         </div>
-        <Source to={{ meeting: r.meeting_id, item: r.idx ?? null }} kind="From" label={`${r.board}, ${fmtDate(r.meeting_date, { month: "short", day: "numeric" })}`} className="mt-2" />
+        {research && <Source to={{ meeting: r.meeting_id, item: r.idx ?? null }} kind="From" label={`${r.board}, ${fmtDate(r.meeting_date, { month: "short", day: "numeric" })}`} className="mt-2" />}
       </div>
     </li>
   );

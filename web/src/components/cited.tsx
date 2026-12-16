@@ -7,7 +7,8 @@ import { Icon } from "./visual";
  * Text with a numbered source mark after each sentence the writer traced to the record. A mark opens the meeting item
  * or document page (marked); `SourceNotes` under the block names every number, so the marks never carry the only copy.
  */
-export function Cited({ text, field, index = null, ctx }: { text: string; field: string; index?: number | null; ctx: SourceCtx }) {
+export function Cited({ text, field, index = null, ctx, plain = false }: { text: string; field: string; index?: number | null; ctx: SourceCtx; /** Simple view: the sentences with no marks. */ plain?: boolean }) {
+  if (plain) return <>{isoInText(text)}</>;
   return (
     <>
       {runs(text, field, index, ctx).map((r, i) => (

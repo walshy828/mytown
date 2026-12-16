@@ -1,4 +1,5 @@
 import { Source } from "@/components/source";
+import { SimpleFoot } from "@/components/view";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -41,7 +42,7 @@ async function Overview() {
 
       <div className="grid gap-12 lg:grid-cols-3">
         <Section title="Decisions coming up" action={<MoreLink href="/decisions">All decisions</MoreLink>} className="lg:col-span-2">
-          <p className="-mt-1 mb-3 text-sm text-stone-500">Ranked by importance: priority of the topic, Select Board goals, money at stake and who decides.</p>
+          <p className="-mt-1 mb-3 text-sm text-stone-500">{research ? "Ranked by importance: priority of the topic, Select Board goals, money at stake and who decides." : "The decisions most worth watching, with who decides and what comes next."}</p>
           <Decisions limit={research ? 8 : 4} research={research} />
         </Section>
         <div className="space-y-10">
@@ -82,6 +83,7 @@ async function Overview() {
           <Votes limit={5} />
         </Section>
       )}
+      <SimpleFoot research={research} />
     </div>
   );
 }
@@ -104,7 +106,7 @@ async function Five({ research }: { research: boolean }) {
         <div className="min-w-0">
           <h1 id="five" className="font-display sm:whitespace-nowrap text-2xl font-semibold tracking-tight text-[var(--brand-ink)] md:text-3xl">
             The Southborough Five
-            <span className="ml-1 align-middle"><ScoreHelp /></span>
+            {research && <span className="ml-1 align-middle"><ScoreHelp /></span>}
           </h1>
           <p className="mt-0.5 hidden text-stone-600 sm:block">The topics the town is spending the most time and money on, and that tie to its goals.</p>
         </div>
@@ -168,7 +170,7 @@ function FiveCard({ t, research, weekAgo, area, path }: { t: TopicScore; researc
               <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">Biggest dollar figure</p>
               <MoneyBar usd={t.biggest_usd} weight={t.money} className="mt-0.5" />
               {t.biggest_src?.what && <p className="text-sm leading-snug text-stone-600">{t.biggest_src.what}</p>}
-              {t.biggest_src && (
+              {research && t.biggest_src && (
                 <Source variant="chip" to={t.biggest_src.to} kind={"meeting" in t.biggest_src.to ? "Meeting" : undefined}
                   label={t.biggest_src.label} n={t.biggest_src.n} className="relative z-10 mt-1" />
               )}

@@ -60,7 +60,7 @@ function RadarItem({ c, research }: { c: RadarCard; research: boolean }) {
       </h3>
       <p className="text-stone-700">
         {c.kind === "gap" && <span className="font-medium">Missing: </span>}{c.why}
-        {c.cites.slice(0, 2).map((ct, i) => (
+        {research && c.cites.slice(0, 2).map((ct, i) => (
           <Link key={i} href={radarCiteHref(ct)} className="ml-1 align-super text-[10px] text-[var(--brand)] hover:underline"
             aria-label={`Source ${i + 1}`}>[{i + 1}]</Link>
         ))}

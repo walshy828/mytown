@@ -80,7 +80,7 @@ export function hasStillOpen(s: MeetingSummary) {
   return o.back.length + o.off.length + o.questions.length > 0;
 }
 
-function Item({ it, videoId, id, n, controls, num, extra, topicHref }: { it: SummaryItem; videoId: string | null; id: string; n: number | null; controls?: React.ReactNode; num?: number; extra?: React.ReactNode; topicHref?: string | null }) {
+function Item({ it, videoId, id, n, controls, num, extra, topicHref, research }: { research: boolean; it: SummaryItem; videoId: string | null; id: string; n: number | null; controls?: React.ReactNode; num?: number; extra?: React.ReactNode; topicHref?: string | null }) {
   if (it.editor_removed) {
     // Kept as a stub, so item numbers (and links to them) stay put.
     return (
@@ -97,14 +97,14 @@ function Item({ it, videoId, id, n, controls, num, extra, topicHref }: { it: Sum
       <div className="flex flex-wrap items-center gap-2">
         {num != null && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[var(--brand)]/10 px-1 text-[11px] font-semibold tabular-nums text-[var(--brand-ink)]" aria-hidden>{num}</span>}
         <h3 className="font-medium">{it.title}</h3>
-        {cat && <Badge className={`inline-flex items-center gap-1 ${cat.cls}`}><Icon name={cat.icon} size={12} />{cat.label}</Badge>}
-        {it.tax_impact.level !== "none" && it.tax_impact.level !== "unknown" && <MoneyTag>tax impact: {it.tax_impact.level}</MoneyTag>}
+        {cat && (research || it.category === "must_know") && <Badge className={`inline-flex items-center gap-1 ${cat.cls}`}><Icon name={cat.icon} size={12} />{cat.label}</Badge>}
+        {research && it.tax_impact.level !== "none" && it.tax_impact.level !== "unknown" && <MoneyTag>tax impact: {it.tax_impact.level}</MoneyTag>}
         {d.status === "voted" && <StatusPill kind="done">voted</StatusPill>}
       </div>
       <p className="mt-1 text-sm text-stone-700"><Hl text={tidy(it.summary)} n={n} /></p>
       {it.amounts.length > 0 && (
         <p className="mt-2 text-sm">
-          {it.amounts.map((a, i) => (
+          {(research ? it.amounts : it.amounts.slice(0, 2)).map((a, i) => (
             <span key={i} className="mr-4">
               {n != null && Math.abs(a.amount_usd - n) < 0.5
                 ? <Mark><strong>{a.is_estimate ? "~" : ""}{usd(a.amount_usd)}</strong></Mark>
@@ -113,8 +113,10 @@ function Item({ it, videoId, id, n, controls, num, extra, topicHref }: { it: Sum
           ))}
         </p>
       )}
-      {d.vote && <p className="mt-2 text-sm text-stone-500"><VoteDots vote={d.vote} /></p>}
-      {(d.outcome || d.next_step || it.risks.length > 0) && (
+      {d.vote && (research
+        ? <p className="mt-2 text-sm text-stone-500"><VoteDots vote={d.vote} /></p>
+        : voteCount(d.vote) && <p className="mt-2 text-sm tabular-nums text-stone-500">Vote {voteCount(d.vote)}</p>)}
+      {(d.outcome || d.next_step || (research && it.risks.length > 0)) && (
         <dl className="mt-2 space-y-1 text-sm text-stone-700">
           {d.outcome && (
             <div className="flex gap-2">
@@ -128,7 +130,7 @@ function Item({ it, videoId, id, n, controls, num, extra, topicHref }: { it: Sum
               <dd>{stop(tidy(d.next_step))}{nextSuffix(d)}.</dd>
             </div>
           )}
-          {it.risks.length > 0 && (
+          {research && it.risks.length > 0 && (
             <div className="flex gap-2">
               <dt className="flex w-[4.5rem] shrink-0 items-center gap-1 font-medium text-stone-900"><Icon name="TriangleAlert" size={13} className="text-stone-500" />Risks</dt>
               <dd>{it.risks.slice(0, 2).map((r) => `${stop(tidy(r))}.`).join(" ")}</dd>
@@ -136,8 +138,8 @@ function Item({ it, videoId, id, n, controls, num, extra, topicHref }: { it: Sum
           )}
         </dl>
       )}
-      {it.tax_impact.note && <p className="mt-1 text-xs text-stone-500">{it.tax_impact.note}</p>}
-      {videoId && it.transcript_times.length > 0 && (
+      {research && it.tax_impact.note && <p className="mt-1 text-xs text-stone-500">{it.tax_impact.note}</p>}
+      {research && videoId && it.transcript_times.length > 0 && (
         <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
           <span className="mr-0.5 text-stone-500">Watch it:</span>
           {it.transcript_times.slice(0, 5).map((t) => (
@@ -150,8 +152,8 @@ function Item({ it, videoId, id, n, controls, num, extra, topicHref }: { it: Sum
         </p>
       )}
       {topicHref && <p className="mt-2 text-xs"><a href={topicHref} className="inline-flex items-center gap-1 text-[var(--brand)] hover:underline"><Icon name="Tag" size={12} />Topic page →</a></p>}
-      {extra && <div className="mt-2">{extra}</div>}
-      <CorrectionNotes notes={it.editor_corrections} />
+      {research && extra && <div className="mt-2">{extra}</div>}
+      {research && <CorrectionNotes notes={it.editor_corrections} />}
       {controls && <div className="mt-2">{controls}</div>}
     </li>
   );
@@ -160,7 +162,8 @@ function Item({ it, videoId, id, n, controls, num, extra, topicHref }: { it: Sum
 /** The topic a summary item belongs to once aliases are resolved (the meeting page fills this in). */
 export type TopicOf = Record<number, { id: string; title: string; href: string | null }>;
 
-export function SummaryView({ s, videoId, credit, focus, controls, extras, topicOf }: {
+export function SummaryView({ s, videoId, credit, focus, controls, extras, topicOf, research }: {
+  /** Research shows everything; Simple leaves out sources, timestamps, caveats and extra detail (docs/visual-language.md §9). */ research: boolean;
   s: MeetingSummary; videoId: string | null; credit: string; focus?: Focus | null;
   /** More per item index, under the item (the meeting page's Elsewhere chips). */ extras?: Record<number, React.ReactNode>;
   /** Editor controls per item index (the meeting page in edit mode). */ controls?: Record<number, React.ReactNode>;
@@ -174,7 +177,9 @@ export function SummaryView({ s, videoId, credit, focus, controls, extras, topic
     .sort((p, q) => q.a.amount_usd - p.a.amount_usd).slice(0, 3);
   const open = openAfter(s);
   const showOpen = hasStillOpen(s);
-  const deadlines = [...s.deadlines].sort((p, q) => (p.date ?? "9999").localeCompare(q.date ?? "9999"));
+  const byDate = [...s.deadlines].sort((p, q) => (p.date ?? "9999").localeCompare(q.date ?? "9999"));
+  // Simple: only what has a date, soonest five ("what's next and when").
+  const deadlines = research ? byDate : byDate.filter((d) => d.date).slice(0, 5);
 
   // Groups in meeting order (each group sits where its first item is). Every item keeps its own index, so
   // #item-N links, ?item=N deep links and the video bar still land on it. Removed stubs stay in place in their group.
@@ -186,7 +191,7 @@ export function SummaryView({ s, videoId, credit, focus, controls, extras, topic
     if (g) g.idx.push(i); else groups.push({ key, title: t.title || it.topic, href: t.href, idx: [i] });
   });
   const renderItem = (i: number, topicHref?: string | null) => (
-    <Item key={i} it={s.items[i]} videoId={videoId} id={`item-${i}`} num={i + 1} n={focus?.item === i ? focus.n : null}
+    <Item key={i} research={research} it={s.items[i]} videoId={videoId} id={`item-${i}`} num={i + 1} n={focus?.item === i ? focus.n : null}
       controls={controls?.[i]} extra={extras?.[i]} topicHref={topicHref} />
   );
 
@@ -195,7 +200,7 @@ export function SummaryView({ s, videoId, credit, focus, controls, extras, topic
       <div className="rounded-lg border-l-4 border-[var(--brand)] bg-white p-4">
         <p className="text-lg font-medium">{s.headline}</p>
         <p className="mt-1 text-stone-700">{s.summary}</p>
-        <p className="mt-2 text-xs text-stone-400">{credit}</p>
+        <p className="mt-2 text-xs text-stone-400">{research ? credit : "Written by AI from the meeting video and documents; may contain errors."}</p>
       </div>
 
       {live.length > 0 && (
@@ -241,7 +246,7 @@ export function SummaryView({ s, videoId, credit, focus, controls, extras, topic
         </div>
       )}
 
-      <Glance s={s} stillOpen={showOpen} />
+      <Glance s={s} stillOpen={showOpen} research={research} />
 
       {s.items.length > 0 && (
         <div id="happened" className="scroll-mt-28">
@@ -301,7 +306,7 @@ export function SummaryView({ s, videoId, credit, focus, controls, extras, topic
           {open.questions.length > 0 && (
             <div>
               <p className="mb-1 flex items-center gap-1.5 text-sm font-medium text-stone-900"><Icon name="CircleHelp" size={14} className="text-stone-500" />Questions nobody answered yet</p>
-              <ul className="list-disc pl-5 text-sm text-stone-700">{open.questions.map((q, i) => <li key={i}>{q}</li>)}</ul>
+              <ul className="list-disc pl-5 text-sm text-stone-700">{(research ? open.questions : open.questions.slice(0, 3)).map((q, i) => <li key={i}>{q}</li>)}</ul>
             </div>
           )}
         </div>
@@ -325,7 +330,7 @@ export function SummaryView({ s, videoId, credit, focus, controls, extras, topic
             {s.public_comment.themes.length > 0 && `: ${s.public_comment.themes.join("; ")}`}
           </p>
         </div>
-        {s.people.length > 0 && (
+        {research && s.people.length > 0 && (
           <div>
             <IconHeading icon="Users" className="mb-1">Who was involved</IconHeading>
             <ul className="text-sm">
@@ -343,12 +348,14 @@ export function SummaryView({ s, videoId, credit, focus, controls, extras, topic
         )}
       </div>
 
-      <details className="rounded-lg border border-stone-200 bg-white p-4">
-        <summary className="cursor-pointer font-medium">More detail</summary>
-        <div className="mt-3 space-y-3 text-sm leading-relaxed text-stone-700"><Paragraphs text={s.detailed_summary} /></div>
-      </details>
+      {research && (
+        <details className="rounded-lg border border-stone-200 bg-white p-4">
+          <summary className="cursor-pointer font-medium">More detail</summary>
+          <div className="mt-3 space-y-3 text-sm leading-relaxed text-stone-700"><Paragraphs text={s.detailed_summary} /></div>
+        </details>
+      )}
 
-      {s.caveats.length > 0 && (
+      {research && s.caveats.length > 0 && (
         <p className="text-xs text-stone-500">Caveats: {s.caveats.join(" ")}</p>
       )}
     </section>
@@ -360,7 +367,7 @@ export function SummaryView({ s, videoId, credit, focus, controls, extras, topic
  * falls in the video (a bar with one numbered segment per item; a segment jumps to the item). Every count is a
  * shortcut to items listed right below, so nothing here is only here.
  */
-function Glance({ s, stillOpen }: { s: MeetingSummary; stillOpen: boolean }) {
+function Glance({ s, stillOpen, research }: { s: MeetingSummary; stillOpen: boolean; research: boolean }) {
   const items = s.items.map((it, i) => ({ it, i })).filter((x) => !x.it.editor_removed);
   if (items.length < 2) return null;
   const voted = items.filter((x) => x.it.decision.status === "voted");
@@ -383,7 +390,7 @@ function Glance({ s, stillOpen }: { s: MeetingSummary; stillOpen: boolean }) {
         {stat("Banknote", money.length, money.length === 1 ? "with money" : "with money", jump(money))}
         {stat("ArrowRight", ahead.length, "still to decide", stillOpen ? "#open-after" : jump(ahead))}
       </div>
-      {timed.length >= 2 && end > 0 && (
+      {research && timed.length >= 2 && end > 0 && (
         <div className="mt-4">
           <p className="mb-1 flex items-center gap-1.5 text-xs text-stone-500"><Icon name="Video" size={12} />Where each item first comes up in the video ({clock(fmtClock(end))} long). Tap a number to jump to the item.</p>
           {/* Flex, not absolute positions: each segment grows with its length but keeps a tappable minimum width. */}
