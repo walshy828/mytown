@@ -148,6 +148,8 @@ def check_rows(data: dict, pages: dict[int, str], body: str) -> list[str]:
                 errs.append(f"{w}: amount must be a number of dollars")
             elif q and not number_in_quote(a, q):
                 errs.append(f"{w}: amount {a:,.0f} is not printed in the quote")
+        if r.get("priority") not in (None, "priority", "discussion"):
+            errs.append(f"{w}: priority must be 'priority', 'discussion' or null")
         for k in ("asset_year",):
             v = r.get(k)
             if v is not None and not (isinstance(v, int) and 1950 <= v <= 2035):
@@ -188,11 +190,11 @@ def import_files(conn, town_slug: str, paths: list[Path], *, model: str | None =
             conn.execute(
                 """INSERT INTO capital_requests (town_slug, fiscal_year, department, item, amount, stage, funding, article,
                        tm_date, asset_unit, asset_year, note, quote, document_id, page, item_key, item_key_by, item_key_note,
-                       source, model)
-                   VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,'agent',%s)""",
+                       priority, source, model)
+                   VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,'agent',%s)""",
                 (town_slug, r["fiscal_year"], r["department"].strip(), r["item"].strip(), r.get("amount"), r["stage"],
                  r.get("funding"), r.get("article"), r.get("tm_date"), r.get("asset_unit"), r.get("asset_year"),
-                 r.get("note"), _clean(r["quote"]), d, r.get("page"), *k, model))
+                 r.get("note"), _clean(r["quote"]), d, r.get("page"), *k, r.get("priority"), model))
             out["rows"] += 1
         out["documents"] += 1
     conn.commit()

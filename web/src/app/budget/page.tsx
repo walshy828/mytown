@@ -197,15 +197,16 @@ async function Budget() {
   return (
     <div className="space-y-10">
       <PageHeader title="Money: what the town spends, and what it costs you" search={<MoneySearchBox />}
-        intro={<>Your tax bill, where the town&apos;s money comes from (homes, businesses, the state, fees), how close it is to its legal limit on property taxes, what&apos;s pushing costs up, and the loans it&apos;s still paying off.</>} />
+        intro={<>Your tax bill, where the town&apos;s money comes from and where it goes, how close it is to its legal limit on property taxes, what&apos;s pushing costs up, what&apos;s in its savings accounts, and what it plans to buy and borrow.</>} />
 
       <SectionNav items={[
-        { id: "income", label: "Where it comes from" }, { id: "limit", label: "The limit" }, { id: "drivers", label: "What's driving it" },
-        { id: "debt", label: "Debt" }, { id: "explore", label: "Explore the budget" }, { id: "trends", label: "Trends" },
+        { id: "income", label: "Where it comes from" }, { id: "spending", label: "Where it goes" }, { id: "limit", label: "The limit" },
+        { id: "drivers", label: "What's driving it" }, { id: "accounts", label: "Accounts and reserves" }, { id: "capital", label: "Capital and borrowing" },
+        { id: "debt", label: "Loans" }, { id: "explore", label: "Explore the budget" }, { id: "trends", label: "Trends" },
         { id: "meetings", label: "At meetings" }, { id: "topics", label: "Budget topics" },
       ]} />
 
-      <MoneyStory research={deep} />
+      <MoneyStory research={deep} fiscal={fiscal} />
 
       <div id="explore" className="scroll-mt-28 border-t border-stone-200 pt-10">
         <h2 className="font-display text-3xl font-semibold tracking-tight text-[var(--brand-ink)]">Explore the budget</h2>

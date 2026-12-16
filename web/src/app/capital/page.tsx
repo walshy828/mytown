@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { BondPlan, DebtOutlook, Fy28List, Fy28Pending, PriorityBadge } from "@/components/capital-outlook";
 import { OpenGaps } from "@/components/open-gaps";
 import { Empty, Loading, PageHeader, Section } from "@/components/ui";
 import { Icon, StatusPill } from "@/components/visual";
 import { type CapRow, type Entry, STAGE_LABEL, citeHref, getCapital } from "@/lib/capital";
 import { usd } from "@/lib/fmt";
 import { getGaps } from "@/lib/gaps";
+import { getMoneyPlan } from "@/lib/money-plan";
 import { getView } from "@/lib/view";
 
 export const metadata = { title: "Capital plan" };
@@ -30,7 +32,12 @@ export default function CapitalPage({ searchParams }: PageProps<"/capital">) {
 }
 
 async function Ledger({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const [{ years, byYear, putOff, comebacks }, sp, gaps] = await Promise.all([getCapital(), searchParams, getGaps({ page: "capital" })]);
+  const [{ years, byYear, putOff, comebacks }, sp, gaps, view] = await Promise.all([getCapital(), searchParams, getGaps({ page: "capital" }), getView()]);
+  const research = view === "research";
+  const plan = getMoneyPlan();
+  // The year whose list the capital committee has marked (P / PD): the one heading to the next Town Meeting.
+  const nextFy = Math.max(0, ...[...byYear.entries()].filter(([, es]) => es.some((e) => e.priority)).map(([y]) => y));
+  const nextEntries = nextFy ? byYear.get(nextFy) ?? [] : [];
   if (!years.length) return <Empty>No capital items have been read from the records yet.</Empty>;
   const asked = Number(Array.isArray(sp.fy) ? sp.fy[0] : sp.fy);
   const fy = years.some((y) => y.fy === asked) ? asked : (years.find((y) => y.votedItems > 0) ?? years[0]).fy;
@@ -40,6 +47,29 @@ async function Ledger({ searchParams }: { searchParams: Promise<Record<string, s
 
   return (
     <div className="space-y-10">
+      {nextFy > 0 && (
+        <Section id="next" title={`${fyLabel(nextFy)}: the list heading to Town Meeting`}
+          action={<Link href={`/capital?fy=${nextFy}#year`} className="text-sm text-[var(--brand)] hover:underline">Every {fyLabel(nextFy)} item →</Link>}>
+          <Fy28List entries={nextEntries} plan={plan} />
+          <div className="mt-5"><Fy28Pending entries={nextEntries} /></div>
+        </Section>
+      )}
+
+      {plan && (
+        <Section id="borrowing" title="Borrowing: what's planned and what's already owed"
+          action={<Link href="/budget#capital" className="text-sm text-[var(--brand)] hover:underline">What it means for the budget →</Link>}>
+          <p className="mb-3 max-w-3xl text-sm text-stone-600">
+            Big projects (school buildings, roofs, HVAC, fire engines, water tanks) are paid for by borrowing and repaid over 5 to 20 years.
+            The capital committee&apos;s ten-year plan lists every project departments expect to borrow for; it assumes every request is
+            approved, so it is the most it could be, not a decision.
+          </p>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <BondPlan plan={plan} research={research} />
+            <DebtOutlook plan={plan} research={research} />
+          </div>
+        </Section>
+      )}
+
       <Section title="Year by year">
         <p className="mb-3 max-w-3xl text-sm text-stone-600">
           The total Town Meeting voted for capital items each fiscal year, as far as the records the site holds show.
@@ -138,6 +168,7 @@ async function Ledger({ searchParams }: { searchParams: Promise<Record<string, s
                     </div>
                     <div className="flex items-center gap-2">
                       {e.amount != null && <span className="tabular-nums text-stone-800">{full(e.amount)}</span>}
+                      {e.priority && <PriorityBadge p={e.priority} />}
                       <StatusPill kind={STAGE_LABEL[e.outcome].kind}>{STAGE_LABEL[e.outcome].label}</StatusPill>
                     </div>
                   </li>
@@ -150,13 +181,13 @@ async function Ledger({ searchParams }: { searchParams: Promise<Record<string, s
 
       {gaps.length > 0 && (
         <Section title="Questions the record doesn't answer yet">
-          <OpenGaps gaps={gaps} research={(await getView()) === "research"} />
+          <OpenGaps gaps={gaps} research={research} />
         </Section>
       )}
 
       <p className="max-w-3xl text-xs text-stone-500">
-        Read from Town Meeting warrants and minutes, Advisory Committee reports, capital approval lists and the town&apos;s
-        annual reports. An item can appear on several pages (the warrant, then the vote); each line lists them all. The
+        Read from Town Meeting warrants and minutes, Advisory Committee reports, capital approval lists, the capital
+        committee&apos;s presentations and the town&apos;s annual reports. An item can appear on several pages (the warrant, then the vote); each line lists them all. The
         same need is followed across years only where a person or the site&apos;s editor has matched them, using unit
         numbers or wording the records print.
       </p>

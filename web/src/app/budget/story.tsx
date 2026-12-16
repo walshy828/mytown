@@ -6,6 +6,13 @@ import { Section } from "@/components/ui";
 import { MoneyIn } from "./income";
 import { usd } from "@/lib/fmt";
 import { getAverageHome, getDebt, getOutlook, perHome, srcUrl } from "@/lib/money";
+import { BondPlan, DebtOutlook, Fy28List, SpendTrend } from "@/components/capital-outlook";
+import { TownAccounts } from "@/components/town-accounts";
+import { ShareBar, ThenNowTable } from "@/app/about/parts";
+import { getCapital } from "@/lib/capital";
+import type { FiscalPoint } from "@/lib/dashboard";
+import { getMoneyPlan } from "@/lib/money-plan";
+import { spendingByGroup, spendingFinding, SPENDING_GROUPS, thenVsNow } from "@/lib/town-numbers";
 
 const fy = (y: number) => `FY${String(y).slice(-2)}`;
 const dollars = (n: number) => `${n < 0 ? "−" : ""}$${Math.abs(Math.round(n)).toLocaleString("en-US")}`;
@@ -15,18 +22,84 @@ function SourceNote({ children }: { children: React.ReactNode }) {
   return <p className="mt-3 text-xs leading-relaxed text-stone-400">{children}</p>;
 }
 
-/** The Money page's story: your bill → the limit → what's driving it → what we owe. */
-export async function MoneyStory({ research }: { research: boolean }) {
-  const [o, debt, home] = [getOutlook(), getDebt(), await getAverageHome()];
+/** The Money page's story: your bill → where it comes from → where it goes → the limit → what's driving it →
+ * the town's accounts → capital and borrowing → what we owe. "Where it goes" uses Town by the numbers' groups. */
+export async function MoneyStory({ research, fiscal }: { research: boolean; fiscal: Map<string, FiscalPoint[]> }) {
+  const [o, debt, home, plan, cap] = [getOutlook(), getDebt(), await getAverageHome(), getMoneyPlan(), await getCapital()];
   const cur = currentFY();
   return (
     <div className="space-y-14">
       {home && <YourBill home={home} o={o} cur={cur} />}
       <MoneyIn research={research} />
+      <WhereItGoes fiscal={fiscal} research={research} />
       {o && <Limit o={o} home={home} cur={cur} />}
       {o && <Drivers o={o} research={research} />}
+      <Section id="accounts" title="The town's accounts: free cash, reserves and the rest">
+        <TownAccounts fiscal={fiscal} plan={plan} research={research} />
+      </Section>
+      {plan && <Capital plan={plan} cap={cap} research={research} />}
       {debt && <Debt debt={debt} o={o} home={home} cur={cur} research={research} />}
     </div>
+  );
+}
+
+/** General fund spending in Town by the numbers' seven groups (state Schedule A: what was actually spent). */
+function WhereItGoes({ fiscal, research }: { fiscal: Map<string, FiscalPoint[]>; research: boolean }) {
+  const t = thenVsNow(fiscal);
+  if (!t) return null;
+  const now = spendingByGroup(fiscal, t.now);
+  const finding = spendingFinding(t);
+  return (
+    <Section id="spending" title="Where it goes">
+      <p className="-mt-1 mb-4 max-w-3xl text-stone-600">
+        What the general fund actually spent, in the same seven groups as <Link href="/about#money" className="text-[var(--brand)] hover:underline">Town by the numbers</Link>.
+        {finding && <> {finding}</>}
+      </p>
+      <div className="grid gap-4 md:grid-cols-2">
+        <ShareBar title={`Where each dollar went, ${fy(t.now)}`} subtitle={`${usd(t.total.now)} of general fund spending`}
+          items={SPENDING_GROUPS.flatMap((g) => (now.has(g.id) ? [{ label: g.label.replace(/ \(.*\)/, ""), value: now.get(g.id)! }] : []))} />
+        <ThenNowTable t={t} />
+      </div>
+      <p className="mt-3 max-w-3xl text-xs leading-relaxed text-stone-500">
+        Source: MA Division of Local Services, Schedule A (general fund, as filed by the town after the year closed). Water,
+        Community Preservation and other separate funds aren&apos;t included. {research ? "The budget the town votes before the year starts is under Explore the budget below; its categories differ slightly." : ""}
+      </p>
+    </Section>
+  );
+}
+
+type Cap = Awaited<ReturnType<typeof getCapital>>;
+type Plan = NonNullable<ReturnType<typeof getMoneyPlan>>;
+
+/** Capital kept apart from the operating budget: cash capital each year, the next list, and borrowing. */
+function Capital({ plan, cap, research }: { plan: Plan; cap: Cap; research: boolean }) {
+  const nextFy = Math.max(0, ...[...cap.byYear.entries()].filter(([, es]) => es.some((e) => e.priority)).map(([y]) => y));
+  const next = nextFy ? cap.byYear.get(nextFy) ?? [] : [];
+  const d = plan.capital.debt_outlook, b = plan.capital.bond_plan;
+  return (
+    <Section id="capital" title="Capital and borrowing">
+      <p className="-mt-1 mb-4 max-w-3xl text-stone-600">
+        Capital is the money for things that last: vehicles, equipment, roofs, school buildings, water tanks. Smaller items are
+        paid in cash from the year&apos;s budget; big ones are borrowed and repaid over years as <strong>debt service</strong>,
+        which then sits in the operating budget for a decade or more. General fund debt payments already approved rise
+        from {usd(d.funds[0].values[0])} in {fy(d.years[0])} to {usd(d.funds[0].values[1])} in {fy(d.years[1])}, before any of
+        the {usd(b.total)} of new borrowing proposed for the next ten years.
+      </p>
+      <div className="space-y-6">
+        <SpendTrend plan={plan} />
+        {next.length > 0 && (
+          <div>
+            <h3 className="mb-2 font-display text-xl font-semibold text-stone-900">{fy(nextFy)} capital requests</h3>
+            <Fy28List entries={next} plan={plan} compact={!research} />
+            <Link href="/capital#next" className="mt-2 inline-block text-sm font-medium text-[var(--brand)] hover:underline">Every item, and what was put off in past years →</Link>
+          </div>
+        )}
+        <div className="grid gap-4 lg:grid-cols-2">
+          <DebtOutlook plan={plan} research={research} />
+          <BondPlan plan={plan} research={research} />
+        </div>
+      </div>
+    </Section>
   );
 }
 
@@ -169,7 +242,7 @@ function Debt({ debt, o, home, cur, research }: {
   const futTotal = fut ? fut.rows.reduce((a, r) => a + r.principal, 0) : null;
   const lastYear = fut ? Math.max(...fut.rows.map((r) => r.to)) : null;
   return (
-    <Section id="debt" title="What we're paying off">
+    <Section id="debt" title="Each loan the town is paying off">
       <div className="mb-6 grid gap-4 md:grid-cols-3">
         <div className="rounded-2xl border border-stone-200 bg-white p-5">
           <p className="text-sm text-stone-500">Debt payments this year ({fy(debt.year)})</p>
@@ -217,7 +290,7 @@ function Debt({ debt, o, home, cur, research }: {
           <div className="space-y-3 text-[15px] leading-relaxed text-stone-700">
             <p>The audited statements show the town&apos;s general bonds fully repaid by <strong>{lastYear ? fy(lastYear) : "—"}</strong>, with payments falling steadily as older bonds retire.</p>
             {o && o.years.length > 1 && (
-              <p>But the town&apos;s outlook has debt payments rising to <strong>{usd(o.spendingDrivers.find((d) => d.label === "Debt payments")?.to ?? 0)}</strong> in {fy(o.years[o.last])},
+              <p>But the town&apos;s outlook has debt payments rising to <strong>{usd(o.spendingDrivers.find((d) => d.label === "Debt service")?.to ?? 0)}</strong> in {fy(o.years[o.last])},
                 as newer borrowing starts to be repaid.</p>
             )}
             <Link href="/topics/capital-plan" className="inline-block font-medium text-[var(--brand)] hover:underline">See the capital plan →</Link>

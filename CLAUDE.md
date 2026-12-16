@@ -137,6 +137,21 @@ information gaps turned into questions for boards, and a capital ledger of defer
   Pin / Hide / Clear, each picking the week again through the worker API action `radar`), or the CLI `--pin REF` /
   `--hide REF` / `--clear REF` (REF = `topic:<id>`, `capital:<row id>`, `gap:<key>`).
 
+## Money page: capital outlook and the town's accounts
+
+- `/budget` sections: your bill, where it comes from, where it goes (Town by the numbers' seven groups, `SPENDING_GROUPS`
+  in `lib/town-numbers.ts`), the limit, drivers (labels follow the same groups where the revenue sheet allows), the
+  town's accounts (`components/town-accounts.tsx`), capital and borrowing (`components/capital-outlook.tsx`, shared with
+  `/capital`), then each loan.
+- Hand-kept, cited: `towns/southborough-ma/money_plan.yaml` (CIPC spend trend, FY28 totals, 10-year debt outlook, bond
+  plan, draft reserve-policy targets, latest figures said at meetings) → `cd worker && .venv/bin/python -m towndigest.money_plan`
+  (writes `web/content/money/plan.json`; `--check` with `DATABASE_URL` confirms every figure is printed on its cited page).
+  Update it after each CIPC presentation and each free cash certification. Account balances (free cash, stabilization,
+  levy room) come live from the Databank.
+- The capital ledger's `priority` column (migration 0042) holds the CIPC's marks: `priority` (P) or `discussion` (PD,
+  priority with discussion). Set by a person from the slide (the text layer loses the checkboxes); `/capital` shows the
+  marked year as "the list heading to Town Meeting".
+
 ## Enhanced transcripts (Whisper + speakers, on the Mac)
 
 YouTube auto-captions are the default transcripts. For chosen meetings, `tools/mac-transcribe` re-transcribes the

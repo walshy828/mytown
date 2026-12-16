@@ -39,13 +39,14 @@ export type Outlook = {
   source: Source;
 };
 
+/** Labels follow Town by the numbers' groups (lib/town-numbers.ts SPENDING_GROUPS) where the revenue sheet allows: it
+ * doesn't split town departments into public safety, public works and general government, so they stay together. */
 const SPEND_GROUPS: { label: string; note: string; match: (r: RevRow) => boolean }[] = [
-  { label: "Schools", note: "Southborough K-8, Algonquin regional and Assabet", match: (r) => r.label === "SCHOOLS BUDGET" },
-  { label: "Employee benefits", note: "Health insurance, pensions and Medicare for town and school staff", match: (r) => r.label === "EMPLOYEE BENEFITS" },
-  { label: "Debt payments", note: "Paying back money borrowed for buildings, trucks and land", match: (r) => /DEBT & INTEREST|LEASE DEBT/.test(r.label) },
-  { label: "Town departments", note: "Police, fire, public works, library, town hall and the rest", match: (r) => r.label === "TOWN BUDGET" },
-  { label: "Equipment and one-off items", note: "Capital and budget articles voted at Town Meeting", match: (r) => /CAPITAL ARTICLES|BUDGET ARTICLES/.test(r.label) },
-  { label: "Insurance", note: "General liability insurance", match: (r) => /LIABILITY/.test(r.label) },
+  { label: "Education", note: "Southborough K-8, Algonquin regional and Assabet", match: (r) => r.label === "SCHOOLS BUDGET" },
+  { label: "Fixed costs (benefits, insurance)", note: "Health insurance, pensions and Medicare for town and school staff, and liability insurance", match: (r) => r.label === "EMPLOYEE BENEFITS" || /LIABILITY/.test(r.label) },
+  { label: "Debt service", note: "Paying back money borrowed for buildings, roads, trucks and land", match: (r) => /DEBT & INTEREST|LEASE DEBT/.test(r.label) },
+  { label: "Town departments", note: "Public safety, public works, general government, library, recreation and the rest", match: (r) => r.label === "TOWN BUDGET" },
+  { label: "Capital and one-off articles", note: "Vehicles, equipment and building work paid in cash, and other articles voted at Town Meeting", match: (r) => /CAPITAL ARTICLES|BUDGET ARTICLES/.test(r.label) },
   { label: "State charges and reserves", note: "County and state assessments, and the overlay for abatements", match: (r) => r.section === "charges" && !r.label.startsWith("TOTAL") },
 ];
 

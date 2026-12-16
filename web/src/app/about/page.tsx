@@ -16,9 +16,16 @@ import {
 } from "@/lib/town-numbers";
 import { getView } from "@/lib/view";
 import { Icon } from "@/components/visual";
+import { Term } from "@/components/help";
 import { CTHRU, getStatePayments, getStudentsDoing, HOME, schoolYear, stateAid, stateAidFinding } from "@/lib/state-data";
 
-import { Finding, MovingNow, Notes, ShareBar, ThenNowTable } from "./parts";
+import {
+  businessShare, chapter70, cherryFinding, cherryLines, cherryYears, debtEqvPct, debtFinding, debtPerCapita, debtServicePct, debtSeries,
+  stabilizationFinding, stabilizationPct, stabilizationSeries, tidyVoteText, votesFinding,
+} from "@/lib/databank";
+import { getProp25Votes } from "@/lib/prop25";
+
+import { CherryTable, Finding, MovingNow, Notes, ShareBar, ThenNowTable, VotesTable } from "./parts";
 
 export const metadata = { title: "Town by the numbers" };
 
@@ -46,9 +53,9 @@ const HELP: Record<string, ChartHelp> = {
   parcels: { what: "Count of taxable single-family properties. A rough measure of how fast the town has added houses.", why: "More homes widen the tax base, which can slow the growth of each bill, but also adds students and service demand.", lean: "neutral" },
 };
 async function About() {
-  const [demo, fiscal, school, enroll, peerUnits, peerPop, doing, payments] = await Promise.all([
+  const [demo, fiscal, school, enroll, peerUnits, peerPop, doing, payments, votes] = await Promise.all([
     getDemographics(), getFiscalMetrics(), getSchoolStats(), getDistrictEnrollment(), getPeerSeries("building-permits:units"), getPeerSeries("census:population"),
-    getStudentsDoing(), getStatePayments()]);
+    getStudentsDoing(), getStatePayments(), getProp25Votes()]);
   // `home` = the town's own metric name when it differs from the peer one; `calendar` = a calendar year, not a fiscal year.
   const PEER_METRICS: { metric: string; title: string; fmt: Fmt; home?: string; calendar?: boolean }[] = [
     { metric: "census:population", title: "Population", fmt: num, home: "population", calendar: true },
@@ -161,6 +168,18 @@ async function About() {
   const income = at(demo.get("median-household-income"));
   const absNow = doing?.absence.get(HOME)?.at(-1);
   const aid = stateAid(payments);
+  // ---- Databank: votes past Proposition 2½, business share of the levy, debt, stabilization, cherry sheets ----
+  const voteLine = votesFinding(votes);
+  const biz = businessShare(fiscal);
+  const debt = debtSeries(fiscal), debtNow = debt.at(-1);
+  const debtPer = debtPerCapita(fiscal), debtSvc = debtServicePct(fiscal), debtEqv = debtEqvPct(fiscal);
+  const debtLine = debtFinding(fiscal);
+  const stab = stabilizationSeries(fiscal), stabPct = stabilizationPct(fiscal), stabLine = stabilizationFinding(fiscal);
+  const cherry = cherryYears(fiscal), ch70 = chapter70(fiscal);
+  const cherryLine = cherryFinding(cherry, ch70);
+  const cherryNow = cherry.at(-1);
+  const cherryPts = (f: (c: (typeof cherry)[number]) => number) => cherry.map((c) => ({ label: fy2(c.fy), value: f(c) }));
+  const hasAid = !!aid || cherry.length > 1;
   const spendYear = t?.now;
   const taxYear = billNow?.fiscal_year;
 
@@ -171,7 +190,7 @@ async function About() {
       </PageHeader>
 
       <SectionNav items={[
-        { id: "glance", label: "At a glance" }, { id: "money", label: "Where the money goes" }, ...(aid ? [{ id: "state-aid", label: "State aid" }] : []), { id: "taxes", label: "Taxes" },
+        { id: "glance", label: "At a glance" }, { id: "money", label: "Where the money goes" }, ...(hasAid ? [{ id: "state-aid", label: "State aid" }] : []), { id: "taxes", label: "Taxes" },
         { id: "reserves", label: "Savings and debt" }, { id: "schools", label: "Schools" }, { id: "people", label: "People and homes" },
         { id: "peers", label: "Nearby towns" },
       ]} />
@@ -230,10 +249,31 @@ async function About() {
         </Section>
       )}
 
-      {aid && (
+      {hasAid && (
         <Section id="state-aid" title="State aid">
-          <Finding>{stateAidFinding(aid)}</Finding>
-          <div className="grid gap-4 md:grid-cols-[minmax(0,16rem)_1fr]">
+          <Finding>{[aid ? stateAidFinding(aid) : null, cherryLine].filter(Boolean).join(" ")}</Finding>
+          {cherry.length > 1 && cherryNow && (
+            <div className="mb-4">
+              <p className="mb-3 max-w-3xl text-sm text-stone-600">
+                <strong className="font-medium text-stone-800"><Term k="cherry-sheet">The cherry sheet</Term></strong> is the state&apos;s yearly list of what it will send the town and what it will charge it.
+                Net aid is the money coming in minus the charges going out.
+              </p>
+              <div className="grid gap-4 md:grid-cols-2">
+                <LineChart title="Net state aid" subtitle="Aid to the town minus state charges, per the cherry sheet" points={cherryPts((c) => c.net)} fmt="usd" zeroBased source={src("DLS Municipal Databank, cherry sheets (the newest year is the state's estimate)")}
+                  help={{ what: "What the state sends the town (mostly school aid) minus what it charges back (such as the MBTA, charter school tuition and mosquito control).", why: "Net aid is money the town doesn't have to raise from property taxes. If it falls, taxes or cuts have to cover the gap.", good: "Rising net aid helps the budget; it grows when the state's school aid formula pays more.", watch: "Charges can grow faster than aid, especially charter school tuition and transit.", lean: "up-good", upMeans: "the state is covering more of the town's costs", downMeans: "the town has to cover more itself" }} />
+                {ch70.length > 1 && <LineChart title="Chapter 70 school aid" subtitle="The state's main aid for local schools" points={ch70.map(fyLabel)} fmt="usd" zeroBased source={src("DLS Municipal Databank, cherry sheets")}
+                  help={{ what: "Chapter 70 is the state's formula aid for K-12 schools. It is most of the aid the town receives.", why: "It decides how much of the schools' cost the state covers before local taxes do.", good: "Rising Chapter 70 aid reduces the pressure on local taxes.", watch: "A town with high property wealth, like Southborough, gets little more than a minimum increase each year.", lean: "up-good", upMeans: "the state pays more of the school bill", downMeans: "the state pays less of the school bill" }} />}
+              </div>
+              {research && (
+                <div className="mt-4 grid gap-4 md:grid-cols-2">
+                  <CherryTable title={`Aid coming to the town, ${fy2(cherryNow.fy)} cherry sheet`} lines={cherryLines(fiscal, cherryNow.fy, "receipts")} />
+                  <CherryTable title={`Charges going to the state, ${fy2(cherryNow.fy)} cherry sheet`} lines={cherryLines(fiscal, cherryNow.fy, "charges")} />
+                </div>
+              )}
+              {research && <Notes source="MA Division of Local Services, Municipal Databank cherry sheets (Receipts, Assessments and Charges)" cant="The newest year is the state's estimate and can change when the state budget is final. Cherry sheet aid and the CTHRU payments below are different counts: one is the state's plan, the other is what it actually paid, including grants." />}
+            </div>
+          )}
+          {aid && <div className="grid gap-4 md:grid-cols-[minmax(0,16rem)_1fr]">
             <Stat label={`Paid by the state, FY${aid.year}`} value={<><span aria-hidden className="mr-0.5 text-stone-400">$</span>{Math.round(aid.total).toLocaleString("en-US")}</>}
               note={`${aid.payments.toLocaleString("en-US")} payments, July ${aid.year - 1} to June ${aid.year}`} />
             {research && (
@@ -253,11 +293,11 @@ async function About() {
                 </table>
               </Card>
             )}
-          </div>
-          <p className="mt-3 text-xs text-stone-500">
+          </div>}
+          {aid && <p className="mt-3 text-xs text-stone-500">
             Includes grants and one-time money; the latest fiscal year is partial{aid.partialYear ? ` (FY${aid.partialYear} is not counted above)` : ""}.
             {research && <> Source: <a className="underline" href={CTHRU.url} target="_blank" rel="noreferrer">{CTHRU.name}</a>, payments to the Town of Southborough, state fiscal years run July to June.</>}
-          </p>
+          </p>}
         </Section>
       )}
 
@@ -268,6 +308,9 @@ async function About() {
           {resNow && <Stat label="Residential rate per $1,000" value={rate(resNow.value)} />}
           {billPct?.at(-1) && <Stat label="Bill as share of income" value={`${billPct.at(-1)!.value.toFixed(1)}%`} note="per-capita income" />}
           {roomNow && <Stat label="Unused taxing room" value={usd(roomNow.value)} />}
+          {biz && <Stat label={`Businesses' share of the levy, FY${biz.now.fiscal_year}`} value={`${biz.now.value.toFixed(1)}%`}
+            note={biz.then ? `${biz.then.value.toFixed(1)}% in FY${biz.then.fiscal_year}; the rest is paid by homes` : "the rest is paid by homes"}
+            help="The share of all property tax dollars paid by commercial, industrial and business equipment property. A higher share means homes carry less." />}
         </div>
         {roomNow && <p className="mb-4 max-w-3xl text-sm text-stone-600"><strong className="font-medium text-stone-800">Unused taxing room</strong> is how much more the town could raise in property taxes under Proposition 2½ without a vote of the voters. Less room means a bigger budget increase would need an override.</p>}
         <div className="grid gap-4 md:grid-cols-2">
@@ -289,26 +332,67 @@ async function About() {
               help={{ what: "The levy is the total property tax the town raised; the limit is the most it may raise under Proposition 2½ without an override. The shaded gap is the unused taxing room.", why: "It shows how close the town is to its ceiling.", lean: "neutral" }} />}
           </>}
         </div>
+        {research && biz && biz.pts.length > 1 && (
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            {line("Business share of the property tax levy", "Commercial, industrial and personal property ÷ total levy", biz.pts.map(fyLabel), pct,
+              { what: "The share of the levy paid by business property (commercial, industrial, and equipment owned by businesses). The rest comes from homes and open space.", why: "A bigger business share means less of the town's tax bill lands on homeowners.", good: "A rising share eases the load on homes.", watch: "A share that falls while the town grows can mean homes are carrying more of the cost.", lean: "up-good", upMeans: "businesses pay a bigger part of the levy", downMeans: "homes pay a bigger part of the levy" }, DLS)}
+          </div>
+        )}
+        {votes.length > 0 && (
+          <div className="mt-6">
+            <h3 className="mb-2 flex items-center gap-1.5 font-semibold text-stone-900"><Icon name="Vote" size={16} className="text-[var(--brand)]" />Votes to go beyond Proposition 2½</h3>
+            {voteLine && <Finding>{voteLine}</Finding>}
+            <VotesTable votes={research ? votes : votes.slice(0, 5)} scroll={research} />
+            {!research && votes.length > 5 && <p className="mt-2 text-xs text-stone-500">The latest 5 of {votes.length} votes since {votes.at(-1)!.vote_date.slice(0, 4)}. Switch to Research for all of them.</p>}
+            {research && <Notes source="DLS Municipal Databank, Proposition 2½ votes (override, debt exclusion and capital exclusion reports)" />}
+          </div>
+        )}
         {research && <Notes source={`${DLS} (average single-family tax bill, tax rates by class, levy limit)`}
           cant={`Averages hide the spread: a bill is an average of single-family homes, not any one household. ${real ? "Switch to inflation-adjusted dollars on the Money page to compare years." : ""}`.trim()} />}
       </Section>
 
-      {(freeCash?.length ?? 0) > 0 && (
+      {((freeCash?.length ?? 0) > 0 || debtNow || stab.length > 0) && (
         <Section id="reserves" title="Savings and debt" action={<Link href="/learn" className="text-sm text-[var(--brand)] hover:underline">What is free cash? →</Link>}>
-          {reserveLine && <Finding>{reserveLine}</Finding>}
+          {(reserveLine || stabLine) && <Finding>{[reserveLine, stabLine].filter(Boolean).join(" ")}</Finding>}
           <div className="grid gap-4 md:grid-cols-2">
             {line("Free cash", "Certified savings as of July 1", fyPts(freeCash), usd, { what: "Free cash is money left over from the last year (unspent budget and extra revenue) that the state certifies each July. The town can spend it with a Town Meeting vote.", why: "It pays for one-time costs without borrowing or raising taxes, so it is the town's cushion.", lean: "neutral" }, DLS, true)}
+            {stab.length > 1 && <LineChart title="Stabilization fund" subtitle="Rainy-day savings, all stabilization funds" points={fyPts(stab)} fmt="usd" zeroBased source={src(`${DLS}, stabilization funds`)}
+              help={{ what: "The balance of the town's stabilization funds: savings set aside for emergencies and big needs, which Town Meeting can spend only by a two-thirds vote.", why: "It is the town's cushion for a bad year or a large one-time cost.", good: "A bigger balance, compared with the budget, means more room to absorb a shock.", watch: "A fund that shrinks while the budget grows is a cushion getting thinner.", lean: "up-good", upMeans: "a bigger cushion", downMeans: "a thinner cushion" }} />}
+            {stabPct.length > 1 && <LineChart title="Stabilization fund as a share of the budget" subtitle="Fund balance ÷ operating budget" points={fyPts(stabPct)} fmt="pct" zeroBased source={src(`${DLS}, stabilization funds`)}
+              help={{ what: "The stabilization balance compared with the size of the budget, so years of different size can be compared.", why: "Rating agencies and the state's advice look at the cushion as a share of the budget, not in dollars.", good: "Many towns aim for 5% or more.", watch: "Under 2% leaves little cushion.", lean: "up-good", upMeans: "a bigger cushion relative to spending", downMeans: "a thinner cushion relative to spending" }} />}
             {research && line("Free cash as a share of the budget", "Certified free cash ÷ operating budget", fyPts(freeCashPct, 100), pct, { what: "Free cash compared with the size of the budget, so years of different size can be compared.", why: "A common rule of thumb is to keep free cash around 3–5% of the budget; the state does not set a minimum.", lean: "neutral" }, DLS)}
           </div>
-          {research && (
-            <>
-              <Card className="mt-4 border-dashed text-sm text-stone-600">
-                <p className="flex items-center gap-1.5 font-medium text-stone-800"><Icon name="CircleDashed" size={15} />Still to come</p>
-                <p className="mt-1">Debt owed, debt per resident and rainy-day (stabilization) funds arrive with the next state data import.</p>
-              </Card>
-              <Notes source={`${DLS} (certified free cash, levy limit)`} />
-            </>
+          {debtNow && (
+            <div className="mt-8">
+              <h3 className="mb-2 flex items-center gap-1.5 font-semibold text-stone-900"><Icon name="Landmark" size={16} className="text-[var(--brand)]" />Debt</h3>
+              {debtLine && <Finding>{debtLine}</Finding>}
+              {(() => {
+                // Outstanding debt counts only money already borrowed: say which recent approvals aren't in it yet.
+                const since = `${new Date().getFullYear() - 3}-01-01`;
+                const recent = votes.filter((v) => v.kind === "debt_exclusion" && v.won && v.vote_date >= since);
+                return (
+                  <p className="mb-3 max-w-3xl text-sm text-stone-600">
+                    This counts only money the town has already borrowed. Borrowing that voters or Town Meeting approved but the
+                    town hasn&apos;t taken out yet is not in it{recent.length > 0 && <>, such as the {recent.length} debt
+                    exclusion{recent.length > 1 ? "s" : ""} passed since {since.slice(0, 4)} ({recent.map((v) => tidyVoteText(v.description)).join("; ")})</>},
+                    and neither is any new borrowing for a school building.
+                  </p>
+                );
+              })()}
+              <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+                <Stat label={`Debt owed, FY${debtNow.fiscal_year}`} value={usd(debtNow.value)} note="long-term debt outstanding" />
+                {debtPer.at(-1) && <Stat label="Debt per resident" value={fullUsd(debtPer.at(-1)!.value)} note={`FY${debtPer.at(-1)!.fiscal_year}`} />}
+                {debtSvc.at(-1) && <Stat label="Debt payments, share of budget" value={`${debtSvc.at(-1)!.value.toFixed(1)}%`} note={`FY${debtSvc.at(-1)!.fiscal_year}, general fund`} />}
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                {line("Debt owed", "Long-term debt outstanding at year end", fyPts(debt), usd, { what: "What the town still owes on bonds and loans, such as for schools and the public safety building, as it reported to the state.", why: "Borrowing spreads the cost of big projects over many years, and the payments come out of future budgets.", good: "Falling debt means payments are shrinking; some debt is normal for a growing town.", watch: "New projects can push it up quickly. Much of it is paid by voter-approved debt exclusions, on top of the normal levy limit.", lean: "up-bad", upMeans: "the town owes more", downMeans: "the town owes less" }, DLS, true)}
+                {line("Debt payments as a share of the budget", "General fund debt payments ÷ total budget", fyPts(debtSvc), pct, { what: "How much of each budget dollar goes to paying back borrowed money (principal and interest).", why: "Money spent on debt payments can't be spent on services.", good: "Lower leaves more for services.", watch: "Many finance advisors treat 10% or more as a heavy load.", lean: "up-bad", upMeans: "more of the budget goes to past borrowing", downMeans: "more of the budget is free for services" }, DLS, true)}
+                {research && line("Debt per resident", "Debt owed ÷ population", fyPts(debtPer), fullUsd, { what: "Debt owed divided by the number of residents the state counts.", why: "It puts the debt in terms of what each resident would owe if it were paid at once.", lean: "up-bad", upMeans: "each resident's share of debt is larger", downMeans: "each resident's share is smaller" }, DLS, true)}
+                {research && line("Debt compared with the value of all property", "Debt owed ÷ equalized value", fyPts(debtEqv), pct, { what: "Debt owed as a share of the state's estimate of what all taxable property in town is worth.", why: "A town with a big, growing tax base can carry more debt with less strain.", good: "Lower is lighter; state law caps borrowing at 5% for most towns.", lean: "up-bad", upMeans: "debt is growing faster than the tax base", downMeans: "the tax base is carrying the debt more easily" }, DLS, true)}
+              </div>
+            </div>
           )}
+          {research && <Notes source={`${DLS} (certified free cash, levy limit, stabilization funds, long-term debt)`} cant="Debt shown is what the town reports in Schedule A, not the regional school district's own debt, which Southborough pays for through its Algonquin assessment." />}
         </Section>
       )}
 

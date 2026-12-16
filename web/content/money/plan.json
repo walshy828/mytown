@@ -1,0 +1,512 @@
+{
+ "town": "southborough-ma",
+ "as_of": "2026-12-15",
+ "capital": {
+  "title": "CIPC update to the Select Board and Advisory, December 2026",
+  "cite": {
+   "doc": 1925,
+   "page": 15,
+   "href": "/documents/1925?page=15"
+  },
+  "caveat": {
+   "text": "Reflects the committee's process as of December 7, 2026. It does not include later school updates or the Select Board's direction on phasing.",
+   "cite": {
+    "doc": 1925,
+    "page": 18,
+    "href": "/documents/1925?page=18"
+   }
+  },
+  "spend_trend": {
+   "cite": {
+    "doc": 1925,
+    "page": 17,
+    "href": "/documents/1925?page=17"
+   },
+   "years": [
+    2028,
+    2027,
+    2026,
+    2025,
+    2024,
+    2023,
+    2022,
+    2021,
+    2020
+   ],
+   "proposed": [
+    2028
+   ],
+   "general_fund": {
+    "capital": [
+     1662295,
+     1094332,
+     1418392,
+     818130,
+     713000,
+     799500,
+     903081,
+     739507,
+     1140345
+    ],
+    "debt": [
+     3683862,
+     2856131,
+     2468560,
+     2108164,
+     1862444,
+     2981001,
+     3102985,
+     3332008,
+     3409370
+    ],
+    "budget": [
+     73560137,
+     71077130,
+     66532051,
+     62433968,
+     58259942,
+     56983269,
+     55512356,
+     53974799,
+     52773634
+    ]
+   },
+   "water_fund": {
+    "capital": [
+     455000,
+     370000,
+     203095,
+     36550,
+     15000,
+     20000,
+     65000,
+     0,
+     0
+    ],
+    "debt": [
+     636576,
+     631036,
+     538711,
+     501755,
+     480537,
+     462776,
+     475732,
+     474010,
+     545977
+    ],
+    "budget": [
+     3589544,
+     3390582,
+     3245584,
+     3121857,
+     2644724,
+     2298490,
+     2074456,
+     1697355,
+     1661267
+    ]
+   },
+   "note": "Does not include over $2.5M spent on capital through ARPA or other PILOT payments each year."
+  },
+  "fy28": {
+   "cite": {
+    "doc": 1925,
+    "page": 21,
+    "href": "/documents/1925?page=21"
+   },
+   "new_requests": 1662295,
+   "maintenance": 150000,
+   "lease": 19500,
+   "total": 1831795,
+   "priority_note": "P = Priority, PD = Priority with discussion. The committee says the projects are not in ranked order.",
+   "later": [
+    {
+     "text": "Finance moved the police cruiser ($78,000) and fire prevention car ($80,000) off the revenue sheet and hopes donations will cover them; one of the two DPW trucks ($275,000) is deferred. The committee advised keeping the items in until the money is confirmed missing.",
+     "cite": {
+      "meeting": 1599,
+      "item": 8,
+      "href": "/meetings/1599?item=8#item-8"
+     }
+    },
+    {
+     "text": "School items were reduced or phased. The sink replacements (about $360,000) can be spread over four years, and the Finn fencing and catch basin was described as $35,000 rather than $100,000.",
+     "cite": {
+      "meeting": 1599,
+      "item": 9,
+      "href": "/meetings/1599?item=9#item-9"
+     }
+    }
+   ]
+  },
+  "debt_outlook": {
+   "cite": {
+    "doc": 1925,
+    "page": 24,
+    "href": "/documents/1925?page=24"
+   },
+   "years": [
+    2028,
+    2029,
+    2030,
+    2031,
+    2032,
+    2033,
+    2034,
+    2035,
+    2036,
+    2037
+   ],
+   "funds": [
+    {
+     "id": "general",
+     "label": "General Fund",
+     "values": [
+      3774726,
+      5287663,
+      5471390,
+      5707833,
+      5788121,
+      5564475,
+      5364919,
+      5188523,
+      4959040,
+      4839492
+     ]
+    },
+    {
+     "id": "cpc",
+     "label": "Community Preservation (CPC)",
+     "values": [
+      294371,
+      284955,
+      276038,
+      267121,
+      259305,
+      247088,
+      240021,
+      232955,
+      225832,
+      219083
+     ]
+    },
+    {
+     "id": "ambulance",
+     "label": "Ambulance fund",
+     "values": [
+      253711,
+      304050,
+      198731,
+      190788,
+      182844,
+      131025,
+      125331,
+      75762,
+      72319,
+      0
+     ]
+    },
+    {
+     "id": "water",
+     "label": "Water fund",
+     "values": [
+      579408,
+      553002,
+      546322,
+      534047,
+      506613,
+      499463,
+      492087,
+      484712,
+      147337,
+      45762
+     ]
+    },
+    {
+     "id": "septic",
+     "label": "Septic fund",
+     "values": [
+      27584,
+      12603,
+      12622,
+      12641,
+      12660,
+      12679,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "total": [
+    4929800,
+    6442273,
+    6505103,
+    6712430,
+    6749542,
+    6454730,
+    6222358,
+    5981953,
+    5404528,
+    5104337
+   ],
+   "jump": {
+    "headline": "General fund debt payments rise $1.51M, from $3.77M in FY28 to $5.29M in FY29.",
+    "parts": [
+     {
+      "label": "DPW roads: first $10M bond issue begins full payments",
+      "printed": "+$1.00M"
+     },
+     {
+      "label": "Trottier roof, $5.39M bond",
+      "printed": "+$0.54M"
+     },
+     {
+      "label": "Finn school floor",
+      "printed": "+$0.09M"
+     },
+     {
+      "label": "School technology",
+      "printed": "+$0.08M"
+     },
+     {
+      "label": "School security",
+      "printed": "+$0.07M"
+     },
+     {
+      "label": "DPW roads short-term note paid off",
+      "printed": "–$0.15M"
+     },
+     {
+      "label": "DPW hook lift lease paid off",
+      "printed": "–$0.03M"
+     }
+    ]
+   }
+  },
+  "bond_plan": {
+   "cite": {
+    "doc": 1925,
+    "page": 25,
+    "href": "/documents/1925?page=25"
+   },
+   "total": 103245500,
+   "note": "No bonding proposed in FY2036. The plan assumes every request is approved; the committee chair said some items will drop out.",
+   "note_cite": {
+    "meeting": 1599,
+    "item": 7,
+    "href": "/meetings/1599?item=7#item-7"
+   },
+   "years": [
+    {
+     "fy": 2028,
+     "amount": 49415200,
+     "projects": [
+      "Neary Elementary School renovation ($45.0M)",
+      "Smart Water Meter System ($1.82M)",
+      "Fayville Park upgrade ($1.07M, CPC-eligible, unconfirmed)",
+      "Atwood Tank cleanup ($0.82M)",
+      "Tara Road Tank cleaning & repainting ($0.70M)"
+     ]
+    },
+    {
+     "fy": 2029,
+     "amount": 6360000,
+     "projects": [
+      "Facilities contingency ($2.68M)",
+      "Library parking lot repave ($2.0M)",
+      "Dispatch & emergency radio equipment ($0.9M)",
+      "Catch basin cleaner truck ($0.43M)",
+      "Firefighter PPE ($0.36M)"
+     ]
+    },
+    {
+     "fy": 2030,
+     "amount": 23900000,
+     "projects": [
+      "Woodward & Trottier HVAC replacement ($8.0M each)",
+      "Finn roof ($4.2M)",
+      "Tara Road booster pump station ($1.5M)",
+      "Trottier septic, HVAC upgrades and energy management ($1.6M)",
+      "Ambulance A29 ($0.6M)"
+     ]
+    },
+    {
+     "fy": 2031,
+     "amount": 7446300,
+     "projects": [
+      "Woodward roof ($4.5M)",
+      "Engine 23 pumper ($1.3M)",
+      "Neary field upgrades ($1.29M, CPC-eligible)",
+      "Trottier exterior doors ($0.36M)"
+     ]
+    },
+    {
+     "fy": 2032,
+     "amount": 1150000,
+     "projects": [
+      "Ambulance A28 ($0.65M)",
+      "Trottier emergency generator ($0.5M)"
+     ]
+    },
+    {
+     "fy": 2033,
+     "amount": 11714000,
+     "projects": [
+      "Finn HVAC replacement ($8.0M)",
+      "Synthetic turf at Choate ($3.26M, potential fundraising)",
+      "Town House HVAC ($0.45M)"
+     ]
+    },
+    {
+     "fy": 2034,
+     "amount": 400000,
+     "projects": [
+      "Portable radios – Fire ($0.4M)"
+     ]
+    },
+    {
+     "fy": 2035,
+     "amount": 960000,
+     "projects": [
+      "Brush Fire Truck S- 24 ($0.6M)",
+      "Mooney/Finn soccer field design & rebuild ($0.36M)"
+     ]
+    },
+    {
+     "fy": 2037,
+     "amount": 1900000,
+     "projects": [
+      "Engine 22 pumper ($1.9M)"
+     ]
+    }
+   ]
+  }
+ },
+ "accounts": {
+  "policy": {
+   "title": "Draft financial reserves policy (Select Board packet, September 15, 2026; not yet adopted)",
+   "cite": {
+    "doc": 77,
+    "page": 105,
+    "href": "/documents/77?page=105"
+   },
+   "total_target": {
+    "text": "8-12%",
+    "cite": {
+     "doc": 77,
+     "page": 106,
+     "href": "/documents/77?page=106"
+    }
+   },
+   "targets": [
+    {
+     "id": "free-cash",
+     "label": "Free cash",
+     "target": "2-4%",
+     "cite": {
+      "doc": 77,
+      "page": 105,
+      "href": "/documents/77?page=105"
+     }
+    },
+    {
+     "id": "general-stabilization",
+     "label": "General stabilization fund",
+     "target": "5-6%",
+     "cite": {
+      "doc": 77,
+      "page": 105,
+      "href": "/documents/77?page=105"
+     }
+    },
+    {
+     "id": "capital-stabilization",
+     "label": "Capital stabilization fund",
+     "target": "1-2%",
+     "cite": {
+      "doc": 77,
+      "page": 105,
+      "href": "/documents/77?page=105"
+     }
+    },
+    {
+     "id": "sped-stabilization",
+     "label": "Special education stabilization fund",
+     "target": "No target as of 2024",
+     "cite": {
+      "doc": 77,
+      "page": 105,
+      "href": "/documents/77?page=105"
+     }
+    },
+    {
+     "id": "water-retained-earnings",
+     "label": "Water retained earnings",
+     "target": "25%",
+     "cite": {
+      "doc": 77,
+      "page": 105,
+      "href": "/documents/77?page=105"
+     }
+    }
+   ]
+  },
+  "latest": [
+   {
+    "id": "general-stabilization",
+    "text": "The draft FY28 budget draws $100,000 from the stabilization fund, which holds about $760,000 before the draw.",
+    "cite": {
+     "meeting": 1599,
+     "item": 11,
+     "href": "/meetings/1599?item=11#item-11"
+    }
+   },
+   {
+    "id": "free-cash",
+    "text": "Free cash is about $1 million lower than the year before, one reason the FY28 budget is short.",
+    "cite": {
+     "meeting": 7,
+     "item": 3,
+     "href": "/meetings/7?item=3#item-3"
+    }
+   },
+   {
+    "id": "levy-room",
+    "text": "The latest revenue sheet read at the December 15 meeting shows about $166,000 of room under the levy limit in the draft FY28 budget, with a projected 3.81% increase in the residential tax.",
+    "cite": {
+     "meeting": 1599,
+     "item": 11,
+     "href": "/meetings/1599?item=11#item-11"
+    }
+   },
+   {
+    "id": "stormwater",
+    "text": "The draft budget moves about $600,000 of stormwater costs out of the tax levy into a proposed stormwater enterprise fund paid by a fee. Town Meeting must approve the fund and the fee.",
+    "cite": {
+     "meeting": 1599,
+     "item": 12,
+     "href": "/meetings/1599?item=12#item-12"
+    }
+   },
+   {
+    "id": "sped-stabilization",
+    "text": "Town Meeting created a special education stabilization fund on March 23, 2024; as of FY2025 no money had been put in it.",
+    "cite": {
+     "doc": 77,
+     "page": 107,
+     "href": "/documents/77?page=107"
+    }
+   },
+   {
+    "id": "capital-stabilization",
+    "text": "Southborough has not set up a capital stabilization fund; the draft policy says it should consider one.",
+    "cite": {
+     "doc": 77,
+     "page": 107,
+     "href": "/documents/77?page=107"
+    }
+   }
+  ]
+ }
+}

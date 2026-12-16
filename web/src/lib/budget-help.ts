@@ -32,6 +32,22 @@ export const GLOSSARY: Record<string, { term: string; text: string; more?: strin
     term: "Debt exclusion",
     text: "A ballot vote to raise taxes above the limit only while the town repays a specific loan, such as a school building. It ends when the debt is paid off.",
   },
+  "capital-exclusion": {
+    term: "Capital exclusion",
+    text: "A ballot vote to raise taxes above the limit for one year only, to pay for a one-time purchase such as a fire truck or a roof repair. Unlike a debt exclusion, no loan is repaid over the following years.",
+  },
+  underride: {
+    term: "Underride",
+    text: "A ballot vote to lower the town's tax limit for good, the opposite of an override. It is rare.",
+  },
+  "cherry-sheet": {
+    term: "Cherry sheet",
+    text: "The state's yearly list, printed on cherry-colored paper, of the aid it will send the town (receipts, mostly school aid) and the charges it will take back (assessments, such as the bus system and charter school tuition). The figures for the newest year are the state's estimates until its budget is final.",
+  },
+  "stabilization-fund": {
+    term: "Stabilization fund",
+    text: "The town's rainy-day savings account. Spending from it takes a two-thirds vote of Town Meeting, so it is harder to dip into than free cash.",
+  },
   "new-growth": {
     term: "New growth",
     text: "Tax dollars from new construction and renovations. They are added to the levy limit on top of the 2.5% increase, so growth in the tax base doesn't have to come from existing homeowners.",

@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { Icon } from "@/components/visual";
+import { Icon, StatusPill } from "@/components/visual";
 import { Card } from "@/components/ui";
+import { Term } from "@/components/help";
+import { tidyVoteText, VOTE_KIND, voteDate, type Prop25Vote } from "@/lib/databank";
 import type { MovingTopic, ThenNow } from "@/lib/town-numbers";
 
 /** One format for every dollar figure in these tables: "$34.0M", "$757K", so columns compare at a glance. */
@@ -95,5 +97,60 @@ export function Notes({ source, cant }: { source?: string; cant?: string }) {
       {source && <p>Source: {source}</p>}
       {cant && <p><span className="font-medium text-stone-600">What this can&apos;t show:</span> {cant}</p>}
     </div>
+  );
+}
+
+/** Votes to go past the Proposition 2½ limit, newest first: date, kind, what for, amount (ink + $), yes-no, result (word + glyph). */
+export function VotesTable({ votes, scroll }: { votes: Prop25Vote[]; scroll?: boolean }) {
+  return (
+    <Card className={`overflow-x-auto ${scroll ? "max-h-[34rem] overflow-y-auto" : ""}`}>
+      <table className="w-full text-sm tabular-nums">
+        <thead>
+          <tr className="border-b border-stone-200 text-left text-xs text-stone-500">
+            <th className="py-1.5 pr-3 font-medium">Date</th><th className="pr-3 font-medium">Kind</th><th className="pr-3 font-medium">What for</th>
+            <th className="pr-3 text-right font-medium">Amount</th><th className="pr-3 text-right font-medium">Yes–no</th><th className="font-medium">Result</th>
+          </tr>
+        </thead>
+        <tbody>
+          {votes.map((v) => (
+            <tr key={v.id} className="border-b border-stone-100 align-top">
+              <td className="whitespace-nowrap py-1.5 pr-3">{voteDate(v.vote_date)}</td>
+              <td className="whitespace-nowrap pr-3">{VOTE_KIND[v.kind].label}</td>
+              <td className="pr-3">{tidyVoteText(v.description) || "—"}</td>
+              <td className="whitespace-nowrap pr-3 text-right">
+                {v.amount === null ? <span className="text-stone-400">—</span> : <><span aria-hidden className="mr-0.5 text-stone-400">$</span>{Math.round(v.amount).toLocaleString("en-US")}</>}
+              </td>
+              <td className="whitespace-nowrap pr-3 text-right">{v.yes === null || v.no === null ? "—" : `${v.yes.toLocaleString("en-US")}–${v.no.toLocaleString("en-US")}`}</td>
+              <td>{v.won ? <StatusPill kind="done" icon="Check">Passed</StatusPill> : <StatusPill kind="quiet" icon="X">Failed</StatusPill>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-3 text-xs text-stone-500">
+        <Term k="override">Override</Term>: a permanent raise of the limit. <Term k="debt-exclusion">Debt exclusion</Term>: extra taxes only while a loan is repaid.{" "}
+        <Term k="capital-exclusion">Capital exclusion</Term>: extra taxes for one year, for a one-time purchase.
+        Debt exclusions are listed without an amount. Votes before 2000 are dated to the month in the state&apos;s records.
+      </p>
+    </Card>
+  );
+}
+
+/** Latest-year lines of the state's cherry sheet: receipts or charges, biggest first, total last. */
+export function CherryTable({ title, lines }: { title: string; lines: { label: string; value: number; total?: boolean }[] }) {
+  if (!lines.length) return null;
+  return (
+    <Card className="overflow-x-auto">
+      <p className="flex items-center gap-1.5 font-medium text-stone-900"><Icon name="Banknote" size={16} className="text-[var(--brand)]" />{title}</p>
+      <table className="mt-2 w-full text-sm tabular-nums">
+        <tbody>
+          {lines.map((l) => (
+            <tr key={l.label} className={`border-b border-stone-100 ${l.total ? "font-semibold" : ""}`}>
+              <td className="py-1.5 pr-3">{l.label}</td>
+              <td className="text-right"><span aria-hidden className="mr-0.5 text-stone-400">$</span>{Math.round(l.value).toLocaleString("en-US")}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Card>
   );
 }

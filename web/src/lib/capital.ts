@@ -13,12 +13,19 @@ export type CapRow = {
   id: number; fiscal_year: number; department: string; item: string; amount: number | null; stage: Stage;
   funding: string | null; article: string | null; tm_date: string | null; asset_unit: string | null;
   asset_year: number | null; note: string | null; quote: string; document_id: number; page: number | null;
-  item_key: string | null; doc_title: string;
+  item_key: string | null; doc_title: string; priority: "priority" | "discussion" | null;
 };
 export type Entry = {
   key: string; fy: number; department: string; item: string; outcome: Stage; amount: number | null;
   asked: number | null; rows: CapRow[]; itemKey: string | null;
+  /** The capital committee's mark, when its list marks one: P (priority) or PD (priority with discussion). */
+  priority: CapRow["priority"];
 };
+
+export const PRIORITY_LABEL = {
+  priority: { short: "P", label: "Priority", note: "The capital committee backs it." },
+  discussion: { short: "PD", label: "Priority with discussion", note: "A second tier the committee wants talked through: the first place to look if the list has to shrink (our reading)." },
+} as const;
 
 export const STAGE_LABEL: Record<Stage, { label: string; kind: StatusKind }> = {
   voted: { label: "Voted", kind: "done" },
@@ -66,6 +73,7 @@ export function toEntries(rows: CapRow[]): Entry[] {
       key, fy: rs[0].fiscal_year, department: first.department, item: first.item, outcome,
       amount: final.length ? Math.max(...final) : asked.length ? Math.max(...asked) : null,
       asked: asked.length ? Math.max(...asked) : null, rows: rs, itemKey: rs.find((r) => r.item_key)?.item_key ?? null,
+      priority: rs.find((r) => r.priority)?.priority ?? null,
     };
   }).sort((a, b) => a.department.localeCompare(b.department) || (b.amount ?? 0) - (a.amount ?? 0));
 }
@@ -76,7 +84,7 @@ export type Comeback = { itemKey: string; item: string; department: string; firs
 export const getCapital = cache(async () => {
   const rows = await q<CapRow>(
     `SELECT c.id, c.fiscal_year, c.department, c.item, c.amount::float8 AS amount, c.stage, c.funding, c.article,
-            c.tm_date::text, c.asset_unit, c.asset_year, c.note, c.quote, c.document_id, c.page, c.item_key, d.title AS doc_title
+            c.tm_date::text, c.asset_unit, c.asset_year, c.note, c.quote, c.document_id, c.page, c.item_key, c.priority, d.title AS doc_title
        FROM capital_requests c JOIN documents d ON d.id = c.document_id
       WHERE c.town_slug=$1 ORDER BY c.fiscal_year DESC, c.department, c.item`, [TOWN]);
   const entries = toEntries(rows);

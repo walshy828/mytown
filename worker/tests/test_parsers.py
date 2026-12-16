@@ -83,3 +83,61 @@ def test_databank_parse_all_keeps_other_municipalities_and_the_town_filter_still
     sud = [r for r in rows if r["municipality"] == "Sudbury" and r["fiscal_year"] == 2025]
     assert sud and sud[0]["value"] == 5_200_000
     assert not any(is_town(r, "Southborough", None) for r in sud)
+
+
+def test_databank_votes_parse_strings_dates_and_kinds():
+    from towndigest.adapters.ma_databank_import import is_vote_report, parse_votes
+    rows = [
+        ["DOR Code", "Municipality", "Fiscal Year", "Vote Date", "Win / Loss", "Yes Votes", "No Votes", "Vote Type", "Department", "Description", "Amount"],
+        ["277", "Southborough", "1991", "1990-05-01 00:00:00", "WIN", "1,426", "632", "Override", "SCHOOL", "School  operating", "11000"],
+        ["277", "Southborough", "1992", "1991-05-01 00:00:00", "LOSS", "500", "700", "Underride", "GENERAL", "Cut", ""],
+        ["999", "Elsewhere", "1992", "1991-05-01 00:00:00", "WIN", "1", "2", "Override", "X", "Y", "5"],
+        ["277", "Southborough", "1993", "", "WIN", "1", "2", "Override", "X", "no date", "5"],
+    ]
+    assert is_vote_report(rows, "whatever")
+    v = parse_votes(rows, "prop25-override", "Southborough", 277)
+    assert [(x["kind"], x["won"], x["yes"], x["no"], x["amount"]) for x in v] == [
+        ("override", True, 1426, 632, 11000.0), ("underride", False, 500, 700, None)]
+    assert str(v[0]["vote_date"]) == "1990-05-01" and v[0]["description"] == "School operating"
+
+    debt = [["DOR Code", "Municipality", "Fiscal Year", "Vote Date", "Description", "Department", "Win / Loss", "Number Yes", "Number No"],
+            ["277", "Southborough", "2027", "2026-05-12", "Neary Roof Replacement", "School", "WIN", "762", "217"]]
+    d = parse_votes(debt, "prop25-debt", "Southborough", 277)
+    assert d[0]["kind"] == "debt_exclusion" and d[0]["amount"] is None and d[0]["yes"] == 762
+    assert parse_votes([[*debt[0]], ["277", "Southborough", "2000", "2000-05-01", "x", "y", "WIN", "1", "2"]], "prop25-capital", "Southborough", 277)[0]["kind"] == "capital_exclusion"
+
+
+def test_databank_cherry_sheets_read_every_sheet_with_per_section_years():
+    from towndigest.adapters.ma_databank_import import is_cherry_sheet, parse_cherry
+    yrs = ["2020", "2021", "2022", "2023", "2024"]
+    receipts = [
+        ["Education", "", "", "", "", ""],
+        ["Education", *yrs],
+        ["Chapter 70", "1", "2", "3", "4", "5"],
+        ["Education Offset Items", "-", "-", "-", "-", "-"],
+        ["Public Libraries", "7", "7", "7", "7", "7"],
+        ["", "", "", "", "", ""],
+        ["General Government", "", "", "", "", ""],
+        ["General Government", *reversed(yrs)],                     # this section lists its years the other way round
+        ["Public Libraries", "10", "20", "30", "40", "50"],
+        ["Offset", "-", "-", "-", "-", "-"],
+        ["Total Estimated Receipts", "100", "-", "300", "400", "500"],
+    ]
+    charges = [
+        ["County Assessments", "", "", "", "", ""],
+        ["Programs:", *yrs],
+        ["County Tax", "5", "5", "5", "5", "5"],
+        ["Total Estimated Charges", "9", "9", "9", "9", "9"],
+    ]
+    sheets = [("Receipts", receipts), ("Assessments & Charges", charges)]
+    assert is_cherry_sheet(sheets)
+    out = {(m["metric"], m["fiscal_year"]): m["value"] for m in parse_cherry(sheets, "cherry-sheets")}
+    assert out[("cherry-sheets:receipts:chapter-70", 2024)] == 5
+    assert out[("cherry-sheets:charges:county-tax", 2020)] == 5
+    assert out[("cherry-sheets:charges:total-estimated-charges", 2022)] == 9
+    # a line name used in two sections keeps its section; each section's own year order is respected
+    assert out[("cherry-sheets:receipts:general-government-public-libraries", 2024)] == 10
+    assert out[("cherry-sheets:receipts:general-government-public-libraries", 2020)] == 50
+    assert out[("cherry-sheets:receipts:education-public-libraries", 2020)] == 7
+    assert ("cherry-sheets:receipts:total-estimated-receipts", 2021) not in out    # "-" cell skipped
+    assert out[("cherry-sheets:receipts:total-estimated-receipts", 2024)] == 500
