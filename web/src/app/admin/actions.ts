@@ -49,6 +49,13 @@ export async function startEnrich(_prev: RunState, form: FormData): Promise<RunS
     "Enrichment started. Progress shows on the Overview tab and in Run history.");
 }
 
+/** Recount the AI work budget (enrichment step `budget`: no AI, about half a minute). */
+export async function recountBudget(_prev: RunState): Promise<RunState> {
+  if (!(await actionEditor())) return { ok: false, message: SIGNED_OUT };
+  return post("/enrich", new URLSearchParams({ town: TOWN, steps: "budget" }),
+    "Counting. Reload this page in a minute.");
+}
+
 /** Ask a running collection run to stop after the step it is on. */
 export async function stopRun(_prev: RunState, form: FormData): Promise<RunState> {
   if (!(await actionEditor())) return { ok: false, message: SIGNED_OUT };

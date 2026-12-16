@@ -8,7 +8,9 @@ Steps, in order (each is skipped when it has nothing to do):
   judge      pending candidates -> API verdicts through the same checker as agent files (opt-in: off nightly)
   rank       today's scores -> topic_score_history; the Five before and after
 
-Nightly default: summaries, previews, match, rank, school-five. Judge, reconcile and dossiers stay with agents (Claude Code) until the
+  budget     no AI: what every pass has waiting, its token cost and impact tier (ai/budget.py; Admin → Pipeline)
+
+Nightly default: summaries, previews, match, rank, school-five, budget. Judge, reconcile and dossiers stay with agents (Claude Code) until the
 output has earned trust; `judge` can be asked for from the admin page, the CLI or MCP.
 """
 from __future__ import annotations
@@ -28,8 +30,8 @@ from .runctx import Progress
 
 log = logging.getLogger(__name__)
 
-STEPS = ("summaries", "previews", "projects", "match", "judge", "rank", "radar", "school-five")
-NIGHTLY = ("summaries", "previews", "projects", "match", "rank", "radar", "school-five")
+STEPS = ("summaries", "previews", "projects", "match", "judge", "rank", "radar", "school-five", "budget")
+NIGHTLY = ("summaries", "previews", "projects", "match", "rank", "radar", "school-five", "budget")
 JUDGE_MAX_TASKS = 12          # per run: 12 × 25 passages; the rest wait for the next run
 _locks: dict[str, threading.Lock] = {}
 
@@ -113,6 +115,9 @@ def judge_with_api(conn, town_slug: str, provider, *, topic_ids: list[str] | Non
         prompt = json.dumps({"topic": t["topic"], "candidates": t["candidates"]}, ensure_ascii=False)
         try:
             res = provider.generate(JUDGE_SYSTEM, prompt, Verdicts, max_output_tokens=8000)
+            from .ai.usage import record
+            record(conn, town_slug, "judge", t["topic"]["topic_id"], source="api", model=res.model, usage=res.usage,
+                   in_chars=len(prompt) + len(JUDGE_SYSTEM), out=res.data.model_dump())
             got = sweep.store_verdicts(conn, town_slug, t, res.data.model_dump(), model=f"{res.provider}:{res.model}")
             for k, v in got.items():
                 done[k] = done.get(k, 0) + v
@@ -228,6 +233,11 @@ def _run(settings, town, steps, trigger, label, topic_ids, provider) -> dict:
                     counts["school_fives"] = sum(1 for n in res["items"].values() if n)
                     progress.finish(step, "ok", note=f"Week of {res['week_start']}: " +
                                     ", ".join(f"{k} {v}" for k, v in res["items"].items()))
+                elif step == "budget":   # no AI: what each pass has waiting, its tokens and impact (ai/budget.py)
+                    from .ai import budget
+                    snap = budget.snapshot(conn, town.slug, town.name, today=today)
+                    hi = sum((p["tiers"].get("high") or {}).get("in_tokens", 0) for p in snap["passes"])
+                    progress.finish(step, "ok", note=f"High-impact work waiting: ~{hi / 1e3:,.0f}K tokens in")
                 elif step == "radar":
                     from . import radar
                     res = radar.build(conn, town.slug, today=today)

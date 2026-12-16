@@ -150,7 +150,7 @@ def export_roadmaps(conn, town_slug: str, out_dir: Path, *, topic_ids: list[str]
         ])
         (out_dir / f"roadmap-in-{t['topic_id']}.md").write_text(text)
         manifest[t["topic_id"]] = {"items": {i["ref"]: i["date"] for i in items}, "next_deadline": d.get("next_deadline"),
-                                   "today": f"{date.today():%Y-%m-%d}"}
+                                   "today": f"{date.today():%Y-%m-%d}", "chars": len(text)}
         written.append({"topic_id": t["topic_id"], "items": len(items), "chars": len(text)})
     mpath.write_text(json.dumps(manifest, indent=1))
     return written
@@ -237,6 +237,9 @@ def import_roadmaps(conn, town_slug: str, paths: list[Path]) -> dict:
             conn.execute("""UPDATE topics SET data = jsonb_set(coalesce(data, '{}'), '{roadmap}',
                                    %s::jsonb || jsonb_build_object('written_at', now()))
                              WHERE town_slug=%s AND topic_id=%s""", (Jsonb(value), town_slug, tid))
+            from .usage import record
+            record(conn, town_slug, "roadmaps", tid, source="agent", model="town-writer", in_chars=entry.get("chars"),
+                   out=value)
             conn.commit()
             done.append(tid)
         except (KeyError, ValueError, ValidationError, json.JSONDecodeError, FileNotFoundError) as e:

@@ -97,6 +97,8 @@ def main(argv: list[str] | None = None) -> int:
     cd.add_argument("--high-value", action="store_true", help="only must-read documents")
     cd.add_argument("--limit", type=int, help="at most this many documents")
     cd.add_argument("--max-files", type=int, help="at most this many pending part files")
+    cd.add_argument("--tier", choices=["high", "medium", "low"], default="low",
+                    help="lowest impact tier to export, highest first (default low: all but skip; see `budget`)")
     cd.add_argument("--skip-low-ocr", action="store_true",
                     help="with --export-chunk: skip parts with low-confidence OCR pages")
     cd.add_argument("--redo", action="store_true", help="export parts that already have a current card too")
@@ -223,6 +225,9 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--runs-on", metavar="NAME", help="'*' = every instance, or one instance's INSTANCE_NAME (system of record)")
     sp.add_argument("--pause", action="store_true")
     sp.add_argument("--resume", action="store_true")
+    bp = sub.add_parser("budget", help="AI work budget: what each AI pass has waiting, its tokens and impact tier (no AI)")
+    bp.add_argument("--town", required=True)
+    bp.add_argument("--json", action="store_true", help="print the whole snapshot")
     rp = sub.add_parser("radar", help="Under the radar: score candidates and pick this week's cards")
     rp.add_argument("--town", required=True)
     rp.add_argument("--force", action="store_true", help="rebuild this week's picks")
@@ -463,7 +468,7 @@ def main(argv: list[str] | None = None) -> int:
             if a.export:
                 written = cards.export_cards(conn, town.slug, town.name, Path(a.export), doc_ids=a.doc or None,
                                              doc_type=a.doc_type, high_value=a.high_value, limit=a.limit,
-                                             max_files=a.max_files, redo=a.redo)
+                                             max_files=a.max_files, redo=a.redo, tier=a.tier)
                 out["exported"] = [f"{w['document_id']}-{w['part']} pages {w['page_from']}-{w['page_to']} ({w['chars']:,} chars)"
                                    for w in written]
             if a.export_chunk:
@@ -591,6 +596,15 @@ def main(argv: list[str] | None = None) -> int:
         for job, jc in st["settings"]["jobs"].items():
             how = jc["mode"] if jc["mode"] != "daily" else f"daily {jc['time']} days {jc['days']}"
             print(f"  {job:8} {'on ' if jc['enabled'] else 'off'} {how:32} next {st['jobs'][job]['next'] or '-'}")
+        return 0
+
+    if a.cmd == "budget":
+        from .ai import budget
+
+        town = towns.get(a.town)
+        with db.connect(settings.database_url) as conn:
+            snap = budget.snapshot(conn, town.slug, town.name)
+        print(json.dumps(snap, indent=1, default=str) if a.json else budget.report(snap))
         return 0
 
     if a.cmd == "radar":

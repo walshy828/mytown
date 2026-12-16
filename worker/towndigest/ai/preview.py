@@ -231,6 +231,7 @@ def export_previews(conn, town_slug: str, town_name: str, out_dir: Path, *, meet
         docs = _docs(conn, mid)
         entry["agenda"] = docs["agenda"]["body"]
         entry["packet"] = docs["packet"]["body"] if "packet" in docs else None
+        entry["chars"] = len(body)
         manifest[str(mid)] = entry
         m = meeting_info(conn, mid)
         written.append({"meeting_id": mid, "board": m["board"], "date": m["date"], "chars": len(body),
@@ -369,6 +370,9 @@ def import_previews(conn, town_slug: str, paths: list[Path], *, model: str | Non
             if input_hash(_docs(conn, pv.meeting_id)) != entry["input_hash"]:
                 raise ValueError("the agenda or packet changed since export: export this meeting again")
             store(conn, town_slug, pv, entry["input_hash"], source="agent", provider="claude-code", model=model)
+            from .usage import record
+            record(conn, town_slug, "previews", str(pv.meeting_id), source="agent", model=model,
+                   in_chars=entry.get("chars"), out=pv.model_dump(mode="json"))
             conn.commit()
             done.append(pv.meeting_id)
         except (KeyError, ValueError, ValidationError, json.JSONDecodeError, FileNotFoundError) as e:
@@ -398,6 +402,9 @@ def preview_with_api(conn, town_slug: str, town_name: str, provider, *, limit: i
             for attempt in range(2):
                 res = provider.generate(system, prompt, MeetingPreview, max_output_tokens=12000)
                 pv: MeetingPreview = res.data  # type: ignore[assignment]
+                from .usage import record   # every attempt costs, a rejected one too
+                record(conn, town_slug, "previews", str(mid), source="api", model=res.model, usage=res.usage,
+                       in_chars=len(prompt) + len(system), out=pv.model_dump(mode="json"))
                 problems = check_preview(pv, entry)
                 if not problems:
                     store(conn, town_slug, pv, entry["input_hash"], source="api", provider=res.provider, model=res.model)

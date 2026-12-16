@@ -10,8 +10,9 @@ What it removes:
   first time they appear, so the document's name and date are still read once)
 - page-number lines ("Page 3 of 12", "- 4 -") at the top or bottom of a page
 - dot leaders and rule lines ("Salaries .......... 1,234" reads "Salaries … 1,234")
-- the left margin and runs of spaces in ordinary text; table lines (two or more wide gaps) keep their spacing,
-  because column alignment is what makes a table readable
+- the left margin and runs of spaces in ordinary text; table lines (two or more wide gaps) keep a column gap, but
+  any gap is narrowed to GAP_MAX spaces (some PDFs print tens of thousands of spaces between columns: one
+  "warrant" was 65M characters, 99.9% spaces)
 - blank pages (marked "(blank page)", so page numbers stay in step)
 - packets (`trim_packet`, summaries and meeting previews only): runs of earlier meetings' minutes and of recorded
   instruments (deeds, easements) shortened to their opening and a one-line stub; long gaps of spaces narrowed; and, only
@@ -33,8 +34,10 @@ SOUND_TAG = re.compile(r"\[(?:music|applause|laughter|clears throat|inaudible|no
 LEADER = re.compile(r"(?:[ \t]?\.){4,}[ \t]?|_{4,}|-{4,}|={4,}|(?:\. ){3,}")
 PAGE_NO = re.compile(r"(?:page\s*)?\d{1,4}(?:\s*(?:of|/)\s*\d{1,4})?|[-–—]\s*\d{1,4}\s*[-–—]|\d{1,4}\s*\|.*|.*\|\s*\d{1,4}",
                      re.I)
+WIDE_RUN = re.compile(r"[ \t]{5,}")    # a table gap wider than GAP_MAX
 ZONE = 3                 # header / footer zone: this many non-empty lines at the top and bottom of a page
 TRANSCRIPT_EVERY = 45    # seconds between timestamps in a cleaned transcript
+GAP_MAX = 4              # widest run of spaces kept between table columns
 MIN_DUP_CHARS = 200      # a page this short is never replaced by "same as document X page N"
 
 
@@ -98,6 +101,8 @@ def clean_page(text: str, repeated: set[str] = frozenset(), seen: set[str] | Non
         s = LEADER.sub(" … ", s)
         if not _is_table_line(s.strip()):
             s = re.sub(r"[ \t]{2,}", " ", s.strip())
+        else:
+            s = WIDE_RUN.sub(" " * GAP_MAX, s)
         out.append(s.rstrip())
     body = "\n".join(out).strip("\n")
     return body if len(norm(body)) >= 15 else "(blank page)"

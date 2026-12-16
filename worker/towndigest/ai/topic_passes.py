@@ -214,13 +214,23 @@ def evidence(conn, town_slug: str, topic_id: str, cap: int = EVIDENCE_CAP) -> li
 
 
 def export_dossiers(conn, town_slug: str, out_dir: Path, *, topic_ids: list[str] | None = None,
-                    limit: int | None = None) -> list[dict]:
+                    limit: int | None = None, gate: bool = True) -> list[dict]:
+    """Write dossier-in-<topic>.md for topics whose evidence is newer than their page. With gate (the default, unless
+    topic ids are given), only pages whose rewrite is due (ai/budget.dossier_gate: top topics, material new evidence,
+    editor additions, no page yet), highest impact first; the rest wait so one later pass covers more evidence."""
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "topic_update.schema.json").write_text(json.dumps(strict_schema(TopicDossier), indent=1))
     mpath = out_dir / "dossiers-manifest.json"
     manifest = json.loads(mpath.read_text()) if mpath.exists() else {}
     written = []
-    for t in topics_needing_dossier(conn, town_slug, topic_ids)[:limit]:
+    todo = topics_needing_dossier(conn, town_slug, topic_ids)
+    if gate and not topic_ids:
+        from .budget import TIER_RANK, dossier_gate
+
+        g = dossier_gate(conn, town_slug)
+        todo = sorted((t for t in todo if g.get(t["topic_id"], {}).get("due")),
+                      key=lambda t: (TIER_RANK[g[t["topic_id"]]["tier"]], g[t["topic_id"]]["rank"]))
+    for t in todo[:limit]:
         ev = evidence(conn, town_slug, t["topic_id"])
         added = editor_content.live(conn, town_slug, t["topic_id"], for_ai=True)
         if not ev and not added:
@@ -237,7 +247,7 @@ def export_dossiers(conn, town_slug: str, out_dir: Path, *, topic_ids: list[str]
             f"TOPIC: {t['topic_id']} — {t['title']} [{t['status']}]",
             f"BRIEF (from the editor): {t['brief']}" if t["brief"] else "BRIEF: none",
             f"TODAY: {date.today():%Y-%m-%d}",
-            "CURRENT PAGE:\n" + json.dumps(page, ensure_ascii=False, indent=1),
+            "CURRENT PAGE:\n" + json.dumps(page, ensure_ascii=False, separators=(",", ":")),
             "CURRENT TIMELINE:\n" + ("\n".join(f"- {e['date']} {e['body'] or ''}: {e['entry']}" for e in timeline) or "none"),
             "EDITOR ADDITIONS (established; build on them, don't repeat them):\n" + editor_content.prompt_block(added),
             "EDITOR REMOVED (do not restate):\n" + ("\n".join(
@@ -452,6 +462,9 @@ def import_dossiers(conn, town_slug: str, paths: list[Path]) -> dict:
                     """INSERT INTO topic_events (town_slug, topic_id, event_date, body, entry, meeting_id, week)
                        VALUES (%s,%s,%s,%s,%s,%s,'dossier') ON CONFLICT DO NOTHING""",
                     (town_slug, tid, e.date, e.body, e.entry, e.meeting_id))
+            from .usage import record
+            record(conn, town_slug, "dossiers", tid, source="agent", model="town-writer", in_chars=entry.get("chars"),
+                   out=data)
             conn.commit()
             done.append(tid)
             if any(h.values()):

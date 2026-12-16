@@ -3,7 +3,7 @@ import { q, TOWN } from "./db";
 import { getCatalogProgress, getOcrQueue } from "./catalog";
 
 /** The steps the worker runs nightly by default (worker/towndigest/enrich.py NIGHTLY); keep in step. */
-export const NIGHTLY_DEFAULT = ["summaries", "previews", "projects", "match", "rank", "radar", "school-five"];
+export const NIGHTLY_DEFAULT = ["summaries", "previews", "projects", "match", "rank", "radar", "school-five", "budget"];
 
 type RunRow = { id: number; started_at: string; finished_at: string | null; status: string; err: number; counts: Record<string, number> | null };
 
@@ -59,7 +59,7 @@ export async function getPipeline(): Promise<Pipeline> {
           WHERE d.town_slug=$1 AND length(coalesce(d.body,'')) >= 40 AND (s.document_id IS NULL OR s.body_md5 <> md5(d.body))`),
     one(`SELECT count(*) AS n FROM doc_catalog c JOIN documents d ON d.id=c.document_id
           WHERE c.town_slug=$1 AND c.keep AND length(coalesce(d.body,'')) > 200
-            AND NOT EXISTS (SELECT 1 FROM document_cards k WHERE k.document_id=d.id)`),
+            AND NOT EXISTS (SELECT 1 FROM document_cards k WHERE k.document_id=d.id)`),   // includes skipped listings; tiers below
     one(`SELECT count(*) AS n FROM topic_candidates WHERE town_slug=$1 AND status='pending'`),
     one(`SELECT count(*) AS n FROM topics t WHERE t.town_slug=$1 AND NOT t.hidden AND EXISTS (
            SELECT 1 FROM topic_mentions m WHERE m.town_slug=t.town_slug AND m.topic_id=t.topic_id AND m.status='accepted'
@@ -102,11 +102,11 @@ export async function getPipeline(): Promise<Pipeline> {
       prompt: "Refresh the town data: judge the pending topic passages.", href: "/admin/topics#enrichment" },
     { id: "cards", label: "Document cards", done: `${ocrDone.toLocaleString()} card parts`, last: null, waiting: needCards,
       waitingNote: "kept documents with no card", who: "claude", how: "Claude Code only (Haiku town-reader).",
-      prompt: "Refresh the town data: write document cards for kept documents that have none (high-value first)." },
+      prompt: "Refresh the town data: write document cards for the high-impact tier first (cards --export DIR --tier high; see the AI work section below)." },
     { id: "topics", label: "Topic pages", done: "Dossiers and roadmaps", last: null, waiting: needPage + proposals,
       waitingNote: `${needPage} pages older than their evidence, ${proposals} in the review queue`, who: "claude",
       how: "Claude Code (Sonnet town-writer); you decide the review queue in Admin → Topics.", href: "/admin/topics",
-      prompt: "Refresh the town data: reconcile new topic ids and rewrite topic pages whose evidence is newer." },
+      prompt: "Refresh the town data: reconcile new topic ids and rewrite the topic pages that are due (the export leaves out pages with only minor new evidence), Five topics first." },
     { id: "rank", label: "Ranking, radar, school Fives", done: `${lastEnrich[0]?.counts?.topics_ranked ?? 0} topics ranked`, last: ago, waiting: null,
       who: on("rank") ? "nightly" : "app", how: "Nightly steps: rank, radar, school-five, projects.",
       problem: missingSteps.length ? `Not in your nightly list: ${missingSteps.join(", ")}` : undefined },

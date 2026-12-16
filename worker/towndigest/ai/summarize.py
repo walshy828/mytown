@@ -132,6 +132,9 @@ def summarize_meeting(conn, provider: Provider, meeting: dict, town_slug: str, t
         summary.caveats.extend(notes)
     store_summary(conn, meeting["id"], town_slug, summary, source="api", provider=res.provider,
                   model=res.model, input_hash=meeting["new_hash"], usage=res.usage)
+    from .usage import record
+    record(conn, town_slug, "summaries", str(meeting["id"]), source="api", model=res.model, usage=res.usage,
+           in_chars=len(prompt) + len(MEETING_SYSTEM), out=summary.model_dump(mode="json"))
     return {"meeting_id": meeting["id"], "board": meeting["board"], "date": str(meeting["meeting_date"]),
             "headline": summary.headline, "usage": res.usage}
 

@@ -374,6 +374,10 @@ def import_judge(conn, town_slug: str, paths: list[Path], *, model: str = "claud
         try:
             task, out = _pair(path)
             done.update(store_verdicts(conn, town_slug, task, out, model=model))
+            from .ai.usage import record
+            record(conn, town_slug, "judge", path.name, source="agent", model=model,
+                   in_chars=len(json.dumps(task, ensure_ascii=False)), out=out)
+            conn.commit()
         except (KeyError, ValueError, json.JSONDecodeError, FileNotFoundError) as e:
             conn.rollback()
             rejected.append({"file": path.name, "error": f"{type(e).__name__}: {str(e)[:500]}"})

@@ -118,6 +118,13 @@ def doc_parts(body: str, stored: list[tuple[int, int]], max_chars: int | None = 
     return out
 
 
+def plan_parts(body: str, stored: list[tuple[int, int]], max_chars: int | None = None) -> list[tuple[int, int]]:
+    """doc_parts sized by the text the model reads (clean.clean_pages), not the raw text: a PDF whose text layer is
+    mostly spaces would otherwise be cut into dozens of near-empty parts, each paying the fixed cost of a task."""
+    cleaned = clean_pages(split_pages(body))
+    return doc_parts("".join(f"--- page {n} ---{t}" for n, t in cleaned.items()), stored, max_chars)
+
+
 def renumber(conn, document_id: int, parts: list[tuple[int, int]]) -> None:
     """Give stored cards the part numbers of the current split; drop cards whose range is no longer a part."""
     conn.execute("UPDATE document_cards SET part = -part WHERE document_id=%s", (document_id,))
@@ -276,20 +283,31 @@ def _docs(conn, town_slug: str, *, doc_ids: list[int] | None, doc_type: str | No
 def _iter_pending_parts(conn, town_slug: str, town_name: str, *, doc_ids: list[int] | None,
                         doc_type: str | None, high_value: bool, limit: int | None, redo: bool,
                         max_files: int | None, max_chars: int | None = None, skip_low_ocr: bool,
-                        goals: list[str] | None, goals_ref: str = SHARED):
-    """Yield (name, entry, text) for each document part needing a card, stopping at max_files or max_chars."""
+                        goals: list[str] | None, goals_ref: str = SHARED, tier: str | None = "low"):
+    """Yield (name, entry, text) for each document part needing a card, stopping at max_files or max_chars.
+    Without doc_ids, documents come highest impact first (ai/budget.py) and those below `tier` (default: everything
+    but skip: property listings, no readable text, marked not worth reading) are left out."""
     topics = known_topics(conn, town_slug)
+    docs = _docs(conn, town_slug, doc_ids=doc_ids, doc_type=doc_type, high_value=high_value, limit=None if not doc_ids else limit)
+    if not doc_ids:
+        from .budget import TIER_RANK, doc_order
+
+        order = doc_order(conn, town_slug)
+        cut = TIER_RANK[tier or "skip"]
+        docs = [d for d in docs if TIER_RANK[order.get(d["id"], ("low", 0))[0]] <= cut]
+        docs.sort(key=lambda d: (TIER_RANK[order.get(d["id"], ("low", 0))[0]], -order.get(d["id"], ("low", 0))[1], d["id"]))
+        docs = docs[:limit] if limit else docs
     seen: dict = {}   # page fingerprint -> (document, page): a page repeated in another document is sent once
     done: set[int] = set()
     emitted = 0
     total_chars = 0
-    for d in _docs(conn, town_slug, doc_ids=doc_ids, doc_type=doc_type, high_value=high_value, limit=limit):
+    for d in docs:
         if d["id"] in done:   # a document listed twice in the catalog comes back twice
             continue
         done.add(d["id"])
         pages = split_pages(d["body"])
         shown = dedupe_pages(clean_pages(pages), d["id"], seen)
-        parts = doc_parts(d["body"], stored_ranges(conn, d["id"]))
+        parts = plan_parts(d["body"], stored_ranges(conn, d["id"]))
         renumber(conn, d["id"], parts)
         have = {r["part"]: r["input_hash"] for r in conn.execute(
             "SELECT part, input_hash FROM document_cards WHERE document_id=%s", (d["id"],))}
@@ -315,8 +333,9 @@ def _iter_pending_parts(conn, town_slug: str, town_name: str, *, doc_ids: list[i
 
 def export_cards(conn, town_slug: str, town_name: str, out_dir: Path, *, doc_ids: list[int] | None = None,
                  doc_type: str | None = None, high_value: bool = False, limit: int | None = None,
-                 max_files: int | None = None, redo: bool = False) -> list[dict]:
-    """Write card-in-<doc>-<part>.md for every part without a current card; return the manifest entries."""
+                 max_files: int | None = None, redo: bool = False, tier: str | None = "low") -> list[dict]:
+    """Write card-in-<doc>-<part>.md for every part without a current card; return the manifest entries.
+    `tier`: the lowest impact tier to export (high, medium, low; ai/budget.py), highest first."""
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "document_card.schema.json").write_text(json.dumps(strict_schema(DocumentCard), indent=1))
     goals = goal_lines(conn, town_slug)
@@ -326,7 +345,7 @@ def export_cards(conn, town_slug: str, town_name: str, out_dir: Path, *, doc_ids
     written = []
     for name, entry, text in _iter_pending_parts(
         conn, town_slug, town_name, doc_ids=doc_ids, doc_type=doc_type, high_value=high_value,
-        limit=limit, redo=redo, max_files=max_files, skip_low_ocr=False, goals=None,
+        limit=limit, redo=redo, max_files=max_files, skip_low_ocr=False, goals=None, tier=tier,
     ):
         (out_dir / f"card-in-{name}.md").write_text(_instructions(name) + text)
         manifest[name] = entry
@@ -783,12 +802,15 @@ def _store_checked_card(conn, town_slug: str, goal_ids: set[str], manifest: dict
     if low:
         card.caveats.append(f"Pages {', '.join(map(str, low))} were scanned and read by OCR with low confidence; "
                             "names and numbers there may contain reading errors.")
-    parts = doc_parts(d["body"], stored_ranges(conn, d["id"]) + [(first, last)])
+    parts = plan_parts(d["body"], stored_ranges(conn, d["id"]) + [(first, last)])
     if (first, last) not in parts:
         raise ValueError(f"pages {first}-{last} no longer make up one part; export the document again")
     renumber(conn, d["id"], parts)
     store_card(conn, town_slug, entry["document_id"], parts.index((first, last)) + 1, len(parts), first, last, card,
                source=source, provider=provider, model=model, input_hash=entry["input_hash"], usage=usage)
+    from .usage import record
+    record(conn, town_slug, "cards", name, source=source or "agent", model=model, usage=usage,
+           in_chars=entry.get("chars"), out=card.model_dump(mode="json"))
 
 
 def import_cards(conn, town_slug: str, paths: list[Path], *, model: str | None = None,

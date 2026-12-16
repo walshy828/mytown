@@ -168,6 +168,9 @@ def import_summaries(conn, town_slug: str, paths: list[Path], *, model: str | No
             s.caveats.extend(n for n in entry.get("notes") or [] if n not in s.caveats)
             store_summary(conn, int(mid), town_slug, s, source="agent", provider="claude", model=model,
                           input_hash=entry["input_hash"])
+            from .usage import record
+            record(conn, town_slug, "summaries", str(mid), source="agent", model=model, in_chars=entry.get("chars"),
+                   out=s.model_dump(mode="json"))
             conn.commit()
             done.append(mid)
         except (KeyError, ValueError, ValidationError, json.JSONDecodeError, FileNotFoundError) as e:

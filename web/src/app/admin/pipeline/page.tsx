@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { Loading } from "@/components/ui";
 import { Icon, StatusPill } from "@/components/visual";
 import { getPipeline, type Stage } from "@/lib/pipeline";
+import { getAiBudget } from "@/lib/ai-budget";
+import { AiBudgetSection } from "./ai-budget";
 import { fmtAgo } from "@/lib/sources";
 import { CopyPrompt } from "./copy-prompt";
 
@@ -24,7 +26,7 @@ const WHO: Record<Stage["who"], { label: string; icon: "Server" | "Clock" | "Pla
 };
 
 async function Pipeline() {
-  const p = await getPipeline();
+  const [p, ai] = await Promise.all([getPipeline(), getAiBudget()]);
   const run = (r: typeof p.lastCollect) => r ? `${fmtAgo(r.started_at)} · ${r.status}${r.err ? `, ${r.err} error${r.err > 1 ? "s" : ""}` : ""}` : "never";
   return (
     <div className="space-y-6">
@@ -74,6 +76,8 @@ async function Pipeline() {
         &ldquo;Claude Code&rdquo; rows need a session on this project (the <code>town-refresh</code> skill and Haiku agents).
         Use the copy button, paste it into Claude Code, and it reports counts before importing.
       </p>
+
+      <AiBudgetSection budget={ai.budget} spent={ai.spent} />
     </div>
   );
 }

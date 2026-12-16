@@ -107,6 +107,9 @@ def run_digest(conn, settings: Settings, town: Town, provider: Provider, *, end:
     res = provider.generate(DIGEST_SYSTEM, build_digest_prompt(town, start, end, g), WeeklyDigest, max_output_tokens=16000)
     store_digest(conn, settings, town, res.data, week=week, start=start, end=end, gather_result=g,
                  source="api", provider=res.provider, model=res.model, usage=res.usage, notify_push=notify_push)
+    from .usage import record
+    record(conn, town.slug, "digest", week, source="api", model=res.model, usage=res.usage)
+    conn.commit()
     return {"week": week, "headlines": res.data.headlines, "usage": res.usage,
             "topics_updated": [t.topic_id for t in res.data.topic_updates]}
 
