@@ -18,7 +18,7 @@ def test_running_headers_kept_once_and_page_numbers_dropped():
     assert all("Page " not in t for t in out.values())
     assert "Salaries … 12,345" in out[1]
     assert "Section 1 text about the library budget." in out[1]              # prose spacing collapsed
-    assert "Line item            FY25" in out[1]                             # table spacing kept
+    assert "Line item    FY25    FY26" in out[1]                             # table gaps kept, narrowed to GAP_MAX
     assert sum(map(len, out.values())) < len(_doc()) * 0.7
 
 
@@ -138,3 +138,31 @@ def test_trim_packet_keeps_markers_and_text_without_markers():
     out, notes = clean.trim_packet(text, 100_000)
     assert "--- page 1 ---" in out and "--- page 2 ---" in out and "--- page 3 ---" not in out and notes
     assert clean.trim_packet("no markers here", 10) == ("no markers here", [])
+
+
+def test_huge_table_gaps_are_narrowed():
+    # some PDFs print tens of thousands of spaces between columns (one warrant: 65M characters, 99.9% spaces)
+    page = "Article 1    Appropriation" + " " * 50_000 + "$1,200,000" + " " * 30_000 + "Finance\n" * 1
+    out = clean.clean_pages({1: page})[1]
+    assert len(out) < 80 and "$1,200,000" in out
+
+
+def test_card_parts_sized_by_cleaned_text():
+    from towndigest.ai.cards import doc_parts, plan_parts
+
+    body = "".join(f"--- page {n} ---\nCol a{' ' * 20_000}Col b{' ' * 20_000}Col c\n" for n in range(1, 31))
+    assert len(doc_parts(body, [])) >= 20          # raw size: a part every page or two
+    assert plan_parts(body, []) == [(1, 30)]       # what the model reads: one part
+
+
+def test_listings_are_skipped():
+    from datetime import date
+
+    from towndigest.ai.budget import doc_impact
+
+    t = lambda title, **kw: doc_impact({"title": title, "doc_type": "study", **kw}, set(), {}, today=date(2026, 12, 16))[0]
+    assert t("Fiscal Year 2024 Real Estate Assessments") == "skip"
+    assert t("Abutters List for 12 Main St") == "skip"
+    assert t("Special Town Meeting Warrant", keep=False) == "skip"
+    assert t("FY27 Budget", doc_type="budget", year=2026, high_value=True) == "high"
+    assert t("Old study", year=2009) == "low"

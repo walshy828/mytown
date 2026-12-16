@@ -44,6 +44,16 @@ Rows set by hand (`triage_by = 'human'`) are never overwritten.
    `towndigest cards --validate <file>` until OK (the validator checks each quote is on the page it cites).
 3. Spot-check, then `towndigest cards --town southborough-ma --import <dir>/card-out-*.json`.
 
+## AI work budget (tokens and impact)
+
+`worker/towndigest/ai/budget.py` (no AI) gives every waiting AI item an impact tier (high / medium / low / skip) and a
+token estimate from the cleaned text; snapshot in `app_settings.ai_budget` (enrich step `budget`, nightly; CLI
+`towndigest budget --town X`), shown on Admin → Pipeline with tokens spent (table `ai_usage`, migration 0043: API
+counts, agent hand-offs estimated at import). `cards --export` runs highest impact first and leaves out skip
+(property/assessment listings, no readable text, `keep=false`); `--tier high` for the top tier only. `topics export
+--dossier` exports only pages whose rewrite is due (`dossier_gate`: Five topics, a new meeting item, 3+ new passages,
+editor additions, no page yet). Quote the high-tier estimate before a refresh; ask before medium/low catch-up.
+
 ## Refreshing summaries, cards and topics
 
 Ask for it in plain words ("refresh the town data", "reprocess the October meetings", "add a topic for X"): the

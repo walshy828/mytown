@@ -36,6 +36,8 @@ Bulk reprocessing (more than ~40 meetings or ~20 documents): state the count and
 ### 0. Status — *built*
 `enrich status --town southborough-ma`: topics, evidence, review queue, documents without cards, meetings new or changed.
 Tell the user what's waiting per step before running anything large.
+Then `budget --town southborough-ma`: per step, items and tokens (in / out) by impact tier. Default scope is the
+**high tier**; quote its token estimate, and ask before running medium or low (catch-up) work.
 
 ### 1. Read (OCR)
 Runs on its own in the `ocr` service. Only act on documents whose text is missing: `extract --missing --town southborough-ma`.
@@ -56,7 +58,8 @@ with the API): `towndigest previews --town X --export DIR [--days 14] [--meeting
 An agenda with no items passes with a caveat. Import refuses a file when the agenda or packet changed since export.
 
 ### 3. Document cards — `town-reader` (Haiku) — *built*
-`cards --town southborough-ma --export DIR --doc ID ...` (or `--doc-type report --high-value`), agents write
+`cards --town southborough-ma --export DIR --tier high` (highest impact first; `--tier medium|low` to go further, or
+`--doc ID ...`). Skip-tier documents (property listings, no text, marked not worth reading) are never exported. Agents write
 `card-out-<doc>-<part>.json` and run `cards --validate` until OK, spot-check, then `cards --import`.
 The export also writes `cards-shared.md` (instructions and TOWN GOALS): each agent reads it once, then only its parts.
 Text is cleaned first (headers, page numbers, spacing; a page repeated from another document points to it).
@@ -86,8 +89,8 @@ Agents write `reconcile-out-NNN.json` (merge / create / reject, each with a reas
 (the recommendation is shown and pre-filled) or tells you which to apply with `topics decide`.
 
 ### 7. Topic pages — `town-writer` (Sonnet) — *built*
-`topics export --town southborough-ma --dossier DIR [--topic ID]` writes `dossier-in-<topic>.md` for topics with
-evidence newer than their page. One `town-writer` agent per ~4 topics writes `dossier-out-<topic>.json` and validates
+`topics export --town southborough-ma --dossier DIR [--topic ID]` writes `dossier-in-<topic>.md` for topics whose
+rewrite is due (Five topics, a new meeting item, 3+ new passages, editor additions, no page yet; `--topic ID` forces one). One `town-writer` agent per ~4 topics writes `dossier-out-<topic>.json` and validates
 (key numbers must be printed in the evidence; timeline meetings must be in it). Read one whole page yourself against its
 evidence before `topics import`. The title is never changed by the writer.
 Editors' decisions are already in each task (REMOVED BY THE EDITOR, EDITOR ADDITIONS) and the import re-checks them:
