@@ -32,10 +32,7 @@ export default function MeetingPage({ params, searchParams }: PageProps<"/meetin
   );
 }
 
-const LINE_RE = /^\[(\d+):(\d{2}):(\d{2})\]\s?(.*)$/;
-// "Speaker 2: ..." or "Kathryn Cook: ..." at the start of an enhanced (Whisper) transcript line
-const SPEAKER_RE = /^(Speaker \d+|[A-Z][\w.'’-]*(?: [A-Z][\w.'’-]*){0,3}): (.*)$/;
-type SpeakerStat = { label: string; name: string | null; seconds: number | null; turns: number | null };
+import { endOf, itemWindows, LINE_RE, mainVoices, parseSpeakerLines, SPEAKER_RE, whoSpoke, type ItemVoices, type SpeakerStat } from "@/lib/speaking";
 
 async function Meeting({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const research = (await getView()) === "research";
@@ -92,6 +89,14 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
     const t = topics.find((x) => x.topic_id === real);
     return [i, { id: real, title: t?.title ?? it.topic, href: t ? `/topics/${t.topic_id}` : null }];
   })) : undefined;
+  // Time and voices come from the transcript the summary used (the first one shown).
+  const tr = transcripts[0];
+  const endSec = tr ? endOf(tr.meta?.duration_s, tr.body ?? "") : undefined;
+  const diarized = !!tr && tr.meta?.caption_kind === "whisper" && tr.meta?.diarized === true;
+  const speakerLines = diarized ? parseSpeakerLines(tr.body ?? "") : [];
+  const who = diarized ? whoSpoke(tr.meta?.speakers as Record<string, SpeakerStat> | undefined) : null;
+  const voices: Record<number, ItemVoices> | undefined = ai && diarized && speakerLines.length > 0
+    ? Object.fromEntries([...itemWindows(ai.summary.items, endSec)].map(([i, ws]) => [i, mainVoices(speakerLines, ws, endSec)])) : undefined;
   const nav = before
     ? [{ id: "prep", label: "Before you go" }, { id: "agenda", label: "Agenda" }, { id: "topics", label: "Background" }, { id: "connections", label: "Connections" }, { id: "open", label: "Still open" }]
     : [{ id: "summary", label: "Summary" }, { id: "outcomes", label: "Outcomes" }, { id: "happened", label: "What happened" },
@@ -121,7 +126,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
   ) : null;
 
   const agendaBody = preview && preview.items.length > 0
-    ? <AgendaItems preview={preview} meetingId={m.id} packetId={packet?.id ?? null} topics={topics} aliases={aliases} credit={previewCredit}
+    ? <AgendaItems research={research} preview={preview} meetingId={m.id} packetId={packet?.id ?? null} topics={topics} aliases={aliases} credit={previewCredit}
         summaryFor={summaryFor} activity={activity} board={m.board} today={today} />
     : agendaDoc?.body
       ? <RawAgenda lines={agendaLines(agendaDoc.body)} href={`/documents/${agendaDoc.id}?${backTo}`} />
@@ -174,7 +179,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
 
       {before ? (
         <>
-          <PrepGlance meetingId={m.id} date={m.meeting_date} preview={preview} time={time} packetId={packet?.id ?? null} prev={near.prev} zoom={zoomBox} />
+          <PrepGlance research={research} meetingId={m.id} date={m.meeting_date} preview={preview} time={time} packetId={packet?.id ?? null} prev={near.prev} zoom={zoomBox} />
 
           <Section id="agenda" title="Agenda">
             {agendaBody ?? (
@@ -226,6 +231,9 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
                 extras={Object.fromEntries(ai.summary.items.map((it, i) => [i, it.editor_removed ? null : elsewhereFor(it.topic_id)]))}
                 s={ai.summary}
                 topicOf={topicOf}
+                endSec={endSec}
+                voices={voices}
+                who={who}
                 videoId={transcripts[0] ? String(transcripts[0].meta?.video_id ?? "") || null : null}
                 credit={`AI summary (${ai.source === "claude_desktop" ? "Claude Desktop" : `${ai.provider}${ai.model ? ` · ${ai.model}` : ""}`}), ${new Date(ai.created_at).toLocaleDateString()}. May contain errors; check the documents and video.`}
               />
@@ -341,13 +349,9 @@ function TranscriptText({ text, labelled }: { text: string; labelled: boolean })
   return <span><span className="font-semibold text-stone-800">{sp[1]}:</span> {sp[2]}</span>;
 }
 
-/** Where an enhanced transcript came from, and who spoke for how long (bar + minutes). */
+/** Where an enhanced transcript came from. (Who spoke, and for how long, is in the summary's details.) */
 function WhisperNote({ meta }: { meta: Record<string, unknown> }) {
-  const speakers = Object.values((meta.speakers ?? {}) as Record<string, SpeakerStat>)
-    .filter((s) => (s.seconds ?? 0) >= 30)
-    .sort((a, b) => (b.seconds ?? 0) - (a.seconds ?? 0));
-  const max = Math.max(1, ...speakers.map((s) => s.seconds ?? 0));
-  const unnamed = speakers.some((s) => !s.name);
+  const unnamed = Object.values((meta.speakers ?? {}) as Record<string, SpeakerStat>).some((s) => !s.name && (s.seconds ?? 0) >= 30);
   return (
     <div className="mb-3 mt-1 space-y-2 text-xs text-stone-500">
       <p>
@@ -355,20 +359,6 @@ function WhisperNote({ meta }: { meta: Record<string, unknown> }) {
         {unnamed && meta.diarized ? " Speakers without a name have not been identified yet." : ""} Names and numbers
         can still be wrong: click a timestamp to check the video.
       </p>
-      {speakers.length > 0 && (
-        <div>
-          <p className="font-medium text-stone-600">Who spoke, and for how long</p>
-          <ul className="mt-1 space-y-0.5">
-            {speakers.slice(0, 12).map((s) => (
-              <li key={s.label} className="flex items-center gap-2">
-                <span className="w-36 shrink-0 truncate text-stone-700">{s.label}</span>
-                <span className="h-2 rounded bg-stone-400" style={{ width: `${Math.max(2, ((s.seconds ?? 0) / max) * 160)}px` }} aria-hidden />
-                <span className="tabular-nums">{Math.round((s.seconds ?? 0) / 60)} min</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
     </div>
   );
 }

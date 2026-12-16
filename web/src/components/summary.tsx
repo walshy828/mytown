@@ -3,6 +3,8 @@ import { Hl, Mark } from "@/lib/highlight";
 import { Icon, IconHeading, MoneyTag, StatusPill, VoteDots } from "./visual";
 import { CorrectionNotes } from "./correction-notes";
 import type { IconName } from "@/lib/visual";
+import { TimeByTopic, WhoSpoke } from "./meeting-time";
+import { topicMinutes, type ItemVoices, type WhoData } from "@/lib/speaking";
 
 /** "0:02:06" → "2:06"; "1:11:30" stays. */
 const clock = (t: string) => t.replace(/^0:0?(?=\d:)/, "").replace(/^0:(?=\d\d:)/, "");
@@ -80,7 +82,7 @@ export function hasStillOpen(s: MeetingSummary) {
   return o.back.length + o.off.length + o.questions.length > 0;
 }
 
-function Item({ it, videoId, id, n, controls, num, extra, topicHref, research }: { research: boolean; it: SummaryItem; videoId: string | null; id: string; n: number | null; controls?: React.ReactNode; num?: number; extra?: React.ReactNode; topicHref?: string | null }) {
+function Item({ it, videoId, id, n, controls, num, extra, topicHref, research, voices }: { research: boolean; voices?: ItemVoices; it: SummaryItem; videoId: string | null; id: string; n: number | null; controls?: React.ReactNode; num?: number; extra?: React.ReactNode; topicHref?: string | null }) {
   if (it.editor_removed) {
     // Kept as a stub, so item numbers (and links to them) stay put.
     return (
@@ -138,6 +140,13 @@ function Item({ it, videoId, id, n, controls, num, extra, topicHref, research }:
           )}
         </dl>
       )}
+      {voices && (voices.voices.length > 0 || voices.others) && (
+        <p className="mt-2 flex items-center gap-1.5 text-sm text-stone-700">
+          <Icon name="Users" size={13} className="shrink-0 text-stone-500" /><span className="font-medium text-stone-900">Main voices:</span>
+          <span>{voices.voices.map((v) => (research ? `${v.name} (${Math.max(1, Math.round(v.seconds / 60))} min)` : v.name)).join(", ")}
+            {voices.others && (voices.voices.length ? " and others" : "Others, not yet identified")}</span>
+        </p>
+      )}
       {research && it.tax_impact.note && <p className="mt-1 text-xs text-stone-500">{it.tax_impact.note}</p>}
       {research && videoId && it.transcript_times.length > 0 && (
         <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
@@ -162,12 +171,15 @@ function Item({ it, videoId, id, n, controls, num, extra, topicHref, research }:
 /** The topic a summary item belongs to once aliases are resolved (the meeting page fills this in). */
 export type TopicOf = Record<number, { id: string; title: string; href: string | null }>;
 
-export function SummaryView({ s, videoId, credit, focus, controls, extras, topicOf, research }: {
+export function SummaryView({ s, videoId, credit, focus, controls, extras, topicOf, research, endSec, voices, who }: {
   /** Research shows everything; Simple leaves out sources, timestamps, caveats and extra detail (docs/visual-language.md §9). */ research: boolean;
   s: MeetingSummary; videoId: string | null; credit: string; focus?: Focus | null;
   /** More per item index, under the item (the meeting page's Elsewhere chips). */ extras?: Record<number, React.ReactNode>;
   /** Editor controls per item index (the meeting page in edit mode). */ controls?: Record<number, React.ReactNode>;
   /** Topic (after aliasing) per item index, to group "What happened" by topic. */ topicOf?: TopicOf;
+  /** Meeting length in seconds (the transcript's), for the last item's share of time. */ endSec?: number;
+  /** Main voices per item index (enhanced transcripts with speakers only). */ voices?: Record<number, ItemVoices>;
+  /** Whole-meeting speaking time (enhanced transcripts with speakers only; Research). */ who?: WhoData | null;
 }) {
   const live = s.items.map((it, i) => ({ it, i })).filter((x) => !x.it.editor_removed);
   const decided = live.filter((x) => x.it.decision.status === "voted");
@@ -192,7 +204,7 @@ export function SummaryView({ s, videoId, credit, focus, controls, extras, topic
   });
   const renderItem = (i: number, topicHref?: string | null) => (
     <Item key={i} research={research} it={s.items[i]} videoId={videoId} id={`item-${i}`} num={i + 1} n={focus?.item === i ? focus.n : null}
-      controls={controls?.[i]} extra={extras?.[i]} topicHref={topicHref} />
+      voices={voices?.[i]} controls={controls?.[i]} extra={extras?.[i]} topicHref={topicHref} />
   );
 
   return (
@@ -247,6 +259,8 @@ export function SummaryView({ s, videoId, credit, focus, controls, extras, topic
       )}
 
       <Glance s={s} stillOpen={showOpen} research={research} />
+
+      <TimeByTopic topics={topicMinutes(s.items, topicOf, endSec)} research={research} />
 
       {s.items.length > 0 && (
         <div id="happened" className="scroll-mt-28">
@@ -330,7 +344,7 @@ export function SummaryView({ s, videoId, credit, focus, controls, extras, topic
             {s.public_comment.themes.length > 0 && `: ${s.public_comment.themes.join("; ")}`}
           </p>
         </div>
-        {research && s.people.length > 0 && (
+        {research && who && (who.named.length > 0 || who.unknownCount > 0) ? <WhoSpoke who={who} /> : research && s.people.length > 0 && (
           <div>
             <IconHeading icon="Users" className="mb-1">Who was involved</IconHeading>
             <ul className="text-sm">

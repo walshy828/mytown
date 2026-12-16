@@ -64,8 +64,8 @@ function DuePill({ date }: { date: string }) {
 }
 
 /** "Before you go": when and where, how to take part, what's due, what to read. Every line points into the page. */
-export function PrepGlance({ meetingId, date, preview, time, packetId, prev, zoom }: {
-  meetingId: number; date: string; preview: MeetingPreview | null; time: string | null; packetId: number | null;
+export function PrepGlance({ meetingId, date, preview, time, packetId, prev, zoom, research }: {
+  research: boolean; meetingId: number; date: string; preview: MeetingPreview | null; time: string | null; packetId: number | null;
   prev: BoardMeeting | null; zoom?: React.ReactNode;
 }) {
   const items = preview?.items ?? [];
@@ -92,7 +92,7 @@ export function PrepGlance({ meetingId, date, preview, time, packetId, prev, zoo
         {due.length > 0 && row("CalendarClock", <>Decision deadlines: {due.map((x, k) => (
           <span key={x.i}>{k > 0 && "; "}<a href={`#agenda-${x.i}`} className="text-[var(--brand)] hover:underline">{x.it.title}</a> by {dayOf(x.it.decision_due!)}</span>))}.</>)}
         {packetId && row("Files", <>The <a href={`/documents/${packetId}?${back(meetingId)}`} className="text-[var(--brand)] hover:underline">packet</a> holds the supporting documents.
-          {pages.size > 0 && ` The ${pages.size} pages that matter most are linked under each item below.`}</>)}
+          {research && pages.size > 0 && ` The ${pages.size} pages that matter most are linked under each item below.`}</>)}
         {!packetId && row("Files", <span className="text-stone-500">No packet posted yet. Boards often post it a day or two before the meeting.</span>)}
         {prev && row("History", <>Last meeting: <Link href={`/meetings/${prev.id}`} className="text-[var(--brand)] hover:underline">{fmtDate(prev.date, { month: "short", day: "numeric" })}</Link>
           {prev.headline ? `: ${prev.headline}` : ""}</>)}
@@ -103,8 +103,8 @@ export function PrepGlance({ meetingId, date, preview, time, packetId, prev, zoo
 }
 
 /** One agenda item: what it is, what's asked, the packet pages to read, its topic and the last time it came up. */
-function AgendaItem({ it, i, meetingId, packetId, topic, after, elsewhere }: {
-  it: PrepItem; i: number; meetingId: number; packetId: number | null; topic: MeetingTopic | null; elsewhere?: React.ReactNode;
+function AgendaItem({ it, i, meetingId, packetId, topic, after, elsewhere, research }: {
+  research: boolean; it: PrepItem; i: number; meetingId: number; packetId: number | null; topic: MeetingTopic | null; elsewhere?: React.ReactNode;
   /** After the meeting: the summary item for the same topic. */ after?: { idx: number; title: string } | null;
 }) {
   const k = PREP_KIND[it.kind] ?? PREP_KIND.other;
@@ -136,7 +136,13 @@ function AgendaItem({ it, i, meetingId, packetId, topic, after, elsewhere }: {
           )}
         </dl>
       )}
-      {it.packet.length > 0 && packetId && (
+      {it.packet.length > 0 && packetId && !research && (
+        <p className="mt-3 text-sm">
+          <a href={`/documents/${packetId}?page=${it.packet[0].page}&q=${encodeURIComponent(it.packet[0].quote.slice(0, 160))}&${back(meetingId)}`}
+            className="inline-flex items-center gap-1 text-[var(--brand)] hover:underline"><Icon name="Files" size={13} />Read the packet pages behind this ({it.packet.length})</a>
+        </p>
+      )}
+      {it.packet.length > 0 && packetId && research && (
         <div className="mt-3">
           <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-stone-500"><Icon name="Files" size={12} />In the packet</p>
           <ul className="mt-1 space-y-1 text-sm">
@@ -150,7 +156,7 @@ function AgendaItem({ it, i, meetingId, packetId, topic, after, elsewhere }: {
           </ul>
         </div>
       )}
-      {(topic || last || after || elsewhere) && (
+      {(topic || last || after || (research && elsewhere)) && (
         <div className="mt-3 space-y-1 border-t border-stone-100 pt-2 text-sm">
           {after && (
             <p><a href={`#item-${after.idx}`} className="inline-flex items-center gap-1 font-medium text-[var(--brand)] hover:underline">
@@ -168,19 +174,21 @@ function AgendaItem({ it, i, meetingId, packetId, topic, after, elsewhere }: {
               {topic.next_deadline?.date && topic.next_deadline.date >= new Date().toISOString().slice(0, 10) && <> · next: {dayOf(topic.next_deadline.date)}, {tidy(topic.next_deadline.what)}</>}
             </p>
           )}
-          {elsewhere}
+          {research && elsewhere}
         </div>
       )}
-      <details className="mt-2 text-xs text-stone-500">
-        <summary className="cursor-pointer">Agenda wording</summary>
-        <p className="mt-1 whitespace-pre-line">{it.agenda_quote}</p>
-      </details>
+      {research && (
+        <details className="mt-2 text-xs text-stone-500">
+          <summary className="cursor-pointer">Agenda wording</summary>
+          <p className="mt-1 whitespace-pre-line">{it.agenda_quote}</p>
+        </details>
+      )}
     </li>
   );
 }
 
-export function AgendaItems({ preview, meetingId, packetId, topics, aliases, credit, summaryFor, activity, board, today }: {
-  preview: MeetingPreview; meetingId: number; packetId: number | null; topics: MeetingTopic[]; aliases: Map<string, string>;
+export function AgendaItems({ preview, meetingId, packetId, topics, aliases, credit, summaryFor, activity, board, today, research }: {
+  research: boolean; preview: MeetingPreview; meetingId: number; packetId: number | null; topics: MeetingTopic[]; aliases: Map<string, string>;
   /** Other boards' activity on these topics (Elsewhere chips), this meeting's own board left out. */
   activity: Activity[]; board: string; today: string;
   credit: string; summaryFor?: (topicId: string | null) => { idx: number; title: string } | null;
@@ -191,12 +199,12 @@ export function AgendaItems({ preview, meetingId, packetId, topics, aliases, cre
         {preview.items.map((it, i) => {
           const topic = topicFor(topics, it.topic_id, aliases);
           const groups = topic ? byBoard(activity, topic.topic_id, today, board) : [];
-          return <AgendaItem key={i} it={it} i={i} meetingId={meetingId} packetId={packetId} topic={topic}
+          return <AgendaItem key={i} research={research} it={it} i={i} meetingId={meetingId} packetId={packetId} topic={topic}
             after={summaryFor ? summaryFor(topic?.topic_id ?? it.topic_id) : undefined}
             elsewhere={topic && groups.length ? <Elsewhere groups={groups} topicId={topic.topic_id} today={today} /> : undefined} />;
         })}
       </ol>
-      {preview.caveats.length > 0 && <p className="text-xs text-stone-500">Caveats: {preview.caveats.join(" ")}</p>}
+      {research && preview.caveats.length > 0 && <p className="text-xs text-stone-500">Caveats: {preview.caveats.join(" ")}</p>}
       <p className="text-xs text-stone-400">{credit}</p>
     </div>
   );
