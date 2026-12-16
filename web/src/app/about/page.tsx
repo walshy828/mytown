@@ -2,16 +2,24 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { BarChart, IndexChart, LineChart, type Fmt } from "@/components/charts";
 import { RangeToggle } from "@/components/range";
+import { SectionNav } from "@/components/section-nav";
+import { SimpleFoot } from "@/components/view";
 import { FORMATS, type FmtName } from "@/lib/fmt";
-import { Card, Empty, Loading, PageHeader, Section, Stat, usd } from "@/components/ui";
+import { Card, Empty, Loading, PageHeader, Section, Stat } from "@/components/ui";
 import { at, getDemographics, getDistrictEnrollment, getPeerRows, getPeerSeries, share, type DemoPoint } from "@/lib/about";
 import type { ChartHelp } from "@/lib/budget-help";
 import { getFiscalMetrics, getSchoolStats } from "@/lib/dashboard";
 import { toRealDollars } from "@/lib/inflation";
+import { getAlgonquin } from "@/lib/schools";
+import {
+  groupSeries, movingNow, reservesFinding, spendingByGroup, spendingFinding, SPENDING_GROUPS, taxFinding, thenVsNow, type FiscalPt,
+} from "@/lib/town-numbers";
+import { getView } from "@/lib/view";
+import { Icon } from "@/components/visual";
 
-import { Spending, type SpendRow } from "./spending";
+import { Finding, MovingNow, Notes, ShareBar, ThenNowTable } from "./parts";
 
-export const metadata = { title: "About the town" };
+export const metadata = { title: "Town by the numbers" };
 
 export default function AboutPage() {
   return (
@@ -21,7 +29,7 @@ export default function AboutPage() {
   );
 }
 
-const { num, pct, fullUsd, rate } = FORMATS;
+const { num, pct, fullUsd, rate, usd } = FORMATS;
 /** Charts take a format by name (functions can't be passed to client components), so map a known formatter back to its name. */
 const fmtName = (f: Fmt): FmtName => (Object.entries(FORMATS).find(([, v]) => v === f)?.[0] ?? "num") as FmtName;
 const label = (p: DemoPoint) => ({ label: String(p.year), value: p.value });
@@ -36,7 +44,6 @@ const HELP: Record<string, ChartHelp> = {
   ratio: { what: "Commercial dollars of tax per $1,000 of value divided by the residential rate. A higher ratio means businesses carry more of the load per dollar of value.", why: "It shows who carries the tax load. A higher ratio shifts cost from homeowners to businesses.", lean: "neutral" },
   parcels: { what: "Count of taxable single-family properties. A rough measure of how fast the town has added houses.", why: "More homes widen the tax base, which can slow the growth of each bill, but also adds students and service demand.", lean: "neutral" },
 };
-
 async function About() {
   const [demo, fiscal, school, enroll, peerUnits, peerPop] = await Promise.all([
     getDemographics(), getFiscalMetrics(), getSchoolStats(), getDistrictEnrollment(), getPeerSeries("building-permits:units"), getPeerSeries("census:population")]);
@@ -80,75 +87,90 @@ async function About() {
     ...[...peerUnits].map(([name, pts]) => ({ municipality: name, value: perK(pts.filter((p) => p.year >= startY && p.year <= endY).reduce((t, p) => t + p.value, 0), peerPop.get(name)?.find((p) => p.year === endY)?.value) })),
   ].filter((r) => r.value !== null) : [];
   const shi = demo.get("affordable-housing:percent"), shiUnits = at(demo.get("affordable-housing:shi-units"));
-  // Where the operating budget goes, by function (voted budgets only): latest year vs. the first year on record.
-  const FUNCS: Record<string, string> = {
-    education: "Schools", "public-safety": "Police, fire & public safety", "unclassified-benefits": "Employee benefits", "general-government": "General government",
-    "public-works": "Public works", "debt-service-gen-fund": "Debt service", "human-services": "Human services (senior, health, veterans)",
-    "culture-and-recreation": "Library, culture & recreation", "liability-insurance": "Liability insurance",
-  };
-  const total = f("budget-by-function:grand-total");
-  const spendYear = total?.at(-1)?.fiscal_year;
-  const spend: SpendRow[] | null = total && spendYear && total.length > 1 ? Object.keys(FUNCS).flatMap((k) => {
-    const pts = f(`budget-by-function:${k}`);
-    const now = pts?.find((p) => p.fiscal_year === spendYear), then = pts?.[0];
-    const t0 = total.find((p) => p.fiscal_year === then?.fiscal_year);
-    if (!now || !then || !t0) return [];
-    const years = now.fiscal_year - then.fiscal_year;
-    return [{ name: FUNCS[k], now: now.value, share: (100 * now.value) / total.at(-1)!.value, share0: (100 * then.value) / t0.value,
-      cagr: years > 0 && then.value > 0 ? (Math.pow(now.value / then.value, 1 / years) - 1) * 100 : null, from: then.fiscal_year, year: spendYear, total: total.at(-1)!.value }];
-  }).sort((a, b) => b.now - a.now) : null;
   const split = ratio.some((r) => Math.abs(r.value - 1) > 0.001);
 
   // K-8 enrollment: the latest year we have, against residents under 18
   const k8 = [...school].filter(([k]) => k.startsWith("enrollment|") && k.endsWith("|All K-8|")).map(([k, v]) => ({ fy: Number(k.split("|")[1]), v })).sort((a, b) => a.fy - b.fy);
   const k8Now = k8.at(-1);
-  const kids = at(demo.get("population-under-18"));
   const schools = k8Now ? ["Woodward", "Finn", "Neary", "Trottier"].flatMap((s) => { const v = school.get(`enrollment|${k8Now.fy}|${s}|`); return v ? [{ label: s, value: v }] : []; }) : [];
 
   const unitMix = [...demo.keys()].filter((k) => k.startsWith("housing-units:")).flatMap((k) => { const p = at(demo.get(k)); return p ? [{ label: k.split(":")[1], value: p.value, year: p.year }] : []; });
   const owner = at(demo.get("owner-occupied-homes")), renter = at(demo.get("renter-occupied-homes"));
   const hasDemo = demo.has("population");
   const popNow = at(pop), hhNow = at(hh);
-
+  const research = (await getView()) === "research";
+  const src = (s: string) => (research ? s : undefined);
   const line = (title: string, subtitle: string, pts: { label: string; value: number }[], fmt: Fmt, help: ChartHelp, source: string, zero = false) =>
-    pts.length >= 2 ? <LineChart title={title} subtitle={subtitle} points={pts} fmt={fmtName(fmt)} zeroBased={zero} help={help} source={source} /> : null;
+    pts.length >= 2 ? <LineChart title={title} subtitle={subtitle} points={pts} fmt={fmtName(fmt)} zeroBased={zero} help={help} source={src(source)} /> : null;
   const CENSUS = "U.S. Census Bureau (decennial census and American Community Survey 5-year estimates)";
   const DLS = "Massachusetts DLS Municipal Databank";
+  const SCHED_A = "MA Division of Local Services, Schedule A (general fund, as filed by the town)";
+  const fy2 = (n: number) => `FY${String(n).slice(2)}`;
+  const fyPts = (pts: FiscalPt[] | undefined, k = 1) => (pts ?? []).filter((p) => p.value > 0).map((p) => ({ label: fy2(p.fiscal_year), value: p.value * k }));
 
-  // Plain-language highlights, computed from the same numbers as the charts below (no AI, so they can't drift from the data).
-  const glance: string[] = [];
-  if (popNow && hhNow) {
+  // ---- money: general fund spending by group (Schedule A) ----
+  const t = thenVsNow(fiscal);
+  const spendFinding = spendingFinding(t);
+  const nowByGroup = t ? spendingByGroup(fiscal, t.now) : null;
+  const educ = t?.rows.find((r) => r.id === "education");
+  const algonquin = getAlgonquin();
+  const algo = t ? algonquin?.assessments.find((a) => a.fy === t.now) : undefined;
+  const groupIndex = t ? SPENDING_GROUPS.flatMap((g) => {
+    const pts = groupSeries(fiscal, g.id);
+    const base = pts[0]?.value;
+    return pts.length >= 2 && base ? [{ name: g.label.replace(/ \(.*\)/, ""), color: PEER_COLORS[SPENDING_GROUPS.indexOf(g) % PEER_COLORS.length], points: pts.map((p) => ({ label: fy2(p.fiscal_year), value: (100 * p.value) / base })) }] : [];
+  }) : [];
+  const totalPts = fyPts(fiscal.get("expenditures-by-function:total-expenditures"));
+
+  // ---- taxes, savings ----
+  const taxLine = taxFinding(fiscal);
+  const resNow = resRate?.at(-1), billNow = bill?.at(-1);
+  const room = f("levy-limit:excess-levy-capacity"), roomNow = room?.at(-1);
+  const levy = f("levy-limit:total-tax-levy"), maxLevy = f("levy-limit:maximum-levy-limit");
+  const freeCash = f("free-cash:certified-free-cash-as-of-7-1"), freeCashPct = f("free-cash:certified-free-cash-as-a-of-the-budget");
+  const fcNow = freeCash?.at(-1), fcPctNow = freeCashPct?.find((p) => p.fiscal_year === fcNow?.fiscal_year);
+  const reserveLine = reservesFinding(fiscal);
+  const billChange = (() => {
+    const pts = (bill ?? []).filter((p) => p.value > 0), n = pts.at(-1), o = pts.find((p) => p.fiscal_year === (n?.fiscal_year ?? 0) - 10) ?? pts[0];
+    return n && o && o.fiscal_year < n.fiscal_year ? `${n.value >= o.value ? "+" : "−"}${Math.abs(Math.round((n.value / o.value - 1) * 100))}% since FY${o.fiscal_year}` : undefined;
+  })();
+  const real = bill ? toRealDollars(bill) : null;
+
+  // ---- people, homes, schools: findings from the same numbers as the charts ----
+  const popLine = (() => {
+    if (!popNow || !hhNow) return null;
     const p0 = pop?.find((p) => p.year === 2000), old = at(share(demo.get("population-65-plus"), pop)), young = at(share(demo.get("population-under-18"), pop)), inc = at(demo.get("median-household-income"));
-    glance.push(`${num(popNow.value)} people live in ${num(hhNow.value)} households (${popNow.year})${p0 ? `, up ${Math.round((popNow.value / p0.value - 1) * 100)}% since the 2000 census` : ""}.${old && young ? ` ${old.value.toFixed(0)}% of residents are 65 or older and ${young.value.toFixed(0)}% are under 18.` : ""}${inc ? ` Median household income is ${fullUsd(inc.value)}.` : ""}`);
-  }
-  if (bill && bill.length > 10) {
-    const now = bill.at(-1)!, then = bill.at(-11)!;
-    const real = toRealDollars(bill);
-    // the newest year may not have price data yet, so the inflation-adjusted change runs to the latest year that does
-    const rNow = real?.points.at(-1), rThen = real?.points.find((p) => p.fiscal_year === then.fiscal_year);
-    const adj = rNow && rThen && rNow.fiscal_year > rThen.fiscal_year ? Math.round((rNow.value / rThen.value - 1) * 100) : null;
-    // same window for both figures: through the latest priced year when there is one
-    const endPt = (adj !== null && bill.find((p) => p.fiscal_year === rNow!.fiscal_year)) || now;
-    const nominal = Math.round((endPt.value / then.value - 1) * 100);
-    glance.push(`The average single-family tax bill is ${fullUsd(now.value)} (FY${now.fiscal_year}). From FY${then.fiscal_year} to FY${endPt.fiscal_year} it rose ${nominal}%${adj !== null ? `, or ${adj >= 0 ? "+" : "−"}${Math.abs(adj)}% after inflation` : ""}.${billPct?.at(-1) ? ` That is ${billPct.at(-1)!.value.toFixed(1)}% of per-capita income.` : ""}`);
-  }
-  if (resRate?.at(-1)) glance.push(`The residential tax rate is ${rate(resRate.at(-1)!.value)} per $1,000${!split && ratio.length ? ", and businesses are taxed at the same rate" : ""}.`);
+    return `${num(popNow.value)} people live in ${num(hhNow.value)} households (${popNow.year})${p0 ? `, up ${Math.round((popNow.value / p0.value - 1) * 100)}% since the 2000 census` : ""}.${old && young ? ` ${old.value.toFixed(0)}% of residents are 65 or older and ${young.value.toFixed(0)}% are under 18.` : ""}${inc ? ` Median household income is ${fullUsd(inc.value)}.` : ""}`;
+  })();
   const sb = enroll.get("Southborough")?.filter((p) => p.year >= 2005);
-  if (sb && sb.length > 1) {
+  const enrollLine = (() => {
+    if (!sb || sb.length < 2) return null;
     const chg = (pts: DemoPoint[]) => pts.at(-1)!.value / pts.find((p) => p.year === sb[0].year)!.value - 1;
     const peers = [...enroll].filter(([n, pts]) => n !== "Southborough" && n !== "Northboro-Southboro Regional" && pts.some((p) => p.year === sb[0].year));
     const shrank = peers.filter(([, pts]) => chg(pts) < 0).length;
-    glance.push(`PreK-8 enrollment is ${num(sb.at(-1)!.value)}, ${chg(sb) < 0 ? "down" : "up"} ${Math.abs(Math.round(chg(sb) * 100))}% since ${sb[0].year}${peers.length ? `; ${shrank} of ${peers.length} nearby districts shrank over the same period` : ""}.`);
-  }
-  if (all10 > 0) glance.push(`About ${Math.round(all10 / last10.length)} new homes a year were permitted in ${last10[0]}–${last10.at(-1)}, ${multi10 === 0 ? "all single-family" : `${Math.round((100 * (all10 - multi10)) / all10)}% single-family`}.`);
-  if (shi?.length) glance.push(`${shi.at(-1)!.value.toFixed(1)}% of homes count as affordable under Chapter 40B (goal: 10%).`);
-  if (spend?.length) glance.push(`${spend[0].name} take ${spend[0].share.toFixed(0)}% of the FY${spend[0].year} operating budget; the fastest-growing slice since FY${spend[0].from} is ${[...spend].filter((r) => r.cagr !== null).sort((a, b) => b.cagr! - a.cagr!)[0]?.name.toLowerCase()}.`);
+    return `PreK-8 enrollment is ${num(sb.at(-1)!.value)}, ${chg(sb) < 0 ? "down" : "up"} ${Math.abs(Math.round(chg(sb) * 100))}% since ${sb[0].year}${peers.length ? `; ${shrank} of ${peers.length} nearby districts shrank over the same period` : ""}.`;
+  })();
+  const homesLine = [
+    all10 > 0 ? `About ${Math.round(all10 / last10.length)} new homes a year were permitted in ${last10[0]}–${last10.at(-1)}, ${multi10 === 0 ? "all single-family" : `${Math.round((100 * (all10 - multi10)) / all10)}% single-family`}.` : null,
+    shi?.length ? `${shi.at(-1)!.value.toFixed(1)}% of homes count as affordable under Chapter 40B (goal: 10%).` : null,
+  ].filter(Boolean).join(" ");
+
+  const [moneyTopics, schoolTopics, devTopics] = await Promise.all([movingNow("budget"), movingNow("schools"), movingNow("development")]);
+  const income = at(demo.get("median-household-income"));
+  const spendYear = t?.now;
+  const taxYear = billNow?.fiscal_year;
 
   return (
     <div className="space-y-10">
-      <PageHeader title="About Southborough" intro="Who lives here, what the housing looks like, what taxes cost, and how each has changed over time.">
+      <PageHeader title="Town by the numbers" intro="Spending, taxes, savings, schools and people, year by year. Updated when the state and the town publish new figures, not week to week.">
         <RangeToggle />
       </PageHeader>
+
+      <SectionNav items={[
+        { id: "glance", label: "At a glance" }, { id: "money", label: "Where the money goes" }, { id: "taxes", label: "Taxes" },
+        { id: "reserves", label: "Savings and debt" }, { id: "schools", label: "Schools" }, { id: "people", label: "People and homes" },
+        { id: "peers", label: "Nearby towns" },
+      ]} />
 
       {!hasDemo && (
         <Empty>
@@ -157,45 +179,121 @@ async function About() {
         </Empty>
       )}
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-        {popNow && <Stat label={`Residents, ${popNow.year}`} value={num(popNow.value)} />}
-        {hhNow && <Stat label={`Households, ${hhNow.year}`} value={num(hhNow.value)} note={popNow ? `${(popNow.value / hhNow.value).toFixed(2)} people each` : undefined} />}
-        {at(demo.get("median-age")) && <Stat label="Median age" value={at(demo.get("median-age"))!.value.toFixed(1)} />}
-        {at(demo.get("median-household-income")) && <Stat label="Median household income" value={fullUsd(at(demo.get("median-household-income"))!.value)} />}
-        {bill && <Stat label={`Average single-family tax bill, FY${bill.at(-1)!.fiscal_year}`} value={fullUsd(bill.at(-1)!.value)} href="/budget" />}
-        {k8Now && <Stat label={`K-8 students, FY${k8Now.fy}`} value={num(k8Now.v)} note={kids ? `${((100 * k8Now.v) / kids.value).toFixed(0)} per 100 residents under 18` : undefined} />}
-      </div>
+      <section id="glance" className="scroll-mt-28">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {billNow && <Stat label={`Average single-family tax bill, FY${billNow.fiscal_year}`} value={fullUsd(billNow.value)} note={billChange} href="#taxes" />}
+          {t && <Stat label={`General fund spending, FY${t.now}`} value={usd(t.total.now)} note={t.total.pct !== null ? `${t.total.pct >= 0 ? "+" : "−"}${Math.abs(Math.round(t.total.pct))}% since FY${t.then}` : undefined} href="#money" />}
+          {educ && t && <Stat label={`Schools' share of spending, FY${t.now}`} value={`${Math.round((100 * educ.now) / t.total.now)}%`} note={`${usd(educ.now)} of ${usd(t.total.now)}`} href="#money" />}
+          {roomNow && <Stat label={`Unused taxing room, FY${roomNow.fiscal_year}`} value={usd(roomNow.value)} note="room under the Proposition 2½ limit" href="#reserves" />}
+          {fcNow && <Stat label={`Free cash, FY${fcNow.fiscal_year}`} value={usd(fcNow.value)} note={fcPctNow ? `${(fcPctNow.value * 100).toFixed(1)}% of the budget` : undefined} href="#reserves" />}
+          {popNow && <Stat label={`Residents, ${popNow.year}`} value={num(popNow.value)} href="#people" />}
+          {k8Now && <Stat label={`K-8 students, FY${k8Now.fy}`} value={num(k8Now.v)} note="in Southborough's own PreK-8 schools" href="#schools" />}
+          {income && <Stat label={`Median household income, ${income.year}`} value={fullUsd(income.value)} href="#people" />}
+        </div>
+        {(taxYear || spendYear) && (
+          <p className="mt-3 text-xs text-stone-500">
+            Figures as of {[taxYear && `FY${String(taxYear).slice(2)} tax year`, spendYear && `FY${String(spendYear).slice(2)} spending`].filter(Boolean).join(" and ")}; updated when the state publishes them.
+          </p>
+        )}
+      </section>
 
-      {glance.length > 0 && (
-        <Card>
-          <p className="font-medium text-stone-900">At a glance</p>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-stone-700">{glance.map((g) => <li key={g}>{g}</li>)}</ul>
-        </Card>
+      {t && (
+        <Section id="money" title="Where the money goes" action={<Link href="/budget" className="text-sm text-[var(--brand)] hover:underline">The budget, line by line →</Link>}>
+          {spendFinding && <Finding>{spendFinding}</Finding>}
+          <div className="grid gap-4 md:grid-cols-2">
+            <ThenNowTable t={t} />
+            {nowByGroup && <ShareBar title={`Where each dollar went, FY${t.now}`} subtitle={`${usd(t.total.now)} of general fund spending`}
+              items={SPENDING_GROUPS.flatMap((g) => (nowByGroup.has(g.id) ? [{ label: g.label.replace(/ \(.*\)/, ""), value: nowByGroup.get(g.id)! }] : []))} />}
+          </div>
+          {algo && educ && (
+            <p className="mt-3 text-sm text-stone-700">
+              Of the {usd(educ.now)} for education, {usd(algo.sb_assessment)} was Southborough&apos;s assessment to Algonquin Regional High School
+              {research && algonquin?.assessments_cite && <> (<Link href={algonquin.assessments_cite.doc ? `/documents/${algonquin.assessments_cite.doc}?page=${algonquin.assessments_cite.page ?? 1}` : algonquin.assessments_cite.url ?? "#"} className="text-[var(--brand)] hover:underline">{algonquin.assessments_cite.label ?? "regional budget book"}</Link>)</>}
+              {!research && " (regional budget book)"}.
+            </p>
+          )}
+          {research && (
+            <div className="mt-4 grid gap-4 md:grid-cols-2">
+              {totalPts.length >= 2 && <LineChart title="General fund spending" subtitle="What the town actually spent each year" points={totalPts} fmt="usd" zeroBased source={SCHED_A}
+                help={{ what: "Total general fund spending each fiscal year, as the town filed it with the state after the year ended.", why: "It is the town's real operating cost, as opposed to the budget voted before the year began.", lean: "neutral" }} />}
+              {groupIndex.length > 1 && <IndexChart title="Each group's growth since the first year" subtitle={`Every line starts at 100 in ${groupIndex[0].points[0].label}`} series={groupIndex} source={SCHED_A}
+                help={{ what: "How fast each kind of spending has grown, whatever its size. A line at 150 means spending is half again what it was in the starting year.", why: "Big, steady groups like schools can grow slower than small ones; this shows which categories are pulling the total up.", lean: "neutral" }} />}
+            </div>
+          )}
+          {research && <Notes source={SCHED_A}
+            cant="General fund only, not water, sewer or other enterprise funds. Schedule A is what was spent; the budget the town votes is on the Money page." />}
+          <MovingNow topics={moneyTopics} />
+        </Section>
       )}
 
-      {hasDemo && <Section title="People">
-        <div className="grid gap-4 md:grid-cols-2">
-          {line("Population", "Residents in town", (pop ?? []).filter((p) => p.year >= 2012).map(label), num, HELP.population, CENSUS)}
-          {line("Households", "Occupied homes", (hh ?? []).map(label), num, { what: "Occupied homes. The count can grow faster than population when household size shrinks.", why: "Households, not people, are what pay property tax and demand housing, so this tracks housing need more closely than population.", lean: "neutral" }, CENSUS)}
-          {line("Retirement age (65 and older)", "Share of the population", share(demo.get("population-65-plus"), pop).map(label), pct, HELP.old, CENSUS)}
-          {line("School age and younger (under 18)", "Share of the population", share(demo.get("population-under-18"), pop).map(label), pct, HELP.young, CENSUS)}
-          {line("Median household income", "Survey estimate, not adjusted for inflation", (demo.get("median-household-income") ?? []).map(label), fullUsd, { what: "The middle household income in town. Half of households earn more, half less.", why: "Income is how well residents can afford the tax bill and housing costs.", lean: "neutral" }, CENSUS)}
-          {line("Adults with a bachelor's degree or higher", "Share of residents 25 and older", (demo.get("bachelors-degree-or-higher") ?? []).map(label), pct, { what: "A common marker of the town's education level.", why: "Education level is linked to income and to how much residents value school quality.", lean: "neutral" }, CENSUS)}
+      <Section id="taxes" title="Taxes" action={<Link href="/budget" className="text-sm text-[var(--brand)] hover:underline">Your tax bill, in full →</Link>}>
+        {taxLine && <Finding>{taxLine}</Finding>}
+        <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+          {billNow && <Stat label={`Average single-family bill, FY${billNow.fiscal_year}`} value={fullUsd(billNow.value)} />}
+          {resNow && <Stat label="Residential rate per $1,000" value={rate(resNow.value)} />}
+          {billPct?.at(-1) && <Stat label="Bill as share of income" value={`${billPct.at(-1)!.value.toFixed(1)}%`} note="per-capita income" />}
+          {roomNow && <Stat label="Unused taxing room" value={usd(roomNow.value)} />}
         </div>
-      </Section>}
-
-      <Section title="Homes">
+        {roomNow && <p className="mb-4 max-w-3xl text-sm text-stone-600"><strong className="font-medium text-stone-800">Unused taxing room</strong> is how much more the town could raise in property taxes under Proposition 2½ without a vote of the voters. Less room means a bigger budget increase would need an override.</p>}
         <div className="grid gap-4 md:grid-cols-2">
+          {line("Average single-family tax bill", "Typical yearly bill", (bill ?? []).map(fyLabel), fullUsd, HELP.bill, DLS, true)}
+          {research && <>
+            {line("Tax bill as a share of income", "Bill ÷ per-capita income", (billPct ?? []).map(fyLabel), pct, HELP.income, DLS)}
+            {line("Residential tax rate", "Dollars per $1,000 of value", (resRate ?? []).map(fyLabel), rate, { what: "Dollars of tax per $1,000 of assessed home value.", why: "It is the multiplier that turns your home's value into your bill.", lean: "up-bad" }, DLS)}
+            {split ? <>
+              {line("Commercial tax rate", "Dollars per $1,000 of value", (comRate ?? []).map(fyLabel), rate, { what: "Same measure for business property.", why: "Business tax revenue lowers what homeowners need to pay.", lean: "neutral" }, DLS)}
+              {line("Commercial rate vs. residential", "How many times the residential rate", ratio.map(fyLabel), FORMATS.times, HELP.ratio, DLS)}
+            </> : ratio.length > 0 && (
+              <Card>
+                <p className="font-medium text-stone-900">One tax rate for homes and businesses</p>
+                <p className="mt-1 text-sm text-stone-600">In every year on record here (FY{String(ratio[0].fiscal_year).slice(2)} on) the town has charged commercial, industrial and residential property the same rate, so businesses pay the same per $1,000 of value as homeowners.</p>
+              </Card>
+            )}
+            {line("Unused taxing room", "Room left under the Proposition 2½ limit", fyPts(room), usd, { what: "The gap between the most the town may levy without an override (the levy limit) and what it actually levied.", why: "When it shrinks toward zero, the next budget that grows faster than 2½% a year needs voter approval.", lean: "neutral" }, DLS, true)}
+            {levy && maxLevy && levy.length > 1 && <LineChart title="Property tax levy vs. levy limit" subtitle="What was levied against the most allowed" points={fyPts(levy)} secondary={{ name: "Levy limit", points: fyPts(maxLevy) }} fmt="usd" source={DLS}
+              help={{ what: "The levy is the total property tax the town raised; the limit is the most it may raise under Proposition 2½ without an override. The shaded gap is the unused taxing room.", why: "It shows how close the town is to its ceiling.", lean: "neutral" }} />}
+          </>}
+        </div>
+        {research && <Notes source={`${DLS} (average single-family tax bill, tax rates by class, levy limit)`}
+          cant={`Averages hide the spread: a bill is an average of single-family homes, not any one household. ${real ? "Switch to inflation-adjusted dollars on the Money page to compare years." : ""}`.trim()} />}
+      </Section>
+
+      {(freeCash?.length ?? 0) > 0 && (
+        <Section id="reserves" title="Savings and debt" action={<Link href="/learn" className="text-sm text-[var(--brand)] hover:underline">What is free cash? →</Link>}>
+          {reserveLine && <Finding>{reserveLine}</Finding>}
+          <div className="grid gap-4 md:grid-cols-2">
+            {line("Free cash", "Certified savings as of July 1", fyPts(freeCash), usd, { what: "Free cash is money left over from the last year (unspent budget and extra revenue) that the state certifies each July. The town can spend it with a Town Meeting vote.", why: "It pays for one-time costs without borrowing or raising taxes, so it is the town's cushion.", lean: "neutral" }, DLS, true)}
+            {research && line("Free cash as a share of the budget", "Certified free cash ÷ operating budget", fyPts(freeCashPct, 100), pct, { what: "Free cash compared with the size of the budget, so years of different size can be compared.", why: "A common rule of thumb is to keep free cash around 3–5% of the budget; the state does not set a minimum.", lean: "neutral" }, DLS)}
+          </div>
+          {research && (
+            <>
+              <Card className="mt-4 border-dashed text-sm text-stone-600">
+                <p className="flex items-center gap-1.5 font-medium text-stone-800"><Icon name="CircleDashed" size={15} />Still to come</p>
+                <p className="mt-1">Debt owed, debt per resident and rainy-day (stabilization) funds arrive with the next state data import.</p>
+              </Card>
+              <Notes source={`${DLS} (certified free cash, levy limit)`} />
+            </>
+          )}
+        </Section>
+      )}
+
+      <Section id="schools" title="Schools" action={<Link href="/schools" className="text-sm text-[var(--brand)] hover:underline">Students, staff and the school budget →</Link>}>
+        {enrollLine && <Finding>{enrollLine}</Finding>}
+        <div className="grid gap-4 md:grid-cols-2">
+          {!research && sb && sb.length > 1 && <LineChart title="Southborough schools (PreK-8)" subtitle="Students enrolled, October count" points={sb.map((p) => ({ label: String(p.year), value: p.value }))} fmt="num" help={ENROLL_HELP} />}
+          {research && schools.length > 0 && <BarChart title="K-8 students by school" subtitle={`FY${k8Now!.fy} enrollment`} items={schools} fmt={num} source="District budget books" help={{ what: "Students enrolled in each of Southborough's K-8 schools.", why: "Each school's size affects staffing, class sizes and whether buildings are crowded or underused.", lean: "neutral" }} />}
+          {k8.length > 1 && <Card><p className="font-medium text-stone-900">K-8 enrollment</p><p className="mt-2 text-2xl font-semibold">{num(k8.at(-1)!.v)}</p><p className="text-sm text-stone-600">{k8.at(-1)!.v >= k8[0].v ? "up" : "down"} {num(Math.abs(k8.at(-1)!.v - k8[0].v))} since FY{k8[0].fy}.</p></Card>}
+        </div>
+        {research && (enroll.get("Southborough")?.length ?? 0) > 1 && <div className="mt-4"><EnrollmentHistory enroll={enroll} /></div>}
+        <MovingNow topics={schoolTopics} />
+      </Section>
+
+      <Section id="people" title="People and homes">
+        {(popLine || homesLine) && <Finding>{[popLine, homesLine].filter(Boolean).join(" ")}</Finding>}
+        <div className="grid gap-4 md:grid-cols-2">
+          {hasDemo && line("Population", "Residents in town", (pop ?? []).filter((p) => p.year >= 2012).map(label), num, HELP.population, CENSUS)}
           {line("New homes permitted each year", `Housing units authorized, ${permitPts[0]?.label}–${permitPts.at(-1)?.label}`, permitPts, num,
             { what: "New housing units the town authorized by building permit each year (houses, two-families, apartments). Census estimates years when the town didn't report every month. It counts new units only, not teardowns or additions.", lean: "neutral" }, "U.S. Census Bureau, Building Permits Survey", true)}
-          {all10 > 0 && (
-            <Card>
-              <p className="font-medium text-stone-900">New homes, last 10 years</p>
-              <p className="text-xs text-stone-500">{last10[0]}–{last10.at(-1)}</p>
-              <p className="mt-3 text-2xl font-semibold">{num(all10)} <span className="text-base font-normal text-stone-600">homes, about {Math.round(all10 / last10.length)} a year</span></p>
-              <p className="text-sm text-stone-600">{multi10 === 0 ? "All were single-family houses." : `${Math.round((100 * (all10 - multi10)) / all10)}% single-family; ${num(multi10)} in two-family or larger buildings.`}</p>
-            </Card>
-          )}
           {shi && shi.length > 0 && (
             <Card>
               <p className="font-medium text-stone-900">Affordable housing</p>
@@ -205,73 +303,65 @@ async function About() {
               <p className="mt-1 text-xs text-stone-500">{shi.at(-1)!.value >= 10 ? "At or above the goal." : "Below the goal, which can leave the town open to Chapter 40B comprehensive permits."}</p>
             </Card>
           )}
-          {unitMix.length > 0 && <BarChart title="Homes by building type" subtitle={`Housing units, ${unitMix[0].year} estimate`} items={unitMix} fmt={num} source={CENSUS} help={{ what: "How many homes are in single-family houses versus buildings with 2–4, 5–19 or 20+ units. A town with few multi-unit buildings has fewer rental and starter-home options.", why: "The mix of homes decides who can afford to live here and how much the tax base can grow.", lean: "neutral" }} />}
-          {(owner || renter) && (
-            <Card>
-              <p className="font-medium text-stone-900">Own or rent</p>
-              <p className="text-xs text-stone-500">Occupied homes, {(owner ?? renter)!.year} estimate</p>
-              <p className="mt-3 text-2xl font-semibold">{owner && renter ? `${Math.round((100 * owner.value) / (owner.value + renter.value))}% own` : owner ? num(owner.value) + " owner-occupied" : num(renter!.value) + " renter-occupied"}</p>
-              {owner && renter && <p className="text-sm text-stone-600">{num(owner.value)} owner-occupied · {num(renter.value)} renter-occupied</p>}
-            </Card>
+          {research && <>
+            {hasDemo && <>
+              {line("Households", "Occupied homes", (hh ?? []).map(label), num, { what: "Occupied homes. The count can grow faster than population when household size shrinks.", why: "Households, not people, are what pay property tax and demand housing, so this tracks housing need more closely than population.", lean: "neutral" }, CENSUS)}
+              {line("Retirement age (65 and older)", "Share of the population", share(demo.get("population-65-plus"), pop).map(label), pct, HELP.old, CENSUS)}
+              {line("School age and younger (under 18)", "Share of the population", share(demo.get("population-under-18"), pop).map(label), pct, HELP.young, CENSUS)}
+              {line("Median household income", "Survey estimate, not adjusted for inflation", (demo.get("median-household-income") ?? []).map(label), fullUsd, { what: "The middle household income in town. Half of households earn more, half less.", why: "Income is how well residents can afford the tax bill and housing costs.", lean: "neutral" }, CENSUS)}
+              {line("Adults with a bachelor's degree or higher", "Share of residents 25 and older", (demo.get("bachelors-degree-or-higher") ?? []).map(label), pct, { what: "A common marker of the town's education level.", why: "Education level is linked to income and to how much residents value school quality.", lean: "neutral" }, CENSUS)}
+            </>}
+            {all10 > 0 && (
+              <Card>
+                <p className="font-medium text-stone-900">New homes, last 10 years</p>
+                <p className="text-xs text-stone-500">{last10[0]}–{last10.at(-1)}</p>
+                <p className="mt-3 text-2xl font-semibold">{num(all10)} <span className="text-base font-normal text-stone-600">homes, about {Math.round(all10 / last10.length)} a year</span></p>
+                <p className="text-sm text-stone-600">{multi10 === 0 ? "All were single-family houses." : `${Math.round((100 * (all10 - multi10)) / all10)}% single-family; ${num(multi10)} in two-family or larger buildings.`}</p>
+              </Card>
+            )}
+            {unitMix.length > 0 && <BarChart title="Homes by building type" subtitle={`Housing units, ${unitMix[0].year} estimate`} items={unitMix} fmt={num} source={CENSUS} help={{ what: "How many homes are in single-family houses versus buildings with 2–4, 5–19 or 20+ units. A town with few multi-unit buildings has fewer rental and starter-home options.", why: "The mix of homes decides who can afford to live here and how much the tax base can grow.", lean: "neutral" }} />}
+            {(owner || renter) && (
+              <Card>
+                <p className="font-medium text-stone-900">Own or rent</p>
+                <p className="text-xs text-stone-500">Occupied homes, {(owner ?? renter)!.year} estimate</p>
+                <p className="mt-3 text-2xl font-semibold">{owner && renter ? `${Math.round((100 * owner.value) / (owner.value + renter.value))}% own` : owner ? num(owner.value) + " owner-occupied" : num(renter!.value) + " renter-occupied"}</p>
+                {owner && renter && <p className="text-sm text-stone-600">{num(owner.value)} owner-occupied · {num(renter.value)} renter-occupied</p>}
+              </Card>
+            )}
+            {line("Housing units", "All homes, occupied or not", (units ?? []).map(label), num, { what: "Total homes built in town.", why: "The housing stock limits who can live here and how big the tax base can grow.", lean: "neutral" }, CENSUS)}
+            {line("Single-family properties", "Taxable parcels", (parcels ?? []).map(fyLabel), num, HELP.parcels, DLS)}
+            {line("Median home value", "Owner-reported survey estimate", (demo.get("median-home-value") ?? []).map(label), fullUsd, { what: "What owners say their home is worth (survey), the middle value in town.", why: "Home values drive your assessed value and tax bill, and are the biggest part of most households' wealth.", lean: "neutral" }, CENSUS)}
+            {line("Median rent", "Gross rent, survey estimate", (demo.get("median-gross-rent") ?? []).map(label), fullUsd, { what: "Middle monthly rent including utilities.", why: "Rent shows how affordable it is for people who don't own to live in town.", lean: "up-bad" }, CENSUS)}
+          </>}
+        </div>
+        {research && <Notes source={`${CENSUS}; U.S. Census Bureau Building Permits Survey; MassHousing Subsidized Housing Inventory`} cant="Survey estimates have a margin of error, move slowly and lag real change." />}
+        <MovingNow topics={devTopics} more={{ href: "/development", label: "Development projects" }} />
+      </Section>
+
+      {research && (
+        <Section id="peers" title="Compared with nearby towns">
+          {!peerTables.some((m) => m.metric.startsWith("average-single") || m.metric.startsWith("tax-rates")) && (
+            <Empty>
+              Tax comparisons need the Municipal Databank reports exported for <strong>all municipalities</strong> (not just Southborough), uploaded on
+              Admin → Budget data. The peer towns kept are listed under <code>peers</code> in the town file.
+            </Empty>
           )}
-          {line("Housing units", "All homes, occupied or not", (units ?? []).map(label), num, { what: "Total homes built in town.", why: "The housing stock limits who can live here and how big the tax base can grow.", lean: "neutral" }, CENSUS)}
-          {line("Single-family properties", "Taxable parcels", (parcels ?? []).map(fyLabel), num, HELP.parcels, DLS)}
-          {line("Median home value", "Owner-reported survey estimate", (demo.get("median-home-value") ?? []).map(label), fullUsd, { what: "What owners say their home is worth (survey), the middle value in town.", why: "Home values drive your assessed value and tax bill, and are the biggest part of most households' wealth.", lean: "neutral" }, CENSUS)}
-          {line("Median rent", "Gross rent, survey estimate", (demo.get("median-gross-rent") ?? []).map(label), fullUsd, { what: "Middle monthly rent including utilities.", why: "Rent shows how affordable it is for people who don't own to live in town.", lean: "up-bad" }, CENSUS)}
-        </div>
-      </Section>
-
-      <Section title="Taxes" action={<Link href="/budget" className="text-sm text-[var(--brand)] hover:underline">Full budget &amp; taxes →</Link>}>
-        <div className="grid gap-4 md:grid-cols-2">
-          {line("Average single-family tax bill", "Typical yearly bill", (bill ?? []).map(fyLabel), fullUsd, HELP.bill, DLS, true)}
-          {line("Tax bill as a share of income", "Bill ÷ per-capita income", (billPct ?? []).map(fyLabel), pct, HELP.income, DLS)}
-          {line("Residential tax rate", "Dollars per $1,000 of value", (resRate ?? []).map(fyLabel), rate, { what: "Dollars of tax per $1,000 of assessed home value.", why: "It is the multiplier that turns your home's value into your bill.", lean: "up-bad" }, DLS)}
-          {split ? <>
-            {line("Commercial tax rate", "Dollars per $1,000 of value", (comRate ?? []).map(fyLabel), rate, { what: "Same measure for business property.", why: "Business tax revenue lowers what homeowners need to pay.", lean: "neutral" }, DLS)}
-            {line("Commercial rate vs. residential", "How many times the residential rate", ratio.map(fyLabel), FORMATS.times, HELP.ratio, DLS)}
-          </> : ratio.length > 0 && (
-            <Card>
-              <p className="font-medium text-stone-900">One tax rate for homes and businesses</p>
-              <p className="mt-1 text-sm text-stone-600">In every year on record here (FY{String(ratio[0].fiscal_year).slice(2)} on) the town has charged commercial, industrial and residential property the same rate, so businesses pay the same per $1,000 of value as homeowners.</p>
-            </Card>
+          {(peerTables.length > 0 || permitRows.length > 2) && (
+            <div className="mt-4 grid gap-4 md:grid-cols-2">
+              {permitRows.length > 2 && <PeerTable title="New homes a year per 1,000 residents" year={endY!} fmt={(n) => n.toFixed(1)} calendar rows={permitRows as { municipality: string; value: number }[]} note={`Average over ${startY}–${endY}. Census permit counts; towns that skip months are estimated.`} />}
+              {peerTables.map((m) => <PeerTable key={m.metric} title={m.title} year={m.data!.year} fmt={m.fmt} calendar={m.calendar}
+                rows={[...m.data!.rows, ...((f(m.metric) ?? (demo.get(m.home ?? m.metric) ?? []).map((p) => ({ fiscal_year: p.year, value: p.value })))?.filter((p) => p.fiscal_year === m.data!.year).map((p) => ({ municipality: "Southborough", value: p.value })) ?? [])]} />)}
+            </div>
           )}
-        </div>
-      </Section>
+        </Section>
+      )}
 
-      <Section title="Schools">
-        <div className="grid gap-4 md:grid-cols-2">
-          {schools.length > 0 && <BarChart title="K-8 students by school" subtitle={`FY${k8Now!.fy} enrollment`} items={schools} fmt={num} source="District budget books" help={{ what: "Students enrolled in each of Southborough's K-8 schools.", why: "Each school's size affects staffing, class sizes and whether buildings are crowded or underused.", lean: "neutral" }} />}
-          {k8.length > 1 && <Card><p className="font-medium text-stone-900">K-8 enrollment</p><p className="mt-2 text-2xl font-semibold">{num(k8.at(-1)!.v)}</p><p className="text-sm text-stone-600">{k8.at(-1)!.v >= k8[0].v ? "up" : "down"} {num(Math.abs(k8.at(-1)!.v - k8[0].v))} since FY{k8[0].fy}. Longer history is below.</p></Card>}
-        </div>
-      </Section>
-
-      {spend && <Spending spend={spend} pop={popNow} />}
-
-      {(enroll.get("Southborough")?.length ?? 0) > 1 && <EnrollmentHistory enroll={enroll} />}
-
-      <Section title="Compared with nearby towns">
-        {!peerTables.some((m) => m.metric.startsWith("average-single") || m.metric.startsWith("tax-rates")) && (
-          <Empty>
-            Tax comparisons need the Municipal Databank reports exported for <strong>all municipalities</strong> (not just Southborough), uploaded on
-            Admin → Budget data. The peer towns kept are listed under <code>peers</code> in the town file.
-          </Empty>
-        )}
-        {(peerTables.length > 0 || permitRows.length > 2) && (
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
-            {permitRows.length > 2 && <PeerTable title="New homes a year per 1,000 residents" year={endY!} fmt={(n) => n.toFixed(1)} calendar rows={permitRows as { municipality: string; value: number }[]} note={`Average over ${startY}–${endY}. Census permit counts; towns that skip months are estimated.`} />}
-            {peerTables.map((m) => <PeerTable key={m.metric} title={m.title} year={m.data!.year} fmt={m.fmt} calendar={m.calendar}
-              rows={[...m.data!.rows, ...((f(m.metric) ?? (demo.get(m.home ?? m.metric) ?? []).map((p) => ({ fiscal_year: p.year, value: p.value })))?.filter((p) => p.fiscal_year === m.data!.year).map((p) => ({ municipality: "Southborough", value: p.value })) ?? [])]} />)}
-          </div>
-        )}
-      </Section>
-
-      <Card className="text-sm text-stone-600">
-        <p className="font-medium text-stone-900">Still to come</p>
-        <p className="mt-1">Commercial property counts.</p>
-      </Card>
+      <SimpleFoot research={research} />
     </div>
   );
 }
+
+const ENROLL_HELP: ChartHelp = { what: "Students in the Southborough district, preschool through grade 8, from the state's October enrollment count. Years before 2005 are every five years.", why: "Enrollment drives the biggest part of the budget: staffing, buildings and busing.", lean: "neutral" };
 
 const PEER_COLORS = ["#2a78d6", "#d9822b", "#2f9e6e", "#8a5cc2", "#c4423b", "#6b7280", "#b8a02a"];
 

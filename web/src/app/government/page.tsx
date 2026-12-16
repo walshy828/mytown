@@ -146,7 +146,7 @@ async function Paths() {
   const top = goals.filter((g) => !g.parent_id);
   const cards = [
     { href: "/goals", kicker: "Strategy", title: `${top.length} Select Board goals`, body: "What the town says it's trying to do this year, with progress from the record." },
-    { href: "/about", kicker: "Town at a glance", title: "People, homes, schools, spending", body: "The numbers that describe Southborough, and how they're changing." },
+    { href: "/about", kicker: "Town by the numbers", title: "Spending, taxes, schools, people", body: "The numbers that describe Southborough, and how they're changing." },
     { href: "/involved", kicker: "Take part", title: v ? `${v.total_open} open seats` : "Get involved", body: "Join a board, speak at a meeting, or vote at Town Meeting." },
     { href: "/learn", kicker: "Plain English", title: "Learn the terms", body: "Levy limit, free cash, overrides, 40B and other words you'll hear at meetings." },
   ];

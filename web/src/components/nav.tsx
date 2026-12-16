@@ -11,19 +11,23 @@ const LINKS = [
   { href: "/decisions", label: "Decisions", note: "What's being decided, by whom, and when" },
   { href: "/budget", label: "Money", note: "The budget, your tax bill and what's driving costs" },
   { href: "/schools", label: "Schools", note: "Students, staff, the school budget and plans" },
-  { href: "/government", label: "Government", note: "Boards, who's who and how to take part", also: ["/goals", "/about", "/involved", "/learn", "/who-serves"] },
+  { href: "/government", label: "Government", note: "Boards, who's who and how to take part", also: ["/goals", "/involved", "/learn", "/who-serves"] },
 ];
 
-const REFERENCE = [
-  { href: "/meetings", label: "Meetings", note: "Every agenda, summary and video" },
-  { href: "/documents", label: "Documents", note: "Everything the town has posted" },
-  { href: "/who-serves", label: "Who serves", note: "Board members, term ends and open seats" },
-  { href: "/development", label: "Development projects", note: "Housing and building proposals before the land-use boards" },
-  { href: "/capital", label: "Capital plan", note: "What the town bought and put off, year by year" },
-  { href: "/assets", label: "Town assets", note: "Vehicles, equipment, buildings and land, and what's missing" },
-  { href: "/goals", label: "Select Board goals", note: "The FY27 plan and progress" },
-  { href: "/about", label: "Town at a glance", note: "People, homes, schools, spending" },
-  { href: "/learn", label: "Learn the terms", note: "Levy, free cash, 40B and more" },
+const REFERENCE_GROUPS = [
+  { heading: "What's happening", items: [
+    { href: "/meetings", label: "Meetings", note: "Every agenda, summary and video" },
+    { href: "/documents", label: "Documents", note: "Everything the town has posted" },
+    { href: "/development", label: "Development projects", note: "Housing and building proposals before the land-use boards" },
+    { href: "/goals", label: "Select Board goals", note: "The FY27 plan and progress" },
+  ] },
+  { heading: "How the town works", items: [
+    { href: "/about", label: "Town by the numbers", note: "Spending, taxes, savings, schools and people, year by year" },
+    { href: "/capital", label: "Capital plan", note: "What the town bought and put off, year by year" },
+    { href: "/assets", label: "Town assets", note: "Vehicles, equipment, buildings and land, and what's missing" },
+    { href: "/who-serves", label: "Who serves", note: "Board members, term ends and open seats" },
+    { href: "/learn", label: "Learn the terms", note: "Levy, free cash, 40B and more" },
+  ] },
 ];
 
 const isActive = (path: string | null, l: { href: string; also?: string[] }) =>
@@ -74,11 +78,16 @@ function Reference({ path }: { path: string | null }) {
       </button>
       {open && (
         <div className="absolute left-0 z-30 mt-2 w-72 overflow-hidden rounded-xl border border-stone-200 bg-white py-1 text-stone-800 shadow-xl">
-          {REFERENCE.map((l) => (
-            <Link key={l.href} href={l.href} className="block px-4 py-2 hover:bg-stone-50">
-              <span className="block font-medium">{l.label}</span>
-              <span className="block text-xs text-stone-500">{l.note}</span>
-            </Link>
+          {REFERENCE_GROUPS.map((g, i) => (
+            <div key={g.heading} className={i > 0 ? "mt-1 border-t border-stone-100 pt-1" : ""}>
+              <p className="px-4 pb-0.5 pt-1.5 text-xs font-semibold uppercase tracking-wide text-stone-500">{g.heading}</p>
+              {g.items.map((l) => (
+                <Link key={l.href} href={l.href} className="block px-4 py-2 hover:bg-stone-50">
+                  <span className="block font-medium">{l.label}</span>
+                  <span className="block text-xs text-stone-500">{l.note}</span>
+                </Link>
+              ))}
+            </div>
           ))}
         </div>
       )}
@@ -203,18 +212,22 @@ export function MobileMenu({ search }: { search: React.ReactNode }) {
                 })}
               </ul>
             </nav>
-            <p className="mb-1.5 mt-5 text-xs font-semibold uppercase tracking-wide text-stone-500">Reference</p>
-            <ul className="grid grid-cols-2 gap-2">
-              {REFERENCE.map((l) => (
-                <li key={l.href}>
-                  <Link href={l.href} aria-current={isActive(path, l) ? "page" : undefined}
-                    className="block h-full rounded-lg border border-stone-200 bg-white px-3 py-2 active:bg-stone-50">
-                    <span className="block text-sm font-medium">{l.label}</span>
-                    <span className="block text-xs leading-snug text-stone-500">{l.note}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            {REFERENCE_GROUPS.map((g) => (
+              <div key={g.heading}>
+                <p className="mb-1.5 mt-5 text-xs font-semibold uppercase tracking-wide text-stone-500">{g.heading}</p>
+                <ul className="grid grid-cols-2 gap-2">
+                  {g.items.map((l) => (
+                    <li key={l.href}>
+                      <Link href={l.href} aria-current={isActive(path, l) ? "page" : undefined}
+                        className="block h-full rounded-lg border border-stone-200 bg-white px-3 py-2 active:bg-stone-50">
+                        <span className="block text-sm font-medium">{l.label}</span>
+                        <span className="block text-xs leading-snug text-stone-500">{l.note}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
             <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200 bg-white px-4 py-3">
               <span className="text-sm">
                 <span className="block font-medium">How much detail</span>
