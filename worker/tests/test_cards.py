@@ -156,3 +156,161 @@ def test_number_in_quote_cents_without_leading_zero():
     assert cards.number_in_quote(0.5, "shift differential of $.50/hour")
     assert cards.number_in_quote(0.6, "$.60 per hour")
     assert not cards.number_in_quote(0.5, "$.75/hour")
+
+
+def test_format_chunk_row_providers():
+    schema = strict_schema(DocumentCard)
+    entry = {"document_id": 10, "part": 1, "parts": 1, "page_from": 1, "page_to": 3,
+             "input_hash": "abc", "title": "Report", "chars": 100}
+
+    can = cards.format_chunk_row("canonical", "10-1", "PROMPT", schema, entry)
+    assert can["id"] == "10-1" and can["prompt"] == "PROMPT" and can["schema"] == schema and can["meta"] == entry
+
+    gem = cards.format_chunk_row("gemini", "10-1", "PROMPT", schema, entry)
+    assert gem["key"] == "10-1"
+    req = gem["request"]
+    assert req["systemInstruction"]["parts"][0]["text"]
+    assert req["contents"][0]["parts"][0]["text"] == "PROMPT"
+    assert req["generationConfig"]["responseMimeType"] == "application/json"
+    assert req["generationConfig"]["responseJsonSchema"] == schema
+
+    oai = cards.format_chunk_row("openai", "10-1", "PROMPT", schema, entry)
+    assert oai["custom_id"] == "10-1" and oai["body"]["model"] == "gpt-5-mini"
+    assert oai["body"]["response_format"]["json_schema"]["strict"] is True
+
+    grk = cards.format_chunk_row("grok", "10-1", "PROMPT", schema, entry, model="grok-4-fast")
+    assert grk["custom_id"] == "10-1" and grk["body"]["model"] == "grok-4-fast"
+    assert grk["body"]["response_format"]["json_schema"]["schema"] == schema
+
+
+def test_parse_jsonl_line_all_providers():
+    payload = card()
+
+    # Canonical with markdown fences
+    name, parsed, meta = cards.parse_jsonl_line(json.dumps({
+        "id": "10-1", "provider": "custom", "model": "m1",
+        "card": "```json\n" + json.dumps(payload) + "\n```",
+    }))
+    assert name == "10-1" and parsed.headline == "Libraries busy"
+    assert meta["provider"] == "custom" and meta["model"] == "m1"
+
+    # Gemini batch output (skips thought parts)
+    name, parsed, meta = cards.parse_jsonl_line(json.dumps({
+        "key": "10-2",
+        "response": {
+            "modelVersion": "gemini-2.5-flash",
+            "candidates": [{"content": {"parts": [
+                {"thought": True, "text": "thinking..."},
+                {"text": json.dumps(payload)},
+            ]}}],
+            "usageMetadata": {"promptTokenCount": 100, "candidatesTokenCount": 50, "totalTokenCount": 150},
+        },
+    }))
+    assert name == "10-2" and meta["provider"] == "gemini" and meta["model"] == "gemini-2.5-flash"
+    assert meta["usage"] == {"input_tokens": 100, "output_tokens": 50, "total_tokens": 150}
+
+    # OpenAI chat completions batch output
+    name, parsed, meta = cards.parse_jsonl_line(json.dumps({
+        "custom_id": "10-3",
+        "response": {"status_code": 200, "body": {
+            "model": "gpt-5-mini-2026-01-01",
+            "choices": [{"message": {"content": json.dumps(payload)}}],
+            "usage": {"prompt_tokens": 200, "completion_tokens": 80, "total_tokens": 280},
+        }},
+    }))
+    assert name == "10-3" and meta["provider"] == "openai" and meta["model"] == "gpt-5-mini-2026-01-01"
+    assert meta["usage"] == {"input_tokens": 200, "output_tokens": 80, "total_tokens": 280}
+
+    # Grok batch output (infers provider='grok' from model name)
+    name, parsed, meta = cards.parse_jsonl_line(json.dumps({
+        "custom_id": "10-4",
+        "response": {"status_code": 200, "body": {
+            "model": "grok-3-fast",
+            "choices": [{"message": {"content": json.dumps(payload)}}],
+            "usage": {"prompt_tokens": 90, "completion_tokens": 40},
+        }},
+    }))
+    assert name == "10-4" and meta["provider"] == "grok" and meta["model"] == "grok-3-fast"
+
+
+def test_validate_jsonl_offline(tmp_path):
+    chunk_dir = tmp_path / "chunk"
+    chunk_dir.mkdir()
+    prompt = "TOWN: Southborough\n\n===== TEXT (pages 1-3) =====\n" + BODY
+    schema = strict_schema(DocumentCard)
+    entry = {"document_id": 10, "part": 1, "parts": 1, "page_from": 1, "page_to": 3,
+             "input_hash": "h1", "title": "Report", "chars": len(prompt)}
+    (chunk_dir / cards.MANIFEST).write_text(json.dumps({"10-1": entry}))
+    (chunk_dir / cards.CHUNK_FILE).write_text(
+        json.dumps(cards.format_chunk_row("gemini", "10-1", prompt, schema, entry)) + "\n"
+    )
+
+    out_file = tmp_path / "downloads" / "gemini-results.jsonl"
+    out_file.parent.mkdir()
+    out_file.write_text(json.dumps({
+        "key": "10-1",
+        "response": {"candidates": [{"content": {"parts": [{"text": json.dumps(card())}]}}]},
+    }) + "\n")
+    assert cards.validate_file(out_file, manifest_path=chunk_dir / cards.MANIFEST) == []
+
+    bad_file = chunk_dir / "bad-out.jsonl"
+    bad_file.write_text(json.dumps({"id": "10-1", "card": card(quote="Invented quote 999")}) + "\n")
+    probs = cards.validate_file(bad_file)
+    assert probs and "10-1:" in probs[0] and "quote not found" in probs[0]
+
+    prompt_md = cards.build_chunk_prompt("gemini", "southborough-ma", "Southborough", [entry],
+                                         ["budget-process-reform: Reform the budget"])
+    assert "Gemini Batch API" in prompt_md
+    assert "cards-out.jsonl" in prompt_md
+    assert "budget-process-reform" in prompt_md
+    assert "document_card.schema.json" in prompt_md
+
+
+def test_export_chunk_and_import_db(settings, tmp_path):  # noqa: F811
+    town = load_town(ROOT / "towns" / "southborough-ma.yaml")
+    with db.connect(settings.database_url) as conn:
+        db.sync_town(conn, town)
+        d1, _ = db.upsert_document(conn, town.slug, source_id="town_docs", kind="town_doc", external_key="ar:2025",
+                                    url="https://x/ar2025", content_hash="c1", body=BODY, meta={"pages": 3})
+        d2, _ = db.upsert_document(conn, town.slug, source_id="town_docs", kind="town_doc", external_key="ar:2024",
+                                    url="https://x/ar2024", content_hash="c2", body=BODY,
+                                    meta={"pages": 3, "low_confidence_pages": [2]})
+        conn.commit()
+
+        chunk_dir = tmp_path / "chunk"
+        # --skip-low-ocr skips d2 (has low_confidence_pages=[2]); --max-files 1 caps output
+        written = cards.export_chunk(conn, town.slug, town.name, chunk_dir, fmt="openai",
+                                     doc_ids=[d1, d2], max_files=1, skip_low_ocr=True)
+        assert [w["document_id"] for w in written] == [d1]
+        assert (chunk_dir / cards.CHUNK_PROMPT).exists()
+        assert "OpenAI Batch API" in (chunk_dir / cards.CHUNK_PROMPT).read_text()
+        lines = (chunk_dir / cards.CHUNK_FILE).read_text().splitlines()
+        assert len(lines) == 1
+        req = json.loads(lines[0])
+        assert req["custom_id"] == f"{d1}-1"
+        assert "TOWN GOALS" in req["body"]["messages"][1]["content"]
+
+        # Import mixed valid + invalid JSONL lines: valid stores provider/model/usage, invalid rejects per-line
+        out_jsonl = chunk_dir / "results.jsonl"
+        out_jsonl.write_text("\n".join([
+            json.dumps({
+                "custom_id": f"{d1}-1",
+                "response": {"status_code": 200, "body": {
+                    "model": "gpt-5-mini",
+                    "choices": [{"message": {"content": json.dumps(card())}}],
+                    "usage": {"prompt_tokens": 50, "completion_tokens": 25},
+                }},
+            }),
+            json.dumps({"custom_id": f"{d2}-1", "error": {"message": "rate limit"}}),
+        ]) + "\n")
+        res = cards.import_cards(conn, town.slug, [out_jsonl])
+        assert res["imported"] == [f"{d1}-1"]
+        assert len(res["rejected"]) == 1 and f"{d2}-1" in res["rejected"][0]["file"]
+        row = conn.execute("SELECT source, provider, model, usage FROM document_cards WHERE document_id=%s",
+                           (d1,)).fetchone()
+        assert row == {
+            "source": "external_api",
+            "provider": "openai",
+            "model": "gpt-5-mini",
+            "usage": {"input_tokens": 50, "output_tokens": 25},
+        }

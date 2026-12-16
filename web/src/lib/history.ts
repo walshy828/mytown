@@ -54,3 +54,25 @@ export function tally(rows: PromiseRow[]) {
 export const displayName = (h: BodyHistory) =>
   (h.timeline.at(-1)?.name ?? h.body).replace(/\s*\((continued|cont\.?|[^)]*report)\)\s*$/i, "").replace(/\s*Report$/i, "")
     .replace(/^Senior Center\/Council on Aging$/i, "Council on Aging (Senior Center)");
+
+/**
+ * What a department reported about its year at a Select Board year-end readout (not the annual report, which comes
+ * later): `python -m towndigest.year_end` writes content/government/year-end.json from towns/<slug>/year_end.yaml.
+ */
+export type YearEndItem = { what: string; quote: string; note?: string; corrected?: boolean };
+export type YearEnd = { meeting: number; year: number; heard: string; name: string; t: string | null; items: YearEndItem[] };
+
+const loadYearEnd = cache((): { meeting: number; year: number; heard: string; bodies: Record<string, { name: string; t: string | null; items: YearEndItem[] }> } | null => {
+  try { return JSON.parse(fs.readFileSync(path.join(process.cwd(), "content", "government", "year-end.json"), "utf8")); } catch { return null; }
+});
+
+export const getYearEnd = cache((id: string): YearEnd | null => {
+  const f = loadYearEnd();
+  const b = f?.bodies[id];
+  return f && b ? { meeting: f.meeting, year: f.year, heard: f.heard, name: b.name, t: b.t, items: b.items } : null;
+});
+
+/** "3:07:50" -> 11270 seconds, for a video link. */
+export function clockSeconds(t: string): number {
+  return t.split(":").reduce((n, p) => n * 60 + Number(p), 0);
+}

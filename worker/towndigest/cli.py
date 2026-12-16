@@ -31,8 +31,10 @@
   towndigest digest --town X [--end 2026-12-05] [--no-push]   weekly digest + topic updates (+ ntfy push)
   towndigest catalog --town X [--export DIR] [--import FILE...]   document catalog counts and model triage hand-off
   towndigest cards --town X --export DIR [--doc ID] [--doc-type T] [--high-value]   document cards (Pass A) hand-off
-  towndigest cards --validate FILE...      check card-out files (schema, pages, quotes)
-  towndigest cards --town X --import FILE...   store checked document cards
+  towndigest cards --town X --export-chunk DIR [--format canonical|gemini|openai|grok] [--max-files N] [--skip-low-ocr]
+                                           self-contained JSONL chunk + prompt for external APIs / agents
+  towndigest cards --validate FILE... [--manifest FILE]   check card-out or JSONL output files (schema, pages, quotes)
+  towndigest cards --town X --import FILE... [--manifest FILE] [--provider P] [--model M]   store checked document cards
   towndigest previews --town X --export DIR [--meeting ID ...] [--days 14] [--redo] | --import FILE...
   towndigest previews --validate FILE...   meeting previews (Pass P): agenda + packet, item by item, for meeting prep
   towndigest school-posts --town X --export DIR | --validate FILE... | --import FILE... | --five
@@ -79,17 +81,28 @@ def main(argv: list[str] | None = None) -> int:
     cat.add_argument("--import", dest="imports", nargs="+", metavar="FILE", help="triage-out JSON files to import")
     cat.add_argument("--by", default="model:claude-haiku", help="triage_by label for imported rows")
     cat.add_argument("--retriage", action="store_true", help="re-run the title rules on rule-sorted and unsorted rows")
-    cd = sub.add_parser("cards", help="document cards (Pass A): export parts for an agent, validate, import")
+    cd = sub.add_parser("cards", help="document cards (Pass A): export parts for an agent or external API, validate, import")
     cd.add_argument("--town")
     cd.add_argument("--export", metavar="DIR", help="write card-in-<doc>-<part>.md tasks for parts without a current card")
+    cd.add_argument("--export-chunk", metavar="DIR",
+                    help="write a self-contained JSONL chunk (cards-chunk.jsonl + cards-prompt.md) for an external API/agent")
+    cd.add_argument("--format", choices=["canonical", "gemini", "openai", "grok"], default="canonical",
+                    help="JSONL request format for --export-chunk (default: canonical)")
     cd.add_argument("--doc", type=int, action="append", default=[], help="only this document id (repeatable)")
     cd.add_argument("--doc-type", help="only catalog documents of this type")
     cd.add_argument("--high-value", action="store_true", help="only must-read documents")
     cd.add_argument("--limit", type=int, help="at most this many documents")
+    cd.add_argument("--max-files", type=int, help="at most this many pending part files")
+    cd.add_argument("--skip-low-ocr", action="store_true",
+                    help="with --export-chunk: skip parts with low-confidence OCR pages")
     cd.add_argument("--redo", action="store_true", help="export parts that already have a current card too")
-    cd.add_argument("--validate", nargs="+", metavar="FILE", help="check card-out files; no database needed")
-    cd.add_argument("--import", dest="imports", nargs="+", metavar="FILE", help="card-out files to store")
-    cd.add_argument("--model", default="claude-haiku", help="model label for imported cards")
+    cd.add_argument("--validate", nargs="+", metavar="FILE", help="check card-out or JSONL output files; no database needed")
+    cd.add_argument("--import", dest="imports", nargs="+", metavar="FILE", help="card-out or JSONL output files to store")
+    cd.add_argument("--manifest", metavar="FILE",
+                    help="cards-manifest.json path when validating/importing JSONL from another folder")
+    cd.add_argument("--provider", help="provider label override for imported cards (e.g. gemini, openai, grok)")
+    cd.add_argument("--model", default=None,
+                    help="model name for --export-chunk (openai/grok) or label override for --import")
     pv = sub.add_parser("previews", help="meeting previews (Pass P): agenda + packet item by item, for meeting prep")
     pv.add_argument("--town")
     pv.add_argument("--export", metavar="DIR", help="write prep-in-<meeting>.md tasks for upcoming meetings without a current preview")
@@ -286,6 +299,20 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "topics" and a.action == "validate":
         return _topics_validate(a.args)
 
+    if a.cmd == "cards" and a.validate:
+        # Stand-alone: no database needed.
+        from pathlib import Path
+
+        from .ai import cards
+
+        bad = 0
+        mpath = Path(a.manifest) if a.manifest else None
+        for f in a.validate:
+            problems = cards.validate_file(Path(f), manifest_path=mpath)
+            bad += bool(problems)
+            print(f"{f}: OK" if not problems else f"{f}: {len(problems)} problem(s)\n  " + "\n  ".join(problems))
+        return 1 if bad else 0
+
     if a.cmd == "mcp":
         # stdout carries the protocol: no migrations or prints here (the worker container migrates on start).
         from .mcp_server import build_server
@@ -411,26 +438,33 @@ def main(argv: list[str] | None = None) -> int:
 
         from .ai import cards
 
-        if a.validate:
-            bad = 0
-            for f in a.validate:
-                problems = cards.validate_file(Path(f))
-                bad += bool(problems)
-                print(f"{f}: OK" if not problems else f"{f}: {len(problems)} problem(s)\n  " + "\n  ".join(problems))
-            return 1 if bad else 0
         town = towns.get(a.town or "")
-        if town is None or not (a.export or a.imports):
-            print("cards needs --validate FILE, or --town with --export DIR or --import FILE", file=sys.stderr)
+        if town is None or not (a.export or a.export_chunk or a.imports):
+            print("cards needs --validate FILE, or --town with --export DIR, --export-chunk DIR, or --import FILE",
+                  file=sys.stderr)
             return 2
         out: dict = {}
         with db.connect(settings.database_url) as conn:
             if a.export:
                 written = cards.export_cards(conn, town.slug, town.name, Path(a.export), doc_ids=a.doc or None,
-                                             doc_type=a.doc_type, high_value=a.high_value, limit=a.limit, redo=a.redo)
+                                             doc_type=a.doc_type, high_value=a.high_value, limit=a.limit,
+                                             max_files=a.max_files, redo=a.redo)
+                out["exported"] = [f"{w['document_id']}-{w['part']} pages {w['page_from']}-{w['page_to']} ({w['chars']:,} chars)"
+                                   for w in written]
+            if a.export_chunk:
+                written = cards.export_chunk(conn, town.slug, town.name, Path(a.export_chunk), fmt=a.format,
+                                             model=a.model, doc_ids=a.doc or None, doc_type=a.doc_type,
+                                             high_value=a.high_value, limit=a.limit, max_files=a.max_files,
+                                             skip_low_ocr=a.skip_low_ocr, redo=a.redo)
+                out["chunk_file"] = str(Path(a.export_chunk) / cards.CHUNK_FILE)
+                out["prompt_file"] = str(Path(a.export_chunk) / cards.CHUNK_PROMPT)
+                out["format"] = a.format
                 out["exported"] = [f"{w['document_id']}-{w['part']} pages {w['page_from']}-{w['page_to']} ({w['chars']:,} chars)"
                                    for w in written]
             if a.imports:
-                out.update(cards.import_cards(conn, town.slug, [Path(f) for f in a.imports], model=a.model))
+                mpath = Path(a.manifest) if a.manifest else None
+                out.update(cards.import_cards(conn, town.slug, [Path(f) for f in a.imports], model=a.model,
+                                              provider=a.provider, manifest_path=mpath))
         print(to_json(out))
         return 0 if not out.get("rejected") else 1
 

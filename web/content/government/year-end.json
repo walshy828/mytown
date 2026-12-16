@@ -1,0 +1,397 @@
+{
+ "meeting": 1599,
+ "year": 2026,
+ "heard": "Select Board year-end readout, December 15, 2026",
+ "bodies": {
+  "public-works": {
+   "name": "Public Works",
+   "t": "3:07:50",
+   "items": [
+    {
+     "what": "The pavement management plan was approved at the 2026 Annual Town Meeting.",
+     "quote": "they accomplished the pavement management plan"
+    },
+    {
+     "what": "The Willow Street culvert project is in final design awaiting state approvals, with a state culvert grant of nearly $4 million expected to cover construction and engineering.",
+     "quote": "grant in the amount of almost $4 million",
+     "note": "The captions garble the grant's name (\"masked out community culbert\")."
+    },
+    {
+     "what": "The Town Common railing project is complete except for one missing piece, which the department is working out with MassDOT.",
+     "quote": "The project is complete with the exception of the missing piece."
+    },
+    {
+     "what": "High-intensity green strobe lights went on DPW vehicles for crew and driver safety during storms and other operations.",
+     "quote": "installed highintensity green strobe lights on DPW vehicles to improve visibility"
+    },
+    {
+     "what": "A new fleet management system, led by the DPW mechanic, is in daily use to track vehicle and equipment maintenance, safety issues, staff time and cost.",
+     "quote": "Put a new fleet management system into daily use"
+    }
+   ]
+  },
+  "facilities-management": {
+   "name": "Facilities",
+   "t": "3:09:19",
+   "items": [
+    {
+     "what": "The Flag School building was renovated to house Youth and Family Services.",
+     "quote": "Renovated the flag school building to house youth and family services."
+    },
+    {
+     "what": "Fluorescent lights were replaced with LEDs at Town House, the library, Cordaville Hall, DPW, the transfer station, Station 2 and South Union.",
+     "quote": "replace fluorescent lightings with LEDs at the townhouse, library, Cordovville Hall, DPW, transfer station, station 2, and South Union properties"
+    },
+    {
+     "what": "Automatic external defibrillators were replaced in several town buildings.",
+     "quote": "replaced automatic external defibrillators in several town buildings"
+    }
+   ]
+  },
+  "library": {
+   "name": "Library",
+   "t": "3:09:45",
+   "items": [
+    {
+     "what": "A patron-requested mahjong group grew from twice-monthly summer sessions to twice weekly (Wednesday and Friday), with up to 30 people per session.",
+     "quote": "expanding from twice monthly summer sessions to twice weekly sessions on Wednesday and Friday with upwards of 30 participants per session",
+     "note": "The captions say \"Mahan group\"."
+    },
+    {
+     "what": "A bimonthly spice club gives patrons free ingredients, alongside the cookbook club and virtual cooking program.",
+     "quote": "bimonthly spice club providing free ingredients to patrons"
+    },
+    {
+     "what": "51 virtual author talks drew 105 live views and 285 recorded views.",
+     "quote": "offered 51 virtual author talks generating 105 live views and 285 recorded views."
+    },
+    {
+     "what": "The seed exchange handed out nearly a thousand seed packets, and a new youth gardening club began.",
+     "quote": "Distributed nearly a thousand seed packets through the annual library seed exchange."
+    },
+    {
+     "what": "Summer reading set a record, with more than 300 children reading over 101,000 minutes.",
+     "quote": "Achieved record summer reading participation with over 300 children reading more than 101,000 minutes."
+    }
+   ]
+  },
+  "technology-department": {
+   "name": "Technology",
+   "t": "3:11:33",
+   "items": [
+    {
+     "what": "The town phone system moved from the old vendor to RingCentral, so staff can make and take calls from computers and mobile devices.",
+     "quote": "migrated from Mattel to Ring Central allowing town staff to make and receive calls from their computers and mobile devices",
+     "note": "The captions say \"Mattel\"; read as the former Mitel system."
+    },
+    {
+     "what": "The firewall infrastructure was upgraded to improve threat detection and response.",
+     "quote": "upgraded the town's firewall infrastructure to improve threat detection and response"
+    }
+   ]
+  },
+  "council-on-aging": {
+   "name": "Senior Center",
+   "t": "3:12:10",
+   "items": [
+    {
+     "what": "A check-in kiosk makes it easier for members to sign in to daily programs.",
+     "quote": "introduced a kiosk system that makes it easier for members to check in for daily programs and activities"
+    },
+    {
+     "what": "A new patio, built with support from the friends group, makes outdoor activities more accessible to members with mobility challenges.",
+     "quote": "began building a new patio with support from the friends group"
+    }
+   ]
+  },
+  "building-department": {
+   "name": "Building Department",
+   "t": "3:12:41",
+   "items": [
+    {
+     "what": "In fiscal year 2026 the department processed 1,527 permits and brought in over half a million dollars in permit revenue.",
+     "quote": "in fiscal year 2026 processed 1,527 permits and generated over half a million dollars in permit revenue"
+    },
+    {
+     "what": "It conducted more than 3,600 inspections and closed out more than 2,800 open permits.",
+     "quote": "Conducted more than 3,600 inspections and closed out more than 2,800 open permits."
+    },
+    {
+     "what": "A powered pool cover safety affidavit was added to the online permitting process.",
+     "quote": "developed a powered pool cover safety affidavit and added it to the online permitting process"
+    },
+    {
+     "what": "Coordination improved with conservation, health, zoning and the electrical, plumbing and gas inspectors, cutting administrative delays.",
+     "quote": "improved coordination with conservation, health, zoning and building, electrical, plumbing and gas inspectors"
+    }
+   ]
+  },
+  "fire": {
+   "name": "Fire Department",
+   "t": "3:13:50",
+   "items": [
+    {
+     "what": "It recorded its busiest year for emergency response and logged more than 4,000 on-duty training hours.",
+     "quote": "recorded its busiest year for emergency response. logged more than 4,000 onduty training hours"
+    },
+    {
+     "what": "Four core values (mastery, accountability, professionalism, integrity) were set through department workshops.",
+     "quote": "Mastery, accountability, professionalism, and integrity."
+    },
+    {
+     "what": "The department completed its first insurance fire protection (ISO) rating site visit in 10 years; results were pending.",
+     "quote": "completed its first insurance fire protection rating site visit in 10 years"
+    },
+    {
+     "what": "A $91,200 federal Assistance to Firefighters grant replaces aging fire hose, taking that item off the capital list.",
+     "quote": "received $91,200 through the federal assistance to firefighters grant program to replace aging fire hose"
+    }
+   ]
+  },
+  "planning-board": {
+   "name": "Planning",
+   "t": "3:14:54",
+   "items": [
+    {
+     "what": "Highway major retail was added as a permitted use, letting the town consider the proposed Costco warehouse and fuel facility; the Attorney General approved it in February 2026.",
+     "quote": "add highway major retail as a permitted use in the zoning bylaws, allowing the town to consider a proposed Costco warehouse and fuel facility"
+    },
+    {
+     "what": "Costco's permit applications arrived in September 2026 and public hearings opened; they continue into early 2027.",
+     "quote": "received Costco's permit applications in September 2026 and opened public hearings, which will continue into early 2027"
+    },
+    {
+     "what": "A zoning amendment expanding permitted uses in the industrial park district was approved by voters at the October 2025 special town meeting.",
+     "quote": "Voters approve this amendment at the October 2025 special town meeting."
+    },
+    {
+     "what": "With Lucas Environmental, six open space sites were inspected in FY26, with a monitoring report and enforcement guidance.",
+     "quote": "worked with Lucas Environmental to inspect six town owned or privatelyowned open space sites in FY26."
+    },
+    {
+     "what": "Southborough applied for a seventh year of Tree City USA recognition.",
+     "quote": "Submitted South Burough's 2026 Tree City USA reertification application for a seventh year of recognition."
+    },
+    {
+     "what": "An expanded accessory dwelling unit (ADU) bylaw was drafted and adopted by voters at Annual Town Meeting.",
+     "quote": "drafted an expanded accessory dwelling unit ADU bylaw that voters adopted at annual town meeting",
+     "note": "The captions run this into the Zoning Board of Appeals list; a bylaw is the Planning Board's work."
+    }
+   ]
+  },
+  "select-board": {
+   "name": "Town Administrator's Office",
+   "t": "3:16:35",
+   "items": [
+    {
+     "what": "Health insurance negotiations with all town unions are done and should save about $600,000 a year; 25% of the first-year savings goes to employees.",
+     "quote": "This agreement is expected to save approximately $600,000 annually and 25% of the first year savings will be passed on to employees."
+    },
+    {
+     "what": "With the Personnel Board, it advanced a classification and compensation study for non-union positions.",
+     "quote": "partnered with the personnel board to advance a classification and compensation study for non-union town positions"
+    },
+    {
+     "what": "It handled the Town Clerk transition for the retirement and advanced a petition for special legislation to make the clerk an appointed position.",
+     "quote": "advanced petition for special legislation to change the town clerk position from elected to appointed"
+    },
+    {
+     "what": "It supported the governance study (stakeholder interviews and listening sessions) and the Tricentennial Committee's planning.",
+     "quote": "supported the town government study with capital strategic solutions"
+    },
+    {
+     "what": "It worked with state officials on a petition for an additional alcohol license for the proposed Costco.",
+     "quote": "successfully coordinated the state officials on a petition for additional alcohol license for the proposed Costco and Southboro."
+    },
+    {
+     "what": "Weights and measures came back in house as a special municipal employee position.",
+     "quote": "brought the weights and measures position back in house and designated it as a special municipal employee"
+    },
+    {
+     "what": "The Cultural Arts Council was rebuilt with four new members.",
+     "quote": "Helped rebuild the Southboro Cultural Arts Council by recruiting four new members."
+    },
+    {
+     "what": "It ran a town wayfinding survey on signage and kept working with regional partners on regional emergency communications.",
+     "quote": "coordinated a town's wayfinding survey to gather feedback on signage."
+    }
+   ]
+  },
+  "zoning-board-of-appeals": {
+   "name": "Zoning Board of Appeals",
+   "t": "3:18:43",
+   "items": [
+    {
+     "what": "It processed 11 regular applications, including the variance application for Costco.",
+     "quote": "processed 11 regular applications including the variance application for Costco"
+    },
+    {
+     "what": "It permitted a 32-unit Chapter 40B development that adds to the town's subsidized housing inventory.",
+     "quote": "permitted a 32 unit chapter 40B development"
+    }
+   ]
+  },
+  "conservation-commission": {
+   "name": "Conservation Commission",
+   "t": "3:19:14",
+   "items": [
+    {
+     "what": "Two Eagle Scout boardwalk projects were permitted, one on Open Land Foundation property and one in the town forest.",
+     "quote": "permitted two Eagle Scout boardwalk projects"
+    },
+    {
+     "what": "Land use regulations for conservation properties were adopted, and the open space and recreation plan was extended three years.",
+     "quote": "adopted land use regulations for conservation properties"
+    },
+    {
+     "what": "Corey Gold joined the commission.",
+     "quote": "Welcome Corey Gold as a new member."
+    }
+   ]
+  },
+  "board-of-health": {
+   "name": "Board of Health",
+   "t": "3:19:50",
+   "items": [
+    {
+     "what": "Updated well rules now require water testing when a home on a private well is sold.",
+     "quote": "updated well regulations to require water testing when a home served by a private well is sold"
+    },
+    {
+     "what": "Bodywork regulations adopted in 2025 were used to shut down a non-compliant operation.",
+     "quote": "implemented the bodyworks regulations adopted in 2025 and used them to shut down a non-compliant operation"
+    },
+    {
+     "what": "With Northborough and the school district's nurse leader, it built a measles preparedness plan and presented it to over 800 school and public health nurses and health departments across Massachusetts by year-end.",
+     "quote": "they will have presented to over 800 school nurses, public health nurses"
+    },
+    {
+     "what": "It joined new monthly land use meetings to coordinate with other departments.",
+     "quote": "join the new monthly land use meetings to improve communication"
+    }
+   ]
+  },
+  "police": {
+   "name": "Police Department",
+   "t": "3:21:10",
+   "items": [
+    {
+     "what": "It worked with community groups and schools on Shop with a Cop, Trunk or Treat, Summer Nights, Gobble Wobble, Touch a Truck, car seat checks, Winter Hoops and Special Olympics presentations.",
+     "quote": "shop with the cop, trunk retreat, summer nights, gobble wobble, touch a truck, car seat safety checks, winter hoops, and special Olympics award presentations",
+     "note": "The captions say \"trunk retreat\"; read as Trunk or Treat."
+    },
+    {
+     "what": "The school resource officer position became full-time, and the officer completed 80 hours of DARE training.",
+     "quote": "expanded this the school resource officer position to full-time and the SRO completed 80 hours of DARE training"
+    },
+    {
+     "what": "Six new officers joined, and the internship program relaunched with two interns.",
+     "quote": "welcomed six new officers and relaunched the internship program with two interns."
+    },
+    {
+     "what": "The department's clinician was named a 2026 co-responder of the year.",
+     "quote": "its 2026 co-responder of the year"
+    },
+    {
+     "what": "The whole department had week-long active shooter response training with mutual aid partners.",
+     "quote": "provided week-long active shooter response training to the entire department"
+    },
+    {
+     "what": "Officers made 112 operating-under-the-influence arrests and issued 526 criminal summonses at the time of reporting.",
+     "quote": "officers had made 112 operating under the influence arrests and issued 526 criminal summones"
+    },
+    {
+     "what": "Motor vehicle stops rose from 6,939 to 7,646.",
+     "quote": "Motor vehicle stops increased from 6,939 to 67,646",
+     "note": "The captions print \"67,646\"; Dan Walsh confirmed 7,646 on 2026-12-16.",
+     "corrected": true
+    },
+    {
+     "what": "In-custody arrests rose from 297 to 316.",
+     "quote": "in custody arrest increased from 297 to 316"
+    },
+    {
+     "what": "An officer received a Mothers Against Drunk Driving award for the second year running.",
+     "quote": "officer received a mothers against drunk driving award for the second conse consecutive year"
+    },
+    {
+     "what": "About $237,158 in grants was secured, up from $198,224 the year before.",
+     "quote": "secured approximately $237,158 in grants for police services equipment and other departmental needs up from $198,224 the prior year"
+    }
+   ]
+  },
+  "town-clerk": {
+   "name": "Town Clerk",
+   "t": "3:23:01",
+   "items": [
+    {
+     "what": "The office ran the annual town election, the state primary and the state election, with 63% turnout at the state election.",
+     "quote": "Voter turnout reached 63% at the state election."
+    },
+    {
+     "what": "Town Clerk Jim Heggerty retired after 11 years; his work includes digitally archiving town records back to 1727.",
+     "quote": "retired after 11 years of service. His work includes scanning and digitally archiving historical town records dating back to 1727"
+    }
+   ]
+  },
+  "youth-and-family-services": {
+   "name": "Youth and Family Services",
+   "t": "3:23:42",
+   "items": [
+    {
+     "what": "Offices moved from South Union to the renovated Flag School building.",
+     "quote": "moved the family, youth and family services offices from South Union to the renovated flag school building"
+    },
+    {
+     "what": "Programs at Algonquin expanded, including digital wellness, healthy relationships education and the Rising Titans program for incoming freshmen.",
+     "quote": "digital wellness and healthy relationships education"
+    },
+    {
+     "what": "It ran 14 Mental Health Awareness Month events and recognized eight Lori Sugarman Whittier wellness award honorees.",
+     "quote": "coordinated 14 mental health awareness month events"
+    },
+    {
+     "what": "The Holiday Giving Program, with the food pantry and the Youth Commission, supported 218 residents in 82 households.",
+     "quote": "which supported 218 residents across 82 households"
+    }
+   ]
+  },
+  "veterans-services": {
+   "name": "Veterans Services",
+   "t": "3:25:26",
+   "items": [
+    {
+     "what": "Outreach to veterans expanded through direct contact and public awareness, reaching veterans the town had not connected with before.",
+     "quote": "expanded outreach to South Veterans through direct contact and public awareness efforts"
+    }
+   ]
+  },
+  "recreation-commission": {
+   "name": "Recreation",
+   "t": "3:25:55",
+   "items": [
+    {
+     "what": "The department served 3,289 participants across its programs, up from 3,221 in 2025.",
+     "quote": "served 3,289 participants across60 programs, up from 3,221 participants in 2025"
+    },
+    {
+     "what": "About 11,000 people attended 12 community events, including a second Touch a Truck and Friday night hoops with police.",
+     "quote": "welcomed an estimated 11,000 attendees across 12 community events"
+    },
+    {
+     "what": "More than $12,000 went out in scholarships.",
+     "quote": "more than $12,000 in scholarships"
+    },
+    {
+     "what": "Facilities were reserved for 15,158 hours by 265 groups.",
+     "quote": "recorded 15,158 hours of facility reservations across 265 groups"
+    },
+    {
+     "what": "With DPW, the department is overhauling Calander Field (as the captions print the name), which should reopen in spring 2027.",
+     "quote": "partnered with DPW on the Calander Field overhaul with reopening anticipated in spring 2027",
+     "note": "The captions say \"Calander Field\"."
+    }
+   ]
+  }
+ }
+}

@@ -7,7 +7,7 @@ import { PromiseBar, PromiseItem, StatusChip, TrendChart } from "@/components/hi
 import { BodyIcon } from "@/components/visual";
 import { BoardSeats } from "@/components/board-seats";
 import { Loading, Section } from "@/components/ui";
-import { displayName, getBodyHistory, STATUS_LABEL, tally, type PromiseStatus } from "@/lib/history";
+import { displayName, getBodyHistory, getYearEnd, STATUS_LABEL, tally, type PromiseStatus } from "@/lib/history";
 import { getRosters, plainName } from "@/lib/government";
 import { OpenGaps } from "@/components/open-gaps";
 import { getGaps } from "@/lib/gaps";
@@ -39,6 +39,7 @@ async function Body({ params }: { params: PageProps<"/government/[body]">["param
   const reportLead = latest.staff.find((s) => /\b(chair|chief|director|superintendent|commissioner|administrator|manager|clerk|moderator)\b/i.test(s.role) && !/vice/i.test(s.role));
   const lead = roster?.chair ? { name: plainName(roster.chair.name), role: roster.chair.role ?? "Chair" } : reportLead;
 
+  const yearEnd = getYearEnd(body);
   const promises = h.promises ?? [];
   const t = tally(promises);
   const followed = promises.filter((p) => p.status !== "no_word");
@@ -132,6 +133,21 @@ async function Body({ params }: { params: PageProps<"/government/[body]">["param
               <p className="mt-3 text-xs text-stone-500">Plans from {last} aren't checked yet; there's no later report.</p>
             </aside>
           </div>
+        </Section>
+      )}
+
+      {yearEnd && (
+        <Section title={`What ${yearEnd.name} reported for ${yearEnd.year}`}
+          action={<Link href={`/meetings/${yearEnd.meeting}`} className="text-xs text-[var(--brand)] hover:underline">{yearEnd.heard} →</Link>}>
+          <p className="mb-2 text-sm text-stone-600">Read aloud to the Select Board, not yet in an annual report. The {yearEnd.year} Annual Town Report will have the full account.</p>
+          <ul className="list-disc space-y-1 pl-5 text-stone-800">
+            {yearEnd.items.map((it, i) => (
+              <li key={i}>
+                {it.what}
+                {research && <span className="block text-xs text-stone-500">“{it.quote}”{it.note ? ` — ${it.note}` : ""}</span>}
+              </li>
+            ))}
+          </ul>
         </Section>
       )}
 
