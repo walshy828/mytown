@@ -136,6 +136,12 @@ def match_topics(conn, town_slug: str, *, topic_ids: list[str] | None = None, do
                           args).fetchall()
     added: dict[str, int] = {}
     dropped: dict[str, int] = {}
+    # A document marked not worth reading leaves the judge queue (its accepted evidence stays: no AI cost, real links).
+    for r in conn.execute(
+            """DELETE FROM topic_candidates k USING doc_catalog dc
+                WHERE k.town_slug=%s AND k.status='pending' AND dc.document_id=k.document_id AND dc.keep IS FALSE
+                RETURNING k.topic_id""", (town_slug,)).fetchall():
+        dropped[r["topic_id"]] = dropped.get(r["topic_id"], 0) + 1
     for t in topics:
         raw = [x for x in t["search_terms"] if x.strip()]
         parsed = [parse_term(x) for x in raw]
@@ -162,6 +168,8 @@ def match_topics(conn, town_slug: str, *, topic_ids: list[str] | None = None, do
                    -- school newsletters stay searchable but never become topic evidence: they must not move the
                    -- town-wide ranking (docs/school-updates-design.md §3); their cards carry their own topic_ids
                    AND NOT EXISTS (SELECT 1 FROM documents sp WHERE sp.id=c.document_id AND sp.kind='school_post')
+                   -- documents an editor marked not worth reading (doc_catalog.keep = false) never go to the judge
+                   AND NOT EXISTS (SELECT 1 FROM doc_catalog dc WHERE dc.document_id=c.document_id AND dc.keep IS FALSE)
                    AND NOT EXISTS (SELECT 1 FROM topic_mentions o WHERE o.topic_id=%s AND o.document_id=c.document_id
                                      AND o.source = 'sweep')
                    AND NOT EXISTS (SELECT 1 FROM documents d JOIN topic_mentions m
@@ -182,7 +190,7 @@ def match_topics(conn, town_slug: str, *, topic_ids: list[str] | None = None, do
         conn.execute("UPDATE topics SET swept_at=now() WHERE town_slug=%s AND topic_id=%s", (town_slug, t["topic_id"]))
         added[t["topic_id"]] = n
         if gone:
-            dropped[t["topic_id"]] = gone
+            dropped[t["topic_id"]] = dropped.get(t["topic_id"], 0) + gone
     conn.commit()
     return {"topics": len(topics), "new_candidates": sum(added.values()),
             "by_topic": {k: v for k, v in added.items() if v}, "dropped_pending": dropped,
