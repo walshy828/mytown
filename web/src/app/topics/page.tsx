@@ -16,13 +16,18 @@ export const metadata = { title: "Topics" };
 export default function TopicsPage({ searchParams }: PageProps<"/topics">) {
   return (
     <div>
-      <PageHeader title="Topics"
-        intro={<>Everything the town is working on, grouped by area and ranked by priority: how much it&apos;s being
-          discussed (and where), whether it&apos;s a Select Board goal, and how much money is at stake. <ScoreHelp /></>} />
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<><Header /><Loading /></>}>
         <List searchParams={searchParams} />
       </Suspense>
     </div>
+  );
+}
+
+function Header({ search }: { search?: React.ReactNode }) {
+  return (
+    <PageHeader title="Topics" search={search}
+      intro={<>Everything the town is working on, grouped by area and ranked by priority: how much it&apos;s being
+        discussed (and where), whether it&apos;s a Select Board goal, and how much money is at stake. <ScoreHelp /></>} />
   );
 }
 
@@ -37,7 +42,7 @@ const CARDS_PER_AREA = 4;
 
 async function List({ searchParams }: { searchParams: PageProps<"/topics">["searchParams"] }) {
   const [topics, view, areas, sp] = await Promise.all([getTopicScores(), getView(), getAreas(), searchParams]);
-  if (!topics.length) return <Empty>No topics yet. They appear as meetings get AI summaries.</Empty>;
+  if (!topics.length) return <><Header /><Empty>No topics yet. They appear as meetings get AI summaries.</Empty></>;
   const by = sp.by === "active" ? "active" : "area";
   const area = typeof sp.area === "string" ? areas.find((a) => a.area_id === sp.area) ?? null : null;
   const areaTitle = new Map(areas.map((a) => [a.area_id, a.title]));
@@ -53,11 +58,9 @@ async function List({ searchParams }: { searchParams: PageProps<"/topics">["sear
   const shown = area ? topics.filter((t) => inArea(t, area.area_id)) : topics;
   const query = sectionQuery(sp);
   const box = (
-    <div className="max-w-xl">
-      <SearchBox action="/topics" defaultValue={query} label="Search topics"
-        hidden={{ area: area?.area_id, by: by === "active" ? "active" : undefined }}
-        placeholder={area ? `Search topics in ${area.title}` : "Search topics by name, place, person or anything said about them"} />
-    </div>
+    <Header search={<SearchBox action="/topics" defaultValue={query} label="Search topics"
+      hidden={{ area: area?.area_id, by: by === "active" ? "active" : undefined }}
+      placeholder={area ? `Search topics in ${area.title}` : "Search topics by name, place or person"} />} />
   );
 
   if (query) {

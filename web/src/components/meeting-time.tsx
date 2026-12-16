@@ -12,19 +12,26 @@ function Bar({ value, max }: { value: number; max: number }) {
 }
 
 /** "Where the time went": one bar per topic, from where each item comes up in the video. Both views. */
-export function TimeByTopic({ topics, research }: { topics: TopicTime[]; research: boolean }) {
+export function TimeByTopic({ topics, research, id, lead }: {
+  topics: TopicTime[]; research: boolean; id?: string;
+  /** Shown above the bars in the same card (the meeting page's video bar). */ lead?: React.ReactNode;
+}) {
   const total = topics.reduce((n, t) => n + t.seconds, 0);
-  if (topics.filter((t) => t.seconds > 0).length < 2 || total < 600) return null;
+  const bars = topics.filter((t) => t.seconds > 0).length >= 2 && total >= 600;
+  if (!bars && !lead) return null;
   const shown = topics.slice(0, 6);
   const max = Math.max(...shown.map((t) => t.seconds));
   return (
-    <section aria-label="Where the time went" className="rounded-lg border border-stone-200 bg-white p-4">
-      <IconHeading icon="Video" className="mb-2">Where the time went</IconHeading>
-      <ul className="space-y-1.5 text-sm">
+    <section id={id} aria-label="Where the time went" className="scroll-mt-28 rounded-lg border border-stone-200 bg-white p-4">
+      <IconHeading icon="Video" className="mb-2 text-lg text-[var(--brand)]">Where the time went</IconHeading>
+      {lead}
+      {bars && <>
+      <ul className={`space-y-1.5 text-sm ${lead ? "mt-4" : ""}`}>
         {shown.map((t) => (
-          <li key={t.key} className="grid grid-cols-[minmax(0,1fr)_7rem_5.5rem] items-center gap-3 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_6rem]">
+          // Phones: name and minutes on one line, the bar under them. Wider: name, bar, minutes in one row.
+          <li key={t.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_6rem]">
             <a href={t.href ?? `#item-${t.items[0]}`} className="truncate text-stone-900 hover:underline" title={t.title}>{t.title}</a>
-            <Bar value={t.seconds} max={max} />
+            <span className="col-span-2 sm:order-none sm:col-span-1 order-last"><Bar value={t.seconds} max={max} /></span>
             <span className="text-right tabular-nums text-stone-600">about {mins(t.seconds)} min</span>
           </li>
         ))}
@@ -33,6 +40,7 @@ export function TimeByTopic({ topics, research }: { topics: TopicTime[]; researc
         <p className="mt-1.5 text-xs text-stone-500">{topics.length - shown.length} more topics, each shorter</p>
       )}
       {research && <p className="mt-2 text-xs text-stone-500">Estimated from where each item comes up in the video.</p>}
+      </>}
     </section>
   );
 }

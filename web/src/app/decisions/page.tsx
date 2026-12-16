@@ -38,11 +38,9 @@ async function Decisions({ searchParams }: { searchParams: PageProps<"/decisions
     <>
       <PageHeader title="Decisions"
         intro={<>What&apos;s being decided, who decides, and when, grouped by topic with the most important first.{" "}
-          <Help label="How importance is weighed">How high a priority the topic is, whether it&apos;s a Select Board goal, the money at stake, and which body decides.</Help></>} />
-      <div className="-mt-4 max-w-xl">
-        <SearchBox action="/decisions" defaultValue={query} label="Search decisions and votes"
-          placeholder="Search decisions and votes, past and coming up" />
-      </div>
+          <Help label="How importance is weighed">How high a priority the topic is, whether it&apos;s a Select Board goal, the money at stake, and which body decides.</Help></>}
+        search={<SearchBox action="/decisions" defaultValue={query} label="Search decisions and votes"
+          placeholder="Search decisions and votes, past and coming up" />} />
     </>
   );
   if (query) {
@@ -63,7 +61,7 @@ async function Decisions({ searchParams }: { searchParams: PageProps<"/decisions
     );
   }
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       {header}
       {grid ? (
         <>

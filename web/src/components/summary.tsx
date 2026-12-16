@@ -210,14 +210,19 @@ export function SummaryView({ s, videoId, credit, focus, controls, extras, topic
   return (
     <section className="space-y-5">
       <div className="rounded-lg border-l-4 border-[var(--brand)] bg-white p-4">
-        <p className="text-lg font-medium">{s.headline}</p>
-        <p className="mt-1 text-stone-700">{s.summary}</p>
-        <p className="mt-2 text-xs text-stone-400">{research ? credit : "Written by AI from the meeting video and documents; may contain errors."}</p>
+        <p className="text-lg font-medium leading-snug">{s.headline}</p>
+        <p className="mt-2 leading-relaxed text-stone-700">{s.summary}</p>
+        <FullSummary text={s.detailed_summary} />
+        <p className="mt-3 text-xs text-stone-400">{research ? credit : "Written by AI from the meeting video and documents; may contain errors."}</p>
       </div>
 
       {live.length > 0 && (
         <div id="outcomes" className="scroll-mt-28 rounded-lg border border-stone-200 bg-white p-4">
-          <IconHeading icon="Gavel" className="mb-2 text-lg text-[var(--brand)]">What came out of it</IconHeading>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-stone-100 pb-3">
+            <IconHeading icon="Gavel" className="text-lg text-[var(--brand)]">What came out of it</IconHeading>
+            <GlanceStats s={s} stillOpen={showOpen} />
+          </div>
+          <div className={money.length > 0 ? "grid gap-x-8 gap-y-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : ""}>
           {decided.length > 0 ? (
             <div>
               <p className="mb-1 text-sm font-medium text-stone-900">Decided</p>
@@ -245,7 +250,7 @@ export function SummaryView({ s, videoId, credit, focus, controls, extras, topic
             <p className="text-sm text-stone-700">No votes at this meeting: it was discussion and updates.</p>
           )}
           {money.length > 0 && (
-            <div className="mt-3">
+            <div className="border-t border-stone-100 pt-3 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
               <p className="mb-1 flex items-center gap-1.5 text-sm font-medium text-stone-900"><Icon name="Banknote" size={14} className="text-stone-500" />Money</p>
               <ul className="space-y-0.5 text-sm text-stone-700">
                 {money.map((m, k) => (
@@ -255,12 +260,12 @@ export function SummaryView({ s, videoId, credit, focus, controls, extras, topic
               </ul>
             </div>
           )}
+          </div>
         </div>
       )}
 
-      <Glance s={s} stillOpen={showOpen} research={research} />
-
-      <TimeByTopic topics={topicMinutes(s.items, topicOf, endSec)} research={research} />
+      <TimeByTopic id="time" topics={topicMinutes(s.items, topicOf, endSec)} research={research}
+        lead={research ? <VideoBar s={s} /> : undefined} />
 
       {s.items.length > 0 && (
         <div id="happened" className="scroll-mt-28">
@@ -362,13 +367,6 @@ export function SummaryView({ s, videoId, credit, focus, controls, extras, topic
         )}
       </div>
 
-      {research && (
-        <details className="rounded-lg border border-stone-200 bg-white p-4">
-          <summary className="cursor-pointer font-medium">More detail</summary>
-          <div className="mt-3 space-y-3 text-sm leading-relaxed text-stone-700"><Paragraphs text={s.detailed_summary} /></div>
-        </details>
-      )}
-
       {research && s.caveats.length > 0 && (
         <p className="text-xs text-stone-500">Caveats: {s.caveats.join(" ")}</p>
       )}
@@ -377,56 +375,102 @@ export function SummaryView({ s, videoId, credit, focus, controls, extras, topic
 }
 
 /**
- * The meeting at a glance: how many items, what was voted, money and what's still to decide, and where each item
- * falls in the video (a bar with one numbered segment per item; a segment jumps to the item). Every count is a
- * shortcut to items listed right below, so nothing here is only here.
+ * The meeting at a glance: how many items, votes, money and what's still to decide. Every count is a shortcut to
+ * items listed below, so nothing here is only here. Sits in the "What came out of it" card's header.
  */
-function Glance({ s, stillOpen, research }: { s: MeetingSummary; stillOpen: boolean; research: boolean }) {
+function GlanceStats({ s, stillOpen }: { s: MeetingSummary; stillOpen: boolean }) {
   const items = s.items.map((it, i) => ({ it, i })).filter((x) => !x.it.editor_removed);
   if (items.length < 2) return null;
   const voted = items.filter((x) => x.it.decision.status === "voted");
   const money = items.filter((x) => x.it.amounts.length > 0);
   const ahead = items.filter((x) => comingBack(x.it));
+  const jump = (list: { i: number }[]) => (list.length ? `#item-${list[0].i}` : undefined);
+  const stat = (icon: IconName, n: number, word: string, href?: string) => {
+    const body = <><Icon name={icon} size={14} className="text-stone-500" /><span className="font-display text-lg font-semibold tabular-nums text-stone-900">{n}</span><span className="text-sm text-stone-600">{word}</span></>;
+    return href && n ? <a href={href} className="flex items-center gap-1.5 hover:underline">{body}</a> : <span className="flex items-center gap-1.5">{body}</span>;
+  };
+  return (
+    <div aria-label="This meeting at a glance" className="flex flex-wrap gap-x-5 gap-y-1">
+      {stat("ListChecks", items.length, items.length === 1 ? "item" : "items", "#happened")}
+      {stat("Gavel", voted.length, voted.length === 1 ? "vote" : "votes", jump(voted))}
+      {stat("Banknote", money.length, "with money", jump(money))}
+      {stat("ArrowRight", ahead.length, "still to decide", stillOpen ? "#open-after" : jump(ahead))}
+    </div>
+  );
+}
+
+/** Where each item first comes up in the video: a bar with one numbered segment per item; a segment jumps to the item. */
+function VideoBar({ s }: { s: MeetingSummary }) {
+  const items = s.items.map((it, i) => ({ it, i })).filter((x) => !x.it.editor_removed);
   const first = (x: { it: SummaryItem }) => Math.min(...x.it.transcript_times.map(toSeconds).filter((t) => t > 0));
   const timed = items.map((x) => ({ ...x, at: x.it.transcript_times.length ? first(x) : Infinity }))
     .filter((x) => Number.isFinite(x.at)).sort((a, b) => a.at - b.at);
   const end = Math.max(0, ...items.flatMap((x) => x.it.transcript_times.map(toSeconds)));
-  const jump = (list: { i: number }[]) => (list.length ? `#item-${list[0].i}` : undefined);
-  const stat = (icon: IconName, n: number, word: string, href?: string) => {
-    const body = <><Icon name={icon} size={15} className="text-stone-500" /><span className="font-display text-xl font-semibold tabular-nums text-stone-900">{n}</span><span className="text-sm text-stone-600">{word}</span></>;
-    return href && n ? <a href={href} className="flex items-center gap-1.5 hover:underline">{body}</a> : <span className="flex items-center gap-1.5">{body}</span>;
-  };
+  if (timed.length < 2 || end <= 0) return null;
   return (
-    <section aria-label="This meeting at a glance" className="rounded-lg border border-stone-200 bg-white p-4">
-      <div className="flex flex-wrap gap-x-6 gap-y-2">
-        {stat("ListChecks", items.length, items.length === 1 ? "item" : "items", "#item-0")}
-        {stat("Gavel", voted.length, voted.length === 1 ? "vote" : "votes", jump(voted))}
-        {stat("Banknote", money.length, money.length === 1 ? "with money" : "with money", jump(money))}
-        {stat("ArrowRight", ahead.length, "still to decide", stillOpen ? "#open-after" : jump(ahead))}
+    <div>
+      <p className="mb-1 flex items-center gap-1.5 text-xs text-stone-500"><Icon name="Video" size={12} />Where each item first comes up in the video ({clock(fmtClock(end))} long). Tap a number to jump to the item.</p>
+      {/* Flex, not absolute positions: each segment grows with its length but keeps a tappable minimum width. */}
+      <div className="flex h-7 overflow-hidden rounded-md bg-stone-100">
+        {timed[0].at > 0 && <span aria-hidden style={{ flexGrow: timed[0].at, flexBasis: 0 }} />}
+        {timed.map((x, k) => {
+          const from = x.at, to = k + 1 < timed.length ? timed[k + 1].at : end;
+          return (
+            <a key={x.i} href={`#item-${x.i}`} title={`${x.i + 1}. ${x.it.title} (${clock(fmtClock(from))})`}
+              aria-label={`Item ${x.i + 1}, ${x.it.title}, at ${clock(fmtClock(from))}`}
+              style={{ flexGrow: Math.max(to - from, 1), flexBasis: 0 }}
+              className={`grid min-w-6 place-items-center border-r border-white text-[11px] font-semibold tabular-nums text-white hover:brightness-110 ${k % 2 ? "bg-[var(--brand)]/75" : "bg-[var(--brand)]"}`}>
+              {x.i + 1}
+            </a>
+          );
+        })}
       </div>
-      {research && timed.length >= 2 && end > 0 && (
-        <div className="mt-4">
-          <p className="mb-1 flex items-center gap-1.5 text-xs text-stone-500"><Icon name="Video" size={12} />Where each item first comes up in the video ({clock(fmtClock(end))} long). Tap a number to jump to the item.</p>
-          {/* Flex, not absolute positions: each segment grows with its length but keeps a tappable minimum width. */}
-          <div className="flex h-7 overflow-hidden rounded-md bg-stone-100">
-            {timed[0].at > 0 && <span aria-hidden style={{ flexGrow: timed[0].at, flexBasis: 0 }} />}
-            {timed.map((x, k) => {
-              const from = x.at, to = k + 1 < timed.length ? timed[k + 1].at : end;
-              return (
-                <a key={x.i} href={`#item-${x.i}`} title={`${x.i + 1}. ${x.it.title} (${clock(fmtClock(from))})`}
-                  aria-label={`Item ${x.i + 1}, ${x.it.title}, at ${clock(fmtClock(from))}`}
-                  style={{ flexGrow: Math.max(to - from, 1), flexBasis: 0 }}
-                  className={`grid min-w-6 place-items-center border-r border-white text-[11px] font-semibold tabular-nums text-white hover:brightness-110 ${k % 2 ? "bg-[var(--brand)]/75" : "bg-[var(--brand)]"}`}>
-                  {x.i + 1}
-                </a>
-              );
-            })}
-          </div>
-          <div className="mt-0.5 flex justify-between text-[11px] tabular-nums text-stone-400" aria-hidden><span>0:00</span><span>{clock(fmtClock(end))}</span></div>
-        </div>
-      )}
-    </section>
+      <div className="mt-0.5 flex justify-between text-[11px] tabular-nums text-stone-400" aria-hidden><span>0:00</span><span>{clock(fmtClock(end))}</span></div>
+    </div>
   );
+}
+
+/**
+ * The full write-up (detailed_summary) under the short summary, closed until asked for. Its "**Part.** text" blocks
+ * become one titled part each; the closed line lists the parts so a reader sees what's inside.
+ */
+function FullSummary({ text }: { text: string }) {
+  const parts = summaryParts(text);
+  if (!parts.length) return null;
+  const titles = parts.map((p) => p.title).filter((t): t is string => !!t);
+  return (
+    <details className="group mt-3 border-t border-stone-100 pt-3">
+      <summary className="flex cursor-pointer list-none items-start gap-1.5 text-sm [&::-webkit-details-marker]:hidden">
+        <Icon name="ChevronRight" size={16} className="mt-0.5 shrink-0 text-[var(--brand)] transition-transform group-open:rotate-90" />
+        <span>
+          <span className="font-medium text-[var(--brand)] group-open:hidden">Read the full summary</span>
+          <span className="hidden font-medium text-[var(--brand)] group-open:inline">Hide the full summary</span>
+          {titles.length > 1 && <span className="text-stone-500 group-open:hidden">: {titles.join(" · ")}</span>}
+        </span>
+      </summary>
+      <div className="mt-3 max-w-3xl space-y-4 text-sm leading-relaxed text-stone-700">
+        {parts.map((p, i) => (
+          <div key={i}>
+            {p.title && <h3 className="mb-1 font-semibold text-stone-900">{p.title}</h3>}
+            <div className="space-y-2"><Paragraphs text={p.body} /></div>
+          </div>
+        ))}
+      </div>
+    </details>
+  );
+}
+
+/** "**Governance study.** Bill Keegan …" → { title: "Governance study", body: "Bill Keegan …" }; untitled blocks join the part before. */
+function summaryParts(text: string) {
+  const parts: { title: string | null; body: string }[] = [];
+  for (const block of (text ?? "").split(/\n{2,}/).map((b) => b.trim()).filter(Boolean)) {
+    // A part title is bold at the start of a block ending in a period or colon, or a bold line on its own.
+    const m = /^\*\*([^*\n]{2,90}?[.:])\*\*[ \t]*\n?|^\*\*([^*\n]{2,90})\*\*[ \t]*\n/.exec(block);
+    if (m) parts.push({ title: (m[1] ?? m[2]).trim().replace(/[.:]$/, ""), body: block.slice(m[0].length).trim() });
+    else if (parts.length) parts[parts.length - 1].body += `\n\n${block}`;
+    else parts.push({ title: null, body: block });
+  }
+  return parts.filter((p) => p.body || p.title);
 }
 
 const fmtClock = (sec: number) => `${Math.floor(sec / 3600)}:${String(Math.floor((sec % 3600) / 60)).padStart(2, "0")}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;

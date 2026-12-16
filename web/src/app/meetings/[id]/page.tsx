@@ -24,6 +24,8 @@ import {
   agendaLines, getAliases, getBoardNeighbors, getBoardOpenItems, getMeetingPreview, getMeetingTopics, meetingStage, STAGE,
 } from "@/lib/meeting-page";
 
+const docBtn = "inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-2.5 py-1 hover:bg-stone-100";
+
 export default function MeetingPage({ params, searchParams }: PageProps<"/meetings/[id]">) {
   return (
     <Suspense fallback={<p className="text-sm text-stone-400">Loading…</p>}>
@@ -99,7 +101,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
     ? Object.fromEntries([...itemWindows(ai.summary.items, endSec)].map(([i, ws]) => [i, mainVoices(speakerLines, ws, endSec)])) : undefined;
   const nav = before
     ? [{ id: "prep", label: "Before you go" }, { id: "agenda", label: "Agenda" }, { id: "topics", label: "Background" }, { id: "connections", label: "Connections" }, { id: "open", label: "Still open" }]
-    : [{ id: "summary", label: "Summary" }, { id: "outcomes", label: "Outcomes" }, { id: "happened", label: "What happened" },
+    : [{ id: "summary", label: "Summary" }, { id: "outcomes", label: "Outcomes" }, { id: "time", label: "Time" }, { id: "happened", label: "What happened" },
        { id: "open-after", label: "Still open" }, { id: "details", label: "Dates and people" },
        { id: "agenda", label: "On the agenda" }, { id: "topics", label: "Background" }, { id: "connections", label: "Connections" },
        { id: "transcript", label: "Transcript" }]
@@ -141,39 +143,49 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
   );
 
   return (
-    <article className="space-y-6">
-      <div>
+    <article className="space-y-5">
+      <header className="space-y-3">
         {from
           ? <Link href={from.href} className="text-sm text-stone-500 hover:underline">← Back to {from.label}</Link>
           : <Link href="/meetings" className="text-sm text-stone-500 hover:underline">← All meetings</Link>}
-        <h1 className="mt-2 flex items-center gap-2.5 text-2xl font-semibold"><BodyIcon name={m.board} size={24} />{m.board}</h1>
-        <BoardSeats name={m.board} size={18} className="mt-2" />
-        <p className="text-stone-600">{date}{time ? ` · ${time}` : ""}</p>
-      </div>
-
-      <StageRail stage={stage} steps={steps} />
-
-      <section aria-label="Documents and video" className="flex flex-wrap gap-3 text-sm">
-        {others.map((d) => (
-          <a key={d.id} href={d.body !== undefined || d.chars ? `/documents/${d.id}?${backTo}` : d.url}
-            className="inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-3 py-1.5 hover:bg-stone-100">
-            <Icon name={d.kind === "agenda" ? "ListChecks" : d.kind === "packet" ? "Files" : d.kind === "minutes" ? "NotebookPen" : "FileText"} size={15} className="text-stone-500" />
-            {d.kind === "agenda" ? "Agenda" : d.kind === "packet" ? "Packet" : d.kind === "minutes" ? "Minutes" : d.kind}
-            {d.meta?.revised ? " (revised)" : ""}
-            {research && (d.meta?.text_method === "ocr" || d.meta?.text_method === "mixed") && (
-              <span className="ml-1.5 rounded bg-stone-100 px-1 py-0.5 text-xs text-stone-600"
-                title="This document was posted as a scan. Its text was read by OCR, so names and numbers may contain errors.">
-                scan
-              </span>
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <div className="min-w-0">
+            <h1 className="flex items-center gap-2.5 text-2xl font-semibold"><BodyIcon name={m.board} size={24} />{m.board}</h1>
+            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-stone-600">
+              <span>{date}{time ? ` · ${time}` : ""}</span>
+              <BoardSeats name={m.board} size={14} />
+            </p>
+          </div>
+          {/* Documents and video sit beside the title, so the page's content starts higher. */}
+          <nav aria-label="Documents and video" className="flex flex-wrap gap-2 text-sm">
+            {others.map((d) => (
+              <a key={d.id} href={d.body !== undefined || d.chars ? `/documents/${d.id}?${backTo}` : d.url} className={docBtn}>
+                <Icon name={d.kind === "agenda" ? "ListChecks" : d.kind === "packet" ? "Files" : d.kind === "minutes" ? "NotebookPen" : "FileText"} size={15} className="text-stone-500" />
+                {d.kind === "agenda" ? "Agenda" : d.kind === "packet" ? "Packet" : d.kind === "minutes" ? "Minutes" : d.kind}
+                {d.meta?.revised ? " (revised)" : ""}
+                {research && (d.meta?.text_method === "ocr" || d.meta?.text_method === "mixed") && (
+                  <span className="ml-1 rounded bg-stone-100 px-1 py-0.5 text-xs text-stone-600"
+                    title="This document was posted as a scan. Its text was read by OCR, so names and numbers may contain errors.">
+                    scan
+                  </span>
+                )}
+              </a>
+            ))}
+            {m.video_urls.map((v, i) => (
+              <a key={v} href={v} className={docBtn}>
+                <Icon name="Video" size={15} className="text-stone-500" />Video{m.video_urls.length > 1 ? ` ${i + 1}` : ""}
+              </a>
+            ))}
+            {editor && ai && !before && (
+              <Link href={`/meetings/${id}${editing ? "" : "?edit=1"}`} title="Only editors see this"
+                className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-stone-400 bg-stone-50 px-2.5 py-1 font-medium text-stone-800 hover:bg-white">
+                <Icon name="PencilLine" size={14} />{editing ? "Done editing" : `Correct${corrections.length ? ` (${corrections.length})` : ""}`}
+              </Link>
             )}
-          </a>
-        ))}
-        {m.video_urls.map((v, i) => (
-          <a key={v} href={v} className="inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-3 py-1.5 hover:bg-stone-100">
-            <Icon name="Video" size={15} className="text-stone-500" />Video{m.video_urls.length > 1 ? ` ${i + 1}` : ""}
-          </a>
-        ))}
-      </section>
+          </nav>
+        </div>
+        <StageRail stage={stage} steps={steps} />
+      </header>
 
       {stage !== "canceled" && <SectionNav items={nav} />}
 
@@ -218,7 +230,8 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
             </p>
           )}
 
-          {editor && ai && <MeetingEditorBar id={id} editing={editing} corrections={corrections} items={ai.summary.items.map((it) => it.title)} />}
+          {editor && ai && (editing || corrections.some((c) => c.status === "needs_review")) &&
+            <MeetingEditorBar id={id} editing={editing} corrections={corrections} items={ai.summary.items.map((it) => it.title)} />}
 
           {ai ? (
             <div id="summary" className="scroll-mt-28">

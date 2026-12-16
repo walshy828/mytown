@@ -10,7 +10,7 @@ import { WaffleDrill } from "@/components/waffle-drill";
 import { Term } from "@/components/help";
 import { DollarsToggle } from "@/components/nav";
 import { SectionNav } from "@/components/section-nav";
-import { Card, Empty, Loading, Section, Stat, usd } from "@/components/ui";
+import { Card, Empty, Loading, PageHeader, Section, Stat, usd } from "@/components/ui";
 import { buildDrill } from "@/lib/budget-detail";
 import { buildTree } from "@/lib/budget-tree";
 import { drillYears } from "@/lib/budget-detail";
@@ -43,12 +43,7 @@ async function BudgetOrSearch({ searchParams }: { searchParams: PageProps<"/budg
 }
 
 function MoneySearchBox({ query = "" }: { query?: string }) {
-  return (
-    <div className="max-w-xl">
-      <SearchBox action="/budget" defaultValue={query} label="Search money"
-        placeholder="Search spending, grants, budget lines and tax impacts" />
-    </div>
-  );
+  return <SearchBox action="/budget" defaultValue={query} label="Search money" placeholder="Search spending, grants, budget lines and tax impacts" />;
 }
 
 const MONEY_PER_PAGE = 25;
@@ -62,14 +57,8 @@ async function MoneySearch({ query, page }: { query: string; page: number }) {
   const href = (n: number) => `/budget?${new URLSearchParams({ q: query, ...(n ? { page: String(n) } : {}) })}`;
   return (
     <div className="space-y-8">
-      <header className="max-w-3xl space-y-4">
-        <div>
-          <p className="text-sm font-medium uppercase tracking-[0.16em] text-[var(--accent)]">Money</p>
-          <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-[var(--brand-ink)]">Money matters that mention &ldquo;{query}&rdquo;</h1>
-          <p className="mt-1 text-sm text-stone-600"><Link href="/budget" className="text-[var(--brand)] hover:underline">← Back to the budget</Link></p>
-        </div>
-        <MoneySearchBox query={query} />
-      </header>
+      <PageHeader title={<>Money matters that mention &ldquo;{query}&rdquo;</>} search={<MoneySearchBox query={query} />}
+        intro={<Link href="/budget" className="text-[var(--brand)] hover:underline">← Back to the budget</Link>} />
       <Section title={`In meetings (${items.total})`}>
         {items.hits.length ? <ItemHits hits={items.hits} view={view} money />
           : <Empty>No spending, grants or tax items in the meeting summaries mention {query}.</Empty>}
@@ -206,15 +195,9 @@ async function Budget() {
   const lineKeys = levyChart ? key.filter((k) => k !== levy && k !== limit) : key;
 
   return (
-    <div className="space-y-12">
-      <header className="max-w-3xl">
-        <p className="text-sm font-medium uppercase tracking-[0.16em] text-[var(--accent)]">Money</p>
-        <h1 className="mt-1 font-display text-4xl font-semibold tracking-tight text-[var(--brand-ink)] md:text-5xl">What the town spends, and what it costs you</h1>
-        <p className="mt-3 text-lg leading-relaxed text-stone-600">
-          Your tax bill, where the town&apos;s money comes from (homes, businesses, the state, fees), how close it is to its legal limit on property taxes, what&apos;s pushing costs up, and the loans it&apos;s still paying off.
-        </p>
-        <div className="mt-5"><MoneySearchBox /></div>
-      </header>
+    <div className="space-y-10">
+      <PageHeader title="Money: what the town spends, and what it costs you" search={<MoneySearchBox />}
+        intro={<>Your tax bill, where the town&apos;s money comes from (homes, businesses, the state, fees), how close it is to its legal limit on property taxes, what&apos;s pushing costs up, and the loans it&apos;s still paying off.</>} />
 
       <SectionNav items={[
         { id: "income", label: "Where it comes from" }, { id: "limit", label: "The limit" }, { id: "drivers", label: "What's driving it" },

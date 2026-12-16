@@ -22,17 +22,19 @@ const back = (id: number) => `from=${encodeURIComponent(`/meetings/${id}`)}`;
 export function StageRail({ stage, steps }: { stage: Stage; steps: StageStep[] }) {
   const s = STAGE[stage];
   return (
-    <section aria-label="Where this meeting is" className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
+    // One band: where the meeting is (pill and a line) beside the steps on wide screens, above them on phones.
+    <section aria-label="Where this meeting is"
+      className="grid gap-x-6 gap-y-2 rounded-lg border border-stone-200 bg-white px-3 py-2.5 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:items-center">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 md:flex-col md:items-start">
         <StatusPill kind={s.kind} icon={s.icon}>{s.label}</StatusPill>
-        <span className="text-sm text-stone-600">{s.line}</span>
+        <span className="text-xs leading-snug text-stone-600">{s.line}</span>
       </div>
       {stage !== "canceled" && (
-        <ol className="flex overflow-x-auto pb-1 [scrollbar-width:none]">
+        <ol className="flex overflow-x-auto [scrollbar-width:none]">
           {steps.map((st, i) => {
             const color = st.state === "done" ? STATUS.done.color : st.state === "current" ? STATUS.active.color : undefined;
             return (
-              <li key={st.key} className="relative flex min-w-[4.75rem] flex-1 flex-col items-center text-center">
+              <li key={st.key} className="relative flex min-w-[3rem] flex-1 flex-col items-center text-center sm:min-w-[4.75rem]">
                 {i > 0 && <span aria-hidden className={`absolute right-1/2 top-[9px] h-0.5 w-full ${steps[i - 1].state === "done" && st.state !== "ahead" ? "bg-[var(--status-done)]" : "bg-stone-200"}`} />}
                 <span aria-hidden className={`relative z-10 grid h-5 w-5 place-items-center rounded-full border-2 bg-[var(--paper)] ${
                   st.state === "missed" ? "border-dashed border-stone-300" : st.state === "ahead" ? "border-stone-300" : ""}`}
@@ -40,11 +42,11 @@ export function StageRail({ stage, steps }: { stage: Stage; steps: StageStep[] }
                   {st.state === "done" && <Icon name="Check" size={11} strokeWidth={3} className="text-white" />}
                   {st.state === "current" && <span className="h-2 w-2 rounded-full" style={{ background: color }} />}
                 </span>
-                <span className={`mt-1 text-xs ${st.state === "current" ? "font-semibold text-stone-900" : st.state === "done" ? "text-stone-700" : "text-stone-400"}`}>
+                <span className={`mt-1 text-[11px] sm:text-xs ${st.state === "current" ? "font-semibold text-stone-900" : st.state === "done" ? "text-stone-700" : "text-stone-400"}`}>
                   {st.label}
                   <span className="sr-only">: {st.state === "done" ? "done" : st.state === "current" ? "next" : st.state === "missed" ? "none" : "not yet"}</span>
                 </span>
-                {st.note && <span className="text-[11px] leading-tight text-stone-400">{st.note}</span>}
+                {st.note && <span className="hidden text-[11px] leading-tight text-stone-400 sm:block">{st.note}</span>}
               </li>
             );
           })}

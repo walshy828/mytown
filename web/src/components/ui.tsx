@@ -11,14 +11,21 @@ export { usd } from "@/lib/fmt";
 
 export const daysUntil = (d: string) => Math.round((new Date(d + "T12:00:00").getTime() - Date.now()) / 86_400_000);
 
-export function PageHeader({ title, intro, children }: { title: string; intro?: React.ReactNode; children?: React.ReactNode }) {
+/**
+ * Every section page's top: title and a short intro on the left, the section's search (and any actions) on the right on
+ * wide screens, stacked under the intro on phones. Kept short so the page's content starts above the fold.
+ */
+export function PageHeader({ title, intro, search, children }: {
+  title: React.ReactNode; intro?: React.ReactNode; search?: React.ReactNode; children?: React.ReactNode;
+}) {
+  const side = search || children;
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <div className="max-w-2xl">
+    <div className={`mb-5 grid gap-x-8 gap-y-3 ${side ? "lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] lg:items-end" : ""}`}>
+      <div className="min-w-0 max-w-3xl">
         <h1 className="text-2xl font-semibold tracking-tight text-stone-900">{title}</h1>
-        {intro && <p className="mt-1 text-stone-600">{intro}</p>}
+        {intro && <p className="mt-1 text-sm leading-relaxed text-stone-600">{intro}</p>}
       </div>
-      {children}
+      {side && <div className="flex flex-wrap items-center gap-3 lg:justify-end [&>form]:min-w-0 [&>form]:flex-1">{search}{children}</div>}
     </div>
   );
 }
