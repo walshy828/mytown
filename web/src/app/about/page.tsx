@@ -130,6 +130,21 @@ async function About() {
     return pts.length >= 2 && base ? [{ name: g.label.replace(/ \(.*\)/, ""), color: PEER_COLORS[SPENDING_GROUPS.indexOf(g) % PEER_COLORS.length], points: pts.map((p) => ({ label: fy2(p.fiscal_year), value: (100 * p.value) / base })) }] : [];
   }) : [];
   const totalPts = fyPts(fiscal.get("expenditures-by-function:total-expenditures"));
+  // Payroll (Schedule A personnel): people the town reported paying and their wages, town and school departments together.
+  const staffPts = fyPts(fiscal.get("schedule-a-personnel:total-employees"));
+  const wagePts = fyPts(fiscal.get("schedule-a-personnel:total-salaries-and-wages"));
+  const payroll = (() => {
+    const emp = (fiscal.get("schedule-a-personnel:total-employees") ?? []).filter((p) => p.value > 0);
+    const wag = (fiscal.get("schedule-a-personnel:total-salaries-and-wages") ?? []).filter((p) => p.value > 0);
+    if (emp.length < 2 || wag.length < 2) return null;
+    const [e0, e1, w0, w1] = [emp[0], emp.at(-1)!, wag[0], wag.at(-1)!];
+    const spend = fiscal.get("expenditures-by-function:total-expenditures")?.find((p) => p.fiscal_year === w1.fiscal_year)?.value;
+    const pctUp = (a: number, b: number) => Math.round(100 * (b / a - 1));
+    const finding = `The town reported ${e1.value.toLocaleString("en-US")} employees in FY${e1.fiscal_year}, up from ${e0.value.toLocaleString("en-US")} in FY${e0.fiscal_year} (${pctUp(e0.value, e1.value)}% more), ` +
+      `paid ${usd(w1.value)} in salaries and wages, up ${pctUp(w0.value, w1.value)}% from ${usd(w0.value)}` +
+      (spend ? `. Pay is ${Math.round((100 * w1.value) / spend)}% of general fund spending, before benefits, which are counted under fixed costs.` : ".");
+    return { e1, w1, finding, spendShare: spend ? (100 * w1.value) / spend : null };
+  })();
 
   // ---- taxes, savings ----
   const taxLine = taxFinding(fiscal);
@@ -234,6 +249,24 @@ async function About() {
               {research && algonquin?.assessments_cite && <> (<Link href={algonquin.assessments_cite.doc ? `/documents/${algonquin.assessments_cite.doc}?page=${algonquin.assessments_cite.page ?? 1}` : algonquin.assessments_cite.url ?? "#"} className="text-[var(--brand)] hover:underline">{algonquin.assessments_cite.label ?? "regional budget book"}</Link>)</>}
               {!research && " (regional budget book)"}.
             </p>
+          )}
+          {payroll && (
+            <div className="mt-8">
+              <h3 className="mb-2 flex items-center gap-1.5 font-semibold text-stone-900"><Icon name="Users" size={16} className="text-[var(--brand)]" />Staff and pay</h3>
+              <Finding>{payroll.finding}</Finding>
+              <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+                <Stat label={`Employees, FY${payroll.e1.fiscal_year}`} value={payroll.e1.value.toLocaleString("en-US")} note="town and school departments" />
+                <Stat label={`Salaries and wages, FY${payroll.w1.fiscal_year}`} value={usd(payroll.w1.value)} note={payroll.spendShare ? `${Math.round(payroll.spendShare)}% of general fund spending` : undefined} />
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                {staffPts.length >= 2 && <LineChart title="Employees" subtitle="People the town reported paying in the year" points={staffPts} fmt="num" zeroBased source={src(`${SCHED_A}, personnel`)}
+                  help={{ what: "The number of employees the town reported to the state for the year, town and school departments together. It counts people, so part-time and seasonal staff count the same as full-time.", why: "People are the town's biggest cost: pay here, and their health insurance and pensions under fixed costs.", lean: "neutral" }} />}
+                {wagePts.length >= 2 && <LineChart title="Salaries and wages" subtitle="Total pay, before benefits" points={wagePts} fmt="usd" zeroBased source={src(`${SCHED_A}, personnel`)}
+                  help={{ what: "Everything the town paid its employees in salaries and wages in the year. Health insurance, pensions and other benefits are not included; they show under fixed costs.", why: "Pay raises in new contracts and added positions both show up here first.", lean: "up-bad" }} />}
+              </div>
+              {research && <Notes source={`${SCHED_A}, personnel expenditures`}
+                cant="Head counts include part-time and seasonal staff, so pay per employee isn't a real average salary. The state's report doesn't split town from school staff." />}
+            </div>
           )}
           {research && (
             <div className="mt-4 grid gap-4 md:grid-cols-2">

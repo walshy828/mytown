@@ -82,8 +82,11 @@ export const getIncome = cache(async (): Promise<Income | null> => {
   });
 
   // Schedule A: the newest year with a real total.
-  const sa = (k: string, fy: number) => m.get(`expenditures-by-function:${k}`)?.get(fy)?.value ?? 0;
-  const saYears = [...(m.get("expenditures-by-function:total-revenues")?.keys() ?? [])].filter((fy) => sa("total-revenues", fy) > 0).sort((a, b) => a - b);
+  // Revenues come from the schedule-a-revenues export; an older export filed them under expenditures-by-function.
+  const sa = (k: string, fy: number) =>
+    m.get(`schedule-a-revenues:${k}`)?.get(fy)?.value || m.get(`expenditures-by-function:${k}`)?.get(fy)?.value || 0;
+  const saYears = [...new Set([...(m.get("schedule-a-revenues:total-revenues")?.keys() ?? []), ...(m.get("expenditures-by-function:total-revenues")?.keys() ?? [])])]
+    .filter((fy) => sa("total-revenues", fy) > 0).sort((a, b) => a - b);
   const saFy = saYears.at(-1);
   const levy = saFy ? m.get("levy-limit:total-tax-levy")?.get(saFy)?.value ?? null : null;
   const scheduleA = saFy ? {
