@@ -23,7 +23,7 @@ export const ICON_NAMES = [
   // meeting attachments and documents
   "ListChecks", "Files", "FileText", "Video", "Sparkles", "MessagesSquare", "ChevronRight", "ChevronDown", "ExternalLink",
   // editing (signed-in editors only)
-  "LogIn", "LogOut", "PencilLine", "EyeOff", "Trash2", "Undo2", "UserCheck",
+  "LogIn", "LogOut", "PencilLine", "EyeOff", "Trash2", "Undo2", "UserCheck", "Pin", "PinOff",
   // admin schedules
   "Download", "Pause", "Play", "Server",
 ] as const;

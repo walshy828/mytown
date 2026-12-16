@@ -33,6 +33,8 @@ import { sourceCtx, type SourceCtx } from "@/lib/sentence-cites";
 import { getEditor } from "@/lib/auth";
 import { citeLines, type Cite, type Curation, curationIndex, type EditorItem, getCiteTitles, getCurations, getEditorContent } from "@/lib/curation";
 import { CurateMenu, UndoCuration } from "@/components/curate";
+import { docTypeWord, getKeyDocuments, type KeyDocument } from "@/lib/reading";
+import { docTypeIcon } from "@/lib/visual";
 import { AddContent, ContentActions, type ContentValues } from "@/components/editor-content";
 import { CiteLinks, EditorCard, EditorMark } from "@/components/editor-blocks";
 
@@ -73,8 +75,8 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
   const [raw, s, all, goals, view, history, areas, editor, curations, sp] = await Promise.all([getTopic(topicId), getTopicScore(topicId), getTopicScores(),
     getGoalTitles(), getView(), getTopicRankHistory(topicId), getAreas(), getEditor(), getCurations(topicId), searchParams]);
   const todayIso = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
-  const [added, activity, gaps] = await Promise.all([getEditorContent(topicId), getTopicActivity([topicId], shiftDay(todayIso, -90), shiftDay(todayIso, 21)),
-    getGaps({ topicId })]);
+  const [added, activity, gaps, shelfAll] = await Promise.all([getEditorContent(topicId), getTopicActivity([topicId], shiftDay(todayIso, -90), shiftDay(todayIso, 21)),
+    getGaps({ topicId }), getKeyDocuments(topicId, 10)]);
   const comingUp = activity.filter((a) => a.kind === "agenda" && a.date >= todayIso);
   const lately = byBoard(activity.filter((a) => a.date < todayIso), topicId, todayIso);
   const cites = await getCiteTitles(added);
@@ -84,6 +86,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
   const t = { ...raw, items: raw.items.filter((r) => !cur.mention(r.ref)), docs: raw.docs.filter((d) => !cur.mention(d.ref)) };
   const editing = !!editor && sp.edit === "1";
   const research = view === "research";
+  const shelf = shelfAll.slice(0, research ? 10 : 5);
   const data = t.topic?.data ?? {};
   const title = t.topic?.title ?? t.items[0]?.item.topic ?? id;
 
@@ -144,6 +147,38 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
       {e.added && editing && <ContentActions v={values(e.added)} topicId={topicId} />}
       {research && e.meeting_id && <Source to={{ meeting: e.meeting_id }} kind="Read the meeting summary" className="mt-1" />}
       {editing && !e.added && <CurateMenu className="mt-1" target={{ target_kind: "timeline", topic_id: topicId, date: e.date, meeting_id: e.meeting_id, entry: e.entry }} />}
+    </li>
+  );
+  // "What to read": whole documents, ranked by rules (lib/reading.ts). In Simple it replaces the passage list below.
+  const shelfItem = (d: KeyDocument) => (
+    <li key={d.document_id} className="flex items-start gap-2.5 text-sm">
+      <Icon name={docTypeIcon(d.doc_type)} size={16} className="mt-[3px] shrink-0 text-stone-500" />
+      <div className="min-w-0 flex-1">
+        <p className="font-medium text-stone-900">
+          <Source variant="bare" to={{ doc: d.document_id, page: d.first_page }}
+            q={d.first_quote && d.first_quote.length <= 300 ? d.first_quote : null} from={from} label={d.title} />
+          {d.pinned && (
+            <span className="ml-2 inline-flex items-center gap-1 rounded-full border border-stone-300 bg-stone-50 px-2 py-0.5 align-middle text-xs font-medium text-stone-700">
+              <Icon name="Pin" size={12} />Editor&apos;s pick
+            </span>
+          )}
+        </p>
+        {d.headline && <p className="mt-0.5 line-clamp-2 text-stone-600">{d.headline}</p>}
+        <p className="mt-0.5 text-xs text-stone-500">{docTypeWord(d.doc_type)}{d.year ? ` · ${d.year}` : ""}</p>
+        {research && (
+          <>
+            {d.pages.length > 0 && <p className="mt-0.5 text-xs text-stone-500">{d.pages.length === 1 ? "page" : "pages"} {d.pages.join(", ")}</p>}
+            <p className="mt-0.5 text-xs text-stone-500/90">why: {d.why.join(", ")} · score {d.score}</p>
+          </>
+        )}
+        {editing && (
+          <div className="mt-1.5 flex flex-wrap items-start gap-2">
+            {d.pinned && d.pin_id != null
+              ? <UndoCuration id={d.pin_id} label="Unpin" icon="PinOff" />
+              : <CurateMenu target={{ target_kind: "document", topic_id: topicId, document_id: d.document_id, label: d.title }} />}
+          </div>
+        )}
+      </div>
     </li>
   );
   const docsFirst = research ? t.docs : t.docs.filter((d) => d.relevance === "about").slice(0, 5);
@@ -244,10 +279,11 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
         ...(comingUp.length + lately.length > 0 ? [{ id: "coming-up", label: "Coming up" }] : []),
         ...(path.length > 0 || data.who_decides ? [{ id: "path", label: "Decision path" }] : []),
         ...(risks.length + opps.length + questions.length > 0 ? [{ id: "outlook", label: "Risks and questions" }] : []),
+        ...(shelf.length > 0 ? [{ id: "read", label: "What to read" }] : []),
         ...(gaps.length > 0 ? [{ id: "unanswered", label: "Unanswered" }] : []),
         ...(numbers.length + editorNumbers.length > 0 ? [{ id: "key-numbers", label: "Key numbers" }] : []),
         { id: "timeline", label: "Timeline" },
-        ...(t.docs.length > 0 ? [{ id: "documents", label: "Documents" }] : []),
+        ...(t.docs.length > 0 && (research || shelf.length === 0) ? [{ id: "documents", label: "Documents" }] : []),
       ]} />
 
       {(notes.length > 0 || editing) && (
@@ -341,6 +377,13 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
         </section>
       )}
 
+      {shelf.length > 0 && (
+        <Section title="What to read" id="read">
+          <p className="mb-3 text-sm text-stone-600">The whole documents worth opening on this topic{research ? ", best first." : "."}</p>
+          <ul className="space-y-4">{shelf.map(shelfItem)}</ul>
+        </Section>
+      )}
+
       {gaps.length > 0 && (
         <Section title="Questions the record doesn't answer yet" id="unanswered">
           <OpenGaps gaps={gaps} research={research} />
@@ -393,7 +436,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
         <p className="mt-1.5 text-xs text-stone-500">Searches the meetings and documents linked to this topic, every page of them.</p>
       </Section>
 
-      {t.docs.length > 0 && (
+      {t.docs.length > 0 && (research || shelf.length === 0) && (
         <Section title="In the town's documents" id="documents">
           <ul className="space-y-4">
             {docsFirst.map(docItem)}
@@ -486,13 +529,13 @@ function EditorBar({ topicId, editing, off }: { topicId: string; editing: boolea
         <Icon name="PencilLine" size={14} />{editing ? "Done editing" : "Edit this page"}
       </Link>
       <span>{editing
-        ? "Edit on a key number, timeline entry or source to hide or remove it. Research view (top right) shows every item."
+        ? "Edit on a key number, timeline entry, source or document to hide or remove it. Research view (top right) shows every item."
         : `Only editors see this.${off ? ` ${off} item${off === 1 ? "" : "s"} taken off this page.` : ""}`}</span>
     </div>
   );
 }
 
-const KIND_LABEL: Record<Curation["target_kind"], string> = { key_number: "Key number", timeline: "Timeline", mention: "Source" };
+const KIND_LABEL: Record<Curation["target_kind"], string> = { key_number: "Key number", timeline: "Timeline", mention: "Source", document: "Document on the shelf" };
 
 /** Everything an editor took off this page, with who, why and Undo. */
 function TakenOff({ curations }: { curations: Curation[] }) {
@@ -505,7 +548,7 @@ function TakenOff({ curations }: { curations: Curation[] }) {
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-2">
                   <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${c.action === "remove" ? "bg-red-50 text-red-800" : "bg-stone-100 text-stone-700"}`}>
-                    <Icon name={c.action === "remove" ? "Trash2" : "EyeOff"} size={12} />{c.action === "remove" ? "Removed" : "Hidden"}
+                    <Icon name={c.action === "remove" ? "Trash2" : c.action === "pin" ? "Pin" : "EyeOff"} size={12} />{c.action === "remove" ? "Removed" : c.action === "pin" ? "Pinned" : "Hidden"}
                   </span>
                   <span className="text-xs text-stone-500">{KIND_LABEL[c.target_kind]}</span>
                 </p>

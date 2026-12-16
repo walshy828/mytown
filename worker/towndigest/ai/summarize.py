@@ -9,7 +9,7 @@ from datetime import date, timedelta
 from psycopg.types.json import Jsonb
 
 from ..textutil import sha256
-from .clean import clean_for_ai
+from .clean import clean_for_ai, trim_packet
 from .prompts import BRIEF_NOTE, MEETING_SYSTEM
 from .providers import AIError, AIRateLimited, Provider
 from ..goals import goal_lines
@@ -20,7 +20,7 @@ log = logging.getLogger(__name__)
 
 # Character caps per document kind (~4 chars/token). Transcripts are never cut below 400K chars
 # (~100K tokens, longer than any meeting so far); cuts are disclosed to the model and in caveats.
-CAPS = {"transcript": 400_000, "minutes": 60_000, "agenda": 30_000, "packet": 60_000}
+CAPS = {"transcript": 400_000, "minutes": 60_000, "agenda": 30_000, "packet": 160_000}
 ORDER = {"agenda": 0, "minutes": 1, "transcript": 2, "packet": 3}
 
 
@@ -97,7 +97,10 @@ def build_meeting_prompt(conn, meeting_id: int, town_name: str, topics: list[dic
     for d in docs:
         body = bodies[d["id"]]
         cap = CAPS.get(d["kind"], 30_000)
-        if len(body) > cap:
+        if d["kind"] == "packet":      # shorten low-value runs and long pages; every page stays in the text
+            body, packet_notes = trim_packet(body, cap)
+            notes.extend(packet_notes)
+        if len(body) > cap + 2_000:    # unmarked text, or page markers pushed it over: cut the tail
             notes.append(f"The {d['kind']} was cut to its first {cap:,} of {len(body):,} characters.")
             body = body[:cap] + f"\n[... cut: {len(body) - cap:,} more characters not shown ...]"
         meta = d["meta"] or {}

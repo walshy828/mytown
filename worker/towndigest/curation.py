@@ -10,6 +10,8 @@ Targets and how they are found again after the writer rewrites the page:
   key_number  '<unit>:<figure>'          the figure, not its label (labels get reworded)
   timeline    '<date>:<meeting id|->'    plus the removed wording; a new entry on the same date and meeting that says
                                          much the same thing (word overlap >= SIMILAR) counts as the same event
+  document    documents.id as text       the "What to read" shelf: pin (first on the shelf, in pin order) or hide (off the
+                                         shelf). Not remove: a wrong passage is a mention; the document stays what it is.
   mention     topic_mentions.ref         remove also marks the mention rejected by 'human', so no sync or sweep
                                          brings it back and it stops counting toward the score
 
@@ -25,8 +27,8 @@ from psycopg.types.json import Jsonb
 
 from .topics import alias_map, resolve
 
-KINDS = ("key_number", "timeline", "mention")
-ACTIONS = ("remove", "hide")
+KINDS = ("key_number", "timeline", "mention", "document")
+ACTIONS = ("remove", "hide", "pin")
 SIMILAR = 0.4
 
 _STOP = frozenset("the and for with that this from was were are has have had its into onto over under about after "
@@ -96,6 +98,15 @@ def removed(conn, town_slug: str, topic_id: str) -> dict:
     return out
 
 
+def documents(conn, town_slug: str, topic_id: str) -> dict:
+    """The shelf's decisions for one topic: {"pinned": [document ids, oldest pin first], "hidden": [document ids]}."""
+    out: dict[str, list[int]] = {"pinned": [], "hidden": []}
+    for c in reversed(live(conn, town_slug, topic_id)):   # live() is newest first
+        if c["target_kind"] == "document":
+            out["pinned" if c["action"] == "pin" else "hidden"].append(int(c["target_key"]))
+    return out
+
+
 def strip_removed(data: dict, rm: dict) -> tuple[dict, int]:
     """The page data without removed key numbers (for the writer's CURRENT PAGE and as an import backstop)."""
     keys = {f["key"] for f in rm["figures"]}
@@ -121,12 +132,15 @@ def _set_usd_ignore(conn, town_slug: str, topic_id: str, key: str, on: bool) -> 
 
 
 def curate(conn, town_slug: str, data: dict, *, author: str) -> dict:
-    """Record one remove/hide. data: topic_id, target_kind, action, reason, and per kind:
-    key_number {unit, value, label}; timeline {date, meeting_id, entry}; mention {ref}.
+    """Record one remove/hide/pin. data: topic_id, target_kind, action, reason, and per kind:
+    key_number {unit, value, label}; timeline {date, meeting_id, entry}; mention {ref}; document {document_id, label}
+    (pin or hide only).
     Replaces a live decision on the same target (hide -> remove, or back)."""
     kind, action = data.get("target_kind"), data.get("action")
     if kind not in KINDS or action not in ACTIONS:
         raise ValueError(f"target_kind must be one of {KINDS} and action one of {ACTIONS}")
+    if (action == "pin" and kind != "document") or (kind == "document" and action == "remove"):
+        raise ValueError("a document can be pinned or hidden; pin is only for documents")
     if not author.strip():
         raise ValueError("author is required")
     tid = _topic(conn, town_slug, str(data.get("topic_id") or ""))
@@ -147,6 +161,15 @@ def curate(conn, town_slug: str, data: dict, *, author: str) -> dict:
         mid = data.get("meeting_id")
         key, label = event_key(d, int(mid) if mid not in (None, "") else None), (data.get("entry") or "")[:500]
         payload = {"entry": label}
+    elif kind == "document":
+        try:
+            doc_id = int(data.get("document_id"))
+        except (TypeError, ValueError):
+            raise ValueError("a document needs document_id") from None
+        d = conn.execute("SELECT title FROM documents WHERE id=%s", (doc_id,)).fetchone()
+        if d is None:
+            raise ValueError(f"no document {doc_id}")
+        key, label = str(doc_id), (data.get("label") or d["title"] or f"Document {doc_id}")[:300]
     else:
         key = str(data.get("ref") or "")
         m = conn.execute("SELECT status, found_by, title FROM topic_mentions WHERE town_slug=%s AND ref=%s AND topic_id=%s",

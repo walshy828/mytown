@@ -28,12 +28,12 @@ from pydantic import Field, ValidationError
 from ..textutil import sha256
 from ..topics import known_topics, topic_lines
 from .cards import _norm, number_in_quote, split_pages
-from .clean import clean_for_ai, clean_pages
+from .clean import clean_for_ai, clean_pages, fit_pages, trim_pages
 from .schemas import Strict, strict_schema
 
 log = logging.getLogger(__name__)
 
-PREVIEW_VERSION = "prep1-2026-12-13"
+PREVIEW_VERSION = "prep2-2026-12-16"
 MANIFEST = "previews-manifest.json"
 PACKET_CHARS = 160_000          # packet text offered to the model; past that each page is cut to fit
 DAYS_AHEAD = 14
@@ -135,17 +135,10 @@ def input_hash(docs: dict[str, dict]) -> str:
 
 
 def packet_text(pages: dict[int, str], budget: int = PACKET_CHARS) -> tuple[str, bool]:
-    """The packet by page, cut to fit the budget (each page keeps its start). Returns (text, was_cut)."""
+    """The packet by page, cut to fit the budget (longest pages first, each keeps its start). Returns (text, was_cut)."""
     clean = {n: re.sub(r"[ \t]{3,}", "   ", t).strip() for n, t in sorted(pages.items())}
-    total = sum(len(t) for t in clean.values())
-    cut = total > budget
-    per = max(400, budget // max(1, len(clean))) if cut else None
-    out = []
-    for n, t in clean.items():
-        if per and len(t) > per:
-            t = t[:per] + " [… rest of page not shown]"
-        out.append(f"--- page {n} ---\n{t}")
-    return "\n\n".join(out), cut
+    fitted, cut = fit_pages(clean, budget)
+    return "\n\n".join(f"--- page {n} ---\n{t}" for n, t in fitted.items()), cut
 
 
 def meeting_info(conn, meeting_id: int) -> dict | None:
@@ -184,8 +177,10 @@ def build_input(conn, town_slug: str, town_name: str, meeting_id: int) -> tuple[
     ]
     pages: dict[int, str] = {}
     if "packet" in docs:
-        pages = clean_pages(split_pages(docs["packet"]["body"]))
+        pages, shortened = trim_pages(clean_pages(split_pages(docs["packet"]["body"])))
         text, cut = packet_text(pages)
+        if shortened:
+            text = "(" + " ".join(shortened) + ")\n\n" + text
         parts.append(f"PACKET (document {docs['packet']['id']}, {len(pages)} pages"
                      + (", long pages cut to fit" if cut else "") + f"):\n{text}")
     else:

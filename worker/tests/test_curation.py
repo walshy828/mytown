@@ -108,6 +108,31 @@ def test_hide_then_remove_key_number_sets_figure_aside(settings):  # noqa: F811
         assert conn.execute("SELECT usd_ignore FROM topics WHERE topic_id=%s", (TID,)).fetchone()["usd_ignore"] == []
 
 
+def test_pin_and_hide_documents_for_the_shelf(settings):  # noqa: F811
+    with db.connect(settings.database_url) as conn:
+        town, _ = _topic_with_summary(conn)
+        ids = [db.upsert_document(conn, town.slug, source_id="docs", kind="catalog_doc", external_key=f"d:{n}",
+                                  url=f"https://x/{n}", content_hash=f"h{n}", body="Report text", title=f"Report {n}")[0]
+               for n in (1, 2, 3)]
+        conn.commit()
+        base = {"topic_id": TID, "target_kind": "document"}
+        curation.curate(conn, town.slug, {**base, "action": "pin", "document_id": ids[0]}, author="ed@example.org")
+        curation.curate(conn, town.slug, {**base, "action": "pin", "document_id": ids[1]}, author="ed@example.org")
+        curation.curate(conn, town.slug, {**base, "action": "hide", "document_id": ids[2]}, author="ed@example.org")
+        assert curation.documents(conn, town.slug, TID) == {"pinned": [ids[0], ids[1]], "hidden": [ids[2]]}   # pin order
+        assert [c["label"] for c in curation.live(conn, town.slug, TID)][-1] == "Report 1"
+        # Hiding a pinned one replaces the pin; no reason is needed; it never touches the writer's removed list.
+        curation.curate(conn, town.slug, {**base, "action": "hide", "document_id": ids[0]}, author="ed@example.org")
+        assert curation.documents(conn, town.slug, TID) == {"pinned": [ids[1]], "hidden": [ids[2], ids[0]]}
+        assert curation.removed(conn, town.slug, TID) == {"figures": [], "events": []}
+        with pytest.raises(ValueError, match="pinned or hidden"):
+            curation.curate(conn, town.slug, {**base, "action": "remove", "document_id": ids[1], "reason": "x"}, author="ed")
+        with pytest.raises(ValueError, match="pinned or hidden"):
+            curation.curate(conn, town.slug, {"topic_id": TID, "target_kind": "mention", "action": "pin", "ref": "x"}, author="ed")
+        with pytest.raises(ValueError, match="no document"):
+            curation.curate(conn, town.slug, {**base, "action": "pin", "document_id": 999999}, author="ed")
+
+
 def test_dossier_honours_removed_figures_and_events(settings, tmp_path):  # noqa: F811
     with db.connect(settings.database_url) as conn:
         town, mid = _topic_with_summary(conn)

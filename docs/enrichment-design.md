@@ -145,6 +145,14 @@ letters and digits only, and the card import also accepts a quote found in the c
   Blank pages read "(blank page)". In a card export, a page whose words already appeared (same document or an earlier
   one in the export) reads "(same text as document X page N; not repeated here)". Measured on 188 card parts: text
   ~21% smaller (characters), plus ~6-7% from repeated pages.
+- **Packets** (meeting summaries and previews; `clean.trim_packet` / `trim_pages` / `fit_pages`, built 2026-12-16): the
+  summary's packet budget is 160,000 characters, and nothing is dropped from the tail. Runs of an earlier meeting's minutes
+  ("Meeting Minutes" + "Meeting Date", later pages start with a line number) and of recorded instruments (3+ legal words:
+  deeds, easements) keep their opening (1,200 / 1,500 characters) plus a stub with the page range; gaps of 10+ spaces
+  narrow to 4. Only if the packet is still over budget are the longest pages cut first (short pages stay whole). Each
+  shortened run adds a caveat to the summary. Dec 15 2026 Select Board packet: 123K cleaned -> 44K. Not done: detecting
+  flyer / web-printout pages (whitespace and sentence density can't tell them from capital-plan tables).
+  Existing summaries are not redone (the input hash is unchanged); re-run a meeting with `summarize --redo`.
 - **Transcripts**: one `[h:mm:ss]` mark about every 45 seconds instead of one per caption line, sound tags dropped.
   `transcript_times` still come from those marks.
 - **KNOWN TOPICS** lists the brief and search terms only for topics the text names (title or a search term); the

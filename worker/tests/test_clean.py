@@ -81,3 +81,60 @@ def test_dedupe_same_document_twice_is_not_a_copy():
     page = "\nThe same long page of text. " * 20
     clean.dedupe_pages({1: page}, 10, seen)
     assert clean.dedupe_pages({1: page}, 10, seen)[1] == page
+
+
+# ---- packet trimming ----
+
+def _mins(date, n_pages, start=1):
+    pages = {start: f"TOWN OF SOUTHBOROUGH SELECT BOARD Meeting Minutes\nMeeting Date: Tuesday, {date}\nPresent: A, B, C\n" + "Discussion of budget items. " * 120}
+    for i in range(1, n_pages):
+        pages[start + i] = f"{i * 45} " + "The Board discussed the matter at length. " * 100
+    return pages
+
+
+def test_prior_minutes_shortened_to_opening_and_stub():
+    pages = {1: "Agenda item: approve minutes. " * 20, **_mins("November 17, 2026", 4, 2), 6: "Contract amendment text. " * 40}
+    out, notes = clean.trim_pages(pages)
+    assert 1 in out and 6 in out and out[6] == pages[6]          # neighbours untouched
+    assert set(out) == {1, 2, 6}                                  # pages 3-5 folded into the stub on page 2
+    assert "November 17, 2026" in out[2] and "pages 2-5" in out[2]
+    assert len(out[2]) < 2000
+    assert len(notes) == 1 and "2-5" in notes[0]
+
+
+def test_two_adjacent_minutes_sets_are_separate_runs():
+    pages = {**_mins("November 17, 2026", 3, 1), **_mins("December 2, 2026", 3, 4)}
+    out, notes = clean.trim_pages(pages)
+    assert set(out) == {1, 4} and len(notes) == 2
+
+
+def test_recorded_instrument_shortened_but_policy_text_kept():
+    deed = "The Grantor hereby conveys to the Grantee the premises with easements and covenants. Witness my hand. " * 40
+    pages = {1: "Shade tree policy. The Town shall plant trees. " * 60, 2: deed, 3: deed, 4: "Warrant article text. " * 30}
+    out, notes = clean.trim_pages(pages)
+    assert out[1] == pages[1] and out[4] == pages[4]
+    assert set(out) == {1, 2, 4} and len(notes) == 1
+
+
+def test_short_runs_are_left_alone():
+    pages = {1: "Meeting Minutes\nMeeting Date: Monday, May 4, 2026\nShort.", 2: "Other text. " * 30}
+    out, notes = clean.trim_pages(pages)
+    assert set(out) == {1, 2} and not notes
+
+
+def test_fit_pages_cuts_longest_first_and_keeps_short_whole():
+    pages = {1: "a" * 100, 2: "b" * 5000, 3: "c" * 5000, 4: "d" * 100}
+    out, cut = clean.fit_pages(pages, 3200, floor=50)
+    assert cut and out[1] == pages[1] and out[4] == pages[4]
+    assert sum(len(t) for t in out.values()) <= 3200 + 2 * 40     # + the "rest not shown" tails
+    assert out[2].startswith("b") and "not shown" in out[2]
+    same, cut = clean.fit_pages(pages, 10**6)
+    assert not cut and same == pages
+
+
+def test_trim_packet_keeps_markers_and_text_without_markers():
+    pages = {1: "Agenda item. " * 50, **_mins("November 17, 2026", 3, 2)}
+    text = "".join(f"--- page {n} ---\n{t}\n" for n, t in pages.items())
+    out, notes = clean.trim_packet(text, 100_000)
+    assert "--- page 1 ---" in out and "--- page 2 ---" in out and "--- page 3 ---" not in out and notes
+    assert clean.trim_packet("no markers here", 10) == ("no markers here", [])

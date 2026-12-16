@@ -13,6 +13,9 @@ What it removes:
 - the left margin and runs of spaces in ordinary text; table lines (two or more wide gaps) keep their spacing,
   because column alignment is what makes a table readable
 - blank pages (marked "(blank page)", so page numbers stay in step)
+- packets (`trim_packet`, summaries and meeting previews only): runs of earlier meetings' minutes and of recorded
+  instruments (deeds, easements) shortened to their opening and a one-line stub; long gaps of spaces narrowed; and, only
+  when the packet is still over budget, the longest pages cut first (`fit_pages`) instead of dropping the tail
 - caption transcripts: one [h:mm:ss] mark per ~45 seconds instead of one per caption line, and sound tags like
   [laughter]
 
@@ -198,3 +201,111 @@ def dedupe_pages(pages: dict[int, str], doc_id: int, seen: dict[str, tuple[int, 
             seen[k] = (doc_id, n)
         out[n] = t
     return out
+
+
+# ---- packets: what a meeting summary or preview doesn't need to read in full ------------------------------------
+
+MINUTES_KEEP = 1200      # characters kept from the opening of an earlier meeting's minutes
+INSTRUMENT_KEEP = 1500   # ... and of a recorded instrument (deed, easement, certificate)
+LEGAL = re.compile(r"\b(grantor|grantee|quitclaim|whereas|hereinafter|registry of deeds|notary public|hereby|premises|"
+                   r"easements?|conveyance|witness|covenants?)\b", re.I)
+MINUTES_DATE = re.compile(r"Meeting Date:\s*((?:[A-Z][a-z]+day,\s*)?[A-Z][a-z]+ \d{1,2}, \d{4})")
+WIDE_GAP = re.compile(r" {10,}")
+
+
+def _page_kind(text: str, prev: str) -> str:
+    """'minutes' (an earlier meeting's minutes: first page says "Meeting Minutes" and "Meeting Date"; later pages start
+    with a line number), 'instrument' (a deed or other recorded legal text: 3+ legal words, or 1+ right after one), else
+    'body'. A page that starts a new set of minutes is 'minutes-start'."""
+    head = text.lstrip()[:700]
+    if re.search(r"meeting minutes", head, re.I) and re.search(r"meeting date", head, re.I):
+        return "minutes-start"
+    if prev in ("minutes", "minutes-start") and re.match(r"\d{1,4}\s+\S", text.lstrip()):
+        return "minutes"
+    legal = len({m.lower() for m in LEGAL.findall(text)})
+    if legal >= 3 or (prev == "instrument" and legal >= 1):
+        return "instrument"
+    return "body"
+
+
+def _head(text: str, keep: int) -> str:
+    """The first `keep` characters, ended at a line break."""
+    if len(text) <= keep:
+        return text
+    cut = text[:keep]
+    return cut[:cut.rfind("\n")] if "\n" in cut[keep // 2:] else cut
+
+
+def trim_pages(pages: dict[int, str]) -> tuple[dict[int, str], list[str]]:
+    """Packet pages (already cleaned) with low-value runs shortened: earlier meetings' minutes and recorded instruments
+    keep their opening and a stub; the run's other pages are left out. Long gaps of spaces are narrowed. Returns
+    (pages, notes), a note for each shortened run so the summary can say what it didn't read."""
+    out: dict[int, str] = {}
+    notes: list[str] = []
+    runs: list[tuple[str, list[int]]] = []
+    prev = "body"
+    for n in sorted(pages):
+        k = _page_kind(pages[n], prev)
+        prev = k
+        kind = "minutes" if k.startswith("minutes") else k
+        if kind != "body" and runs and runs[-1][0] == kind and k != "minutes-start" and runs[-1][1][-1] == n - 1:
+            runs[-1][1].append(n)
+        else:
+            runs.append((kind, [n]))
+    for kind, ns in runs:
+        if kind == "body":
+            for n in ns:
+                out[n] = WIDE_GAP.sub("    ", pages[n])
+            continue
+        total = sum(len(pages[n]) for n in ns)
+        keep = MINUTES_KEEP if kind == "minutes" else INSTRUMENT_KEEP
+        span = f"{ns[0]}" if len(ns) == 1 else f"{ns[0]}-{ns[-1]}"
+        if total <= keep * 1.5:        # hardly longer than what we'd keep
+            for n in ns:
+                out[n] = WIDE_GAP.sub("    ", pages[n])
+            continue
+        if kind == "minutes":
+            d = MINUTES_DATE.search(pages[ns[0]])
+            what = f"minutes of an earlier meeting{' (' + d[1] + ')' if d else ''}"
+            why = "They are up for approval on the agenda; their decisions are summarized under that meeting."
+        else:
+            what = "a recorded legal instrument (deed, easement or certificate)"
+            why = "Its opening says what it is; the rest is legal wording."
+        head = WIDE_GAP.sub("    ", _head(pages[ns[0]], keep))
+        out[ns[0]] = (head + f"\n[... packet page{'s' if len(ns) > 1 else ''} {span}: {what}, {total:,} characters; "
+                      f"only the opening is shown. {why} ...]\n")
+        notes.append(f"Packet page{'s' if len(ns) > 1 else ''} {span} ({what}) were shortened: "
+                     f"{min(keep, total):,} of {total:,} characters read.")
+    return out, notes
+
+
+def fit_pages(pages: dict[int, str], budget: int, floor: int = 400) -> tuple[dict[int, str], bool]:
+    """Pages cut to fit `budget` characters: the longest pages are cut first, to one shared length (short pages stay
+    whole, and the space they leave goes to the long ones). Each cut page keeps its start. Returns (pages, was_cut)."""
+    if sum(len(t) for t in pages.values()) <= budget:
+        return dict(pages), False
+    lo, hi = floor, max(len(t) for t in pages.values())
+    while lo < hi:                                   # largest cap whose total still fits
+        mid = (lo + hi + 1) // 2
+        if sum(min(len(t), mid) for t in pages.values()) <= budget:
+            lo = mid
+        else:
+            hi = mid - 1
+    return {n: (t if len(t) <= lo else _head(t, lo) + " [… rest of page not shown]") for n, t in pages.items()}, True
+
+
+def trim_packet(text: str, budget: int) -> tuple[str, list[str]]:
+    """Cleaned packet text (with '--- page N ---' markers) shortened for a summary: trim_pages, then fit_pages to
+    `budget`. Returns (text, notes). Text without page markers comes back unchanged."""
+    _, marked = split_marked(text)
+    if not marked:
+        return text, []
+    marks = {n: m for m, n, _ in marked}
+    pages: dict[int, str] = {}
+    for _, n, t in marked:
+        pages[n] = pages.get(n, "") + t
+    pages, notes = trim_pages(pages)
+    pages, cut = fit_pages(pages, budget)
+    if cut:
+        notes.append(f"The packet was still over {budget:,} characters, so its longest pages were cut to fit.")
+    return "".join(marks[n] + t for n, t in pages.items()), notes

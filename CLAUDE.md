@@ -247,6 +247,12 @@ devices with bearer tokens (`MCP_TOKENS`, scopes read/admin; compose service `mc
   each figure is checked against the page it cites, and the topic writer gets them as EDITOR ADDITIONS. Design and
   later steps (visuals, schools/money placement, corrections, MCP tools):
   [docs/admin-curation-design.md](docs/admin-curation-design.md).
+- "What to read" shelf on topic pages (`web/src/lib/reading.ts`, `getKeyDocuments`): the 3-5 whole documents worth opening
+  (Research: 10, with pages and a "why" line), one row per document from the topic's accepted evidence, ranked by rules (type
+  weight + high value + "about" passages + passage count + recency; no AI). Editors pin (first, in pin order, "Editor's pick")
+  or hide a document with `CurateMenu`; stored as `curations` target_kind `document` (target_key = document id) with action
+  `pin` or `hide` (never `remove`), MCP `curate` takes `document_id`; `worker/towndigest/curation.documents()` / `curationIndex`
+  in `web/src/lib/curation.ts` read them. Migration 0039 widens the two CHECKs. In Simple it replaces "In the town's documents".
 - Editors pick slides from a stored PDF (kind `slides`): `worker/towndigest/page_images.py` gets the PDF (kept copy, else one
   polite download, Drive links included) and stores the picked pages as JPEGs in `page_images`, served by
   `/api/page-image/<doc>/<page>`. Summaries, notes and slides with `also_on` (`page:schools`, `page:budget`) also show on

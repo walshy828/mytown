@@ -6,7 +6,7 @@ import { q, TOWN } from "@/lib/db";
  * figure key and the timeline matcher below are its twins and must stay in step with it.
  */
 export type Curation = {
-  id: number; target_kind: "key_number" | "timeline" | "mention"; target_key: string; action: "remove" | "hide";
+  id: number; target_kind: "key_number" | "timeline" | "mention" | "document"; target_key: string; action: "remove" | "hide" | "pin";
   label: string | null; payload: { entry?: string; value?: number; unit?: string }; reason: string | null;
   author: string; created_at: string;
 };
@@ -44,13 +44,22 @@ const SIMILAR = 0.4;
 /** Lookups for one topic page: which items are off the page, and the decision for each (for Undo). */
 export function curationIndex(cs: Curation[]) {
   const figures = new Map<string, Curation>(), mentions = new Map<string, Curation>();
-  const events: Curation[] = [];
+  const events: Curation[] = [], pins: Curation[] = [], hiddenDocs = new Map<number, Curation>();
   for (const c of cs) {
     if (c.target_kind === "key_number") figures.set(c.target_key, c);
     else if (c.target_kind === "mention") mentions.set(c.target_key, c);
-    else events.push(c);
+    else if (c.target_kind === "document") {
+      if (c.action === "pin") pins.push(c); else hiddenDocs.set(Number(c.target_key), c);
+    } else events.push(c);
   }
+  // cs is newest first; the shelf wants pins in the order they were made (curation.documents in the worker).
+  pins.reverse();
   return {
+    /** Document ids pinned to the shelf, oldest pin first, and the decision for each (for Unpin). */
+    pinned: pins.map((c) => Number(c.target_key)),
+    pin: (docId: number) => pins.find((c) => Number(c.target_key) === docId) ?? null,
+    /** Document ids hidden from the shelf. */
+    hiddenDocs: [...hiddenDocs.keys()],
     figure: (unit: string, v: number) => figures.get(figureKey(unit, v)) ?? null,
     mention: (ref: string | undefined) => (ref ? mentions.get(ref) ?? null : null),
     event: (date: string, meetingId: number | null | undefined, entry: string) => {
