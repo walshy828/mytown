@@ -9,6 +9,7 @@ import { getSchoolFive, getSchoolPosts } from "@/lib/school-news";
 import { getView } from "@/lib/view";
 import { Icon, StatusPill } from "@/components/visual";
 import { getAlgonquin, type Algonquin } from "@/lib/schools";
+import { DESE_DATASETS, getAlgonquinOutcomes, schoolYear } from "@/lib/state-data";
 import type { StatusKind } from "@/lib/visual";
 import { Bar, Figure, Frame, millions, money, shortDate, Src } from "../parts";
 
@@ -64,6 +65,35 @@ async function ThisWeek() {
         </div>
       )}
     </>
+  );
+}
+
+/** Four-year graduation and chronic absence for the regional district, from the state's open data (hidden when not collected). */
+async function Outcomes() {
+  const [{ grad, absence }, view] = await Promise.all([getAlgonquinOutcomes(), getView()]);
+  const research = view === "research";
+  if (grad.length < 2 && absence.length < 2) return null;
+  const g = grad.at(-1), a = absence.at(-1);
+  const pts = (p: { year: number; value: number }[]) => p.map((x) => ({ label: schoolYear(x.year), value: x.value }));
+  return (
+    <div className="mb-6">
+      <Frame icon="GraduationCap" kicker="Graduation and attendance"
+        title={g ? `${g.value.toFixed(1)}% of students graduate in four years (class of ${g.year})` : "Attendance"}>
+        <div className="grid gap-6 md:grid-cols-2">
+          {grad.length > 1 && <LineChart title="Four-year graduation rate" subtitle="Students who graduate within four years of starting 9th grade" points={pts(grad)} fmt="pct"
+            source={research ? DESE_DATASETS.graduation.name : undefined}
+            help={{ what: "The state's four-year adjusted cohort rate: of the students who started 9th grade together (adjusted for those who move in or out), the share who earned a diploma within four years. Both towns' students are included.", why: "It is the clearest single measure of whether the high school gets students to a diploma.", lean: "neutral" }} />}
+          {absence.length > 1 && <LineChart title="Students who miss a lot of school" subtitle="Share of Algonquin students absent 10% or more of the school year" points={pts(absence)} fmt="pct" zeroBased
+            source={research ? DESE_DATASETS.absence.name : undefined}
+            help={{ what: "Chronic absence means missing 10% or more of the days a student was enrolled, for any reason, excused or not.", why: "Students who miss that much fall behind more often, and the state tracks it as an early warning.", lean: "up-bad", upMeans: "more students missing school", downMeans: "fewer students missing school" }} />}
+        </div>
+        {a && <p className="mt-3 text-sm text-stone-700">{a.value.toFixed(1)}% of Algonquin students were chronically absent in {schoolYear(a.year)}.</p>}
+        {research && (
+          <p className="mt-2 text-xs text-stone-500">Source: <a className="underline" href={DESE_DATASETS.graduation.url} target="_blank" rel="noreferrer">{DESE_DATASETS.graduation.name}</a>;{" "}
+            <a className="underline" href={DESE_DATASETS.absence.url} target="_blank" rel="noreferrer">{DESE_DATASETS.absence.name}</a>. Regional district (Northborough and Southborough), all students.</p>
+        )}
+      </Frame>
+    </div>
   );
 }
 
@@ -236,6 +266,7 @@ export default function AlgonquinPage() {
 
       {/* ---------------- results ---------------- */}
       <Section id="results" title="Results">
+        <Suspense fallback={null}><Outcomes /></Suspense>
         <div className="grid gap-6 lg:grid-cols-2">
           <Frame icon="BookOpen" kicker="10th grade MCAS" title="Well above the state, but sliding">
             <div className="space-y-3">
@@ -271,7 +302,7 @@ export default function AlgonquinPage() {
 
             <Frame icon="Users" kicker="Class size" title={`Average class: ${r.class_sizes.average.at(-1)} students, up from ${r.class_sizes.average[0]} in ${r.class_sizes.years[0]}`}>
               <LineChart title="Average class size" fmt="decimal" points={r.class_sizes.years.map((y, i) => ({ label: String(y), value: r.class_sizes.average[i] }))}
-                source="Regional School Committee packet" help={{ what: "Students per class, averaged over every class at Algonquin.", why: "The district reports that class sizes have risen for five years as teaching positions were cut.", lean: "up-bad" }} />
+                source="Regional School Committee packet" help={{ what: "Students per class, averaged over every class at Algonquin.", why: "The district reports that class sizes have risen for five years as teaching positions were cut.", lean: "up-bad", upMeans: "bigger classes", downMeans: "smaller classes" }} />
               <p className="mt-2 text-sm leading-relaxed text-stone-700">{r.class_sizes.text} <Src c={r.class_sizes.text_cite} /> <Src c={r.class_sizes.meeting_cite} /></p>
             </Frame>
           </div>

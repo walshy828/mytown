@@ -75,6 +75,9 @@ export type ChartHelp = {
   watch?: string;
   /** Which direction of travel is the worrying one (colors the trend note). */
   lean: Lean;
+  /** What a rise / a fall means in this chart's own terms, when it isn't money ("more students missing school").
+   *  Without these the trend note speaks of taxpayers' cost (lean up-bad) or the town's cushion (up-good). */
+  upMeans?: string; downMeans?: string;
 };
 
 export const LEAN_NOTE: Record<Lean, string> = {

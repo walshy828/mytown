@@ -37,9 +37,10 @@ export function trend(points: Pt[], help?: ChartHelp) {
   const lean = help?.lean ?? "neutral";
   const tone = dir === "flat" || lean === "neutral" ? "flat" : (dir === "up") === (lean === "up-bad") ? "bad" : "good";
   // what the move means, in terms a resident cares about
-  const impact = dir === "flat" || lean === "neutral" ? ""
+  const own = dir === "up" ? help?.upMeans : dir === "down" ? help?.downMeans : undefined;
+  const impact = own ?? (dir === "flat" || lean === "neutral" ? ""
     : lean === "up-bad" ? (dir === "up" ? "costs taxpayers more" : "costs taxpayers less")
-    : (dir === "up" ? "a good sign for the town" : "less cushion for the town");
+    : (dir === "up" ? "a good sign for the town" : "less cushion for the town"));
   const text = dir === "flat" ? `About the same as ${a.label}`
     : `${dir === "up" ? "▲" : "▼"} ${Math.abs(ch * 100).toFixed(Math.abs(ch) < 0.1 ? 1 : 0)}% ${dir === "up" ? "higher" : "lower"} than ${a.label} (${cagr >= 0 ? "+" : "−"}${Math.abs(cagr).toFixed(1)}% a year)`;
   return { text, impact, tone: tone as keyof typeof TONE };

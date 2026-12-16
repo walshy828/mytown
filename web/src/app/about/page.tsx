@@ -16,6 +16,7 @@ import {
 } from "@/lib/town-numbers";
 import { getView } from "@/lib/view";
 import { Icon } from "@/components/visual";
+import { CTHRU, getStatePayments, getStudentsDoing, HOME, schoolYear, stateAid, stateAidFinding } from "@/lib/state-data";
 
 import { Finding, MovingNow, Notes, ShareBar, ThenNowTable } from "./parts";
 
@@ -45,8 +46,9 @@ const HELP: Record<string, ChartHelp> = {
   parcels: { what: "Count of taxable single-family properties. A rough measure of how fast the town has added houses.", why: "More homes widen the tax base, which can slow the growth of each bill, but also adds students and service demand.", lean: "neutral" },
 };
 async function About() {
-  const [demo, fiscal, school, enroll, peerUnits, peerPop] = await Promise.all([
-    getDemographics(), getFiscalMetrics(), getSchoolStats(), getDistrictEnrollment(), getPeerSeries("building-permits:units"), getPeerSeries("census:population")]);
+  const [demo, fiscal, school, enroll, peerUnits, peerPop, doing, payments] = await Promise.all([
+    getDemographics(), getFiscalMetrics(), getSchoolStats(), getDistrictEnrollment(), getPeerSeries("building-permits:units"), getPeerSeries("census:population"),
+    getStudentsDoing(), getStatePayments()]);
   // `home` = the town's own metric name when it differs from the peer one; `calendar` = a calendar year, not a fiscal year.
   const PEER_METRICS: { metric: string; title: string; fmt: Fmt; home?: string; calendar?: boolean }[] = [
     { metric: "census:population", title: "Population", fmt: num, home: "population", calendar: true },
@@ -157,6 +159,8 @@ async function About() {
 
   const [moneyTopics, schoolTopics, devTopics] = await Promise.all([movingNow("budget"), movingNow("schools"), movingNow("development")]);
   const income = at(demo.get("median-household-income"));
+  const absNow = doing?.absence.get(HOME)?.at(-1);
+  const aid = stateAid(payments);
   const spendYear = t?.now;
   const taxYear = billNow?.fiscal_year;
 
@@ -167,7 +171,7 @@ async function About() {
       </PageHeader>
 
       <SectionNav items={[
-        { id: "glance", label: "At a glance" }, { id: "money", label: "Where the money goes" }, { id: "taxes", label: "Taxes" },
+        { id: "glance", label: "At a glance" }, { id: "money", label: "Where the money goes" }, ...(aid ? [{ id: "state-aid", label: "State aid" }] : []), { id: "taxes", label: "Taxes" },
         { id: "reserves", label: "Savings and debt" }, { id: "schools", label: "Schools" }, { id: "people", label: "People and homes" },
         { id: "peers", label: "Nearby towns" },
       ]} />
@@ -226,6 +230,37 @@ async function About() {
         </Section>
       )}
 
+      {aid && (
+        <Section id="state-aid" title="State aid">
+          <Finding>{stateAidFinding(aid)}</Finding>
+          <div className="grid gap-4 md:grid-cols-[minmax(0,16rem)_1fr]">
+            <Stat label={`Paid by the state, FY${aid.year}`} value={<><span aria-hidden className="mr-0.5 text-stone-400">$</span>{Math.round(aid.total).toLocaleString("en-US")}</>}
+              note={`${aid.payments.toLocaleString("en-US")} payments, July ${aid.year - 1} to June ${aid.year}`} />
+            {research && (
+              <Card className="overflow-x-auto">
+                <p className="flex items-center gap-1.5 font-medium text-stone-900"><Icon name="Banknote" size={16} className="text-[var(--brand)]" />Biggest state payments to the town, FY{aid.year}</p>
+                <table className="mt-2 w-full text-sm tabular-nums">
+                  <thead><tr className="border-b border-stone-200 text-left text-xs text-stone-500"><th className="py-1.5 pr-3 font-medium">State budget line</th><th className="pr-3 font-medium">Paid by</th><th className="text-right font-medium">Amount</th></tr></thead>
+                  <tbody>
+                    {aid.top.map((r) => (
+                      <tr key={r.label} className="border-b border-stone-100"><td className="py-1.5 pr-3">{r.label}</td>
+                        <td className="pr-3 text-stone-500">{r.department.replace(/\s*\(\w+\)$/, "").toLowerCase().replace(/^\w/, (c) => c.toUpperCase())}</td>
+                        <td className="text-right">{fullUsd(r.amount)}</td></tr>
+                    ))}
+                    {aid.rest > 0.5 && <tr className="border-b border-stone-100"><td className="py-1.5 pr-3">Everything else</td><td /><td className="text-right">{fullUsd(aid.rest)}</td></tr>}
+                    <tr className="font-semibold"><td className="py-1.5 pr-3">Total</td><td /><td className="text-right">{fullUsd(aid.total)}</td></tr>
+                  </tbody>
+                </table>
+              </Card>
+            )}
+          </div>
+          <p className="mt-3 text-xs text-stone-500">
+            Includes grants and one-time money; the latest fiscal year is partial{aid.partialYear ? ` (FY${aid.partialYear} is not counted above)` : ""}.
+            {research && <> Source: <a className="underline" href={CTHRU.url} target="_blank" rel="noreferrer">{CTHRU.name}</a>, payments to the Town of Southborough, state fiscal years run July to June.</>}
+          </p>
+        </Section>
+      )}
+
       <Section id="taxes" title="Taxes" action={<Link href="/budget" className="text-sm text-[var(--brand)] hover:underline">Your tax bill, in full →</Link>}>
         {taxLine && <Finding>{taxLine}</Finding>}
         <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -279,6 +314,12 @@ async function About() {
 
       <Section id="schools" title="Schools" action={<Link href="/schools" className="text-sm text-[var(--brand)] hover:underline">Students, staff and the school budget →</Link>}>
         {enrollLine && <Finding>{enrollLine}</Finding>}
+        {absNow && (
+          <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+            <Stat label={`Chronic absence, ${schoolYear(absNow.year)}`} value={`${absNow.value.toFixed(1)}%`}
+              note="of students missed 10% or more of the school year" href="/schools#doing" />
+          </div>
+        )}
         <div className="grid gap-4 md:grid-cols-2">
           {!research && sb && sb.length > 1 && <LineChart title="Southborough schools (PreK-8)" subtitle="Students enrolled, October count" points={sb.map((p) => ({ label: String(p.year), value: p.value }))} fmt="num" help={ENROLL_HELP} />}
           {research && schools.length > 0 && <BarChart title="K-8 students by school" subtitle={`FY${k8Now!.fy} enrollment`} items={schools} fmt={num} source="District budget books" help={{ what: "Students enrolled in each of Southborough's K-8 schools.", why: "Each school's size affects staffing, class sizes and whether buildings are crowded or underused.", lean: "neutral" }} />}

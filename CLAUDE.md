@@ -202,6 +202,13 @@ devices with bearer tokens (`MCP_TOKENS`, scopes read/admin; compose service `mc
   copies it in and rebuilds the JSON. Only the plan sections are patchable; `district`, `schools`, `decision_path` stay
   hand-kept.
 
+- State open data (no AI): source `dese-open` (`adapters/dese_open_data.py`, Socrata at educationtocareer.data.mass.gov) writes
+  `school_stats` kinds `dese_chronic_absent_pct`, `dese_el_pct`, `dese_flne_pct`, `dese_swd_pct`, `dese_nss_*`,
+  `dese_resident_enrollment`, `dese_grad_rate_4yr` (percents stored as percents, school year ending in `fiscal_year`);
+  source `state-payments` (`adapters/cthru_payments.py`) fills `state_payments` (migration 0040) from CTHRU, summed on the
+  server for vendor "TOWN OF SOUTHBOROUGH". Both skip themselves for 7 days after a clean run unless the run has chosen dates.
+  Shown on /schools ("How students are doing"), /schools/algonquin (Results) and Town by the numbers (`web/src/lib/state-data.ts`).
+
 ## Town assets page (/assets, Reference menu)
 
 - Vehicles, equipment, buildings and land by department, one cited row each: `towns/southborough-ma/assets.yaml` ->

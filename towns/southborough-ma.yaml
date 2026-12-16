@@ -273,6 +273,27 @@ sources:
       mcas: [2019, 2021, 2022, 2023, 2024, 2025, 2026]
       accountability: [2023, 2024, 2025, 2026]
 
+  # How students are doing (chronic absence, English learners and first language, students with disabilities, net school
+  # spending against the state minimum, where resident students enroll, Algonquin graduation) from the state's open-data
+  # site. No key needed; SOCRATA_APP_TOKEN in .env is optional. Changes yearly, so a run within 7 days of the last is skipped.
+  - id: dese-open
+    label: "State education open data (DESE)"
+    type: dese_open_data
+    since_year: 2016
+    town_name: Southborough
+    district_codes: {"02760000": Southborough, "07300000": Northboro-Southboro}
+    school_codes: {"02760050": Woodward, "02760008": Finn, "02760020": Neary, "02760305": Trottier, "07300505": Algonquin (all students)}
+    graduation_codes: {"07300000": Northboro-Southboro}
+    graduation_rate_type: "4-Year Adjusted Cohort Graduation Rate"
+
+  # What the state paid the town (grants, reimbursements, Chapter 70 and one-time money), from CTHRU, the state
+  # comptroller's payments dataset, summed on the server by fiscal year, department and appropriation.
+  - id: state-payments
+    label: "State payments to the town (CTHRU)"
+    type: cthru_payments
+    vendors: ["TOWN OF SOUTHBOROUGH"]
+    since_fiscal_year: 2019
+
   # Population, households, housing mix, age and income for the About page. Needs CENSUS_API_KEY in .env.
   # Southborough is the "Southborough town" county subdivision in Worcester County (FIPS 027) - verify on first run.
   - id: census

@@ -34,7 +34,7 @@ export function LineChart({ title, subtitle, points, fmt, axisFmt, zeroBased = f
   /** A faint dashed second line over the same labels (the unadjusted dollars, when showing inflation-adjusted ones). */
   compare?: Pt[]; compareName?: string; trendPrefix?: string;
   /** A second series on the same scale; the area between it and the main line is shaded. */
-  secondary?: { name: string; points: Pt[] };
+  secondary?: { name: string; points: Pt[]; /** What the shaded gap between the lines means (default: the levy-limit reading). */ gap?: string };
   /** A derived series drawn in its own small panel under the chart, e.g. the levy as a percent of the limit. */
   ratio?: { name: string; points: Pt[]; fmt: FmtName };
   /** Extra figures per label to show in the tooltip (already formatted). */
@@ -74,7 +74,9 @@ export function LineChart({ title, subtitle, points, fmt, axisFmt, zeroBased = f
   const gap = sec?.length ? pts.flatMap((p, i) => (sec.find((r) => r.label === p.label) ? [[x(i), y(p.value), y(sec.find((r) => r.label === p.label)!.value)]] : [])) : [];
   const gapPath = gap.length > 1 ? `M${gap.map(([gx, , sy]) => `${gx.toFixed(1)},${sy.toFixed(1)}`).join("L")}L${[...gap].reverse().map(([gx, py]) => `${gx.toFixed(1)},${py.toFixed(1)}`).join("L")}Z` : "";
   const last = pts[pts.length - 1];
-  const labelEvery = Math.ceil(pts.length / 8);
+  // Every Nth label, N large enough that labels this wide ("2021-22") never touch at this chart's width.
+  const labelW = Math.max(...pts.map((p) => textW(p.label, 11))) + 10;
+  const labelEvery = Math.max(Math.ceil(pts.length / 8), pts.length > 1 ? Math.ceil(labelW / (iw / (pts.length - 1))) : 1);
 
   // ratio panel scale
   const rlo = rticks[0] ?? 0, rhi = rticks[rticks.length - 1] ?? 1;
@@ -156,7 +158,7 @@ export function LineChart({ title, subtitle, points, fmt, axisFmt, zeroBased = f
         {tip && <Tooltip {...tip} />}
       </div>
       {cpath && <p className="text-xs text-stone-500"><span className="mr-1 inline-block w-4 border-t-2 border-dashed border-stone-400 align-middle" />{compareName ?? "Before adjustment"}</p>}
-      {secondary && <p className="text-xs text-stone-500"><span className="mr-1 inline-block h-2.5 w-4 rounded-sm bg-[#2a78d6]/10 align-middle" />Shaded gap = room left under the limit</p>}
+      {secondary && <p className="text-xs text-stone-500"><span className="mr-1 inline-block h-2.5 w-4 rounded-sm bg-[#2a78d6]/10 align-middle" />Shaded gap = {secondary.gap ?? "room left under the limit"}</p>}
       <TrendNote points={pts} help={help} prefix={trendPrefix} />
       {source && <p className="mt-2"><SourceTag>{source}</SourceTag></p>}
       {help && <HowToRead help={help} />}

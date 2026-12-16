@@ -19,6 +19,8 @@ import { FOLLOWABLE_SCHOOLS, getMySchools, getView } from "@/lib/view";
 import { Bar, Column, Figure, Frame, millions, money, shortDate, Src } from "./parts";
 import { SectionNav } from "@/components/section-nav";
 import { EditorPlaced } from "@/components/editor-placed";
+import { getStudentsDoing } from "@/lib/state-data";
+import { StudentsDoingSection } from "./students-doing";
 
 export const metadata = { title: "Schools" };
 
@@ -41,7 +43,7 @@ const STAT_NAME: Record<string, string> = { finn: "Finn", woodward: "Woodward", 
 const ROLES = ["K-5 teachers", "Grades 6-8 academic teachers", "Specialists", "Special education staff", "Administration", "Support staff"];
 const SECTIONS = [
   ["this-week", "This week"], ["glance", "At a glance"], ["schools", "The schools"], ["people", "Who leads"], ["money", "The money"],
-  ["priorities", "Priorities"], ["outlook", "Risks and opportunities"], ["compare", "How we compare"], ["next", "What's next"],
+  ["priorities", "Priorities"], ["outlook", "Risks and opportunities"], ["compare", "How we compare"], ["doing", "How students are doing"], ["next", "What's next"],
 ] as const;
 
 const SECTIONS_NAV = SECTIONS.map(([id, label]) => ({ id, label }));
@@ -54,7 +56,7 @@ async function Schools() {
     getDese("mcas_me_pct", "ELA"), getDese("mcas_me_pct", "MATH"), getDese("mcas_students", "ELA"), getDese("mcas_students", "MATH"),
     getAccountability(["Southborough", "Northboro-Southboro"]),
   ]);
-  const [fives, mine] = await Promise.all([getAllFives(), getMySchools()]);
+  const [fives, mine, doing] = await Promise.all([getAllFives(), getMySchools(), getStudentsDoing()]);
   const followable = FOLLOWABLE_SCHOOLS.map((id) => plan?.schools.find((s) => s.id === id)).filter((s) => s != null);
   const names = Object.fromEntries(followable.filter((s) => mine.includes(s.id)).map((s) => [s.id, s.short]));
   const yourFive = mine.length ? mergeFives(fives, mine) : [];
@@ -124,7 +126,7 @@ async function Schools() {
         <p className="text-xs text-stone-500">Plans as of {shortDate(plan.as_of)}: {plan.source_note}</p>
       </PageHeader>
 
-      <SectionNav items={SECTIONS_NAV} />
+      <SectionNav items={doing ? SECTIONS_NAV : SECTIONS_NAV.filter((x) => x.id !== "doing")} />
 
       {/* ---------------- this week: each school's Five ---------------- */}
       <Section id="this-week" title="This week at each school" action={<FiveHelp />}>
@@ -549,6 +551,9 @@ async function Schools() {
           )}
         </div>
       </Section>
+
+      {/* ---------------- how students are doing (state open data) ---------------- */}
+      {doing && <StudentsDoingSection d={doing} research={research} />}
 
       {/* ---------------- what's next ---------------- */}
       <Section id="next" title="What happens next">
