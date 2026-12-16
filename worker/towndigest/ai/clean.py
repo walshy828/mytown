@@ -107,11 +107,19 @@ def clean_pages(pages: dict[int, str]) -> dict[int, str]:
     return {n: "\n" + clean_page(t, repeated, seen) + "\n" for n, t in pages.items()}
 
 
+SPEAKER_LINE = re.compile(r"^(Speaker \d+|[A-Z][\w.'’-]*(?: [A-Z][\w.'’-]*){0,3}): ")
+
+
 def clean_transcript(text: str, every: int = TRANSCRIPT_EVERY) -> str:
-    """Caption lines merged into paragraphs of about `every` seconds, each starting with its first [h:mm:ss]."""
+    """Caption lines merged into paragraphs of about `every` seconds, each starting with its first [h:mm:ss].
+    In a transcript with speaker labels ("[0:01:02] Speaker 2: ..." from an enhanced transcript) a paragraph also
+    starts at every change of speaker and keeps one label."""
+    stamped = [TIME_LINE.match(ln.strip()) for ln in text.split("\n")]
+    stamped = [m for m in stamped if m]
+    labelled = len(stamped) >= 10 and sum(1 for m in stamped if SPEAKER_LINE.match(m[4])) >= 0.8 * len(stamped)
     out: list[str] = []
     cur: list[str] = []
-    start, last = None, -10**9
+    start, last, who = None, -10**9, None
     for ln in text.split("\n"):
         m = TIME_LINE.match(ln.strip())
         if not m:
@@ -120,10 +128,17 @@ def clean_transcript(text: str, every: int = TRANSCRIPT_EVERY) -> str:
             continue
         sec = int(m[1]) * 3600 + int(m[2]) * 60 + int(m[3])
         said = SOUND_TAG.sub("", m[4]).strip()
-        if sec - last >= every:
+        spk = None
+        if labelled and (sm := SPEAKER_LINE.match(said)):
+            spk, said = sm[1], said[sm.end():]
+        if sec - last >= every or (labelled and spk != who):
             if cur:
                 out.append((f"[{start}] " if start else "") + " ".join(cur))
             cur, start, last = [], f"{m[1]}:{m[2]}:{m[3]}", sec
+            if labelled:
+                who = spk
+                if spk:
+                    cur.append(f"{spk}:")
         if said:
             cur.append(said)
     if cur:

@@ -75,6 +75,7 @@ def chunk_documents(conn, town_slug: str, *, doc_ids: list[int] | None = None, l
     # school newsletters are not indexed: search snippets would show their text (and students' names); their
     # summaries are what the site shows (docs/school-updates-design.md §5)
     where, args = ["d.town_slug=%s", "length(coalesce(d.body,'')) >= 40", "d.kind <> 'school_post'",
+                   "NOT (d.meta ? 'superseded_by')",   # YouTube captions replaced by an enhanced transcript
                    "(s.document_id IS NULL OR s.body_md5 <> md5(d.body))"], [town_slug]
     if doc_ids:
         where.append("d.id = ANY(%s)")

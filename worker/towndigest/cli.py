@@ -39,6 +39,10 @@
   towndigest previews --validate FILE...   meeting previews (Pass P): agenda + packet, item by item, for meeting prep
   towndigest school-posts --town X --export DIR | --validate FILE... | --import FILE... | --five
                                            school newsletter summaries and each school's weekly Five
+  towndigest transcribe --town X --export DIR (--meeting ID ... | --board SLUG [--since D]) [--redo]
+                                           enhanced transcripts: jobs for tools/mac-transcribe (Whisper + speakers on a Mac)
+  towndigest transcribe --compare FILE...  side by side with the YouTube captions (compare-*.md, names-*.json)
+  towndigest transcribe --town X --import FILE... [--names NAMES.json] | --restore VIDEO_ID
   towndigest extract <file-or-url>         text of a PDF, OCR'ing scanned pages (JSON)
   towndigest extract --missing --town X [--dry-run]   re-read stored PDFs that came back (nearly) empty
   towndigest ocr-worker [--jobs N] [--page-threads M] [--once]   read the download queue (what the ocr service runs)
@@ -112,6 +116,17 @@ def main(argv: list[str] | None = None) -> int:
     pv.add_argument("--validate", nargs="+", metavar="FILE", help="check prep-out files; no database needed")
     pv.add_argument("--import", dest="imports", nargs="+", metavar="FILE", help="prep-out files to store")
     pv.add_argument("--model", default="claude-haiku", help="model label for imported previews")
+    tr = sub.add_parser("transcribe", help="enhanced transcripts: export jobs for the Mac tool, compare, import, restore")
+    tr.add_argument("--town")
+    tr.add_argument("--export", metavar="DIR", help="write transcribe-job-<meeting>-<video>.json files")
+    tr.add_argument("--meeting", type=int, action="append", default=[], help="only this meeting id (repeatable)")
+    tr.add_argument("--board", action="append", default=[], help="only this board slug (repeatable), e.g. select-board")
+    tr.add_argument("--since", help="meetings on or after this date (YYYY-MM-DD)")
+    tr.add_argument("--redo", action="store_true", help="export videos that already have an enhanced transcript too")
+    tr.add_argument("--compare", nargs="+", metavar="FILE", help="transcribe-out files to compare with the YouTube captions")
+    tr.add_argument("--import", dest="imports", nargs="+", metavar="FILE", help="transcribe-out files to store")
+    tr.add_argument("--names", metavar="FILE", help='speaker names for --import: {"SPEAKER_00": "Kathryn Cook", ...}')
+    tr.add_argument("--restore", metavar="VIDEO_ID", help="remove the enhanced transcript of this video; show YouTube's again")
     sp = sub.add_parser("school-posts", help="school newsletters: export for an agent, validate, import; build the Five")
     sp.add_argument("--town")
     sp.add_argument("--export", metavar="DIR", help="write post-in-<doc>.md tasks for posts without a current summary")
@@ -493,6 +508,41 @@ def main(argv: list[str] | None = None) -> int:
                                    f"({w['chars']:,} chars)" for w in written]
             if a.imports:
                 out.update(preview.import_previews(conn, town.slug, [Path(f) for f in a.imports], model=a.model))
+        print(to_json(out))
+        return 0 if not out.get("rejected") else 1
+
+    if a.cmd == "transcribe":
+        from pathlib import Path
+
+        from . import enhanced_transcripts as et
+
+        out: dict = {}
+        with db.connect(settings.database_url) as conn:
+            if a.compare:
+                out["compared"] = [str(et.compare(conn, Path(f))) for f in a.compare]
+            if a.export or a.imports or a.restore:
+                town = towns.get(a.town or "")
+                if town is None:
+                    print("transcribe needs --town for --export, --import and --restore", file=sys.stderr)
+                    return 2
+                if a.export:
+                    if not (a.meeting or a.board):
+                        print("transcribe --export needs --meeting ID or --board SLUG (start small)", file=sys.stderr)
+                        return 2
+                    jobs = et.export_jobs(conn, town.slug, town.name, settings.towns_dir, Path(a.export),
+                                          meeting_ids=a.meeting or None, boards=a.board or None,
+                                          since=date_or_none(a.since), redo=a.redo)
+                    out["exported"] = [f"{j['meeting_id']} {j['date']} {j['board']} {j['video_id']} "
+                                       f"({(j['duration_s'] or 0) / 3600:.1f} h)" for j in jobs]
+                if a.imports:
+                    names = json.loads(Path(a.names).read_text()) if a.names else None
+                    out.update(et.import_outputs(conn, town.slug, settings.data_dir, [Path(f) for f in a.imports],
+                                                 names=names))
+                if a.restore:
+                    out.update(et.restore_youtube(conn, town.slug, a.restore))
+            elif not a.compare:
+                print("transcribe needs --export, --compare, --import or --restore", file=sys.stderr)
+                return 2
         print(to_json(out))
         return 0 if not out.get("rejected") else 1
 

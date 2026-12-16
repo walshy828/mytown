@@ -137,6 +137,17 @@ information gaps turned into questions for boards, and a capital ledger of defer
   Pin / Hide / Clear, each picking the week again through the worker API action `radar`), or the CLI `--pin REF` /
   `--hide REF` / `--clear REF` (REF = `topic:<id>`, `capital:<row id>`, `gap:<key>`).
 
+## Enhanced transcripts (Whisper + speakers, on the Mac)
+
+YouTube auto-captions are the default transcripts. For chosen meetings, `tools/mac-transcribe` re-transcribes the
+audio natively on the Mac (mlx-whisper on the Apple GPU, pyannote speaker labels; needs `HF_TOKEN` in `.env`), outside
+Docker: `towndigest transcribe --export DIR --meeting ID` (worker venv on the Mac, DB on :5433) → `transcribe.py` →
+`transcribe --compare` / `--import [--names FILE]` (`worker/towndigest/enhanced_transcripts.py`). Import adds a
+transcript doc (source `enhanced-transcript`, `meta.caption_kind = 'whisper'`, `meta.speakers`) and marks the YouTube
+one `meta.superseded_by`; summaries, chunking and the meeting page skip superseded transcripts, and the YouTube
+adapter doesn't count the Whisper copy as another video. Prompt vocabulary: board members, agenda names,
+`towns/<slug>/vocabulary.yaml`. Runbook: [tools/mac-transcribe/README.md](tools/mac-transcribe/README.md).
+
 ## Asking questions (MCP server)
 
 `.mcp.json` registers the `mytown` MCP server (`towndigest mcp --town southborough-ma`, stdio): topics and the Five,

@@ -52,7 +52,35 @@ function Paragraphs({ text }: { text: string }) {
 /** A figure the reader came to check (from a topic page's key numbers): the item that prints it, and the number. */
 export type Focus = { item: number; n: number };
 
-function Item({ it, videoId, id, n, controls, num, extra }: { it: SummaryItem; videoId: string | null; id: string; n: number | null; controls?: React.ReactNode; num?: number; extra?: React.ReactNode }) {
+/** " (Select Board, by Jan 5)": who decides and by when. Names the body only when the sentence doesn't already
+ *  ("…ABCC approval is still needed"). Empty when there is neither. */
+function nextSuffix(d: SummaryItem["decision"]) {
+  const body = d.decided_by_body && !(d.next_step ?? "").toLowerCase().includes(d.decided_by_body.replace(/\s*\(.*\)$/, "").toLowerCase().replace(/^(the |state )/, ""))
+    ? d.decided_by_body : null;
+  const parts = [body, d.decide_by ? `by ${dayOf(d.decide_by)}` : null].filter(Boolean);
+  return parts.length ? ` (${parts.join(", ")})` : "";
+}
+
+/** "4-1-0. The minutes say …" → "4-1-0"; the item card keeps the whole note. */
+const voteCount = (v: string | null) => (v ? /^\s*(\d+\s*[-–]\s*\d+(?:\s*[-–]\s*\d+)?)/.exec(v)?.[1].replace(/\s+/g, "") ?? null : null);
+
+/** What comes back after the meeting: scheduled or discussed with a next step or a date. */
+const comingBack = (it: SummaryItem) => ["scheduled", "discussed"].includes(it.decision.status) && !!(it.decision.next_step || it.decision.decide_by);
+
+/** The "Still open after this meeting" lists, so the page's section nav and the Glance link agree with the view. */
+function openAfter(s: MeetingSummary) {
+  const live = s.items.map((it, i) => ({ it, i })).filter((x) => !x.it.editor_removed);
+  const back = live.filter((x) => comingBack(x.it))
+    .sort((a, b) => (a.it.decision.decide_by ?? "9999").localeCompare(b.it.decision.decide_by ?? "9999"));
+  const off = live.filter((x) => x.it.decision.status === "deferred");
+  return { back, off, questions: s.open_questions };
+}
+export function hasStillOpen(s: MeetingSummary) {
+  const o = openAfter(s);
+  return o.back.length + o.off.length + o.questions.length > 0;
+}
+
+function Item({ it, videoId, id, n, controls, num, extra, topicHref }: { it: SummaryItem; videoId: string | null; id: string; n: number | null; controls?: React.ReactNode; num?: number; extra?: React.ReactNode; topicHref?: string | null }) {
   if (it.editor_removed) {
     // Kept as a stub, so item numbers (and links to them) stay put.
     return (
@@ -86,7 +114,7 @@ function Item({ it, videoId, id, n, controls, num, extra }: { it: SummaryItem; v
         </p>
       )}
       {d.vote && <p className="mt-2 text-sm text-stone-500"><VoteDots vote={d.vote} /></p>}
-      {(d.outcome || d.next_step) && (
+      {(d.outcome || d.next_step || it.risks.length > 0) && (
         <dl className="mt-2 space-y-1 text-sm text-stone-700">
           {d.outcome && (
             <div className="flex gap-2">
@@ -97,13 +125,13 @@ function Item({ it, videoId, id, n, controls, num, extra }: { it: SummaryItem; v
           {d.next_step && (
             <div className="flex gap-2">
               <dt className="flex w-[4.5rem] shrink-0 items-center gap-1 font-medium text-stone-900"><Icon name="ArrowRight" size={13} className="text-stone-500" />Next</dt>
-              <dd>{stop(tidy(d.next_step))}{(() => {
-                // Name the body only when the sentence doesn't already ("…ABCC approval is still needed").
-                const body = d.decided_by_body && !d.next_step.toLowerCase().includes(d.decided_by_body.replace(/\s*\(.*\)$/, "").toLowerCase().replace(/^(the |state )/, ""))
-                  ? d.decided_by_body : null;
-                const parts = [body, d.decide_by ? `by ${dayOf(d.decide_by)}` : null].filter(Boolean);
-                return parts.length ? ` (${parts.join(", ")})` : "";
-              })()}.</dd>
+              <dd>{stop(tidy(d.next_step))}{nextSuffix(d)}.</dd>
+            </div>
+          )}
+          {it.risks.length > 0 && (
+            <div className="flex gap-2">
+              <dt className="flex w-[4.5rem] shrink-0 items-center gap-1 font-medium text-stone-900"><Icon name="TriangleAlert" size={13} className="text-stone-500" />Risks</dt>
+              <dd>{it.risks.slice(0, 2).map((r) => `${stop(tidy(r))}.`).join(" ")}</dd>
             </div>
           )}
         </dl>
@@ -121,6 +149,7 @@ function Item({ it, videoId, id, n, controls, num, extra }: { it: SummaryItem; v
           ))}
         </p>
       )}
+      {topicHref && <p className="mt-2 text-xs"><a href={topicHref} className="inline-flex items-center gap-1 text-[var(--brand)] hover:underline"><Icon name="Tag" size={12} />Topic page →</a></p>}
       {extra && <div className="mt-2">{extra}</div>}
       <CorrectionNotes notes={it.editor_corrections} />
       {controls && <div className="mt-2">{controls}</div>}
@@ -128,11 +157,39 @@ function Item({ it, videoId, id, n, controls, num, extra }: { it: SummaryItem; v
   );
 }
 
-export function SummaryView({ s, videoId, credit, focus, controls, extras }: {
+/** The topic a summary item belongs to once aliases are resolved (the meeting page fills this in). */
+export type TopicOf = Record<number, { id: string; title: string; href: string | null }>;
+
+export function SummaryView({ s, videoId, credit, focus, controls, extras, topicOf }: {
   s: MeetingSummary; videoId: string | null; credit: string; focus?: Focus | null;
   /** More per item index, under the item (the meeting page's Elsewhere chips). */ extras?: Record<number, React.ReactNode>;
   /** Editor controls per item index (the meeting page in edit mode). */ controls?: Record<number, React.ReactNode>;
+  /** Topic (after aliasing) per item index, to group "What happened" by topic. */ topicOf?: TopicOf;
 }) {
+  const live = s.items.map((it, i) => ({ it, i })).filter((x) => !x.it.editor_removed);
+  const decided = live.filter((x) => x.it.decision.status === "voted");
+  // The largest figure of each item, top three items: one item's several figures would crowd out the others.
+  const money = live.filter((x) => x.it.amounts.length > 0)
+    .map((x) => ({ a: x.it.amounts.reduce((p, q) => (q.amount_usd > p.amount_usd ? q : p)), i: x.i, title: x.it.title }))
+    .sort((p, q) => q.a.amount_usd - p.a.amount_usd).slice(0, 3);
+  const open = openAfter(s);
+  const showOpen = hasStillOpen(s);
+  const deadlines = [...s.deadlines].sort((p, q) => (p.date ?? "9999").localeCompare(q.date ?? "9999"));
+
+  // Groups in meeting order (each group sits where its first item is). Every item keeps its own index, so
+  // #item-N links, ?item=N deep links and the video bar still land on it. Removed stubs stay in place in their group.
+  const groups: { key: string; title: string; href: string | null; idx: number[] }[] = [];
+  s.items.forEach((it, i) => {
+    const t = topicOf?.[i] ?? { id: it.topic_id, title: it.topic, href: null };
+    const key = t.id || `item-${i}`;
+    const g = groups.find((x) => x.key === key);
+    if (g) g.idx.push(i); else groups.push({ key, title: t.title || it.topic, href: t.href, idx: [i] });
+  });
+  const renderItem = (i: number, topicHref?: string | null) => (
+    <Item key={i} it={s.items[i]} videoId={videoId} id={`item-${i}`} num={i + 1} n={focus?.item === i ? focus.n : null}
+      controls={controls?.[i]} extra={extras?.[i]} topicHref={topicHref} />
+  );
+
   return (
     <section className="space-y-5">
       <div className="rounded-lg border-l-4 border-[var(--brand)] bg-white p-4">
@@ -141,21 +198,121 @@ export function SummaryView({ s, videoId, credit, focus, controls, extras }: {
         <p className="mt-2 text-xs text-stone-400">{credit}</p>
       </div>
 
-      <Glance s={s} />
+      {live.length > 0 && (
+        <div id="outcomes" className="scroll-mt-28 rounded-lg border border-stone-200 bg-white p-4">
+          <IconHeading icon="Gavel" className="mb-2 text-lg text-[var(--brand)]">What came out of it</IconHeading>
+          {decided.length > 0 ? (
+            <div>
+              <p className="mb-1 text-sm font-medium text-stone-900">Decided</p>
+              {/* The outcome box is a digest, not a second item list: main votes get their outcome and count,
+                  routine ones ("good to know": minutes, appointments, licenses) fold into one line. */}
+              <ul className="space-y-2 text-sm">
+                {decided.filter((x) => x.it.category !== "nice").map(({ it, i }) => (
+                  <li key={i}>
+                    <a href={`#item-${i}`} className="font-medium hover:underline">{it.title}</a>
+                    {it.decision.outcome && <span className="text-stone-700">: {stop(tidy(it.decision.outcome))}.</span>}
+                    {voteCount(it.decision.vote) && <span className="ml-2 whitespace-nowrap tabular-nums text-stone-500">{voteCount(it.decision.vote)}</span>}
+                  </li>
+                ))}
+              </ul>
+              {decided.some((x) => x.it.category === "nice") && (
+                <p className="mt-2 text-sm text-stone-600">
+                  <span className="font-medium text-stone-800">Also voted: </span>
+                  {decided.filter((x) => x.it.category === "nice").map(({ it, i }, k) => (
+                    <span key={i}>{k > 0 && " · "}<a href={`#item-${i}`} className="hover:underline">{it.title}</a></span>
+                  ))}
+                </p>
+              )}
+            </div>
+          ) : (
+            <p className="text-sm text-stone-700">No votes at this meeting: it was discussion and updates.</p>
+          )}
+          {money.length > 0 && (
+            <div className="mt-3">
+              <p className="mb-1 flex items-center gap-1.5 text-sm font-medium text-stone-900"><Icon name="Banknote" size={14} className="text-stone-500" />Money</p>
+              <ul className="space-y-0.5 text-sm text-stone-700">
+                {money.map((m, k) => (
+                  <li key={k}><strong className="text-stone-900">{m.a.is_estimate ? "~" : ""}{usd(m.a.amount_usd)}</strong> {tidy(m.a.label)}{" "}
+                    <a href={`#item-${m.i}`} className="text-stone-500 hover:underline">({m.title})</a></li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+
+      <Glance s={s} stillOpen={showOpen} />
 
       {s.items.length > 0 && (
         <div id="happened" className="scroll-mt-28">
           <h2 className="mb-2 flex items-center gap-2 text-lg font-semibold text-[var(--brand)]"><Icon name="ListChecks" size={19} />What happened</h2>
-          <ul className="space-y-3">{s.items.map((it, i) => <Item key={i} it={it} videoId={videoId} id={`item-${i}`} num={i + 1} n={focus?.item === i ? focus.n : null} controls={controls?.[i]} extra={extras?.[i]} />)}</ul>
+          <div className="space-y-5">
+            {groups.map((g) => {
+              // A header only where it groups something; a lone item gets a link to its topic page inside the card.
+              const many = g.idx.length > 1;
+              return (
+                <div key={g.key}>
+                  {many && (
+                    <p className="mb-2 flex items-center gap-2 text-sm font-medium text-stone-900">
+                      <Icon name="Tag" size={14} className="text-stone-500" />
+                      {g.href ? <a href={g.href} className="hover:underline">{g.title}</a> : g.title}
+                      <span className="font-normal text-stone-500">{g.idx.length} items</span>
+                    </p>
+                  )}
+                  <ul className={`space-y-3 ${many ? "border-l-2 border-stone-200 pl-3" : ""}`}>{g.idx.map((i) => renderItem(i, many ? null : g.href))}</ul>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {showOpen && (
+        <div id="open-after" className="scroll-mt-28 space-y-3 rounded-lg border border-stone-200 bg-white p-4">
+          <IconHeading icon="Hourglass" className="text-lg text-[var(--brand)]">Still open after this meeting</IconHeading>
+          {open.back.length > 0 && (
+            <div>
+              <p className="mb-1 flex items-center gap-1.5 text-sm font-medium text-stone-900"><Icon name="ArrowRight" size={14} className="text-stone-500" />Coming back</p>
+              <ul className="space-y-1.5 text-sm text-stone-700">
+                {open.back.map(({ it, i }) => (
+                  <li key={i}>
+                    <a href={`#item-${i}`} className="font-medium text-stone-900 hover:underline">{it.title}</a>
+                    {it.decision.next_step
+                      ? <>: {stop(tidy(it.decision.next_step))}{nextSuffix(it.decision)}.</>
+                      : nextSuffix(it.decision) && <>{nextSuffix(it.decision)}</>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {open.off.length > 0 && (
+            <div>
+              <p className="mb-1 flex items-center gap-1.5 text-sm font-medium text-stone-900"><Icon name="Pause" size={14} className="text-stone-500" />Put off</p>
+              <ul className="space-y-1.5 text-sm text-stone-700">
+                {open.off.map(({ it, i }) => (
+                  <li key={i}>
+                    <a href={`#item-${i}`} className="font-medium text-stone-900 hover:underline">{it.title}</a>
+                    {it.decision.next_step && <>: {stop(tidy(it.decision.next_step))}.</>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {open.questions.length > 0 && (
+            <div>
+              <p className="mb-1 flex items-center gap-1.5 text-sm font-medium text-stone-900"><Icon name="CircleHelp" size={14} className="text-stone-500" />Questions nobody answered yet</p>
+              <ul className="list-disc pl-5 text-sm text-stone-700">{open.questions.map((q, i) => <li key={i}>{q}</li>)}</ul>
+            </div>
+          )}
         </div>
       )}
 
       <div id="details" className="grid scroll-mt-28 gap-4 sm:grid-cols-2">
-        {s.deadlines.length > 0 && (
+        {deadlines.length > 0 && (
           <div>
-            <IconHeading icon="CalendarDays" className="mb-1">Dates mentioned</IconHeading>
+            <IconHeading icon="CalendarDays" className="mb-1">What&apos;s next</IconHeading>
             <ul className="text-sm">
-              {s.deadlines.map((d, i) => (
+              {deadlines.map((d, i) => (
                 <li key={i}><strong>{d.date ? dayOf(d.date) : "Date not set"}</strong> {tidy(d.what)}{d.body ? ` (${d.body})` : ""}</li>
               ))}
             </ul>
@@ -189,12 +346,6 @@ export function SummaryView({ s, videoId, credit, focus, controls, extras }: {
       <details className="rounded-lg border border-stone-200 bg-white p-4">
         <summary className="cursor-pointer font-medium">More detail</summary>
         <div className="mt-3 space-y-3 text-sm leading-relaxed text-stone-700"><Paragraphs text={s.detailed_summary} /></div>
-        {s.open_questions.length > 0 && (
-          <>
-            <IconHeading icon="CircleHelp" className="mt-4">Open questions</IconHeading>
-            <ul className="list-disc pl-5 text-sm">{s.open_questions.map((q, i) => <li key={i}>{q}</li>)}</ul>
-          </>
-        )}
       </details>
 
       {s.caveats.length > 0 && (
@@ -209,12 +360,12 @@ export function SummaryView({ s, videoId, credit, focus, controls, extras }: {
  * falls in the video (a bar with one numbered segment per item; a segment jumps to the item). Every count is a
  * shortcut to items listed right below, so nothing here is only here.
  */
-function Glance({ s }: { s: MeetingSummary }) {
+function Glance({ s, stillOpen }: { s: MeetingSummary; stillOpen: boolean }) {
   const items = s.items.map((it, i) => ({ it, i })).filter((x) => !x.it.editor_removed);
   if (items.length < 2) return null;
   const voted = items.filter((x) => x.it.decision.status === "voted");
   const money = items.filter((x) => x.it.amounts.length > 0);
-  const ahead = items.filter((x) => ["scheduled", "discussed"].includes(x.it.decision.status) && (x.it.decision.next_step || x.it.decision.decide_by));
+  const ahead = items.filter((x) => comingBack(x.it));
   const first = (x: { it: SummaryItem }) => Math.min(...x.it.transcript_times.map(toSeconds).filter((t) => t > 0));
   const timed = items.map((x) => ({ ...x, at: x.it.transcript_times.length ? first(x) : Infinity }))
     .filter((x) => Number.isFinite(x.at)).sort((a, b) => a.at - b.at);
@@ -230,7 +381,7 @@ function Glance({ s }: { s: MeetingSummary }) {
         {stat("ListChecks", items.length, items.length === 1 ? "item" : "items", "#item-0")}
         {stat("Gavel", voted.length, voted.length === 1 ? "vote" : "votes", jump(voted))}
         {stat("Banknote", money.length, money.length === 1 ? "with money" : "with money", jump(money))}
-        {stat("ArrowRight", ahead.length, "still to decide", jump(ahead))}
+        {stat("ArrowRight", ahead.length, "still to decide", stillOpen ? "#open-after" : jump(ahead))}
       </div>
       {timed.length >= 2 && end > 0 && (
         <div className="mt-4">

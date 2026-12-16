@@ -1,0 +1,20 @@
+# Words the speech-to-text model should spell this way (enhanced transcripts, `towndigest transcribe`).
+# Each job's prompt = the meeting's board members + names from its agenda + these. Keep it short: Whisper reads
+# a short prompt best (a long list gets repeated back), and the board and agenda names come first.
+# YouTube auto-captions hear "Southville" as "South Hill" and "Neary" as "neri"; these fix that for Whisper.
+# Only the first four go in each prompt, so the most-misheard words come first.
+town:
+  - Neary School
+  - Southville Road
+  - Trottier Middle School
+  - Algonquin Regional High School
+  - Northborough
+  - Fayville
+  - Cordaville
+  - Finn School
+  - Woodward School
+  - McAuliffe Hearing Room
+  - Town Meeting
+  - free cash
+  - MBTA Communities
+  - Chapter 90

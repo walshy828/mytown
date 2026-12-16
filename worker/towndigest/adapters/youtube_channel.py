@@ -192,7 +192,8 @@ class YouTubeChannelAdapter:
         meeting_id, board_name, board_slug = self._attach_meeting(ctx, t, meeting_date, v)
 
         others = ctx.conn.execute(
-            "SELECT count(*) AS n FROM documents WHERE meeting_id=%s AND kind='transcript' AND external_key<>%s",
+            "SELECT count(*) AS n FROM documents WHERE meeting_id=%s AND kind='transcript' AND external_key<>%s "
+            "AND source_id<>'enhanced-transcript'",   # a Whisper copy of this video is not another video
             (meeting_id, key),
         ).fetchone()["n"] if meeting_id else 0
         if others:

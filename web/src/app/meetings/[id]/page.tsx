@@ -31,6 +31,9 @@ export default function MeetingPage({ params, searchParams }: PageProps<"/meetin
 }
 
 const LINE_RE = /^\[(\d+):(\d{2}):(\d{2})\]\s?(.*)$/;
+// "Speaker 2: ..." or "Kathryn Cook: ..." at the start of an enhanced (Whisper) transcript line
+const SPEAKER_RE = /^(Speaker \d+|[A-Z][\w.'’-]*(?: [A-Z][\w.'’-]*){0,3}): (.*)$/;
+type SpeakerStat = { label: string; name: string | null; seconds: number | null; turns: number | null };
 
 async function Meeting({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const id = Number((await params).id);
@@ -65,7 +68,8 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
   const date = new Date(m.meeting_date + "T12:00:00").toLocaleDateString("en-US", {
     weekday: "long", month: "long", day: "numeric", year: "numeric",
   });
-  const transcripts = m.docs.filter((d) => d.kind === "transcript");
+  // YouTube captions that an enhanced (Whisper) transcript replaced are kept in the database but not shown
+  const transcripts = m.docs.filter((d) => d.kind === "transcript" && !d.meta?.superseded_by);
   const others = m.docs.filter((d) => d.kind !== "transcript");
   const agendaDoc = m.docs.find((d) => d.kind === "agenda") ?? null;
   const packet = m.docs.find((d) => d.kind === "packet") ?? null;
@@ -79,9 +83,16 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
     const idx = ai.summary.items.findIndex((it) => !it.editor_removed && (aliases.get(it.topic_id) ?? it.topic_id) === real);
     return idx >= 0 ? { idx, title: ai.summary.items[idx].title } : null;
   } : undefined;
+  // Each summary item's topic after aliasing, and its page when the topic is one we show (SummaryView groups by it).
+  const topicOf = ai ? Object.fromEntries(ai.summary.items.map((it, i) => {
+    const real = aliases.get(it.topic_id) ?? it.topic_id;
+    const t = topics.find((x) => x.topic_id === real);
+    return [i, { id: real, title: t?.title ?? it.topic, href: t ? `/topics/${t.topic_id}` : null }];
+  })) : undefined;
   const nav = before
     ? [{ id: "prep", label: "Before you go" }, { id: "agenda", label: "Agenda" }, { id: "topics", label: "Background" }, { id: "connections", label: "Connections" }, { id: "open", label: "Still open" }]
-    : [{ id: "summary", label: "Summary" }, { id: "happened", label: "What happened" }, { id: "details", label: "Dates and people" },
+    : [{ id: "summary", label: "Summary" }, { id: "outcomes", label: "Outcomes" }, { id: "happened", label: "What happened" },
+       { id: "open-after", label: "Still open" }, { id: "details", label: "Dates and people" },
        { id: "agenda", label: "On the agenda" }, { id: "topics", label: "Background" }, { id: "connections", label: "Connections" },
        { id: "transcript", label: "Transcript" }];
 
@@ -208,6 +219,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
                 focus={focus}
                 extras={Object.fromEntries(ai.summary.items.map((it, i) => [i, it.editor_removed ? null : elsewhereFor(it.topic_id)]))}
                 s={ai.summary}
+                topicOf={topicOf}
                 videoId={transcripts[0] ? String(transcripts[0].meta?.video_id ?? "") || null : null}
                 credit={`AI summary (${ai.source === "claude_desktop" ? "Claude Desktop" : `${ai.provider}${ai.model ? ` · ${ai.model}` : ""}`}), ${new Date(ai.created_at).toLocaleDateString()}. May contain errors; check the documents and video.`}
               />
@@ -251,6 +263,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
                       Automatic captions: names and numbers are often wrong. Click a timestamp to check the video.
                     </p>
                   )}
+                  {t.meta?.caption_kind === "whisper" && <WhisperNote meta={t.meta} />}
                   <div className="mt-2 max-h-[70vh] space-y-1 overflow-y-auto rounded-lg border border-stone-200 bg-white p-4 text-sm leading-relaxed">
                     {(t.body ?? "").split("\n").map((line, i) => {
                       const mm = LINE_RE.exec(line);
@@ -262,7 +275,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
                             className="shrink-0 font-mono text-xs leading-6 text-[var(--brand)] hover:underline">
                             {mm[1]}:{mm[2]}:{mm[3]}
                           </a>
-                          <span>{mm[4]}</span>
+                          <TranscriptText text={mm[4]} labelled={t.meta?.diarized === true} />
                         </p>
                       );
                     })}
@@ -314,3 +327,41 @@ function MeetingEditorBar({ id, editing, corrections, items }: { id: number; edi
   );
 }
 
+/** Speaker label in bold, then what they said. Only for transcripts with speaker labels. */
+function TranscriptText({ text, labelled }: { text: string; labelled: boolean }) {
+  const sp = labelled ? SPEAKER_RE.exec(text) : null;
+  if (!sp) return <span>{text}</span>;
+  return <span><span className="font-semibold text-stone-800">{sp[1]}:</span> {sp[2]}</span>;
+}
+
+/** Where an enhanced transcript came from, and who spoke for how long (bar + minutes). */
+function WhisperNote({ meta }: { meta: Record<string, unknown> }) {
+  const speakers = Object.values((meta.speakers ?? {}) as Record<string, SpeakerStat>)
+    .filter((s) => (s.seconds ?? 0) >= 30)
+    .sort((a, b) => (b.seconds ?? 0) - (a.seconds ?? 0));
+  const max = Math.max(1, ...speakers.map((s) => s.seconds ?? 0));
+  const unnamed = speakers.some((s) => !s.name);
+  return (
+    <div className="mb-3 mt-1 space-y-2 text-xs text-stone-500">
+      <p>
+        Transcribed from the meeting audio{meta.diarized ? ", with speakers told apart automatically" : ""}.
+        {unnamed && meta.diarized ? " Speakers without a name have not been identified yet." : ""} Names and numbers
+        can still be wrong: click a timestamp to check the video.
+      </p>
+      {speakers.length > 0 && (
+        <div>
+          <p className="font-medium text-stone-600">Who spoke, and for how long</p>
+          <ul className="mt-1 space-y-0.5">
+            {speakers.slice(0, 12).map((s) => (
+              <li key={s.label} className="flex items-center gap-2">
+                <span className="w-36 shrink-0 truncate text-stone-700">{s.label}</span>
+                <span className="h-2 rounded bg-stone-400" style={{ width: `${Math.max(2, ((s.seconds ?? 0) / max) * 160)}px` }} aria-hidden />
+                <span className="tabular-nums">{Math.round((s.seconds ?? 0) / 60)} min</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}

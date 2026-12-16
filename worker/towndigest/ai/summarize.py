@@ -72,7 +72,8 @@ def build_meeting_prompt(conn, meeting_id: int, town_name: str, topics: list[dic
         """SELECT m.town_slug, m.meeting_date, m.title, m.flags, b.name AS board, b.priority FROM meetings m
            JOIN boards b ON b.id=m.board_id WHERE m.id=%s""", (meeting_id,)).fetchone()
     docs = conn.execute(
-        "SELECT id, kind, title, url, body, meta FROM documents WHERE meeting_id=%s AND kind IN ('agenda','minutes','transcript','packet')",
+        "SELECT id, kind, title, url, body, meta FROM documents WHERE meeting_id=%s AND kind IN ('agenda','minutes','transcript','packet') "
+        "AND NOT (meta ? 'superseded_by')",   # YouTube captions replaced by an enhanced (Whisper) transcript
         (meeting_id,)).fetchall()
     docs.sort(key=lambda d: (ORDER.get(d["kind"], 9), d["id"]))
     notes: list[str] = []
@@ -101,6 +102,9 @@ def build_meeting_prompt(conn, meeting_id: int, town_name: str, topics: list[dic
             body = body[:cap] + f"\n[... cut: {len(body) - cap:,} more characters not shown ...]"
         meta = d["meta"] or {}
         label = d["kind"].upper() + (" (automatic captions)" if d["kind"] == "transcript" and meta.get("caption_kind") == "auto" else "")
+        if d["kind"] == "transcript" and meta.get("caption_kind") == "whisper":
+            label += (" (Whisper from the meeting audio; speaker labels are automatic, names given only where an editor"
+                      " set them)" if meta.get("diarized") else " (Whisper from the meeting audio)")
         if meta.get("text_method") in ("ocr", "mixed"):
             notes.append(scan_note(d["kind"], meta))
             label += " (scanned; text read by OCR)"

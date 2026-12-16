@@ -1,0 +1,79 @@
+# Enhanced transcripts on a Mac (Whisper + speakers)
+
+YouTube auto-captions misspell names ("neri" for Neary, "South Hill" for Southville) and don't say who is talking.
+This tool re-transcribes chosen meetings from the audio on an Apple Silicon Mac, outside Docker. Docker on a Mac
+can't use the GPU, and the Docker PC has none. The worker hands the work out and takes the result back.
+
+```
+worker (Mac venv, talks to Docker's Postgres on :5433)       this tool (Mac, Apple GPU)
+  towndigest transcribe --export DIR  ── job.json ──▶  transcribe.py  ── out.json ──▶  towndigest transcribe --import
+```
+
+## One-time setup
+
+1. Tools on the Mac: `brew install ffmpeg uv` (Node is also needed, for yt-dlp's YouTube step; it is already here).
+2. Python environment for this tool (Python 3.13; MLX, PyTorch and pyannote are not on 3.15 yet):
+   ```bash
+   cd tools/mac-transcribe && uv sync --python 3.13
+   ```
+   The Whisper model (`mlx-community/whisper-large-v3-turbo`, about 1.6 GB) downloads on the first run.
+3. Speaker labels use `pyannote/speaker-diarization-community-1`, a gated model:
+   - Sign in at huggingface.co, open that model's page and accept its conditions.
+   - Make a read token (Settings → Access Tokens) and add `HF_TOKEN=hf_...` to the repo's `.env`.
+   Without it, run with `--no-diarize` (words only).
+4. The worker's own venv (`worker/.venv`) already reads `.env` and reaches the Docker database at `localhost:5433`
+   and the shared `./data` folder, so no `docker exec` is needed.
+
+## Each time
+
+```bash
+# 1. pick meetings: one meeting, or a board since a date (only meetings with a YouTube transcript)
+worker/.venv/bin/towndigest transcribe --town southborough-ma --export data/enhanced-transcripts/batch --meeting 1599
+worker/.venv/bin/towndigest transcribe --town southborough-ma --export data/enhanced-transcripts/batch --board select-board --since 2026-12-01
+
+# 2. transcribe on the Mac (a rerun skips finished steps; work files in DIR/work/<video_id>/)
+tools/mac-transcribe/.venv/bin/python tools/mac-transcribe/transcribe.py data/enhanced-transcripts/batch/transcribe-job-*.json
+
+# 3. check it: compare-*.md (side by side with YouTube, names spelled right, speakers and their first lines)
+worker/.venv/bin/towndigest transcribe --compare data/enhanced-transcripts/batch/transcribe-out-*.json
+
+# 4. name the speakers you recognise in names-<meeting>-<video>.json, e.g. {"SPEAKER_03": "Kathryn Cook"}
+#    (leave others empty: they show as "Speaker 4"), then store it
+worker/.venv/bin/towndigest transcribe --town southborough-ma --import data/enhanced-transcripts/batch/transcribe-out-1599-*.json \
+    --names data/enhanced-transcripts/batch/names-1599-1FcL2FTZbw8.json
+
+# 5. re-summarize the meeting from the better text (its inputs changed, so it is picked up as changed)
+worker/.venv/bin/towndigest summarize --town southborough-ma --since-days 7
+worker/.venv/bin/towndigest topics chunk --town southborough-ma     # search passages from the new text
+```
+
+Undo: `towndigest transcribe --town southborough-ma --restore <video_id>` removes the Whisper copy and shows the
+YouTube captions again (then rerun `topics chunk`).
+
+## What import does
+
+- Stores a second transcript on the meeting: source `enhanced-transcript`, key `whisper:<video_id>`,
+  `meta.caption_kind = "whisper"`, `meta.speakers` (label, name, talk time, turns), engine and timing.
+  Lines read `[h:mm:ss] Speaker 2: ...` or `[h:mm:ss] Kathryn Cook: ...`.
+- Marks the YouTube captions `meta.superseded_by`. Summaries, search passages and the meeting page skip them; they
+  stay in the database for comparison.
+- Copies the full output (every word with its time and confidence, turns, speaker voice embeddings) to
+  `data/enhanced-transcripts/<video_id>.json`.
+- Re-importing keeps speaker names already given unless `--names` changes them.
+
+## Vocabulary and the self-check
+
+Each job's prompt is one sentence: the board's Chair and members (`board_members`), then "They discussed" up to four
+proper names from the meeting's agenda and the first four words of `towns/<slug>/vocabulary.yaml`. Whisper only reads
+a prompt for the window it is decoding, so the tool cuts the audio into ~2-minute chunks at quiet moments and prompts
+every chunk.
+
+Lessons from the Dec 15, 2026 Select Board pilot (4h15m, M3 16 GB):
+- A comma list in the prompt got repeated back in loops ("Southborough, Southborough, ...") in 16 of 127 chunks, and
+  a list of names invited made-up speaker tags ("Kathryn Baxter, Ph.D.:"). A sentence did neither.
+- `hallucination_silence_threshold` made Whisper 4x slower and dropped real speech; carrying the previous text
+  (`condition_on_previous_text`) pushed the prompt out. Both are off.
+- So each chunk is checked (`problems()`: a word repeated 4+ times, a 3-word phrase 5+ times within 40 words, a "Name, Ph.D.:" tag);
+  a failing chunk is decoded again without the prompt and the cleaner result kept. The output's `retries` lists them.
+- Speed: words about 5x faster than real time (50 min for 4h15m), speakers about 9x (28 min). Speakers are kept in
+  `work/<video_id>/speakers.json`, so redoing the words doesn't redo them.
