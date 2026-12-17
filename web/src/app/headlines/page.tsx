@@ -8,7 +8,7 @@ import { BodyIcon, Icon, VoteDots } from "@/components/visual";
 import { shortBoardName } from "@/lib/board-order";
 import { tidy } from "@/lib/dates";
 import {
-  getDayMeetings, getNextMeetingDay, getStories, getStoryBoards, lede, type StoryRow, storyFacts, type When, WHEN_DAYS,
+  getDayMeetings, getNextMeetingDay, getStories, getStoryBoards, lede, namesBoard, type StoryRow, storyFacts, type When, WHEN_DAYS,
 } from "@/lib/headlines";
 import { getTopicAliases, getTopicScores } from "@/lib/priority";
 import { getView } from "@/lib/view";
@@ -149,13 +149,6 @@ async function Headlines({ searchParams }: { searchParams: PageProps<"/headlines
       </p>
     </div>
   );
-}
-
-/** Does the headline open with the board's own name (full, short, or without "Southborough")? */
-function namesBoard(board: string, title: string) {
-  const t = title.toLowerCase();
-  return [board, shortBoardName(board), board.replace(/^southborough\s+/i, "")]
-    .some((n) => n.length > 2 && t.startsWith(n.toLowerCase()));
 }
 
 type TopicOf = (id: string) => { id: string; title: string } | null;

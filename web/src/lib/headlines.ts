@@ -3,6 +3,7 @@
  * and previews. Headlines come from `summary.news_headline` (worker/towndigest/ai/headlines.py), falling back to the
  * summary's sentence headline. Design: docs/headlines-and-navigation-design.md §3.
  */
+import { shortBoardName } from "./board-order";
 import { q, TOWN } from "./db";
 import type { Decision, MeetingSummary, SummaryItem } from "./data";
 import type { MeetingPreview, PrepItem } from "./meeting-page";
@@ -182,4 +183,12 @@ export function lede(text: string, max = 220) {
   const cut = text.slice(0, max);
   const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("; "));
   return end > max * 0.5 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(" "))}…`;
+}
+
+/** Does the headline open with the board's own name (full, short, or without "Southborough")? Then the page shows the
+ *  board's icon beside the headline instead of its name above it. */
+export function namesBoard(board: string, title: string) {
+  const t = title.toLowerCase();
+  return [board, shortBoardName(board), board.replace(/^southborough\s+/i, "")]
+    .some((n) => n.length > 2 && t.startsWith(n.toLowerCase()));
 }

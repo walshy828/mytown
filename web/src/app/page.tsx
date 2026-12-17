@@ -3,7 +3,7 @@ import { SimpleFoot } from "@/components/view";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { MeetingList, MoneyRow, RiskList, VoteRow } from "@/components/blocks";
+import { MoneyRow, RiskList, VoteRow } from "@/components/blocks";
 import { DecisionRow } from "@/components/decision-row";
 import { Bodies, EditorNote, HeatBadge, NewToFive, ScoreHelp, ScoreMeter, Sparkline, TrendTag } from "@/components/priority";
 import { firstSentence, NextStep, nextStep, shortDecider } from "@/components/topic-bits";
@@ -17,11 +17,12 @@ import { getTopic } from "@/lib/dashboard";
 import { bodyKey, itemKey, otherTown, restatesRow } from "@/lib/calendar";
 import { tidy } from "@/lib/dates";
 import { type Area, getAreas } from "@/lib/areas";
-import { getMeetingHeadlines, getMeetings, getNews, getVacancies } from "@/lib/data";
+import { getMeetings, getNews, getVacancies } from "@/lib/data";
 import { getCounts, getDeadlines, getFiscalMetrics, getMoneyItems, getRecentVotes, getRisksAndOpportunities } from "@/lib/dashboard";
 import { getRankedDecisions, getRankHistory, getTopicScores, TOP_N, type TopicScore } from "@/lib/priority";
 import { getView } from "@/lib/view";
 import { UnderRadar } from "@/components/under-radar";
+import { LatestHeadlines } from "@/components/latest-headlines";
 
 export default function Home() {
   return (
@@ -38,6 +39,9 @@ async function Overview() {
   return (
     <div className="space-y-8 md:space-y-10">
       <Five research={research} />
+      <Section title="Latest headlines" action={<MoreLink href="/headlines">All headlines</MoreLink>}>
+        <LatestHeadlines research={research} />
+      </Section>
       <UnderRadar research={research} />
 
       <div className="grid gap-12 lg:grid-cols-3">
@@ -71,18 +75,11 @@ async function Overview() {
           <Section title="Money in recent meetings" action={<MoreLink href="/budget">Money</MoreLink>}>
             <Money />
           </Section>
-          <Section title="Meetings in the last 14 days" action={<MoreLink href="/headlines">Headlines</MoreLink>}>
-            <Recent />
-          </Section>
           <Section title="Local news (headlines link to the source)">
             <News />
           </Section>
         </>
-      ) : (
-        <Section title="Recently decided" action={<MoreLink href="/headlines?votes=1">More</MoreLink>}>
-          <Votes limit={5} />
-        </Section>
-      )}
+      ) : null}
       <SimpleFoot research={research} />
     </div>
   );
@@ -360,12 +357,6 @@ async function Money() {
   const rows = await getMoneyItems(60);
   if (!rows.length) return <Empty>No money items in summarized meetings yet.</Empty>;
   return <ul className="grid gap-3 md:grid-cols-2">{rows.slice(0, 8).map((r, i) => <MoneyRow key={i} r={r} />)}</ul>;
-}
-
-async function Recent() {
-  const rows = await getMeetings(-14, -1);
-  const headlines = await getMeetingHeadlines(rows.map((r) => r.id));
-  return <MeetingList rows={[...rows].reverse()} headlines={headlines} empty="No meetings collected in the last two weeks." />;
 }
 
 async function News() {

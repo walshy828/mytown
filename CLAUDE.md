@@ -103,7 +103,8 @@ doesn't print.
   meetings as stories by day (news headline, start of the summary, a fact strip read off the summary: main vote, money,
   next decision date, residents who spoke), board / time / Votes-only filters and full-text search, and a Today card from
   the day's agendas and previews (no AI). `/decisions` is retired: `/calendar` has the meetings, dated decisions on their
-  day and undated decisions; `/decisions?q=` goes to `/headlines?q=`. The meeting archive (`/meetings`) is under Reference. Design and next steps: [docs/headlines-and-navigation-design.md](docs/headlines-and-navigation-design.md).
+  day and undated decisions; `/decisions?q=` goes to `/headlines?q=`. The meeting archive (`/meetings`) is under Reference.
+  Home shows the newest stories under the Five (`components/latest-headlines.tsx`: lead story + four, routine ones left out). Design and next steps: [docs/headlines-and-navigation-design.md](docs/headlines-and-navigation-design.md).
 
 ## Topic roadmaps (decision path)
 
