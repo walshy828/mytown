@@ -198,9 +198,13 @@ school leaders and principals from `schools.yaml` (within a year of its `as_of`)
 ex-officio = staff, "Rep." = liaison, another board's seat = official_guest). A names-file object
 `{"name", "role", "role_kind"}` sets one by hand (`role_source = 'editor'`, kept on re-import); the speaker digest's agent
 may add roles for people the rosters don't cover (`role`, `role_kind`, `role_quote`, checked; written as `role_source:
-'agent'`). `transcribe --roles` redoes the rest. The meeting page shows them (Research: "Who's speaking" above the
+'agent'`). `transcribe --roles` and the nightly enrich step `roles` (no AI) redo the rest. Editors fix a speaker's name or role,
+or mark a voice not identified, on `/meetings/<id>?edit=1` ("Fix who is speaking", `components/speaker-editor.tsx` →
+worker action `speaker_save` / `speaker_undo`, `worker/towndigest/speaker_edits.py`, log table `speaker_edits`, migration
+0045): it re-renders the transcript from its stored Whisper output, like `--import --names`. The meeting page shows them (Research: "Who's speaking" above the
 transcript, the role on each speaker's first line; Main voices; Who spoke: `speakerGroups` / `speakerRoles` in
-`web/src/lib/speaking.ts`). Whole runbook: [docs/manual-processes.md](docs/manual-processes.md). Runbook: [tools/mac-transcribe/README.md](tools/mac-transcribe/README.md).
+`web/src/lib/speaking.ts`). The summary input (API and agent hand-off) puts a SPEAKERS list with these roles above an
+enhanced transcript (`speaker_block` in `ai/summarize.py`); it is not in the input hash, so new roles don't redo a summary. Whole runbook: [docs/manual-processes.md](docs/manual-processes.md). Runbook: [tools/mac-transcribe/README.md](tools/mac-transcribe/README.md).
 
 ## Asking questions (MCP server)
 

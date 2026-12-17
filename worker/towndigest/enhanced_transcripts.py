@@ -211,7 +211,7 @@ def load_out(path: Path) -> dict:
 
 
 def import_outputs(conn, town_slug: str, data_dir: Path, files: list[Path],
-                   names: dict | None = None) -> dict:
+                   names: dict | None = None, replace_roles: bool = False) -> dict:
     """`names`: {"SPEAKER_00": "Kathryn Cook", "SPEAKER_07": {"name": "Bob Smith", "role": "Engineer for the
     applicant", "role_kind": "applicant"}}. Every speaker also gets the role they had at this meeting (speaker_roles)."""
     res: dict = {"imported": [], "rejected": []}
@@ -237,8 +237,9 @@ def import_outputs(conn, town_slug: str, data_dir: Path, files: list[Path],
         kept = {k: v["name"] for k, v in prev_spk.items() if v.get("name")}
         final = {**kept, **given}
         # an editor's role from an earlier import stays while the speaker keeps the same name
-        roles = {k: v for k, v in speaker_roles.editor_roles(prev_spk).items()
-                 if (final.get(k) or None) == (prev_spk[k].get("name") or None)}
+        roles = {} if replace_roles else {   # replace_roles: `names` carries every hand-set role (speaker_edits)
+            k: v for k, v in speaker_roles.editor_roles(prev_spk).items()
+            if (final.get(k) or None) == (prev_spk[k].get("name") or None)}
         roles.update(given_roles)
         labels = speaker_labels(out, final)
         speaker_roles.assign(conn, town_slug, mid, labels, roles)

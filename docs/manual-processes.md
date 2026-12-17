@@ -164,11 +164,22 @@ The speaker digest (step 4a) lists every named speaker's known role and marks th
 the agent may answer with `role`, `role_kind` and a `role_quote` from the transcript. `--apply-suggestions` checks the
 quote and writes the role into the names file as `"role_source": "agent"`, but only where you gave none and the
 rosters don't know the person. Change or delete it there like any other entry.
-After a new roster or a rule change, redo the roles of everything imported (roles you wrote stay):
+The nightly enrichment step `roles` (no AI, first in the list) redoes every imported transcript's roles, so new
+minutes and roster changes fill gaps on their own (roles you or the agent wrote stay). To run it by hand after a rule
+change:
 
 ```bash
 worker/.venv/bin/towndigest transcribe --town southborough-ma --roles [--meeting 1599]
 ```
+
+**Fixing names and roles on the site.** Signed-in editors open `/meetings/<id>?edit=1` (the "Correct" button): under
+"Who's speaking" a "Fix who is speaking" list shows every voice, most talk first, with its first line linked to the
+video. Name it, give its role at this meeting (empty = from the rosters and minutes), or mark it not identified. The
+worker renders the transcript again from `data/enhanced-transcripts/<video_id>.json` (the same path as `--import
+--names`), so the text, the voice library and the roles agree; a new name changes the text, so the meeting is
+summarized again on the next run. Every change is logged in `speaker_edits` (migration 0045) with Undo (the latest
+change to a speaker first). It needs the worker API running with the Whisper output in its data folder. Later
+command-line re-imports start from what the site shows, since `--import` keeps names and hand-set roles it isn't given.
 
 **5. Import.** Stores the Whisper transcript, marks the YouTube one superseded, and copies the full output to
 `data/enhanced-transcripts/<video_id>.json`. Omit `--names` if you skipped step 4.

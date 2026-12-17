@@ -30,8 +30,9 @@ from .runctx import Progress
 
 log = logging.getLogger(__name__)
 
-STEPS = ("summaries", "headlines", "previews", "projects", "match", "judge", "rank", "radar", "school-five", "budget")
-NIGHTLY = ("summaries", "headlines", "previews", "projects", "match", "rank", "radar", "school-five", "budget")
+STEPS = ("roles", "summaries", "headlines", "previews", "projects", "match", "judge", "rank", "radar", "school-five", "budget")
+# roles first: the summaries read each enhanced transcript's speakers and their roles
+NIGHTLY = ("roles", "summaries", "headlines", "previews", "projects", "match", "rank", "radar", "school-five", "budget")
 JUDGE_MAX_TASKS = 12          # per run: 12 × 25 passages; the rest wait for the next run
 _locks: dict[str, threading.Lock] = {}
 
@@ -251,6 +252,13 @@ def _run(settings, town, steps, trigger, label, topic_ids, provider) -> dict:
                     snap = budget.snapshot(conn, town.slug, town.name, today=today)
                     hi = sum((p["tiers"].get("high") or {}).get("in_tokens", 0) for p in snap["passes"])
                     progress.finish(step, "ok", note=f"High-impact work waiting: ~{hi / 1e3:,.0f}K tokens in")
+                elif step == "roles":   # no AI: speakers' roles from the rosters and minutes in effect that day
+                    from . import speaker_roles
+                    res = speaker_roles.recompute(conn, town.slug)
+                    changed = sum(r["changed"] for r in res)
+                    counts["speaker_roles_changed"] = changed
+                    progress.finish(step, "ok", new=changed or None,
+                                    note=f"{len(res)} enhanced transcripts, {changed} speaker roles changed")
                 elif step == "radar":
                     from . import radar
                     res = radar.build(conn, town.slug, today=today)

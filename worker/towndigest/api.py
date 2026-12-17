@@ -336,6 +336,13 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
                         who = str(body.get("author") or "")
                         out = (corrections.save(conn, town.slug, body, author=who) if action == "correction_save"
                                else corrections.revoke(conn, town.slug, int(body.get("id", 0)), by=who))
+                    elif action in ("speaker_save", "speaker_undo"):
+                        from . import speaker_edits
+
+                        who = str(body.get("author") or "")
+                        out = (speaker_edits.save(conn, town.slug, settings.data_dir, body, author=who)
+                               if action == "speaker_save"
+                               else speaker_edits.undo(conn, town.slug, settings.data_dir, int(body.get("id", 0)), by=who))
                     elif action == "radar":
                         from . import radar
 
@@ -354,7 +361,7 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
 
                         out = curation.revoke(conn, town.slug, int(body.get("id", 0)), by=str(body.get("author") or ""))
                     else:
-                        return self._json(400, {"error": "action must be create, update, merge, decide, area, area_delete, confirm_grouping, sync, match, curate, uncurate, content_save, content_archive, correction_save, correction_revoke or radar"})
+                        return self._json(400, {"error": "action must be create, update, merge, decide, area, area_delete, confirm_grouping, sync, match, curate, uncurate, content_save, content_archive, correction_save, correction_revoke, speaker_save, speaker_undo or radar"})
             except (ValueError, json.JSONDecodeError) as e:   # TopicError is a ValueError
                 return self._json(400, {"error": str(e)})
             except Exception as e:  # noqa: BLE001

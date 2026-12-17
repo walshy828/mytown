@@ -722,6 +722,27 @@ Build order:
 
 ---
 
+## 13. Speakers in enhanced transcripts: what's left
+
+_Added 2026-12-17. Built: speaker names by voice match plus a Haiku digest, roles at each meeting from rosters, board
+pages, minutes and schools.yaml (`speaker_roles.py`, `attendance.py`), agent roles with checked quotes, roles on the
+meeting page and in the summary input, the nightly `roles` step, and editors fixing names and roles on
+`/meetings/<id>?edit=1` (`speaker_edits`). Runbook: docs/manual-processes.md._
+
+1. **Who spoke on each item, by role (small to medium, no AI).** Each summary item's Main voices as "3 residents, the
+   applicant's engineer, 2 board members" from the role kinds and the item's time window, and the Headlines fact
+   strip's "residents who spoke" counted from the transcript instead of read off the summary.
+2. **One record per person (larger, later).** A `people` table with known spellings ("Debbie / Deborah DeMuria",
+   "Houlihan / Hoolahan") that links speakers, roster seats, board-page members and minutes attendance, so matching
+   stops being by name. Allows a person page from `/who-serves`: seats held, meetings spoken at. Worth it once people
+   search by person.
+3. **Open naming doubts (needs a listen):** Dec 14 Planning Board (meeting 630): SPEAKER_19 is named Chris Teaser
+   but introduces himself as "Chris Heisler with Kittleson and Associates"; SPEAKER_03 is voice-matched to Alan French
+   but runs the meeting like the chair; SPEAKER_09 (John Vardalini Jr) rests on a voice match only. Fix them with
+   "Fix who is speaking".
+
+---
+
 ## Inbox
 
 - _(drop ideas here, one line each)_

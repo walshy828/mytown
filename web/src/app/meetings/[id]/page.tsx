@@ -35,6 +35,8 @@ export default function MeetingPage({ params, searchParams }: PageProps<"/meetin
 }
 
 import { WhoIsSpeaking } from "@/components/meeting-time";
+import { SpeakerEditor, type EditableSpeaker } from "@/components/speaker-editor";
+import { getSpeakerEdits, type SpeakerEdit, type SpeakerFix } from "@/lib/speaker-edits";
 import { endOf, itemWindows, LINE_RE, mainVoices, parseSpeakerLines, SPEAKER_RE, speakerGroups, speakerRoles, whoSpoke, type ItemVoices, type SpeakerRole, type SpeakerStat } from "@/lib/speaking";
 
 async function Meeting({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -54,8 +56,9 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
   const before = STAGE[stage].before;
   const preview = pv?.preview ?? null;
   const topicIds = [...(preview?.items.map((i) => i.topic_id) ?? []), ...(ai?.summary.items.filter((i) => !i.editor_removed).map((i) => i.topic_id) ?? [])];
-  const [corrections, topics, aliases, near, open] = await Promise.all([
+  const [corrections, speakerEdits, topics, aliases, near, open] = await Promise.all([
     editor ? getMeetingCorrections(id) : Promise.resolve([] as Correction[]),
+    editing ? getSpeakerEdits(id) : Promise.resolve([] as SpeakerEdit[]),
     getMeetingTopics(id, m.meeting_date, topicIds, m.board),
     getAliases(topicIds),
     getBoardNeighbors(id, m.board, m.meeting_date),
@@ -180,7 +183,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
                 <Icon name="Video" size={15} className="text-stone-500" />Video{m.video_urls.length > 1 ? ` ${i + 1}` : ""}
               </a>
             ))}
-            {editor && ai && !before && (
+            {editor && (ai || diarized) && !before && (
               <Link href={`/meetings/${id}${editing ? "" : "?edit=1"}`} title="Only editors see this"
                 className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-stone-400 bg-stone-50 px-2.5 py-1 font-medium text-stone-800 hover:bg-white">
                 <Icon name="PencilLine" size={14} />{editing ? "Done editing" : `Correct${corrections.length ? ` (${corrections.length})` : ""}`}
@@ -283,7 +286,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
 
           {connections}
 
-          {research && transcripts.map((t) => {
+          {(research || editing) && transcripts.map((t) => {
             const vid = String(t.meta?.video_id ?? "");
             const labelled = t.meta?.diarized === true;
             const tRoles = labelled ? speakerRoles(t.meta?.speakers as Record<string, SpeakerStat> | undefined) : new Map<string, SpeakerRole>();
@@ -291,7 +294,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
             const firstSeen = new Set<string>();     // a speaker's role is shown on their first line only
             return (
               <section key={t.id} id="transcript" className="scroll-mt-28">
-                <details>
+                <details open={editing && labelled}>
                   <summary className="cursor-pointer text-lg font-semibold text-[var(--brand)]">Full transcript</summary>
                   {t.meta?.caption_kind === "auto" && (
                     <p className="mb-3 mt-1 text-xs text-stone-500">
@@ -300,6 +303,10 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
                   )}
                   {t.meta?.caption_kind === "whisper" && <WhisperNote meta={t.meta} />}
                   {groups && <WhoIsSpeaking data={groups} />}
+                  {editing && labelled && (
+                    <SpeakerEditor documentId={t.id} videoId={vid} speakers={editableSpeakers(t.meta?.speakers, t.body ?? "")}
+                      log={speakerEdits.filter((e) => e.document_id === t.id).map((e) => ({ ...e, before: fixText(e.before), after: fixText(e.after) }))} />
+                  )}
                   <div className="mt-2 max-h-[70vh] space-y-1 overflow-y-auto rounded-lg border border-stone-200 bg-white p-4 text-sm leading-relaxed">
                     {(t.body ?? "").split("\n").map((line, i) => {
                       const mm = LINE_RE.exec(line);
@@ -366,6 +373,25 @@ function MeetingEditorBar({ id, editing, corrections, items }: { id: number; edi
 
 /** Speaker label in bold, then what they said; the speaker's role at this meeting on their first line. Only for
  * transcripts with speaker labels. */
+const fixText = (f: SpeakerFix) => f.name ? `${f.name}${f.role ? ` · ${f.role}` : ""}` : "not identified";
+
+/** Every voice in an enhanced transcript, most talk first, with the first line it speaks (for the editor). */
+function editableSpeakers(raw: unknown, body: string): EditableSpeaker[] {
+  const speakers = (raw ?? {}) as Record<string, SpeakerStat>;
+  const first = new Map<string, { at: string; secs: number; text: string }>();
+  for (const line of body.split("\n")) {
+    const mm = LINE_RE.exec(line);
+    const sp = mm ? SPEAKER_RE.exec(mm[4]) : null;
+    if (!mm || !sp || first.has(sp[1]) || sp[2].trim().split(/\s+/).length < 4) continue;
+    first.set(sp[1], { at: `${mm[1]}:${mm[2]}:${mm[3]}`, secs: Number(mm[1]) * 3600 + Number(mm[2]) * 60 + Number(mm[3]),
+      text: sp[2].length > 140 ? `${sp[2].slice(0, 140)}…` : sp[2] });
+  }
+  return Object.entries(speakers).map(([id, s]) => ({
+    id, label: s.label, name: s.name, role: s.role ?? null, role_kind: s.role_kind ?? null, role_source: s.role_source ?? null,
+    seconds: s.seconds ?? 0, sample: first.get(s.label) ?? null,
+  })).sort((a, b) => b.seconds - a.seconds);
+}
+
 function TranscriptText({ text, labelled, roles, firstSeen }: { text: string; labelled: boolean; roles: Map<string, SpeakerRole>; firstSeen: Set<string> }) {
   const sp = labelled ? SPEAKER_RE.exec(text) : null;
   if (!sp) return <span>{text}</span>;

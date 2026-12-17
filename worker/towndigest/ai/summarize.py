@@ -111,8 +111,36 @@ def build_meeting_prompt(conn, meeting_id: int, town_name: str, topics: list[dic
         if meta.get("text_method") in ("ocr", "mixed"):
             notes.append(scan_note(d["kind"], meta))
             label += " (scanned; text read by OCR)"
-        parts.append(f"===== {label}: {d['title'] or ''} =====\n{body}")
+        who = speaker_block(meta) if d["kind"] == "transcript" else ""
+        parts.append(f"===== {label}: {d['title'] or ''} =====\n{who}{body}")
     return "\n\n".join(parts), notes
+
+
+SPEAKER_MIN_S = 30     # speakers with less talk time than this are left out of the SPEAKERS list
+
+
+def speaker_block(meta: dict) -> str:
+    """For an enhanced transcript with named speakers: who they were at this meeting (speaker_roles), so the summary
+    can say who asked for what. Not part of the input hash: roles added later don't redo a summary."""
+    if meta.get("caption_kind") != "whisper" or not meta.get("diarized"):
+        return ""
+    seen: dict[str, tuple[str | None, float]] = {}
+    for v in (meta.get("speakers") or {}).values():
+        name = v.get("name")
+        if not name:
+            continue
+        role, secs = seen.get(name, (None, 0.0))
+        mine = v.get("role")
+        if mine and v.get("role_kind") in ("chair", "member", "liaison"):
+            mine = ("member" if mine == "Member" else mine) + " of this board"    # "Vice-Chair of this board"
+        seen[name] = (role or mine, secs + (v.get("seconds") or 0))
+    rows = sorted(((n, r) for n, (r, secs) in seen.items() if secs >= SPEAKER_MIN_S), key=lambda x: -seen[x[0]][1])
+    if not rows:
+        return ""
+    lines = [f"- {n}" + (f": {r}" if r else "") for n, r in rows]
+    return ("SPEAKERS (named speakers and their role at this meeting, from the town's rosters and minutes or what they "
+            "said; most talk time first. Use a role when it helps the reader know who asked for what, e.g. \"the "
+            "applicant's traffic engineer\"; speakers not listed are unidentified):\n" + "\n".join(lines) + "\n\n")
 
 
 def scan_note(kind: str, meta: dict) -> str:

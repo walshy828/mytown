@@ -279,3 +279,19 @@ def test_hand_kept_school_staff(tmp_path):
     assert (r["role"], r["role_kind"], r["role_source"]) == ("Superintendent of Schools", "staff", "schools.yaml")
     assert sr.resolve("Steve Mucci", seats, 1)["role"] == "Principal, Woodward School"
     assert sr.hand_kept_staff("none", tmp_path) == []
+
+
+def test_summary_input_lists_speakers_with_roles():
+    from towndigest.ai.summarize import speaker_block
+    meta = {"caption_kind": "whisper", "diarized": True, "speakers": {
+        "S0": {"name": "Lisa Braccio", "role": "Chair", "role_kind": "chair", "seconds": 600},
+        "S1": {"name": "Tom Truong", "role": "Member", "role_kind": "member", "seconds": 100},
+        "S2": {"name": "Bob Smith", "role": "Engineer for the applicant", "role_kind": "applicant", "seconds": 400},
+        "S3": {"name": "Bob Smith", "seconds": 50},
+        "S4": {"name": "Ann Roy", "seconds": 10},
+        "S5": {"name": None, "seconds": 900}}}
+    b = speaker_block(meta)
+    assert b.splitlines()[1:4] == ["- Lisa Braccio: Chair of this board", "- Bob Smith: Engineer for the applicant",
+                                   "- Tom Truong: member of this board"]
+    assert "Ann Roy" not in b
+    assert speaker_block({"caption_kind": "auto"}) == ""
