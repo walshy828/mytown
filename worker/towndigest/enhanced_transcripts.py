@@ -16,7 +16,10 @@ meeting's summary input changes, so the next summarize run redoes it from the be
 turns, speaker embeddings) is kept in DATA_DIR/enhanced-transcripts/<video_id>.json.
 
 Speaker labels from the diarizer are SPEAKER_00, SPEAKER_01, ...; a names file ({"SPEAKER_00": "Kathryn Cook"})
-puts names on them. Names already given are kept when the same video is imported again.
+puts names on them, and an object adds a role ({"SPEAKER_07": {"name": "Bob Smith", "role": "Engineer for the
+applicant", "role_kind": "applicant"}}). Names already given are kept when the same video is imported again.
+Every named speaker also gets the role they had at that meeting, from the rosters in effect on the meeting date
+(speaker_roles; `towndigest transcribe --roles` redoes them).
 """
 from __future__ import annotations
 
@@ -29,7 +32,7 @@ from pathlib import Path
 import yaml
 from psycopg.types.json import Jsonb
 
-from . import db
+from . import db, speaker_roles
 from .textutil import sha256
 from .transcripts import fmt_ts, watch_url
 
@@ -150,9 +153,8 @@ def export_jobs(conn, town_slug: str, town_name: str, towns_dir: Path, out_dir: 
     vocab = town_vocabulary(towns_dir, town_slug)
     written = []
     for r in candidates(conn, town_slug, **filters):
-        people = [{"name": _plain_name(p["name"]), "role": p["role"]} for p in conn.execute(
-            """SELECT name, role FROM board_members WHERE town_slug=%s AND board_id=%s AND current AND kind='member'
-               ORDER BY is_chair DESC, position""", (town_slug, r["board_id"])).fetchall()]
+        people = [{"name": _plain_name(p["name"]), "role": p["role"]}       # who sat on the board that day
+                  for p in speaker_roles.board_seats(conn, town_slug, r["board_id"], r["meeting_date"])]
         agenda = conn.execute(
             "SELECT body FROM documents WHERE meeting_id=%s AND kind='agenda' ORDER BY id DESC LIMIT 1",
             (r["meeting_id"],)).fetchone()
@@ -176,12 +178,13 @@ def export_jobs(conn, town_slug: str, town_name: str, towns_dir: Path, out_dir: 
 
 # ---------------- import ----------------
 
-def speaker_labels(out: dict, names: dict[str, str]) -> dict[str, dict]:
-    """SPEAKER_xx -> {label, name, seconds, turns}; unnamed speakers are numbered by first appearance."""
+def speaker_labels(out: dict, names: dict) -> dict[str, dict]:
+    """SPEAKER_xx -> {label, name, seconds, turns}; unnamed speakers are numbered by first appearance. Roles are added
+    by speaker_roles.assign."""
     order = sorted(out.get("speakers", {}).items(), key=lambda kv: kv[1].get("first_s", 0))
     res = {}
     for i, (spk, st) in enumerate(order, 1):
-        name = (names.get(spk) or "").strip() or None
+        name = speaker_roles.entry_name(names.get(spk)) or None
         res[spk] = {"label": name or f"Speaker {i}", "name": name, "seconds": st.get("seconds"),
                     "turns": st.get("turns")}
     return res
@@ -208,8 +211,15 @@ def load_out(path: Path) -> dict:
 
 
 def import_outputs(conn, town_slug: str, data_dir: Path, files: list[Path],
-                   names: dict[str, str] | None = None) -> dict:
+                   names: dict | None = None) -> dict:
+    """`names`: {"SPEAKER_00": "Kathryn Cook", "SPEAKER_07": {"name": "Bob Smith", "role": "Engineer for the
+    applicant", "role_kind": "applicant"}}. Every speaker also gets the role they had at this meeting (speaker_roles)."""
     res: dict = {"imported": [], "rejected": []}
+    problems = speaker_roles.check_names(names or {})
+    if problems:
+        res["rejected"] += [f"names file: {p}" for p in problems]
+        return res
+    given, given_roles = speaker_roles.split_names(names)
     for f in files:
         try:
             out = load_out(f)
@@ -223,8 +233,15 @@ def import_outputs(conn, town_slug: str, data_dir: Path, files: list[Path],
             continue
         key = f"whisper:{vid}"
         prev = conn.execute("SELECT meta FROM documents WHERE town_slug=%s AND external_key=%s", (town_slug, key)).fetchone()
-        kept = {k: v["name"] for k, v in ((prev or {}).get("meta", {}).get("speakers") or {}).items() if v.get("name")}
-        labels = speaker_labels(out, {**kept, **(names or {})})
+        prev_spk = (prev or {}).get("meta", {}).get("speakers") or {}
+        kept = {k: v["name"] for k, v in prev_spk.items() if v.get("name")}
+        final = {**kept, **given}
+        # an editor's role from an earlier import stays while the speaker keeps the same name
+        roles = {k: v for k, v in speaker_roles.editor_roles(prev_spk).items()
+                 if (final.get(k) or None) == (prev_spk[k].get("name") or None)}
+        roles.update(given_roles)
+        labels = speaker_labels(out, final)
+        speaker_roles.assign(conn, town_slug, mid, labels, roles)
         body = render_body(out, labels)
 
         store = data_dir / "enhanced-transcripts"
@@ -262,7 +279,8 @@ def import_outputs(conn, town_slug: str, data_dir: Path, files: list[Path],
         enrolled = speaker_voices.enroll(conn, town_slug, out, {k: v["name"] for k, v in labels.items()})
         res["imported"].append({"doc_id": doc_id, "voices_enrolled": len(enrolled), "status": status, "meeting_id": mid, "video_id": vid,
                                 "replaces": meta["replaces"], "turns": len(out["segments"]),
-                                "speakers": {v["label"]: v["seconds"] for v in labels.values()}})
+                                "speakers": {v["label"]: v["seconds"] for v in labels.values()},
+                                "roles": [speaker_roles.describe(v) for v in labels.values() if v.get("role")]})
     return res
 
 

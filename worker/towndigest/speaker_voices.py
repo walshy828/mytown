@@ -27,6 +27,7 @@ from pathlib import Path
 
 from psycopg.types.json import Jsonb
 
+from .speaker_roles import entry_name
 from .transcripts import fmt_ts
 
 MIN_ENROLL_S = 60      # seconds of talk needed before a voice is stored (short samples are noisy)
@@ -94,30 +95,25 @@ def library(conn, town_slug: str, *, exclude_video: str | None = None) -> dict[s
 
 
 def board_people(conn, town_slug: str, meeting_id: int | None) -> list[str]:
-    """Names on the roster of the meeting's board (Town Clerk list, then the board's own page), plus people already
-    heard on this board in an earlier recording."""
-    if meeting_id is None:
-        return []
-    m = conn.execute("SELECT m.board_id, b.slug FROM meetings m JOIN boards b ON b.id=m.board_id WHERE m.id=%s",
-                     (meeting_id,)).fetchone()
+    """Who sat on the meeting's board on the meeting date (board page, then the Town Clerk roster in effect that day,
+    with role), staff and liaisons on it, plus people already heard on this board in an earlier recording."""
+    from .speaker_roles import meeting_of, resolve, seats_on
+    m = meeting_of(conn, meeting_id)
     if not m:
         return []
+    slug = conn.execute("SELECT slug FROM boards WHERE id=%s", (m["board_id"],)).fetchone()["slug"]
+    seats = seats_on(conn, town_slug, m["meeting_date"])
     names: list[str] = []
-    for r in conn.execute(
-            """SELECT e.first_name, e.last_name, e.role FROM roster_entries e
-                 JOIN roster_snapshots s ON s.id=e.snapshot_id
-                WHERE s.town_slug=%s AND e.board_id=%s AND NOT e.vacant
-                  AND s.id=(SELECT max(id) FROM roster_snapshots WHERE town_slug=%s)
-                ORDER BY e.position""", (town_slug, m["board_id"], town_slug)):
-        n = f"{r['first_name'] or ''} {r['last_name'] or ''}".strip()
-        names.append(n + (f" ({r['role']})" if r["role"] else ""))
-    if not names:
-        for r in conn.execute("SELECT name, role FROM board_members WHERE town_slug=%s AND board_id=%s AND current "
-                              "ORDER BY position", (town_slug, m["board_id"])):
-            names.append(r["name"] + (f" ({r['role']})" if r["role"] else ""))
-    seen = {n.split(" (")[0].lower() for n in names}
+    seen: set[str] = set()
+    for s in sorted((s for s in seats if s["board_id"] == m["board_id"]), key=lambda s: s["source"] != "board-page"):
+        n = f"{s['first']} {s['last']}".strip()
+        if n.lower() in seen:
+            continue
+        seen.add(n.lower())
+        r = resolve(n, seats, m["board_id"])
+        names.append(n + (f" ({r['role']})" if r and r["role"] != "Member" else ""))
     for r in conn.execute("SELECT DISTINCT name FROM speaker_voices WHERE town_slug=%s AND board_slug=%s ORDER BY name",
-                          (town_slug, m["slug"])):
+                          (town_slug, slug)):
         if r["name"].lower() not in seen:
             names.append(r["name"] + " (heard at this board before)")
     return names
@@ -154,11 +150,20 @@ def match_speakers(out: dict, lib: dict[str, list[list[float]]]) -> dict[str, di
     return res
 
 
-def read_names(path: Path, out: dict) -> dict[str, str]:
+def read_names(path: Path, out: dict) -> dict:
+    """SPEAKER_xx -> "Name" or {"name", "role", "role_kind"} (speaker_roles); every speaker present."""
     names = json.loads(path.read_text()) if path.exists() else {}
     for spk in out.get("speakers") or {}:
         names.setdefault(spk, "")
     return names
+
+
+def _set_name(names: dict, spk: str, name: str) -> None:
+    """Fill a speaker's name; a role already written for them stays."""
+    if isinstance(names.get(spk), dict):
+        names[spk]["name"] = name
+    else:
+        names[spk] = name
 
 
 def names_path(out_path: Path, out: dict) -> Path:
@@ -169,8 +174,8 @@ def prefill_names(path: Path, out: dict, matches: dict[str, dict]) -> dict[str, 
     """Put strong voice matches in the names file; names already there are never touched."""
     names = read_names(path, out)
     for spk, r in matches.items():
-        if r["verdict"] == "strong" and not names.get(spk):
-            names[spk] = r["best"][0][0]
+        if r["verdict"] == "strong" and not entry_name(names.get(spk)):
+            _set_name(names, spk, r["best"][0][0])
     path.write_text(json.dumps(dict(sorted(names.items())), indent=2))
     return names
 
@@ -269,8 +274,8 @@ def write_digest(out: dict, out_path: Path, matches: dict[str, dict], roster: li
         r = matches.get(spk, {})
         head = f"### {spk}: {int((st.get('seconds') or 0) // 60)} min {int((st.get('seconds') or 0) % 60)} s, {st.get('turns')} turns, first heard {fmt_ts(int((st.get('first_s') or 0) * 1000))}"
         md.append(head)
-        if names.get(spk):
-            md += [f"Already named: {names[spk]}" + (" (voice match)" if r.get("verdict") == "strong" else ""), ""]
+        if entry_name(names.get(spk)):
+            md += [f"Already named: {entry_name(names[spk])}" + (" (voice match)" if r.get("verdict") == "strong" else ""), ""]
             continue
         if r.get("best"):
             md.append("Voice: " + ", ".join(f"{n} {sc:.2f}" for n, sc in r["best"]) + f" ({r['verdict']})"
@@ -342,15 +347,15 @@ def apply_suggestions(kept: dict[str, dict], names_file: Path, out: dict, matche
     for spk, e in kept.items():
         if CONFIDENCE[e["confidence"]] < CONFIDENCE[min_confidence]:
             skipped.append(f"{spk} {e['name']}: {e['confidence']} confidence (below {min_confidence})")
-        elif names.get(spk):
-            if not _same_person(names[spk], e["name"]):
-                skipped.append(f"{spk}: names file says {names[spk]}, agent says {e['name']}; kept yours")
+        elif entry_name(names.get(spk)):
+            if not _same_person(entry_name(names[spk]), e["name"]):
+                skipped.append(f"{spk}: names file says {entry_name(names[spk])}, agent says {e['name']}; kept yours")
         else:
             m = (matches or {}).get(spk) or {}
             if m.get("verdict") == "strong" and not _same_person(m["best"][0][0], e["name"]):
                 skipped.append(f"{spk}: voice says {m['best'][0][0]}, agent says {e['name']}; check by listening")
                 continue
-            names[spk] = e["name"]
+            _set_name(names, spk, e["name"])
             applied.append(f"{spk} = {e['name']} ({e['confidence']}): \"{e['quote'][:80]}\"")
     names_file.write_text(json.dumps(dict(sorted(names.items())), indent=2))
     return {"applied": applied, "skipped": skipped}
@@ -364,7 +369,7 @@ def match_report(out: dict, matches: dict[str, dict], names: dict[str, str]) -> 
         r = matches.get(spk, {})
         best = ", ".join(f"{n} {sc:.2f}" for n, sc in r.get("best", [])) or "-"
         lines.append(f"{spk} {int((st.get('seconds') or 0) // 60):>3} min  {r.get('verdict', '?'):8} {best}"
-                     + (f"   [{names[spk]}]" if names.get(spk) else "") + (f"  ({r['note']})" if r.get("note") else ""))
+                     + (f"   [{entry_name(names[spk])}]" if entry_name(names.get(spk)) else "") + (f"  ({r['note']})" if r.get("note") else ""))
     return lines
 
 

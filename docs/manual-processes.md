@@ -135,6 +135,29 @@ into blank slots. If the agent and a strong voice match name different people it
 Transcript) for the first words of the speaker's turn and watch 10 seconds of the video at that time. Leave unknown people
 blank: they show as "Speaker N". Names should be written the way you want them shown, first and last.
 
+*Roles.* Don't put a role in the name ("Steve Mucci (Finn Principal)"): the voice library matches on the name, so the
+same person would become two people, and their role differs from meeting to meeting. Import works out the role of
+every named speaker for that meeting from the rosters in effect on the meeting date: Chair, Vice-Chair or Member of this
+board, staff ("Town Administrator", from an Ex-Officio seat), a liaison ("Select Board Rep."), or another board's member
+("Planning Board Chair" when she speaks at the Select Board). For anyone the rosters don't cover (applicants, engineers,
+consultants, residents), write an object instead of the plain name:
+
+```json
+{"SPEAKER_03": "Kathryn Cook",
+ "SPEAKER_07": {"name": "Bob Smith", "role": "Engineer for the applicant (BSC Group)", "role_kind": "applicant"},
+ "SPEAKER_11": {"role": "Resident, Main Street", "role_kind": "public"}}
+```
+
+`role_kind` is one of chair, member, liaison, staff, official_guest, applicant, public, other (default other). A role
+you write also overrides the rosters for that speaker, and stays on re-import while the name stays the same.
+Rosters only reach back to the first Town Clerk roster (Aug 6, 2026; up to 120 days before it, marked with the later
+`role_as_of`) and the board page (Dec 9, 2026), so older meetings get roles only from the names file for now.
+After a new roster or a rule change, redo the roles of everything imported (roles you wrote stay):
+
+```bash
+worker/.venv/bin/towndigest transcribe --town southborough-ma --roles [--meeting 1599]
+```
+
 **5. Import.** Stores the Whisper transcript, marks the YouTube one superseded, and copies the full output to
 `data/enhanced-transcripts/<video_id>.json`. Omit `--names` if you skipped step 4.
 

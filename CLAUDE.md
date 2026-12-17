@@ -188,7 +188,12 @@ one `meta.superseded_by`; summaries, chunking and the meeting page skip supersed
 adapter doesn't count the Whisper copy as another video. Prompt vocabulary: board members, agenda names,
 `towns/<slug>/vocabulary.yaml`. Speaker names: `transcribe --speakers` matches each speaker's voice fingerprint with people already named
 (`speaker_voices`, migration 0044, `worker/towndigest/speaker_voices.py`; import enrolls named speakers) and writes a short digest for one Haiku
-agent; `--apply-suggestions` checks its quotes. Whole runbook: [docs/manual-processes.md](docs/manual-processes.md). Runbook: [tools/mac-transcribe/README.md](tools/mac-transcribe/README.md).
+agent; `--apply-suggestions` checks its quotes. Speaker roles (`worker/towndigest/speaker_roles.py`): a role belongs to
+a person at one meeting and never goes in the name. Import adds `role`, `role_kind`, `role_board`, `role_source`,
+`role_as_of` to each `meta.speakers` entry from the seats in effect on the meeting date (board page, then the Town Clerk
+roster snapshot for that date; ex-officio = staff, "Rep." = liaison, another board's seat = official_guest). A names-file
+object `{"name", "role", "role_kind"}` sets one by hand (`role_source = 'editor'`, kept on re-import); `transcribe --roles`
+redoes the rest. `board_people` and the job prompt use the roster in effect on the meeting date too. Whole runbook: [docs/manual-processes.md](docs/manual-processes.md). Runbook: [tools/mac-transcribe/README.md](tools/mac-transcribe/README.md).
 
 ## Asking questions (MCP server)
 

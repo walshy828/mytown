@@ -61,6 +61,9 @@ YouTube captions again (then rerun `topics chunk`).
 - Copies the full output (every word with its time and confidence, turns, speaker voice embeddings) to
   `data/enhanced-transcripts/<video_id>.json`.
 - Re-importing keeps speaker names already given unless `--names` changes them.
+- Gives every named speaker their role at that meeting (`meta.speakers[].role`, `role_kind`, `role_source`) from the
+  rosters in effect on the meeting date; a names-file object `{"name", "role", "role_kind"}` sets one by hand
+  (docs/manual-processes.md, step 4c).
 
 ## Vocabulary and the self-check
 

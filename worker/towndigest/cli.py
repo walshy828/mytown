@@ -49,6 +49,7 @@
   towndigest transcribe --town X --speakers FILE...            match voices with people already named, prefill names, write the agent's digest
   towndigest transcribe --town X --apply-suggestions FILE...   check the agent's speakers-out files and fill the names file
   towndigest transcribe --town X --enroll-all | --voices | --forget NAME     the voice library (docs/manual-processes.md)
+  towndigest transcribe --town X --roles [--meeting ID ...]    redo speakers' roles from the rosters in effect on each meeting date
   towndigest extract <file-or-url>         text of a PDF, OCR'ing scanned pages (JSON)
   towndigest extract --missing --town X [--dry-run]   re-read stored PDFs that came back (nearly) empty
   towndigest ocr-worker [--jobs N] [--page-threads M] [--once]   read the download queue (what the ocr service runs)
@@ -145,7 +146,8 @@ def main(argv: list[str] | None = None) -> int:
     tr.add_argument("--redo", action="store_true", help="export videos that already have an enhanced transcript too")
     tr.add_argument("--compare", nargs="+", metavar="FILE", help="transcribe-out files to compare with the YouTube captions")
     tr.add_argument("--import", dest="imports", nargs="+", metavar="FILE", help="transcribe-out files to store")
-    tr.add_argument("--names", metavar="FILE", help='speaker names for --import: {"SPEAKER_00": "Kathryn Cook", ...}')
+    tr.add_argument("--names", metavar="FILE", help='speaker names for --import: {"SPEAKER_00": "Kathryn Cook", '
+                    '"SPEAKER_07": {"name": "Bob Smith", "role": "Engineer for the applicant", "role_kind": "applicant"}}')
     tr.add_argument("--speakers", nargs="+", metavar="FILE",
                     help="transcribe-out files: match voices with the library, prefill names-*.json, write speakers-in-*.md")
     tr.add_argument("--apply-suggestions", nargs="+", metavar="FILE", help="speakers-out-*.json from the agent: check and apply")
@@ -154,6 +156,9 @@ def main(argv: list[str] | None = None) -> int:
     tr.add_argument("--voices", action="store_true", help="list the people in the voice library")
     tr.add_argument("--forget", metavar="NAME", help="remove a person from the voice library")
     tr.add_argument("--restore", metavar="VIDEO_ID", help="remove the enhanced transcript of this video; show YouTube's again")
+    tr.add_argument("--roles", action="store_true",
+                    help="redo the roles of imported speakers (Chair, member, staff, another board) for the meeting date; "
+                         "roles from a names file stay")
     sp = sub.add_parser("school-posts", help="school newsletters: export for an agent, validate, import; build the Five")
     sp.add_argument("--town")
     sp.add_argument("--export", metavar="DIR", help="write post-in-<doc>.md tasks for posts without a current summary")
@@ -577,7 +582,8 @@ def main(argv: list[str] | None = None) -> int:
         with db.connect(settings.database_url) as conn:
             if a.compare:
                 out["compared"] = [str(et.compare(conn, Path(f))) for f in a.compare]
-            if a.export or a.imports or a.restore or a.speakers or a.apply_suggestions or a.enroll_all or a.voices or a.forget:
+            if (a.export or a.imports or a.restore or a.speakers or a.apply_suggestions or a.enroll_all or a.voices
+                    or a.forget or a.roles):
                 town = towns.get(a.town or "")
                 if town is None:
                     print("transcribe needs --town for --export, --import and --restore", file=sys.stderr)
@@ -597,6 +603,9 @@ def main(argv: list[str] | None = None) -> int:
                                                  names=names))
                 if a.restore:
                     out.update(et.restore_youtube(conn, town.slug, a.restore))
+                if a.roles:
+                    from . import speaker_roles
+                    out["roles"] = speaker_roles.recompute(conn, town.slug, a.meeting or None)
                 if a.speakers or a.apply_suggestions or a.enroll_all or a.voices or a.forget:
                     from . import speaker_voices as sv
                     if a.speakers:
@@ -612,7 +621,7 @@ def main(argv: list[str] | None = None) -> int:
                     if a.forget:
                         out["forgotten_samples"] = sv.forget(conn, town.slug, a.forget)
             elif not a.compare:
-                print("transcribe needs --export, --compare, --import or --restore", file=sys.stderr)
+                print("transcribe needs --export, --compare, --import, --restore or --roles", file=sys.stderr)
                 return 2
         print(to_json(out))
         return 0 if not out.get("rejected") else 1
