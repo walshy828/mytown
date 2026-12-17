@@ -151,6 +151,13 @@ async function Headlines({ searchParams }: { searchParams: PageProps<"/headlines
   );
 }
 
+/** Does the headline open with the board's own name (full, short, or without "Southborough")? */
+function namesBoard(board: string, title: string) {
+  const t = title.toLowerCase();
+  return [board, shortBoardName(board), board.replace(/^southborough\s+/i, "")]
+    .some((n) => n.length > 2 && t.startsWith(n.toLowerCase()));
+}
+
 type TopicOf = (id: string) => { id: string; title: string } | null;
 
 function Day({ date, list, today, research, topicOf }: { date: string; list: StoryRow[]; today: string; research: boolean; topicOf: TopicOf }) {
@@ -192,10 +199,15 @@ function Story({ r, f, topicOf, research }: { r: StoryRow; f: ReturnType<typeof 
     .filter((t, i, a) => a.findIndex((x) => x.id === t.id) === i).slice(0, 2);
   return (
     <li className={`rounded-xl border bg-white p-4 ${lead ? "border-stone-300" : "border-stone-200"}`}>
-      <p className="flex flex-wrap items-center gap-x-2 text-xs font-medium uppercase tracking-wide text-stone-500">
-        <BodyIcon name={r.board} size={14} className="text-[var(--brand)]" />{r.board}
-      </p>
-      <h3 className={`mt-1 font-display font-semibold leading-snug text-[var(--brand-ink)] ${lead ? "text-xl" : "text-lg"}`}>
+      {/* A headline that already names the board ("Select Board rescinds…") gets the board's icon beside it instead
+          of the board label above it, so the name isn't read twice. */}
+      {!namesBoard(r.board, f.title) && (
+        <p className="mb-1 flex flex-wrap items-center gap-x-2 text-xs font-medium uppercase tracking-wide text-stone-500">
+          <BodyIcon name={r.board} size={14} className="text-[var(--brand)]" />{r.board}
+        </p>
+      )}
+      <h3 className={`flex items-start gap-2 font-display font-semibold leading-snug text-[var(--brand-ink)] ${lead ? "text-xl" : "text-lg"}`}>
+        {namesBoard(r.board, f.title) && <BodyIcon name={r.board} size={lead ? 20 : 18} className="mt-1 shrink-0 text-[var(--brand)]" />}
         <Link href={`/meetings/${r.id}`} className="hover:underline">{f.title}</Link>
       </h3>
       {(lead || research) && f.dek && <p className="mt-1.5 text-[15px] leading-relaxed text-stone-700">{lede(f.dek)}</p>}
@@ -241,8 +253,10 @@ function Line({ r, f }: { r: StoryRow; f: ReturnType<typeof storyFacts> }) {
     <li className="flex items-start gap-2 px-3 py-2 text-sm">
       <BodyIcon name={r.board} size={15} className="mt-0.5 text-stone-500" />
       <span className="min-w-0">
-        <span className="font-medium text-stone-800">{shortBoardName(r.board)}</span>
-        <span className="text-stone-400"> · </span>
+        {!(f && namesBoard(r.board, f.title)) && <>
+          <span className="font-medium text-stone-800">{shortBoardName(r.board)}</span>
+          <span className="text-stone-400"> · </span>
+        </>}
         <Link href={`/meetings/${r.id}`} className={f ? "text-stone-700 hover:underline" : "text-stone-500 hover:underline"}>
           {f ? f.title : "Summary coming"}
         </Link>

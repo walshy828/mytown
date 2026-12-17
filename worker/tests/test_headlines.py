@@ -22,7 +22,7 @@ def test_facts_skip_removed_items():
 
 
 def test_good_headline_passes():
-    assert check_headline("School Committee backs $26.9M budget, 2.98% up, a month early", F) == []
+    assert check_headline("Committee backs $26.9M budget, 2.98% up, a month early", F) == []
     assert check_headline("Fire station completion slips to April as three residents speak", F) == []
     assert check_headline("Committee votes 5-0 for FY28 school budget ahead of override talks", F) == []
 
@@ -51,12 +51,13 @@ def test_style_rules():
     assert any("words" in p for p in check_headline("Budget passes", F))
     assert any("full stop" in p for p in check_headline("Committee backs the FY28 school budget a month early.", F))
     assert check_headline("", F) == ["news_headline is empty"]
+    assert any("board name" in p for p in check_headline("School Committee backs the FY28 school budget a month early", F))
 
 
 def test_validate_file(tmp_path):
     (tmp_path / "headlines-in-001.json").write_text(json.dumps({"meetings": [F, {**F, "meeting_id": 2}]}))
     out = tmp_path / "headlines-out-001.json"
-    out.write_text(json.dumps([{"meeting_id": 1, "news_headline": "School Committee backs $26.9M budget a month early"},
+    out.write_text(json.dumps([{"meeting_id": 1, "news_headline": "Committee backs $26.9M school budget a month early"},
                                {"meeting_id": 7, "news_headline": "x"}]))
     problems = validate_file(out)
     assert any("meeting_id 7" in p for p in problems)

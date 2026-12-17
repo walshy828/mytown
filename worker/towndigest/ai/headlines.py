@@ -142,6 +142,9 @@ def check_headline(h: str, f: dict) -> list[str]:
         out.append(f"hype word(s) {bad}: say plainly what happened")
     if h.rstrip(".").lower() == (f.get("sentence_headline") or "").rstrip(".").lower():
         out.append("same as the old sentence headline: write a short news headline")
+    board = (f.get("board") or "").strip()
+    if board and any(low.startswith(n.lower()) for n in {board, re.sub(r"^Southborough\s+", "", board)} if len(n) > 2):
+        out.append("starts with the board name: the page shows the board above the headline; lead with what changed")
     if h.endswith("."):
         out.append("no full stop at the end of a headline")
     if miss := figures_missing(h, f):

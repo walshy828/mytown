@@ -130,22 +130,30 @@ export function storyFacts(r: StoryRow, today: string): StoryFacts | null {
   const items = s.items ?? [];
   const voted = items.filter((it) => it.decision?.status === "voted");
   const main = voted.find((it) => it.category !== "nice" && voteCount(it.decision.vote)) ?? voted.find((it) => it.category !== "nice") ?? null;
-  // Money: the main vote's figure, else the largest in an item about money or that residents must know; never small change.
-  const amountsOf = (list: StoryItem[]) => list.flatMap((it) => (it.amounts ?? []).map((a) => ({ amount: a.amount_usd, label: a.label, estimate: a.is_estimate })));
-  const biggest = (xs: ReturnType<typeof amountsOf>) => (xs.length ? xs.reduce((p, x) => (x.amount > p.amount ? x : p)) : null);
-  const money = [biggest(amountsOf(main ? [main] : [])), biggest(amountsOf(items.filter((it) => it.category === "money" || it.category === "must_know")))]
-    .find((m) => m && m.amount >= 10_000) ?? null;
+  // Money comes from the story the headline tells, never from a bigger figure elsewhere in the meeting: the item
+  // whose title shares the most words with the headline (its lead item), else the main vote. Never small change.
+  const title = (s.news_headline || s.headline || "").trim();
+  const words = (t: string) => new Set((t.toLowerCase().match(/[a-z0-9]{4,}/g) ?? []));
+  const hw = words(title);
+  const overlap = (it: StoryItem) => [...words(it.title ?? "")].filter((w) => hw.has(w)).length;
+  const leadItem = items.filter((it) => it.category !== "nice").reduce<StoryItem | null>((best, it) =>
+    overlap(it) >= 2 && (!best || overlap(it) > overlap(best)) ? it : best, null);
+  const biggest = (it: StoryItem | null) => {
+    const xs = (it?.amounts ?? []).filter((a) => a.amount_usd >= 10_000);
+    return xs.length ? xs.reduce((p, x) => (x.amount_usd > p.amount_usd ? x : p)) : null;
+  };
+  const top = biggest(leadItem) ?? biggest(main);
+  const money = top ? { amount: top.amount_usd, label: top.label, estimate: top.is_estimate } : null;
   // Next: the soonest decision this meeting set up; a deadline only when no item has one.
   const ahead = (d?: string | null) => !!d && d >= today;
   const decisions = items.filter((it) => ahead(it.decision?.decide_by)).map((it) => ({ date: it.decision.decide_by!, what: it.title }));
   const deadlines = (s.deadlines ?? []).filter((d) => ahead(d.date)).map((d) => ({ date: d.date!, what: d.what }));
   const dates = (decisions.length ? decisions : deadlines).sort((a, b) => a.date.localeCompare(b.date));
   const topics = [...new Set(items.filter((it) => it.category !== "nice" && it.topic_id).map((it) => it.topic_id))].slice(0, 3);
-  const title = (s.news_headline || s.headline || "").trim();
   const importance = s.importance ?? "low";
   return {
     title, dek: s.summary ?? "",
-    size: importance === "high" ? "lead" : importance === "medium" ? "card" : "line",
+    size: routine(s) ? "line" : importance === "high" ? "lead" : importance === "medium" ? "card" : "line",
     vote: main ? { title: main.title, count: voteCount(main.decision.vote), vote: main.decision.vote } : null,
     votes: voted.length,
     money,
@@ -153,6 +161,19 @@ export function storyFacts(r: StoryRow, today: string): StoryFacts | null {
     spoke: s.public_comment?.count ?? 0,
     topics,
   };
+}
+
+/**
+ * A meeting with nothing to report: talks held in closed session, or only an agenda on record. Its summary may still
+ * be rated medium (the topic matters), but as a story it is one line, so a run of them doesn't fill the page.
+ */
+export function routine(s: NonNullable<StoryRow["summary"]>) {
+  const text = `${s.news_headline ?? ""} ${s.headline ?? ""} ${s.summary ?? ""}`.toLowerCase();
+  const hidden = /executive session|closed session|behind closed doors|closed-door/.test(text);
+  const agendaOnly = /only (has |the )?(the )?agenda|no minutes|minutes (are|were) not (yet )?posted|has only an agenda/.test(text);
+  const news = (s.items ?? []).some((it) => it.category !== "nice" && it.decision?.status === "voted"
+    && !/executive session|closed session/i.test(it.title ?? ""));
+  return (hidden || agendaOnly) && !news;
 }
 
 /** The first sentence or two of a summary, about `max` characters, ending on a sentence where possible. */
