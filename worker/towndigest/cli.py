@@ -137,17 +137,17 @@ def main(argv: list[str] | None = None) -> int:
     hl.add_argument("--import", dest="imports", nargs="+", metavar="FILE", help="headlines-out files to store")
     hl.add_argument("--force", action="store_true", help="replace headlines meetings already have (an editor's too)")
     hl.add_argument("--model", default="claude-haiku", help="model label for imported headlines")
-    tr = sub.add_parser("transcribe", help="enhanced transcripts: export jobs for the Mac tool, compare, import, restore")
+    tr = sub.add_parser("transcribe", help="enhanced transcripts: list/export jobs for the Mac tool, compare, import, restore")
     tr.add_argument("--town")
-    tr.add_argument("--export", metavar="DIR", help="write transcribe-job-<meeting>-<video>.json files")
+    tr.add_argument("--list", action="store_true", help="list meetings with a YouTube transcript eligible for export")
+    tr.add_argument("--export", metavar="DIR", help="write self-contained transcribe-job-<meeting>-<video>.json bundles")
     tr.add_argument("--meeting", type=int, action="append", default=[], help="only this meeting id (repeatable)")
     tr.add_argument("--board", action="append", default=[], help="only this board slug (repeatable), e.g. select-board")
     tr.add_argument("--since", help="meetings on or after this date (YYYY-MM-DD)")
-    tr.add_argument("--redo", action="store_true", help="export videos that already have an enhanced transcript too")
+    tr.add_argument("--redo", action="store_true", help="include videos that already have an enhanced transcript")
     tr.add_argument("--compare", nargs="+", metavar="FILE", help="transcribe-out files to compare with the YouTube captions")
     tr.add_argument("--import", dest="imports", nargs="+", metavar="FILE", help="transcribe-out files to store")
-    tr.add_argument("--names", metavar="FILE", help='speaker names for --import: {"SPEAKER_00": "Kathryn Cook", '
-                    '"SPEAKER_07": {"name": "Bob Smith", "role": "Engineer for the applicant", "role_kind": "applicant"}}')
+    tr.add_argument("--names", metavar="FILE|DIR|auto", help='speaker names file, directory, or "auto" (reads names-<meeting>-<video>.json beside each output)')
     tr.add_argument("--speakers", nargs="+", metavar="FILE",
                     help="transcribe-out files: match voices with the library, prefill names-*.json, write speakers-in-*.md")
     tr.add_argument("--apply-suggestions", nargs="+", metavar="FILE", help="speakers-out-*.json from the agent: check and apply")
@@ -582,12 +582,21 @@ def main(argv: list[str] | None = None) -> int:
         with db.connect(settings.database_url) as conn:
             if a.compare:
                 out["compared"] = [str(et.compare(conn, Path(f))) for f in a.compare]
-            if (a.export or a.imports or a.restore or a.speakers or a.apply_suggestions or a.enroll_all or a.voices
+            if (a.list or a.export or a.imports or a.restore or a.speakers or a.apply_suggestions or a.enroll_all or a.voices
                     or a.forget or a.roles):
                 town = towns.get(a.town or "")
                 if town is None:
-                    print("transcribe needs --town for --export, --import and --restore", file=sys.stderr)
+                    print("transcribe needs --town for --list, --export, --import and --restore", file=sys.stderr)
                     return 2
+                if a.list:
+                    rows = et.candidates(conn, town.slug, meeting_ids=a.meeting or None, boards=a.board or None,
+                                         since=date_or_none(a.since), redo=a.redo)
+                    out["candidates"] = [
+                        f"{r['meeting_id']} {r['meeting_date']} {r['board_slug']} {r['meta']['video_id']} "
+                        f"({(r['meta'].get('duration_s') or 0) / 3600:.1f} h)"
+                        + (" [enhanced]" if r["enhanced"] else "")
+                        for r in rows
+                    ]
                 if a.export:
                     if not (a.meeting or a.board):
                         print("transcribe --export needs --meeting ID or --board SLUG (start small)", file=sys.stderr)
@@ -598,9 +607,23 @@ def main(argv: list[str] | None = None) -> int:
                     out["exported"] = [f"{j['meeting_id']} {j['date']} {j['board']} {j['video_id']} "
                                        f"({(j['duration_s'] or 0) / 3600:.1f} h)" for j in jobs]
                 if a.imports:
-                    names = json.loads(Path(a.names).read_text()) if a.names else None
-                    out.update(et.import_outputs(conn, town.slug, settings.data_dir, [Path(f) for f in a.imports],
-                                                 names=names))
+                    files = [Path(f) for f in a.imports]
+                    if a.names and (a.names == "auto" or Path(a.names).is_dir()):
+                        out.update({"imported": [], "rejected": []})
+                        ndir = None if a.names == "auto" else Path(a.names)
+                        for f in files:
+                            try:
+                                parsed = et.load_out(f)
+                                nfile = (ndir or f.parent) / f"names-{parsed['meeting_id']}-{parsed['video_id']}.json"
+                                per_names = json.loads(nfile.read_text()) if nfile.exists() else None
+                            except (ValueError, json.JSONDecodeError):
+                                per_names = None
+                            part = et.import_outputs(conn, town.slug, settings.data_dir, [f], names=per_names)
+                            out["imported"] += part["imported"]
+                            out["rejected"] += part["rejected"]
+                    else:
+                        names = json.loads(Path(a.names).read_text()) if a.names else None
+                        out.update(et.import_outputs(conn, town.slug, settings.data_dir, files, names=names))
                 if a.restore:
                     out.update(et.restore_youtube(conn, town.slug, a.restore))
                 if a.roles:

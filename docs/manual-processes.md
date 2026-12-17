@@ -45,95 +45,51 @@ Speaker labels need a Hugging Face token: accept the conditions on the `pyannote
 model page, make a read token, and put `HF_TOKEN=hf_...` in `.env`. Without it, add `--no-diarize` in step 2 (words
 only, no speakers). The Whisper model (about 1.6 GB) downloads on the first run.
 
-### Steps for one meeting
+### Steps for one meeting (simplified bundle flow)
 
 Pick a folder name for the batch. Below it is `data/enhanced-transcripts/batch`. Use a fresh folder per batch.
+If the service runs in Docker on another server, run steps 1 and 3 inside the worker container (`docker compose exec worker towndigest ...`) and copy the batch folder between the server and your Mac; step 2 runs standalone on the Mac with zero database access.
 
-**1. Find the meeting id and export a job.** Meeting ids are in the URL of the meeting page (`/meetings/1599`).
-Only meetings that already have a YouTube transcript can be exported.
+**1. List eligible meetings and export a self-contained job bundle.**
 
 ```bash
+worker/.venv/bin/towndigest transcribe --town southborough-ma --list --since 2026-12-01
 worker/.venv/bin/towndigest transcribe --town southborough-ma --export data/enhanced-transcripts/batch --meeting 1599
 ```
 
-To do a board since a date instead (start small; the command refuses to run with no filter):
+To export a whole board since a date instead (add `--redo` to include videos already enhanced):
 
 ```bash
 worker/.venv/bin/towndigest transcribe --town southborough-ma --export data/enhanced-transcripts/batch --board select-board --since 2026-12-01
 ```
 
-This writes `transcribe-job-<meeting>-<video>.json` and prints what it exported. Add `--redo` to export a video that
-already has an enhanced transcript.
+Each `transcribe-job-<meeting>-<video>.json` bundles the town's voice library (`speaker_voices`), board roster, pre-resolved roles, and YouTube captions so the Mac needs no database connection.
 
-**2. Transcribe on the Mac.** This is the long step: roughly 50 minutes for words plus 28 for speakers on a 4-hour
-meeting (M3, 16 GB). Close heavy apps and keep the Mac awake. It is safe to stop and rerun; finished steps are skipped.
+**2. Run the one-command Mac CLI (Apple GPU + matching + review).** Close heavy apps and keep the Mac awake for the transcription step (~50 min words + 28 min speakers for a 4-hour meeting on M3 16 GB). Safe to stop and rerun; finished steps in `work/<video_id>/` are skipped.
 
 ```bash
-tools/mac-transcribe/.venv/bin/python tools/mac-transcribe/transcribe.py data/enhanced-transcripts/batch/transcribe-job-*.json
+tools/mac-transcribe/mac-transcribe data/enhanced-transcripts/batch/transcribe-job-*.json
 ```
 
-Useful flags: `--no-diarize` (no speakers), `--audio-dir data/enhanced-transcripts/audio` (reuse an audio file you
-already downloaded as `<video_id>.m4a`), `--out DIR`. It writes `transcribe-out-<meeting>-<video>.json` next to the
-job and keeps working files in `batch/work/<video_id>/`.
+In one run this:
+- Downloads audio and runs `mlx-whisper` + `pyannote` on the Apple Silicon GPU.
+- Writes `compare-<meeting>-<video>.md` locally from the bundled YouTube captions.
+- Runs local voice-fingerprint matching against the bundled voice library and prefills strong matches (`>= 0.70`, `0.08` margin) into `names-<meeting>-<video>.json`.
+- Prepares `speakers-in-<meeting>-<video>.md` and (if an AI key such as `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` is in `.env` and `--no-ai` is not set) runs one small AI pass (~3–5k tokens), verifies every quote against the transcript, and flags any conflict with voice matches.
+- Writes `review-<meeting>-<video>.md` with ranked video timestamps (`intro cue`, `addressed before turn`, `role cue`, `clear solo turn`) and launches an interactive terminal matcher for unresolved or conflicted speakers: press **`p`** to hear a 10-second audio slice locally (`afplay`), **`v`** to open the exact YouTube `&t=...s` timestamp in your browser, **`a`** to accept the top recommendation, or pick a number from the roster.
 
-**3. Check the result.** This writes a side-by-side report and a speaker-names template.
+Useful flags: `--match-only` (skip GPU transcription and jump straight to matching/review on existing output), `--no-match` (skip interactive prompt for overnight batches), `--no-ai`, `--no-diarize`, `--audio-dir data/enhanced-transcripts/audio`.
+
+**3. Import on the server/worker.** Copy `transcribe-out-*.json` and `names-*.json` back if processed on a separate Mac, then import (stores the Whisper transcript, marks YouTube superseded, copies word-level output to `data/enhanced-transcripts/<video_id>.json`, and teaches the voice library):
 
 ```bash
-worker/.venv/bin/towndigest transcribe --compare data/enhanced-transcripts/batch/transcribe-out-*.json
+worker/.venv/bin/towndigest transcribe --town southborough-ma \
+  --import data/enhanced-transcripts/batch/transcribe-out-*.json --names auto
 ```
 
-Open `compare-<meeting>-<video>.md`: it shows samples next to the YouTube text, whether names are spelled right, and
-each speaker's talk time with their first lines. If it looks wrong (loops, made-up names), see "Problems" below
-before importing.
+`--names auto` automatically picks up `names-<meeting>-<video>.json` next to each output file. Omit `--names` to keep existing names on re-import, or pass `--names FILE` for a single file.
 
-**4. Name the speakers without listening.** Three layers, cheapest first. Each only fills blanks and never overwrites a
-name you typed.
-
-*a. Voice match (free, no AI).* Every speaker has a voice fingerprint in the output file. This compares them with
-everyone you have already named in earlier meetings (the voice library, see below) and writes strong matches straight
-into `names-<meeting>-<video>.json`. It also writes `speakers-in-<meeting>-<video>.md`, a short digest for step b.
-
-```bash
-worker/.venv/bin/towndigest transcribe --town southborough-ma --speakers data/enhanced-transcripts/batch/transcribe-out-48-*.json
-```
-
-It prints one line per speaker with the best three matches and a verdict:
-
-| Verdict | Score | What it means | What the tool does |
-|---|---|---|---|
-| strong | 0.70 or more, and 0.08 above the next person | Almost certainly the same person | Writes the name into the names file |
-| possible | 0.58 to 0.70 | Probably, not safe | Shows it only; the agent and you decide |
-| none | below 0.58 | Nobody in the library | Left for step b |
-| short | under 20 s of speech | Too little to match | Left blank (shows as "Speaker N") |
-
-Different people in the pilot meeting scored 0.57 at most; the same person in two different boards' meetings scored
-0.77. The library starts empty-ish, so the first meetings match little; every meeting you name makes the next one
-better. A match line ending "also matched by SPEAKER_x: one person split in two labels?" means the diarizer gave one
-person two labels; give both the same name.
-
-*b. One cheap AI pass for the rest (about 3-5k tokens).* The digest holds the roster of the meeting's board, and for each
-unnamed speaker up to six turns where they introduce themselves or are addressed by name, with the turns around them.
-Run one Haiku agent on it. Ask Claude: "name the speakers for meeting 48" (it uses the `town-reader` agent on Haiku), or
-paste this into any chat that can write a file:
-
-> Read `data/enhanced-transcripts/batch/speakers-in-48-<video>.md` and follow the instructions at the top. Write
-> `speakers-out-48-<video>.json` next to it.
-
-The agent must give a name, a confidence (`high`, `medium`, `low`) and a quote copied from the digest for each speaker it
-names, and may leave a speaker blank. Then check and apply it:
-
-```bash
-worker/.venv/bin/towndigest transcribe --town southborough-ma --apply-suggestions data/enhanced-transcripts/batch/speakers-out-48-*.json
-```
-
-The command drops any suggestion whose quote is not in the transcript or whose name is nowhere in the transcript, the
-roster or the voice library. It applies only `high` confidence by default (`--min-confidence medium` to include medium)
-into blank slots. If the agent and a strong voice match name different people it applies neither and says so.
-
-*c. You confirm the rest.* Open `names-<meeting>-<video>.json`, read what was filled in, and fix or fill the others.
-`compare-*.md` (step 3) has each speaker's first lines. Where you are unsure, search the transcript (Meeting page ->
-Transcript) for the first words of the speaker's turn and watch 10 seconds of the video at that time. Leave unknown people
-blank: they show as "Speaker N". Names should be written the way you want them shown, first and last.
+*(Manual fallback: the original separate worker subcommands `--compare`, `--speakers`, and `--apply-suggestions` remain available if you want to run speaker matching from the worker CLI instead of the Mac tool.)*
 
 *Roles.* Don't put a role in the name ("Steve Mucci (Finn Principal)"): the voice library matches on the name, so the
 same person would become two people, and their role differs from meeting to meeting. Import works out the role of
@@ -181,17 +137,6 @@ summarized again on the next run. Every change is logged in `speaker_edits` (mig
 change to a speaker first). It needs the worker API running with the Whisper output in its data folder. Later
 command-line re-imports start from what the site shows, since `--import` keeps names and hand-set roles it isn't given.
 
-**5. Import.** Stores the Whisper transcript, marks the YouTube one superseded, and copies the full output to
-`data/enhanced-transcripts/<video_id>.json`. Omit `--names` if you skipped step 4.
-
-```bash
-worker/.venv/bin/towndigest transcribe --town southborough-ma \
-  --import data/enhanced-transcripts/batch/transcribe-out-1599-<video_id>.json \
-  --names data/enhanced-transcripts/batch/names-1599-<video_id>.json
-```
-
-Re-importing later keeps names already given, unless `--names` changes them.
-
 **Import also teaches the voice library.** Every named speaker with at least 60 seconds of talk time is stored, so the
 next meeting can be matched. Check what it knows:
 
@@ -204,7 +149,7 @@ with `--forget "Name"` and name them again. A person who has only been named by 
 as that first name; rename them to the full name and re-import so later meetings show the full name.
 `--enroll-all` fills the library from every transcript already imported with names (run once after upgrading).
 
-**6. Rebuild what depends on the transcript.** The summary is re-made from the better text, and search passages are
+**4. Rebuild what depends on the transcript.** The summary is re-made from the better text, and search passages are
 rebuilt.
 
 ```bash
@@ -216,7 +161,7 @@ worker/.venv/bin/towndigest topics chunk --town southborough-ma
 `summarize --town southborough-ma --export DIR --meeting 1599 --redo` and the usual agent hand-off, or ask Claude to
 "reprocess the meeting" (the `town-refresh` skill). Topic pages pick up the change on the next enrichment run.
 
-**7. Look at it.** Open `/meetings/<id>`: the Transcript section should show `[h:mm:ss] Name: ...` lines.
+**5. Look at it.** Open `/meetings/<id>`: the Transcript section should show `[h:mm:ss] Name: ...` lines.
 
 ### Undo
 

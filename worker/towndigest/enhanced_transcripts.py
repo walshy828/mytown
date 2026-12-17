@@ -126,7 +126,7 @@ def build_prompt(town_name: str, board: str, when: date, people: list[dict], age
 
 
 def candidates(conn, town_slug: str, *, meeting_ids: list[int] | None = None, boards: list[str] | None = None,
-               since: date | None = None, redo: bool = False) -> list[dict]:
+               since: date | None = None, redo: bool = False, include_body: bool = False) -> list[dict]:
     where = ["d.town_slug=%s", "d.kind='transcript'", "d.source_id<>%s", "d.meta ? 'video_id'"]
     args: list = [town_slug, SOURCE_ID]
     if meeting_ids:
@@ -141,18 +141,38 @@ def candidates(conn, town_slug: str, *, meeting_ids: list[int] | None = None, bo
     if not redo:
         where.append("""NOT EXISTS (SELECT 1 FROM documents e WHERE e.town_slug=d.town_slug
                           AND e.external_key = 'whisper:' || (d.meta->>'video_id'))""")
+    body_col = ", d.body" if include_body else ""
     return conn.execute(
-        f"""SELECT d.id AS doc_id, d.title, d.url, d.meta, m.id AS meeting_id, m.meeting_date, m.board_id,
-                   b.name AS board, b.slug AS board_slug
+        f"""SELECT d.id AS doc_id, d.title, d.url, d.meta{body_col}, m.id AS meeting_id, m.meeting_date, m.board_id,
+                   b.name AS board, b.slug AS board_slug,
+                   EXISTS (SELECT 1 FROM documents e WHERE e.town_slug=d.town_slug
+                           AND e.external_key = 'whisper:' || (d.meta->>'video_id')) AS enhanced
               FROM documents d JOIN meetings m ON m.id=d.meeting_id JOIN boards b ON b.id=m.board_id
              WHERE {' AND '.join(where)} ORDER BY m.meeting_date DESC, d.id""", args).fetchall()
 
 
+def _known_roles_map(conn, town_slug: str, board_id: int, when: date, names: list[str]) -> dict[str, str]:
+    """Name -> role description for everyone in the roster or voice library, so the Mac knows who still needs a role."""
+    seats = speaker_roles.seats_on(conn, town_slug, when, board_id)
+    out: dict[str, str] = {}
+    for raw in names:
+        clean = raw.split(" (")[0].strip()
+        if not clean or clean in out:
+            continue
+        r = speaker_roles.resolve(clean, seats, board_id)
+        if r:
+            out[clean] = r["role"]
+    return out
+
+
 def export_jobs(conn, town_slug: str, town_name: str, towns_dir: Path, out_dir: Path, **filters) -> list[dict]:
+    """Write self-contained transcribe-job-<meeting>-<video>.json bundles for tools/mac-transcribe."""
+    from . import speaker_voices
+
     out_dir.mkdir(parents=True, exist_ok=True)
     vocab = town_vocabulary(towns_dir, town_slug)
     written = []
-    for r in candidates(conn, town_slug, **filters):
+    for r in candidates(conn, town_slug, include_body=True, **filters):
         people = [{"name": _plain_name(p["name"]), "role": p["role"]}       # who sat on the board that day
                   for p in speaker_roles.board_seats(conn, town_slug, r["board_id"], r["meeting_date"])]
         agenda = conn.execute(
@@ -161,13 +181,22 @@ def export_jobs(conn, town_slug: str, town_name: str, towns_dir: Path, out_dir: 
         prompt = build_prompt(town_name, r["board"], r["meeting_date"], people,
                               agenda_names(agenda["body"]) if agenda else [], vocab)
         vid = r["meta"]["video_id"]
+        voice_lib = speaker_voices.library(conn, town_slug, exclude_video=vid)
+        roster = speaker_voices.board_people(conn, town_slug, r["meeting_id"])
+        known_roles = _known_roles_map(conn, town_slug, r["board_id"], r["meeting_date"],
+                                        [p["name"] for p in people] + roster + list(voice_lib))
+        yt_lines = [[s, t] for s, t in _ts_lines(r.get("body") or "")]
         job = {
-            "kind": "transcribe-job", "version": 1,
+            "kind": "transcribe-job", "version": 2,
+            "town_slug": town_slug,
             "meeting_id": r["meeting_id"], "board": r["board"], "board_slug": r["board_slug"],
             "date": r["meeting_date"].isoformat(), "title": r["title"],
             "video_id": vid, "url": watch_url(vid), "youtube_doc_id": r["doc_id"],
             "duration_s": r["meta"].get("duration_s"),
             "people": people, "prompt": prompt,
+            "roster": roster, "known_roles": known_roles,
+            "voice_library": voice_lib,
+            "youtube_lines": yt_lines,
             "min_speakers": None, "max_speakers": None,
         }
         path = out_dir / f"transcribe-job-{r['meeting_id']}-{vid}.json"

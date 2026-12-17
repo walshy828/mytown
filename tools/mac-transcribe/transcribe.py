@@ -1,9 +1,9 @@
 """Meeting video -> transcript with speakers, run natively on an Apple Silicon Mac (outside Docker).
 
-    .venv/bin/python transcribe.py JOB.json [JOB.json ...] [--out DIR] [--no-diarize] [--model REPO]
+    tools/mac-transcribe/mac-transcribe JOB.json [JOB.json ...] [--out DIR] [--no-diarize] [--model REPO]
 
-A JOB file comes from the worker:  towndigest transcribe --town X --export DIR --meeting ID
-It names the video, the meeting, and a vocabulary (board members, agenda words, town names).
+A JOB file comes from the worker (local or inside Docker):
+    towndigest transcribe --town X --export DIR --meeting ID
 
 Steps, each kept in DIR/work/<video_id>/ so a rerun skips what is done:
   1. audio      yt-dlp (bestaudio) -> 16 kHz mono via ffmpeg
@@ -11,9 +11,12 @@ Steps, each kept in DIR/work/<video_id>/ so a rerun skips what is done:
                 vocabulary as its prompt (Whisper's prompt otherwise only steers the first 30 seconds)
   3. speakers   pyannote speaker-diarization-community-1 (needs HF_TOKEN and its conditions accepted)
   4. merge      each word gets the speaker whose turn overlaps it most; consecutive words -> turns
+  5. compare    offline compare-<meeting>-<video>.md using youtube_lines bundled in the job
+  6. match      local voice-library matching, optional small AI pass, ranked video review clips (review-*.md),
+                and an interactive terminal matcher (press 'p' for instant local audio, 'v' for YouTube at &t=)
 
-Writes DIR/transcribe-out-<meeting>-<video>.json, which the worker imports:
-  towndigest transcribe --town X --import DIR/transcribe-out-*.json [--names NAMES.json]
+Writes DIR/transcribe-out-<meeting>-<video>.json and DIR/names-<meeting>-<video>.json, which the worker imports:
+    towndigest transcribe --town X --import DIR/transcribe-out-*.json --names auto
 """
 from __future__ import annotations
 
@@ -41,13 +44,16 @@ def log(msg: str) -> None:
 
 
 def load_env(repo_root: Path) -> None:
-    """HF_TOKEN may live in the repo's .env (never printed)."""
+    """Load unset variables (HF_TOKEN, API keys) from the repo's .env (never printed)."""
     env = repo_root / ".env"
-    if "HF_TOKEN" in os.environ or not env.exists():
+    if not env.exists():
         return
     for ln in env.read_text().splitlines():
-        if ln.startswith("HF_TOKEN="):
-            os.environ["HF_TOKEN"] = ln.split("=", 1)[1].strip().strip('"\'')
+        ln = ln.strip()
+        if not ln or ln.startswith("#") or "=" not in ln:
+            continue
+        k, v = ln.split("=", 1)
+        os.environ.setdefault(k.strip(), v.strip().strip('"\''))
 
 
 # ---------- 1. audio ----------
@@ -333,17 +339,83 @@ def run(job_path: Path, out_dir: Path, *, model: str, diarize_on: bool, audio_di
     return path
 
 
+def _job_and_out(path: Path, out_dir: Path | None, *, model: str, diarize_on: bool,
+                 audio_dir: Path | None, match_only: bool) -> tuple[dict, Path, dict, Path]:
+    """Return (job, out_path, out, work_dir), running Whisper/diarization unless `match_only` or given an out file."""
+    data = json.loads(path.read_text())
+    target_dir = out_dir or path.parent
+    if data.get("kind") == "transcribe-out":
+        job_path = path.with_name(path.name.replace("transcribe-out-", "transcribe-job-"))
+        job = json.loads(job_path.read_text()) if job_path.exists() else {
+            "kind": "transcribe-job", "meeting_id": data["meeting_id"], "video_id": data["video_id"],
+            "board": data.get("board", ""), "date": data.get("date", ""), "url": data.get("url", ""),
+        }
+        out_path = path
+        out = data
+    elif match_only:
+        job = data
+        out_path = target_dir / f"transcribe-out-{job['meeting_id']}-{job['video_id']}.json"
+        if not out_path.exists():
+            raise SystemExit(f"--match-only: {out_path} does not exist yet")
+        out = json.loads(out_path.read_text())
+    else:
+        job = data
+        out_path = run(path, target_dir, model=model, diarize_on=diarize_on, audio_dir=audio_dir)
+        out = json.loads(out_path.read_text())
+    work = target_dir / "work" / out["video_id"]
+    return job, out_path, out, work
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("jobs", nargs="+", type=Path)
+    ap.add_argument("jobs", nargs="+", type=Path, help="transcribe-job-*.json (or transcribe-out-*.json with --match-only)")
     ap.add_argument("--out", type=Path, help="output folder (default: the job file's folder)")
     ap.add_argument("--model", default=DEFAULT_MODEL)
     ap.add_argument("--no-diarize", action="store_true", help="words only, no speaker labels")
     ap.add_argument("--audio-dir", type=Path, help="look here for an already downloaded <video_id>.m4a first")
+    ap.add_argument("--no-ai", action="store_true", help="skip the optional small AI pass (still writes speakers-in-*.md)")
+    ap.add_argument("--ai-provider", default="auto", choices=["auto", "gemini", "claude", "openai", "ollama", "none"],
+                    help="AI provider for the compact speaker digest (default: auto-detect from .env)")
+    ap.add_argument("--min-confidence", default="high", choices=["high", "medium"],
+                    help="minimum AI confidence to auto-apply into blank slots (default: high)")
+    ap.add_argument("--no-match", action="store_true", help="skip interactive speaker matching prompt")
+    ap.add_argument("--match-only", action="store_true", help="skip transcription; run matching/review on existing transcribe-out")
     a = ap.parse_args()
     load_env(Path(__file__).resolve().parents[2])
+
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import speakers as spk_mod
+
+    results = []
+    # Run all GPU transcription jobs first so multi-meeting batches don't block waiting on interactive input.
     for jp in a.jobs:
-        run(jp, a.out or jp.parent, model=a.model, diarize_on=not a.no_diarize, audio_dir=a.audio_dir)
+        job, out_path, out, work = _job_and_out(
+            jp, a.out, model=a.model, diarize_on=not a.no_diarize, audio_dir=a.audio_dir, match_only=a.match_only,
+        )
+        cmp_path = spk_mod.write_compare(job, out, out_path)
+        log(f"wrote {cmp_path.name}")
+        if out.get("speakers"):
+            ai_prov = "none" if a.no_ai else a.ai_provider
+            info = spk_mod.resolve_speakers_locally(
+                job, out, out_path, ai_provider=ai_prov, min_confidence=a.min_confidence, log=log,
+            )
+            log(f"wrote {info['review_path'].name} and {info['names_path'].name}")
+        else:
+            info = None
+        results.append((job, out_path, out, work, info))
+
+    if not a.no_match and sys.stdin.isatty():
+        for _job, out_path, out, work, info in results:
+            if info and out.get("speakers"):
+                spk_mod.interactive_match(out, info, work / "audio16k.f32")
+
+    town = next((j.get("town_slug") for j, *_ in results if j.get("town_slug")), "southborough-ma")
+    print("\nNext step (on the server / Docker host or local worker):")
+    for _job, out_path, _out, _work, info in results:
+        names_flag = " --names auto" if info else ""
+        print(f"  towndigest transcribe --town {town} --import {out_path}{names_flag}")
     return 0
 
 

@@ -24,26 +24,27 @@ worker (Mac venv, talks to Docker's Postgres on :5433)       this tool (Mac, App
 4. The worker's own venv (`worker/.venv`) already reads `.env` and reaches the Docker database at `localhost:5433`
    and the shared `./data` folder, so no `docker exec` is needed.
 
-## Each time
+## Each time (simplified 3-step flow, local or remote Docker server)
 
 ```bash
-# 1. pick meetings: one meeting, or a board since a date (only meetings with a YouTube transcript)
+# 1. on the worker / Docker server: list candidates and export a self-contained job bundle
+#    (includes voice library, roster, roles, and YouTube captions so the Mac runs offline)
+worker/.venv/bin/towndigest transcribe --town southborough-ma --list --since 2026-12-01
 worker/.venv/bin/towndigest transcribe --town southborough-ma --export data/enhanced-transcripts/batch --meeting 1599
-worker/.venv/bin/towndigest transcribe --town southborough-ma --export data/enhanced-transcripts/batch --board select-board --since 2026-12-01
+#    (or inside Docker: docker compose exec worker towndigest transcribe --town southborough-ma --export /data/enhanced-transcripts/batch --meeting 1599)
 
-# 2. transcribe on the Mac (a rerun skips finished steps; work files in DIR/work/<video_id>/)
-tools/mac-transcribe/.venv/bin/python tools/mac-transcribe/transcribe.py data/enhanced-transcripts/batch/transcribe-job-*.json
+# 2. on your Apple Silicon Mac (one command):
+#    downloads audio, runs Whisper + pyannote on Apple GPU, writes compare-*.md,
+#    matches voices locally, runs the small AI ID pass (if a key is in .env),
+#    writes review-*.md with ranked YouTube timestamps, and walks you through any
+#    remaining speakers interactively (press 'p' for instant local audio, 'v' for YouTube).
+tools/mac-transcribe/mac-transcribe data/enhanced-transcripts/batch/transcribe-job-*.json
 
-# 3. check it: compare-*.md (side by side with YouTube, names spelled right, speakers and their first lines)
-worker/.venv/bin/towndigest transcribe --compare data/enhanced-transcripts/batch/transcribe-out-*.json
+#    Useful flags: --match-only (skip Whisper/diarizer on rerun), --no-ai, --no-match (batch overnight),
+#    --no-diarize, --audio-dir data/enhanced-transcripts/audio
 
-# 4. name the speakers: `towndigest transcribe --speakers OUT.json` (voice match + digest), see docs/manual-processes.md.
-#    Or by hand: name the speakers you recognise in names-<meeting>-<video>.json, e.g. {"SPEAKER_03": "Kathryn Cook"}
-#    (leave others empty: they show as "Speaker 4"), then store it
-worker/.venv/bin/towndigest transcribe --town southborough-ma --import data/enhanced-transcripts/batch/transcribe-out-1599-*.json \
-    --names data/enhanced-transcripts/batch/names-1599-1FcL2FTZbw8.json
-
-# 5. re-summarize the meeting from the better text (its inputs changed, so it is picked up as changed)
+# 3. back on the worker / Docker server: import output + names and re-summarize
+worker/.venv/bin/towndigest transcribe --town southborough-ma --import data/enhanced-transcripts/batch/transcribe-out-*.json --names auto
 worker/.venv/bin/towndigest summarize --town southborough-ma --since-days 7
 worker/.venv/bin/towndigest topics chunk --town southborough-ma     # search passages from the new text
 ```
