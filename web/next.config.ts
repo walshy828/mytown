@@ -4,6 +4,14 @@ const nextConfig: NextConfig = {
   output: "standalone",          // small Docker image (see web/Dockerfile)
   cacheComponents: true,
   partialPrefetching: true,
+  // The Decisions page is retired (docs/headlines-and-navigation-design.md). Redirects live here, not in a page: a page
+  // reading searchParams outside <Suspense> can't be prerendered. Query strings pass through (?q=, ?cal=grid).
+  async redirects() {
+    return [
+      { source: "/decisions", has: [{ type: "query", key: "q" }], destination: "/headlines", permanent: true },
+      { source: "/decisions", destination: "/calendar", permanent: true },
+    ];
+  },
   experimental: {
     // Admin uploads Databank exports through a Server Action (default limit 1 MB).
     serverActions: { bodySizeLimit: "25mb" },
