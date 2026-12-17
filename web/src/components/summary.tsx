@@ -143,7 +143,10 @@ function Item({ it, videoId, id, n, controls, num, extra, topicHref, research, v
       {voices && (voices.voices.length > 0 || voices.others) && (
         <p className="mt-2 flex items-center gap-1.5 text-sm text-stone-700">
           <Icon name="Users" size={13} className="shrink-0 text-stone-500" /><span className="font-medium text-stone-900">Main voices:</span>
-          <span>{voices.voices.map((v) => (research ? `${v.name} (${Math.max(1, Math.round(v.seconds / 60))} min)` : v.name)).join(", ")}
+          <span>{voices.voices.map((v) => {
+            const bits = [v.role, research ? `${Math.max(1, Math.round(v.seconds / 60))} min` : null].filter(Boolean);
+            return bits.length ? `${v.name} (${bits.join(", ")})` : v.name;
+          }).join("; ")}
             {voices.others && (voices.voices.length ? " and others" : "Others, not yet identified")}</span>
         </p>
       )}

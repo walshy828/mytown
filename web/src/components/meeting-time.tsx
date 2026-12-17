@@ -1,5 +1,6 @@
 import { Icon, IconHeading } from "./visual";
-import type { TopicTime, WhoData } from "@/lib/speaking";
+import type { SpeakerGroup, TopicTime, WhoData } from "@/lib/speaking";
+import type { IconName } from "@/lib/visual";
 
 const mins = (sec: number) => Math.max(1, Math.round(sec / 60));
 
@@ -60,10 +61,47 @@ export function WhoSpoke({ who }: { who: WhoData }) {
     <div>
       <IconHeading icon="Users" className="mb-1">Who spoke</IconHeading>
       <ul className="space-y-1 text-sm">
-        {who.named.map((s) => row(s.name, s.name, s.seconds))}
+        {who.named.map((s) => row(s.name, <>{s.name}{s.role && <span className="text-stone-500"> · {s.role}</span>}</>, s.seconds))}
         {who.unknownCount > 0 && row("_others", <>Not yet identified ({who.unknownCount} {who.unknownCount === 1 ? "voice" : "voices"})</>, who.unknownSeconds, true)}
       </ul>
       <p className="mt-1.5 text-xs text-stone-500"><Icon name="MessagesSquare" size={11} className="mr-1 inline" />Told apart automatically from the audio; may be wrong.</p>
+    </div>
+  );
+}
+
+/** "Who's speaking" at the top of an enhanced transcript: named speakers grouped by what they were at this meeting
+ * (the board, staff, other boards, applicants, the public), each with their role. Roles come from the rosters and
+ * minutes in effect on the meeting date, or from the person who named the speakers. */
+export function WhoIsSpeaking({ data }: { data: { groups: SpeakerGroup[]; noRole: SpeakerGroup["people"]; unknownCount: number } }) {
+  if (!data.groups.length && !data.noRole.length) return null;
+  const person = (p: SpeakerGroup["people"][number]) => (
+    <li key={p.name}><span className="text-stone-900">{p.name}</span>{p.role && <span className="text-stone-500"> · {p.role}</span>}</li>
+  );
+  return (
+    <div className="mb-3 rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm">
+      <IconHeading icon="Users" className="mb-2">Who&apos;s speaking</IconHeading>
+      <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+        {data.groups.map((g) => (
+          <div key={g.key}>
+            <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-stone-600">
+              <Icon name={g.icon as IconName} size={13} className="text-stone-500" />{g.label}
+            </p>
+            <ul className="mt-1 space-y-0.5">{g.people.map(person)}</ul>
+          </div>
+        ))}
+      </div>
+      {data.noRole.length > 0 && (
+        <div className="mt-3">
+          <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-stone-600">
+            <Icon name="CircleHelp" size={13} className="text-stone-500" />Role not known
+          </p>
+          <p className="mt-1 text-stone-900">{data.noRole.map((p) => p.name).join(", ")}</p>
+        </div>
+      )}
+      <p className="mt-2 text-xs text-stone-500">
+        Roles as of this meeting, from the board&apos;s roster and minutes.
+        {data.unknownCount > 0 ? ` ${data.unknownCount} ${data.unknownCount === 1 ? "voice is" : "voices are"} not identified yet.` : ""}
+      </p>
     </div>
   );
 }

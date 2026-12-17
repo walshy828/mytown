@@ -12,17 +12,19 @@ Select Board. Rules, in order (no AI):
 
   1. The names file gives one: {"SPEAKER_03": {"name": "Bob Smith", "role": "Engineer for the applicant"}}
      (role_source `editor`; kept when the same video is imported again or roles are recomputed).
-  2. A seat on this meeting's board on the meeting date: the board's own page (`board_members`, which wins for the
-     chair) or the Town Clerk's roster snapshot in effect on that date (`roster_entries`). An "Ex-Officio - Town
-     Administrator" title makes them staff, a "Select Board Rep." title a liaison.
+  2. A seat on this meeting's board on the meeting date: the meeting's own minutes ("Members present: Chair Lisa
+     Braccio, ..."), the board's own page (`board_members`, which wins for the chair), the Town Clerk's roster
+     snapshot in effect on that date (`roster_entries`), or the board's nearest minutes within MINUTES_WINDOW_DAYS
+     (attendance.py). An "Ex-Officio - Town Administrator" title makes them staff, a "Select Board Rep." title a
+     liaison. "Also present: Town Planner Karina Quinn" in those minutes makes her staff with that title; "Doris
+     Cahill, Zoning Board of Appeals" a guest from that board.
   3. Otherwise an ex-officio staff title anywhere (Town Administrator, Town Treasurer).
   4. Otherwise a seat on another board: an elected board first, a chair first.
   5. Otherwise no role.
 
 "On the meeting date": the newest roster snapshot dated on or before the meeting; for a meeting before the first
 snapshot, the first one if it is at most ROSTER_GRACE_DAYS later (role_as_of then shows the later date). The board page
-counts from `first_seen` (same grace) to `last_seen`. Older meetings get no role from the rosters; minutes attendance
-lists are the planned next source.
+counts from `first_seen` (same grace) to `last_seen`. Minutes reach back as far as the stored minutes do.
 """
 from __future__ import annotations
 
@@ -30,8 +32,12 @@ import re
 from datetime import date, timedelta
 from difflib import SequenceMatcher
 
+NAMES_FILE_SOURCES = ("editor", "agent")    # agent = suggested by the speaker digest's agent, quote checked
 ROLE_KINDS = ("chair", "member", "liaison", "staff", "official_guest", "applicant", "public", "other")
 ROSTER_GRACE_DAYS = 120
+MINUTES_WINDOW_DAYS = 180   # minutes of the same board this near the meeting say who sat on it / who staffs it
+MINUTES_DOCS = 12           # nearest minutes read per lookup
+_GROUP = re.compile(r"(?i)\b(board|committee|commission|trust|authority|council|subcommittee)\b")
 _SUFFIX = re.compile(r"(?i),?\s+(ii|iii|iv|jr\.?|sr\.?)$")
 _LIAISON = re.compile(r"(?i)\b(rep\.?|representative|liaison)(\b|$)")
 _EX_OFFICIO = re.compile(r"(?i)^ex[- ]officio\s*[-–:]\s*(.+)$")
@@ -52,7 +58,8 @@ def entry_role(v) -> dict | None:
     if not isinstance(v, dict) or not (v.get("role") or "").strip():
         return None
     kind = v.get("role_kind") if v.get("role_kind") in ROLE_KINDS else "other"
-    return {"role": v["role"].strip(), "role_kind": kind, "role_source": "editor"}
+    src = v.get("role_source") if v.get("role_source") in NAMES_FILE_SOURCES else "editor"
+    return {"role": v["role"].strip(), "role_kind": kind, "role_source": src}
 
 
 def check_names(names: dict) -> list[str]:
@@ -63,7 +70,9 @@ def check_names(names: dict) -> list[str]:
         if not isinstance(v, dict):
             problems.append(f"{spk}: give a name, or an object with name and role")
             continue
-        extra = set(v) - {"name", "role", "role_kind"}
+        extra = set(v) - {"name", "role", "role_kind", "role_source"}
+        if v.get("role_source") and v["role_source"] not in NAMES_FILE_SOURCES:
+            problems.append(f"{spk}: role_source must be editor or agent")
         if extra:
             problems.append(f"{spk}: unknown field(s) {', '.join(sorted(extra))}")
         if v.get("role_kind") and v["role_kind"] not in ROLE_KINDS:
@@ -91,8 +100,9 @@ def _words(name: str) -> list[str]:
     return [w for w in re.findall(r"[a-z'’-]+", name.lower().replace("’", "'")) if len(w) > 1]
 
 
-def seats_on(conn, town_slug: str, when: date) -> list[dict]:
-    """Every seat (board page and Town Clerk roster) in effect on `when`, one dict per person per board."""
+def seats_on(conn, town_slug: str, when: date, board_id: int | None = None) -> list[dict]:
+    """Every seat (board page and Town Clerk roster) in effect on `when`, one dict per person per board; with
+    `board_id`, also who the minutes of that board list (the meeting's own minutes, else the nearest ones)."""
     grace = timedelta(days=ROSTER_GRACE_DAYS)
     seats: list[dict] = []
     snap = conn.execute(
@@ -125,6 +135,34 @@ def seats_on(conn, town_slug: str, when: date) -> list[dict]:
                       "board_name": r["bname"], "elected": None, "role": None if role == "Member" else role,
                       "title": None, "position": r["position"], "source": "board-page",
                       "as_of": max(r["first_seen"], when)})    # later than the meeting = read after it
+    if board_id is not None:
+        seats += minutes_seats(conn, town_slug, board_id, when)
+    return seats
+
+
+def minutes_seats(conn, town_slug: str, board_id: int, when: date) -> list[dict]:
+    """People the board's minutes list (attendance.parse), each from the minutes nearest `when` (the meeting's own
+    first), within MINUTES_WINDOW_DAYS. Members present or absent are seats; "also present" people carry `also` and
+    their title (Town Planner, Recording Secretary)."""
+    from . import attendance
+    span = timedelta(days=MINUTES_WINDOW_DAYS)
+    seats, seen = [], set()
+    for d in conn.execute(
+            """SELECT d.body, m.meeting_date FROM documents d JOIN meetings m ON m.id=d.meeting_id
+                WHERE d.town_slug=%s AND m.board_id=%s AND d.kind='minutes' AND d.body IS NOT NULL
+                  AND m.meeting_date BETWEEN %s AND %s
+                ORDER BY abs(m.meeting_date - %s::date), m.meeting_date DESC, d.id DESC LIMIT %s""",
+            (town_slug, board_id, when - span, when + span, when, MINUTES_DOCS)):
+        for i, p in enumerate(attendance.parse(d["body"])):
+            w = _words(p["name"])
+            if len(w) < 2 or (w[0], w[-1]) in seen:
+                continue
+            seen.add((w[0], w[-1]))
+            seats.append({"first": w[0].title(), "last": w[-1].title(), "board_id": board_id, "board_slug": None,
+                          "board_name": None, "elected": None, "role": p["role"], "title": p["title"],
+                          "position": i, "source": "minutes", "as_of": d["meeting_date"],
+                          "exact": d["meeting_date"] == when, "also": p["status"] == "also",
+                          "generic": p.get("generic", False)})
     return seats
 
 
@@ -163,6 +201,13 @@ def _staff_title(seat: dict) -> str | None:
     return m.group(1).strip() if m else None
 
 
+def _rank(seat: dict) -> int:
+    """Which seat speaks for a role: this meeting's own minutes, the board's page, the roster, other minutes."""
+    if seat["source"] == "minutes":
+        return 0 if seat.get("exact") else 3
+    return 1 if seat["source"] == "board-page" else 2
+
+
 def _out(seat: dict, role: str, kind: str) -> dict:
     return {"role": role, "role_kind": kind, "role_board": seat.get("board_slug"), "role_source": seat["source"],
             "role_as_of": seat["as_of"].isoformat()}
@@ -179,18 +224,24 @@ def resolve(name: str, seats: list[dict], board_id: int) -> dict | None:
             break
         one = [s for s in host if alt(name, s)]
         mine = one if len({(s["first"], s["last"]) for s in one}) == 1 else []
-    if mine:
-        s = sorted(mine, key=lambda s: s["source"] != "board-page")[0]    # the board's own page wins (chair changes)
-        staff = next((_staff_title(x) for x in mine if _staff_title(x)), None)
+    members = sorted((x for x in mine if not x.get("also")), key=_rank)
+    if members:
+        staff = next((x for x in members if _staff_title(x)), None)
         if staff:
-            return _out(s, staff, "staff")
-        liaison = next((x["title"].strip() for x in mine if _LIAISON.search(x.get("title") or "")), None)
+            return _out(staff, _staff_title(staff), "staff")
+        liaison = next((x for x in members if _LIAISON.search(x.get("title") or "")), None)
         if liaison:
-            return _out(s, liaison, "liaison")
-        role = _norm_role(next((x["role"] for x in sorted(mine, key=lambda s: s["source"] != "board-page") if x["role"]), None))
+            return _out(liaison, liaison["title"].strip(), "liaison")
+        s = next((x for x in members if _norm_role(x["role"])), members[0])
+        role = _norm_role(s["role"])
         if role == "Chair":
             return _out(s, "Chair", "chair")
         return _out(s, role or "Member", "member")
+    also = sorted((x for x in mine if x.get("also") and x.get("title")), key=lambda x: (x.get("generic", False), _rank(x)))
+    if also and not also[0].get("generic"):   # "Also present: Town Planner Karina Quinn"; "Doris Cahill, Zoning Board of Appeals"
+        s = also[0]
+        title = _PAREN.sub("", s["title"]).strip(" ,")
+        return _out(s, title, "official_guest" if _GROUP.search(title) else "staff")
     # another board's seat; a committee we don't follow whose title names a department ("Planning & Zoning Dept." on
     # the emergency planning list) says nothing about why they are here, so it is left out
     elsewhere = [s for s in seats if s["board_id"] != board_id and _is(name, s)
@@ -198,6 +249,8 @@ def resolve(name: str, seats: list[dict], board_id: int) -> dict | None:
     staff = next((s for s in elsewhere if _staff_title(s)), None)
     if staff:
         return {**_out(staff, _staff_title(staff), "staff"), "role_board": None}
+    if also:                     # only a list heading ("Administration: Present:"), and no seat elsewhere says more
+        return _out(also[0], also[0]["title"], "staff")
     if elsewhere:
         s = sorted(elsewhere, key=lambda s: (s["board_id"] is None, not s["elected"],
                                              _norm_role(s["role"]) != "Chair", s["position"] or 0))[0]
@@ -225,7 +278,7 @@ def assign(conn, town_slug: str, meeting_id: int | None, labels: dict[str, dict]
     kept from an earlier import) win; the rest come from the seats on the meeting date and are redone every time."""
     editor = editor or {}
     m = meeting_of(conn, meeting_id)
-    seats = seats_on(conn, town_slug, m["meeting_date"]) if m else []
+    seats = seats_on(conn, town_slug, m["meeting_date"], m["board_id"]) if m else []
     for spk, lab in labels.items():
         for f in ROLE_FIELDS:
             lab.pop(f, None)
@@ -239,9 +292,10 @@ def assign(conn, town_slug: str, meeting_id: int | None, labels: dict[str, dict]
 
 
 def editor_roles(speakers: dict | None) -> dict[str, dict]:
-    """Roles an editor gave, from a stored meta.speakers (kept across re-imports and recomputes)."""
+    """Roles from a names file (an editor's, or the digest agent's), from a stored meta.speakers: kept across
+    re-imports and recomputes."""
     return {spk: {f: v[f] for f in ("role", "role_kind", "role_source") if v.get(f)}
-            for spk, v in (speakers or {}).items() if v.get("role_source") == "editor" and v.get("role")}
+            for spk, v in (speakers or {}).items() if v.get("role_source") in NAMES_FILE_SOURCES and v.get("role")}
 
 
 def recompute(conn, town_slug: str, meeting_ids: list[int] | None = None) -> list[dict]:
@@ -274,10 +328,11 @@ def describe(lab: dict) -> str:
 
 
 def board_seats(conn, town_slug: str, board_id: int, when: date) -> list[dict]:
-    """This board's members on `when` as {name, role}, chair first; the board's page wins over the roster."""
-    host = [s for s in seats_on(conn, town_slug, when) if s["board_id"] == board_id
+    """This board's members on `when` as {name, role}, chair first: the board's page, else the roster in effect, else
+    the nearest minutes."""
+    host = [s for s in seats_on(conn, town_slug, when, board_id) if s["board_id"] == board_id and not s.get("also")
             and not _staff_title(s) and not _LIAISON.search(s.get("title") or "")]
-    src = "board-page" if any(s["source"] == "board-page" for s in host) else "roster"
+    src = next((x for x in ("board-page", "roster", "minutes") if any(s["source"] == x for s in host)), None)
     rows = [s for s in host if s["source"] == src]
     rows.sort(key=lambda s: (_norm_role(s["role"]) != "Chair", s["position"] or 0))
     return [{"name": f"{s['first']} {s['last']}".strip(), "role": _norm_role(s["role"])} for s in rows]

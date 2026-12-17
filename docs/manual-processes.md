@@ -150,8 +150,16 @@ consultants, residents), write an object instead of the plain name:
 
 `role_kind` is one of chair, member, liaison, staff, official_guest, applicant, public, other (default other). A role
 you write also overrides the rosters for that speaker, and stays on re-import while the name stays the same.
-Rosters only reach back to the first Town Clerk roster (Aug 6, 2026; up to 120 days before it, marked with the later
-`role_as_of`) and the board page (Dec 9, 2026), so older meetings get roles only from the names file for now.
+Roles also come from the board's minutes: "Members present: Chair Lisa Braccio, ..." and "Also present: Town Planner
+Karina Quinn, ..." in the meeting's own minutes, else the board's nearest minutes within 180 days (minutes are often
+approved weeks later). The Town Clerk roster reaches back to Aug 6, 2026 (up to 120 days before it, marked with the
+later `role_as_of`) and the board page to Dec 9, 2026; before that, minutes are the source. Minutes the parser can't
+read (a run of names with no commas, joint meetings' member lists) give nothing rather than a guess.
+
+The speaker digest (step 4a) lists every named speaker's known role and marks the others "name known, role unknown";
+the agent may answer with `role`, `role_kind` and a `role_quote` from the transcript. `--apply-suggestions` checks the
+quote and writes the role into the names file as `"role_source": "agent"`, but only where you gave none and the
+rosters don't know the person. Change or delete it there like any other entry.
 After a new roster or a rule change, redo the roles of everything imported (roles you wrote stay):
 
 ```bash

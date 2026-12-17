@@ -34,7 +34,8 @@ export default function MeetingPage({ params, searchParams }: PageProps<"/meetin
   );
 }
 
-import { endOf, itemWindows, LINE_RE, mainVoices, parseSpeakerLines, SPEAKER_RE, whoSpoke, type ItemVoices, type SpeakerStat } from "@/lib/speaking";
+import { WhoIsSpeaking } from "@/components/meeting-time";
+import { endOf, itemWindows, LINE_RE, mainVoices, parseSpeakerLines, SPEAKER_RE, speakerGroups, speakerRoles, whoSpoke, type ItemVoices, type SpeakerRole, type SpeakerStat } from "@/lib/speaking";
 
 async function Meeting({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const research = (await getView()) === "research";
@@ -97,8 +98,9 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
   const diarized = !!tr && tr.meta?.caption_kind === "whisper" && tr.meta?.diarized === true;
   const speakerLines = diarized ? parseSpeakerLines(tr.body ?? "") : [];
   const who = diarized ? whoSpoke(tr.meta?.speakers as Record<string, SpeakerStat> | undefined) : null;
+  const roles = diarized ? speakerRoles(tr.meta?.speakers as Record<string, SpeakerStat> | undefined) : undefined;
   const voices: Record<number, ItemVoices> | undefined = ai && diarized && speakerLines.length > 0
-    ? Object.fromEntries([...itemWindows(ai.summary.items, endSec)].map(([i, ws]) => [i, mainVoices(speakerLines, ws, endSec)])) : undefined;
+    ? Object.fromEntries([...itemWindows(ai.summary.items, endSec)].map(([i, ws]) => [i, mainVoices(speakerLines, ws, endSec, roles)])) : undefined;
   const nav = before
     ? [{ id: "prep", label: "Before you go" }, { id: "agenda", label: "Agenda" }, { id: "topics", label: "Background" }, { id: "connections", label: "Connections" }, { id: "open", label: "Still open" }]
     : [{ id: "summary", label: "Summary" }, { id: "outcomes", label: "Outcomes" }, { id: "time", label: "Time" }, { id: "happened", label: "What happened" },
@@ -283,6 +285,10 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
 
           {research && transcripts.map((t) => {
             const vid = String(t.meta?.video_id ?? "");
+            const labelled = t.meta?.diarized === true;
+            const tRoles = labelled ? speakerRoles(t.meta?.speakers as Record<string, SpeakerStat> | undefined) : new Map<string, SpeakerRole>();
+            const groups = labelled ? speakerGroups(t.meta?.speakers as Record<string, SpeakerStat> | undefined) : null;
+            const firstSeen = new Set<string>();     // a speaker's role is shown on their first line only
             return (
               <section key={t.id} id="transcript" className="scroll-mt-28">
                 <details>
@@ -293,6 +299,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
                     </p>
                   )}
                   {t.meta?.caption_kind === "whisper" && <WhisperNote meta={t.meta} />}
+                  {groups && <WhoIsSpeaking data={groups} />}
                   <div className="mt-2 max-h-[70vh] space-y-1 overflow-y-auto rounded-lg border border-stone-200 bg-white p-4 text-sm leading-relaxed">
                     {(t.body ?? "").split("\n").map((line, i) => {
                       const mm = LINE_RE.exec(line);
@@ -304,7 +311,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
                             className="shrink-0 font-mono text-xs leading-6 text-[var(--brand)] hover:underline">
                             {mm[1]}:{mm[2]}:{mm[3]}
                           </a>
-                          <TranscriptText text={mm[4]} labelled={t.meta?.diarized === true} />
+                          <TranscriptText text={mm[4]} labelled={labelled} roles={tRoles} firstSeen={firstSeen} />
                         </p>
                       );
                     })}
@@ -357,11 +364,20 @@ function MeetingEditorBar({ id, editing, corrections, items }: { id: number; edi
   );
 }
 
-/** Speaker label in bold, then what they said. Only for transcripts with speaker labels. */
-function TranscriptText({ text, labelled }: { text: string; labelled: boolean }) {
+/** Speaker label in bold, then what they said; the speaker's role at this meeting on their first line. Only for
+ * transcripts with speaker labels. */
+function TranscriptText({ text, labelled, roles, firstSeen }: { text: string; labelled: boolean; roles: Map<string, SpeakerRole>; firstSeen: Set<string> }) {
   const sp = labelled ? SPEAKER_RE.exec(text) : null;
   if (!sp) return <span>{text}</span>;
-  return <span><span className="font-semibold text-stone-800">{sp[1]}:</span> {sp[2]}</span>;
+  const role = !firstSeen.has(sp[1]) ? roles.get(sp[1])?.role : undefined;
+  firstSeen.add(sp[1]);
+  return (
+    <span>
+      <span className="font-semibold text-stone-800">{sp[1]}</span>
+      {role && <span className="font-normal text-stone-500"> ({role})</span>}
+      <span className="font-semibold text-stone-800">:</span> {sp[2]}
+    </span>
+  );
 }
 
 /** Where an enhanced transcript came from. (Who spoke, and for how long, is in the summary's details.) */

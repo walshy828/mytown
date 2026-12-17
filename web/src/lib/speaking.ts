@@ -113,25 +113,81 @@ export function voicesFor(lines: SpeakerLine[], windows: Window[], endSec?: numb
 
 export const isUnidentified = (speaker: string) => /^Speaker \d+$/.test(speaker);
 
-export type ItemVoices = { voices: { name: string; seconds: number }[]; others: boolean };
+export type ItemVoices = { voices: { name: string; seconds: number; role?: string | null }[]; others: boolean };
 
 /** Top 3 named speakers with at least 30 s in the item; `others` when unidentified voices spoke 30 s or more. */
-export function mainVoices(lines: SpeakerLine[], windows: Window[], endSec?: number): ItemVoices {
+export function mainVoices(lines: SpeakerLine[], windows: Window[], endSec?: number, roles?: Map<string, SpeakerRole>): ItemVoices {
   const all = voicesFor(lines, windows, endSec);
-  const voices = all.filter((v) => !isUnidentified(v.speaker) && v.seconds >= 30).slice(0, 3).map((v) => ({ name: v.speaker, seconds: v.seconds }));
+  const voices = all.filter((v) => !isUnidentified(v.speaker) && v.seconds >= 30).slice(0, 3)
+    .map((v) => ({ name: v.speaker, seconds: v.seconds, role: roles?.get(v.speaker)?.role ?? null }));
   const others = all.filter((v) => isUnidentified(v.speaker)).reduce((n, v) => n + v.seconds, 0) >= 30;
   return { voices, others };
 }
 
-export type SpeakerStat = { label: string; name: string | null; seconds: number | null; turns: number | null };
-export type WhoData = { named: { name: string; seconds: number }[]; unknownCount: number; unknownSeconds: number };
+/** What a speaker was at this meeting (worker/towndigest/speaker_roles.py): chair, member, liaison of this board;
+ * staff; a member of another board; the applicant's side; the public; other. */
+export type RoleKind = "chair" | "member" | "liaison" | "staff" | "official_guest" | "applicant" | "public" | "other";
+export type SpeakerStat = {
+  label: string; name: string | null; seconds: number | null; turns: number | null;
+  role?: string | null; role_kind?: RoleKind | null; role_source?: string | null;
+};
+export type SpeakerRole = { role: string; kind: RoleKind };
+export type WhoData = { named: { name: string; seconds: number; role?: string | null }[]; unknownCount: number; unknownSeconds: number };
+
+/** Transcript label ("Kathryn Cook") → the role that speaker had at this meeting. */
+export function speakerRoles(speakers: Record<string, SpeakerStat> | undefined | null): Map<string, SpeakerRole> {
+  const out = new Map<string, SpeakerRole>();
+  for (const s of Object.values(speakers ?? {})) {
+    if (s.role && !out.has(s.label)) out.set(s.label, { role: s.role, kind: (s.role_kind ?? "other") as RoleKind });
+  }
+  return out;
+}
+
+/** Groups for "Who's speaking", in this order; icons are identity, not status (docs/visual-language.md). */
+export const ROLE_GROUPS: { key: string; kinds: RoleKind[]; label: string; icon: "Gavel" | "Briefcase" | "Landmark" | "Building" | "House" | "Circle" }[] = [
+  { key: "board", kinds: ["chair", "member", "liaison"], label: "The board", icon: "Gavel" },
+  { key: "staff", kinds: ["staff"], label: "Staff", icon: "Briefcase" },
+  { key: "guests", kinds: ["official_guest"], label: "From other boards", icon: "Landmark" },
+  { key: "applicant", kinds: ["applicant"], label: "Applicants and their teams", icon: "Building" },
+  { key: "public", kinds: ["public"], label: "Residents and the public", icon: "House" },
+  { key: "other", kinds: ["other"], label: "Others", icon: "Circle" },
+];
+
+export type SpeakerGroup = { key: string; label: string; icon: string; people: { name: string; role: string | null; seconds: number }[] };
+
+/** Named speakers grouped by role (board first: chair, vice-chair, then by talk time); one row per person even when
+ * the diarizer split them in two. `noRole`: named but no role known; `unknown*`: speakers without a name. */
+export function speakerGroups(speakers: Record<string, SpeakerStat> | undefined | null):
+  { groups: SpeakerGroup[]; noRole: SpeakerGroup["people"]; unknownCount: number; unknownSeconds: number } | null {
+  const all = Object.values(speakers ?? {});
+  if (!all.length) return null;
+  const byName = new Map<string, { name: string; role: string | null; kind: RoleKind | null; seconds: number }>();
+  for (const s of all) {
+    if (!s.name) continue;
+    const cur = byName.get(s.name);
+    if (cur) { cur.seconds += s.seconds ?? 0; if (!cur.role && s.role) { cur.role = s.role; cur.kind = s.role_kind ?? "other"; } }
+    else byName.set(s.name, { name: s.name, role: s.role ?? null, kind: s.role ? (s.role_kind ?? "other") : null, seconds: s.seconds ?? 0 });
+  }
+  const rank = (p: { kind: RoleKind | null; role: string | null }) =>
+    p.kind === "chair" ? 0 : /^vice/i.test(p.role ?? "") ? 1 : p.kind === "member" ? 2 : 3;
+  const people = [...byName.values()];
+  const groups = ROLE_GROUPS.map((g) => ({
+    key: g.key, label: g.label, icon: g.icon,
+    people: people.filter((p) => p.kind && g.kinds.includes(p.kind))
+      .sort((a, b) => (g.key === "board" ? rank(a) - rank(b) : 0) || b.seconds - a.seconds)
+      .map(({ name, role, seconds }) => ({ name, role, seconds })),
+  })).filter((g) => g.people.length);
+  const noRole = people.filter((p) => !p.kind).sort((a, b) => b.seconds - a.seconds).map(({ name, seconds }) => ({ name, role: null, seconds }));
+  const unknown = all.filter((s) => !s.name);
+  return { groups, noRole, unknownCount: unknown.length, unknownSeconds: unknown.reduce((n, s) => n + (s.seconds ?? 0), 0) };
+}
 
 /** Whole-meeting totals from `meta.speakers`: named speakers with a minute or more, and the unidentified lumped. */
 export function whoSpoke(speakers: Record<string, SpeakerStat> | undefined | null): WhoData | null {
   const all = Object.values(speakers ?? {});
   if (!all.length) return null;
   const named = all.filter((s) => s.name && (s.seconds ?? 0) >= 60)
-    .map((s) => ({ name: s.name as string, seconds: s.seconds ?? 0 })).sort((a, b) => b.seconds - a.seconds);
+    .map((s) => ({ name: s.name as string, seconds: s.seconds ?? 0, role: s.role ?? null })).sort((a, b) => b.seconds - a.seconds);
   const unknown = all.filter((s) => !s.name);
   return { named, unknownCount: unknown.length, unknownSeconds: unknown.reduce((n, s) => n + (s.seconds ?? 0), 0) };
 }

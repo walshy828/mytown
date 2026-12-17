@@ -181,3 +181,85 @@ def test_spelling_parentheses_and_department_titles():
     assert sr.resolve("Karina Quinn", seats, 7) is None
     assert sr.resolve("Keith Lavoie", seats, 1)["role"] == "Asst. School Superintendent"
     assert sr.resolve("Tom Truong (Planning)", seats, 7)["role"] == "Member"
+
+
+def test_minutes_seats_give_staff_titles_and_the_meeting_chair_db(settings):  # noqa: F811
+    town = load_town(ROOT / "towns" / "southborough-ma.yaml")
+    with db.connect(settings.database_url) as conn:
+        m, early, pb = _setup(conn, town)
+        sb = conn.execute("SELECT id FROM boards WHERE town_slug=%s AND slug='select-board'", (town.slug,)).fetchone()["id"]
+        # minutes of an older meeting (before any roster): members with roles, staff with titles
+        conn.execute("INSERT INTO documents (town_slug, source_id, kind, external_key, url, content_hash, body, meeting_id) "
+                     "VALUES (%s,'agendacenter','minutes','min:early','u','h1',%s,%s)",
+                     (town.slug, "Members present: Chair Tom Truong and Member Lisa Braccio. Also present: Town "
+                      "Planner Karina Quinn, and Ann Roy, Select Board. Call to order", early))
+        conn.commit()
+        seats = sr.seats_on(conn, town.slug, date(2025, 6, 1), pb)
+        assert sr.resolve("Tom Truong", seats, pb)["role"] == "Chair"             # the minutes of that meeting
+        assert sr.resolve("Tom Truong", seats, pb)["role_source"] == "minutes"
+        q = sr.resolve("Karina Quinn", seats, pb)
+        assert (q["role"], q["role_kind"]) == ("Town Planner", "staff")
+        assert sr.resolve("Ann Roy", seats, pb)["role_kind"] == "official_guest"
+        assert sr.board_seats(conn, town.slug, pb, date(2025, 6, 1))[0] == {"name": "Tom Truong", "role": "Chair"}
+        # more than MINUTES_WINDOW_DAYS later those minutes no longer count; the roster in effect does
+        seats = sr.seats_on(conn, town.slug, date(2026, 10, 1), pb)
+        assert sr.resolve("Karina Quinn", seats, pb) is None
+        assert sr.resolve("Lisa Braccio", seats, pb)["role"] == "Chair"
+        # minutes of one board say nothing at another board's meeting
+        assert sr.resolve("Karina Quinn", sr.seats_on(conn, town.slug, date(2025, 6, 1), sb), sb) is None
+
+
+def test_list_heading_loses_to_a_real_title():
+    seats = [seat("Greg", "Martineau", 5, title="Administration", source="minutes") | {"also": True, "generic": True},
+             seat("Greg", "Martineau", 10, title="Ex-Officio - School Superintendent", elected=False),
+             seat("Rebecca", "Pellegrino", 5, title="Administration", source="minutes") | {"also": True, "generic": True}]
+    assert sr.resolve("Greg Martineau", seats, 5)["role"] == "School Superintendent"
+    assert sr.resolve("Rebecca Pellegrino", seats, 5)["role"] == "Administration"
+
+
+def _out_with(texts):
+    return {"meeting_id": 7, "video_id": "vid", "speakers": {k: {"seconds": 300, "turns": 3, "first_s": i}
+                                                            for i, k in enumerate(texts)},
+            "segments": [{"s": i, "spk": k, "text": t} for i, (k, t) in enumerate(texts.items())]}
+
+
+def test_agent_roles_need_their_own_quote():
+    out = _out_with({"S0": "Good evening, I'm Bob Smith, the engineer for the applicant with BSC Group.",
+                     "S1": "I live on Main Street and I have a question about traffic.",
+                     "S2": "Thank you Lisa."})
+    sugg = {"video_id": "vid", "speakers": {
+        "S0": {"name": "Bob Smith", "confidence": "high", "quote": "I'm Bob Smith", "role": "Engineer for the applicant (BSC Group)",
+               "role_kind": "applicant", "role_quote": "the engineer for the applicant with BSC Group"},
+        "S1": {"name": None, "confidence": "high", "quote": "", "role": "Resident, Main Street", "role_kind": "public",
+               "role_quote": "I live on Main Street"},
+        "S2": {"name": "Lisa Braccio", "confidence": "high", "quote": "Thank you Lisa", "role": "Chair",
+               "role_kind": "chair", "role_quote": "Thank you Lisa"}}}
+    kept, problems = sv.validate_suggestions(sugg, out, ["Lisa Braccio (Chair)"])
+    assert kept["S0"]["role"] == "Engineer for the applicant (BSC Group)"
+    assert kept["S1"] == {"name": None, "confidence": "high", "quote": "", "role": "Resident, Main Street",
+                          "role_kind": "public", "role_quote": "I live on Main Street"}
+    assert "role" not in kept["S2"] and kept["S2"]["name"] == "Lisa Braccio"          # chair is the rosters' to say
+    assert problems == ["S2: role_kind must be one of applicant, public, staff, official_guest, other"]
+    bad = {"video_id": "vid", "speakers": {"S1": {"confidence": "high", "role": "Resident", "role_quote": "I live in Boston"}}}
+    assert sv.validate_suggestions(bad, out, [])[0] == {}
+
+
+def test_agent_roles_fill_only_empty_slots_off_the_rosters(tmp_path):
+    out = _out_with({"S0": "a", "S1": "b", "S2": "c", "S3": "d"})
+    path = tmp_path / "names.json"
+    path.write_text(json.dumps({"S2": {"name": "Ann Roy", "role": "Abutter"}, "S3": "Lisa Braccio"}))
+    kept = {"S0": {"name": "Bob Smith", "confidence": "high", "quote": "x", "role": "Engineer for the applicant",
+                   "role_kind": "applicant", "role_quote": "q"},
+            "S1": {"name": None, "confidence": "high", "quote": "", "role": "Resident", "role_kind": "public", "role_quote": "q"},
+            "S2": {"name": None, "confidence": "high", "quote": "", "role": "Resident", "role_kind": "public", "role_quote": "q"},
+            "S3": {"name": None, "confidence": "high", "quote": "", "role": "Resident", "role_kind": "public", "role_quote": "q"}}
+    res = sv.apply_suggestions(kept, path, out, None, roster_role=lambda n: sr.resolve(n, SEATS, 7))
+    names = json.loads(path.read_text())
+    assert names["S0"] == {"name": "Bob Smith", "role": "Engineer for the applicant", "role_kind": "applicant",
+                           "role_source": "agent"}
+    assert names["S1"] == {"role": "Resident", "role_kind": "public", "role_source": "agent"}
+    assert names["S2"] == {"name": "Ann Roy", "role": "Abutter"}                     # yours stays
+    assert names["S3"] == "Lisa Braccio"                                              # the rosters know her
+    assert any("rosters say Chair" in x for x in res["skipped"])
+    _, roles = sr.split_names(names)
+    assert roles["S0"]["role_source"] == "agent" and roles["S2"]["role_source"] == "editor"
