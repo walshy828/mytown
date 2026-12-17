@@ -31,7 +31,8 @@
   towndigest digest --town X [--end 2026-12-05] [--no-push]   weekly digest + topic updates (+ ntfy push)
   towndigest catalog --town X [--export DIR] [--import FILE...]   document catalog counts and model triage hand-off
   towndigest cards --town X --export DIR [--doc ID] [--doc-type T] [--high-value]   document cards (Pass A) hand-off
-  towndigest cards --town X --export-chunk DIR [--format canonical|gemini|openai|grok] [--max-files N] [--skip-low-ocr]
+  towndigest cards --town X --export-chunk DIR [--format canonical|chat|gemini|openai|grok] [--max-files N] [--skip-low-ocr]
+                                           [--max-chars N] [--split-chars N]
                                            self-contained JSONL chunk + prompt for external APIs / agents
   towndigest cards --validate FILE... [--manifest FILE]   check card-out or JSONL output files (schema, pages, quotes)
   towndigest cards --town X --import FILE... [--manifest FILE] [--provider P] [--model M]   store checked document cards
@@ -43,6 +44,9 @@
                                            enhanced transcripts: jobs for tools/mac-transcribe (Whisper + speakers on a Mac)
   towndigest transcribe --compare FILE...  side by side with the YouTube captions (compare-*.md, names-*.json)
   towndigest transcribe --town X --import FILE... [--names NAMES.json] | --restore VIDEO_ID
+  towndigest transcribe --town X --speakers FILE...            match voices with people already named, prefill names, write the agent's digest
+  towndigest transcribe --town X --apply-suggestions FILE...   check the agent's speakers-out files and fill the names file
+  towndigest transcribe --town X --enroll-all | --voices | --forget NAME     the voice library (docs/manual-processes.md)
   towndigest extract <file-or-url>         text of a PDF, OCR'ing scanned pages (JSON)
   towndigest extract --missing --town X [--dry-run]   re-read stored PDFs that came back (nearly) empty
   towndigest ocr-worker [--jobs N] [--page-threads M] [--once]   read the download queue (what the ocr service runs)
@@ -90,8 +94,10 @@ def main(argv: list[str] | None = None) -> int:
     cd.add_argument("--export", metavar="DIR", help="write card-in-<doc>-<part>.md tasks for parts without a current card")
     cd.add_argument("--export-chunk", metavar="DIR",
                     help="write a self-contained JSONL chunk (cards-chunk.jsonl + cards-prompt.md) for an external API/agent")
-    cd.add_argument("--format", choices=["canonical", "gemini", "openai", "grok"], default="canonical",
-                    help="JSONL request format for --export-chunk (default: canonical)")
+    cd.add_argument("--format", choices=["canonical", "chat", "gemini", "openai", "grok"], default="canonical",
+                    help="JSONL request format for --export-chunk (default: canonical; chat = web chat upload + paste)")
+    cd.add_argument("--max-chars", type=int, help="with --export-chunk: stop after this many characters of text")
+    cd.add_argument("--split-chars", type=int, help="with --export-chunk: split into cards-chunk-01.jsonl, -02, ... of at most this many characters")
     cd.add_argument("--doc", type=int, action="append", default=[], help="only this document id (repeatable)")
     cd.add_argument("--doc-type", help="only catalog documents of this type")
     cd.add_argument("--high-value", action="store_true", help="only must-read documents")
@@ -128,6 +134,13 @@ def main(argv: list[str] | None = None) -> int:
     tr.add_argument("--compare", nargs="+", metavar="FILE", help="transcribe-out files to compare with the YouTube captions")
     tr.add_argument("--import", dest="imports", nargs="+", metavar="FILE", help="transcribe-out files to store")
     tr.add_argument("--names", metavar="FILE", help='speaker names for --import: {"SPEAKER_00": "Kathryn Cook", ...}')
+    tr.add_argument("--speakers", nargs="+", metavar="FILE",
+                    help="transcribe-out files: match voices with the library, prefill names-*.json, write speakers-in-*.md")
+    tr.add_argument("--apply-suggestions", nargs="+", metavar="FILE", help="speakers-out-*.json from the agent: check and apply")
+    tr.add_argument("--min-confidence", choices=["high", "medium"], default="high", help="with --apply-suggestions")
+    tr.add_argument("--enroll-all", action="store_true", help="store the voices of every imported transcript that has names")
+    tr.add_argument("--voices", action="store_true", help="list the people in the voice library")
+    tr.add_argument("--forget", metavar="NAME", help="remove a person from the voice library")
     tr.add_argument("--restore", metavar="VIDEO_ID", help="remove the enhanced transcript of this video; show YouTube's again")
     sp = sub.add_parser("school-posts", help="school newsletters: export for an agent, validate, import; build the Five")
     sp.add_argument("--town")
@@ -475,6 +488,7 @@ def main(argv: list[str] | None = None) -> int:
                 written = cards.export_chunk(conn, town.slug, town.name, Path(a.export_chunk), fmt=a.format,
                                              model=a.model, doc_ids=a.doc or None, doc_type=a.doc_type,
                                              high_value=a.high_value, limit=a.limit, max_files=a.max_files,
+                                             max_chars=a.max_chars, split_chars=a.split_chars,
                                              skip_low_ocr=a.skip_low_ocr, redo=a.redo)
                 out["chunk_file"] = str(Path(a.export_chunk) / cards.CHUNK_FILE)
                 out["prompt_file"] = str(Path(a.export_chunk) / cards.CHUNK_PROMPT)
@@ -525,7 +539,7 @@ def main(argv: list[str] | None = None) -> int:
         with db.connect(settings.database_url) as conn:
             if a.compare:
                 out["compared"] = [str(et.compare(conn, Path(f))) for f in a.compare]
-            if a.export or a.imports or a.restore:
+            if a.export or a.imports or a.restore or a.speakers or a.apply_suggestions or a.enroll_all or a.voices or a.forget:
                 town = towns.get(a.town or "")
                 if town is None:
                     print("transcribe needs --town for --export, --import and --restore", file=sys.stderr)
@@ -545,6 +559,20 @@ def main(argv: list[str] | None = None) -> int:
                                                  names=names))
                 if a.restore:
                     out.update(et.restore_youtube(conn, town.slug, a.restore))
+                if a.speakers or a.apply_suggestions or a.enroll_all or a.voices or a.forget:
+                    from . import speaker_voices as sv
+                    if a.speakers:
+                        out["speakers"] = [sv.prepare(conn, town.slug, Path(f)) for f in a.speakers]
+                    if a.apply_suggestions:
+                        out["suggestions"] = [sv.check_suggestions(conn, town.slug, Path(f),
+                                                                   Path(a.names) if a.names else None, a.min_confidence)
+                                              for f in a.apply_suggestions]
+                    if a.enroll_all:
+                        out.update(sv.enroll_all(conn, town.slug, settings.data_dir))
+                    if a.voices:
+                        out["voices"] = sv.voices_summary(conn, town.slug)
+                    if a.forget:
+                        out["forgotten_samples"] = sv.forget(conn, town.slug, a.forget)
             elif not a.compare:
                 print("transcribe needs --export, --compare, --import or --restore", file=sys.stderr)
                 return 2

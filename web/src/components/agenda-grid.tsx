@@ -11,7 +11,8 @@ import { bodyKey, otherTown } from "@/lib/calendar";
 export type AgendaEntry = {
   date: string; body: string | null;
   meeting?: { href: string; canceled: boolean; important: boolean; minor: boolean };
-  items: { what: string; href: string }[];
+  /** `decision`: a decision due that day (Gavel), else a deadline (Clock). */
+  items: { what: string; href: string; decision?: boolean }[];
 };
 
 function weekOf(date: string) {
@@ -23,7 +24,7 @@ function weekOf(date: string) {
 function Tile({ e }: { e: AgendaEntry }) {
   const d = new Date(e.date + "T12:00:00");
   const m = e.meeting;
-  const what = e.items.map((x) => x.what).join("; ");
+  const what = e.items.map((x) => (x.decision ? `Decision: ${x.what}` : x.what)).join("; ");
   const title = `${e.body ?? "Deadline"}, ${fmtDate(e.date, { weekday: "short", month: "short", day: "numeric" })}${m?.canceled ? " (canceled)" : ""}${what ? `: ${what}` : ""}`;
   const face = (
     <>

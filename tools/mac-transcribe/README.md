@@ -37,7 +37,8 @@ tools/mac-transcribe/.venv/bin/python tools/mac-transcribe/transcribe.py data/en
 # 3. check it: compare-*.md (side by side with YouTube, names spelled right, speakers and their first lines)
 worker/.venv/bin/towndigest transcribe --compare data/enhanced-transcripts/batch/transcribe-out-*.json
 
-# 4. name the speakers you recognise in names-<meeting>-<video>.json, e.g. {"SPEAKER_03": "Kathryn Cook"}
+# 4. name the speakers: `towndigest transcribe --speakers OUT.json` (voice match + digest), see docs/manual-processes.md.
+#    Or by hand: name the speakers you recognise in names-<meeting>-<video>.json, e.g. {"SPEAKER_03": "Kathryn Cook"}
 #    (leave others empty: they show as "Speaker 4"), then store it
 worker/.venv/bin/towndigest transcribe --town southborough-ma --import data/enhanced-transcripts/batch/transcribe-out-1599-*.json \
     --names data/enhanced-transcripts/batch/names-1599-1FcL2FTZbw8.json

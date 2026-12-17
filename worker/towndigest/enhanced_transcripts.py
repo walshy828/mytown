@@ -258,7 +258,9 @@ def import_outputs(conn, town_slug: str, data_dir: Path, files: list[Path],
             conn.execute("DELETE FROM doc_chunks WHERE document_id=%s", (yt["id"],))   # search uses the new text
             conn.execute("DELETE FROM doc_chunk_state WHERE document_id=%s", (yt["id"],))
         conn.commit()
-        res["imported"].append({"doc_id": doc_id, "status": status, "meeting_id": mid, "video_id": vid,
+        from . import speaker_voices
+        enrolled = speaker_voices.enroll(conn, town_slug, out, {k: v["name"] for k, v in labels.items()})
+        res["imported"].append({"doc_id": doc_id, "voices_enrolled": len(enrolled), "status": status, "meeting_id": mid, "video_id": vid,
                                 "replaces": meta["replaces"], "turns": len(out["segments"]),
                                 "speakers": {v["label"]: v["seconds"] for v in labels.values()}})
     return res

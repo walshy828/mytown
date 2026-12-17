@@ -41,12 +41,12 @@ async function Overview() {
       <UnderRadar research={research} />
 
       <div className="grid gap-12 lg:grid-cols-3">
-        <Section title="Decisions coming up" action={<MoreLink href="/decisions">All decisions</MoreLink>} className="lg:col-span-2">
+        <Section title="Decisions coming up" action={<MoreLink href="/calendar">Calendar</MoreLink>} className="lg:col-span-2">
           <p className="-mt-1 mb-3 text-sm text-stone-500">{research ? "Ranked by importance: priority of the topic, Select Board goals, money at stake and who decides." : "The decisions most worth watching, with who decides and what comes next."}</p>
           <Decisions limit={research ? 8 : 4} research={research} />
         </Section>
         <div className="space-y-10">
-          <Section title="Meetings this week" action={<MoreLink href="/decisions">Calendar</MoreLink>}>
+          <Section title="Meetings this week" action={<MoreLink href="/calendar">Calendar</MoreLink>}>
             <Upcoming />
           </Section>
           <Section title="Ways to help" action={<MoreLink href="/involved">Get involved</MoreLink>}>
@@ -79,7 +79,7 @@ async function Overview() {
           </Section>
         </>
       ) : (
-        <Section title="Recently decided" action={<MoreLink href="/decisions">More</MoreLink>}>
+        <Section title="Recently decided" action={<MoreLink href="/calendar#votes">More</MoreLink>}>
           <Votes limit={5} />
         </Section>
       )}

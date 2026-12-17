@@ -6,79 +6,59 @@ import { Empty, fmtDate, Loading, PageHeader, Section } from "@/components/ui";
 import { Help } from "@/components/help";
 import { BodyIcon, GoalTag, Icon } from "@/components/visual";
 import { More } from "@/components/more";
-import { AgendaGrid } from "@/components/agenda-grid";
+import { AgendaGrid, type AgendaEntry } from "@/components/agenda-grid";
 import { bodyKey, itemKey, otherTown, restatesRow } from "@/lib/calendar";
 import { tidy } from "@/lib/dates";
 import { getMeetings } from "@/lib/data";
 import { getDeadlines, getRecentVotes } from "@/lib/dashboard";
 import { getRankedDecisions, type RankedDecision } from "@/lib/priority";
-import { SearchBox } from "@/components/search-box";
-import { ItemHits, Pager, WholeSiteLink } from "@/components/search-results";
-import { searchItems, sectionQuery } from "@/lib/search";
 import { getView } from "@/lib/view";
 
-export const metadata = { title: "Decisions" };
+export const metadata = { title: "Calendar" };
 
-export default function DecisionsPage({ searchParams }: PageProps<"/decisions">) {
+/**
+ * What's coming up: every board's meetings week by week, with the decisions and deadlines meeting summaries put on
+ * each day. Took over the calendar, the decisions ahead and the recent votes of the old Decisions page
+ * (docs/headlines-and-navigation-design.md). Dated decisions sit on their day; undated ones get their own list.
+ */
+export default function CalendarPage({ searchParams }: PageProps<"/calendar">) {
   return (
     <Suspense fallback={<Loading />}>
-      <Decisions searchParams={searchParams} />
+      <CalendarView searchParams={searchParams} />
     </Suspense>
   );
 }
 
-const ITEMS_PER_PAGE = 25;
-
-async function Decisions({ searchParams }: { searchParams: PageProps<"/decisions">["searchParams"] }) {
+async function CalendarView({ searchParams }: { searchParams: PageProps<"/calendar">["searchParams"] }) {
   const [view, sp] = await Promise.all([getView(), searchParams]);
   const deep = view === "research";
-  const query = sectionQuery(sp);
   const grid = sp.cal === "grid";
-  const header = (
-    <>
-      <PageHeader title="Decisions"
-        intro={<>What&apos;s being decided, who decides, and when, grouped by topic with the most important first.{" "}
-          <Help label="How importance is weighed">How high a priority the topic is, whether it&apos;s a Select Board goal, the money at stake, and which body decides.</Help></>}
-        search={<SearchBox action="/decisions" defaultValue={query} label="Search decisions and votes"
-          placeholder="Search decisions and votes, past and coming up" />} />
-    </>
-  );
-  if (query) {
-    const page = Math.max(0, Math.floor(Number(sp.page) || 0));
-    const { hits, total } = await searchItems(query, "decisions", { limit: ITEMS_PER_PAGE, offset: page * ITEMS_PER_PAGE });
-    const href = (n: number) => `/decisions?${new URLSearchParams({ q: query, ...(n ? { page: String(n) } : {}) })}`;
-    return (
-      <div className="space-y-6">
-        {header}
-        <p className="text-sm text-stone-600">
-          {total} decision{total === 1 ? "" : "s"} and vote{total === 1 ? "" : "s"} mention <strong>{query}</strong>, newest first ·{" "}
-          <Link href="/decisions" className="text-[var(--brand)] hover:underline">clear</Link>
-        </p>
-        {hits.length ? <ItemHits hits={hits} view={view} /> : <Empty>No decisions or votes in the meeting summaries mention {query}.</Empty>}
-        <Pager page={page} pages={Math.ceil(total / ITEMS_PER_PAGE)} href={href} />
-        <WholeSiteLink q={query} />
-      </div>
-    );
-  }
+  const decisions = await getRankedDecisions(90);
+  const undated = decisions.filter((r) => !r.item.decision.decide_by);
   return (
     <div className="space-y-8">
-      {header}
+      <PageHeader title="Calendar"
+        intro={<>Every board&apos;s meetings for the coming weeks, with the decisions and deadlines due on each day.{" "}
+          <Help label="Where the dates come from">Meetings come from the town&apos;s posted agendas and calendar. Decisions and deadlines come from what
+            was said at earlier meetings, so a date can move: open the meeting to see the source.</Help></>} />
       {grid ? (
         <>
-          <Section title="Decisions ahead, most important first"><Open research={deep} /></Section>
-          <Section title="Calendar by board and week" action={<CalendarToggle grid={grid} />}><Calendar deep={deep} grid={grid} /></Section>
+          <Section title="By board and week" action={<CalendarToggle grid={grid} />}>
+            <Calendar deep={deep} grid={grid} decisions={decisions} />
+          </Section>
+          <Section title="Decisions without a date yet" id="undated"><Undated rows={undated} research={deep} /></Section>
         </>
       ) : (
         <div className="grid gap-10 lg:grid-cols-5">
-          <Section title="Decisions ahead, most important first" className="lg:col-span-3">
-            <Open research={deep} />
+          <Section title="Coming up" className="lg:col-span-3" action={<CalendarToggle grid={grid} />}>
+            <Calendar deep={deep} grid={grid} decisions={decisions} />
           </Section>
-          <Section title="Calendar" className="lg:col-span-2" action={<CalendarToggle grid={grid} />}>
-            <Calendar deep={deep} grid={grid} />
+          <Section title="Decisions without a date yet" id="undated" className="lg:col-span-2">
+            <Undated rows={undated} research={deep} />
           </Section>
         </div>
       )}
-      <Section title={deep ? "Votes in the last 90 days" : "Recent votes"}>
+      <Section title={deep ? "Votes in the last 90 days" : "Recent votes"} id="votes">
         <Votes days={deep ? 90 : 30} />
       </Section>
     </div>
@@ -86,19 +66,19 @@ async function Decisions({ searchParams }: { searchParams: PageProps<"/decisions
 }
 
 /**
- * Upcoming decisions grouped by topic, the topic with the most important decision first. Inside a group: dated
- * decisions soonest first, then the ones with no date yet. A topic with many (the budget) shows two and opens the rest
- * in place, so one busy topic doesn't push every other one off the screen.
+ * Decisions with no date yet, grouped by topic, the topic with the most important decision first. A topic with many
+ * (the budget) shows two and opens the rest in place, so one busy topic doesn't push every other one off the screen.
  */
-async function Open({ research }: { research: boolean }) {
-  const rows = await getRankedDecisions(90);
-  if (!rows.length) return <Empty>No upcoming decisions found in summarized meetings yet.</Empty>;
+function Undated({ rows, research }: { rows: RankedDecision[]; research: boolean }) {
+  if (!rows.length) return <Empty>Every decision ahead has a date; see the calendar.</Empty>;
   const groups = new Map<string, RankedDecision[]>();
-  for (const r of rows) groups.set(r.item.topic_id || `item:${r.meeting_id}:${r.idx}`, [...(groups.get(r.item.topic_id || `item:${r.meeting_id}:${r.idx}`) ?? []), r]);
-  const byDate = (a: RankedDecision, b: RankedDecision) =>
-    (a.item.decision.decide_by ?? "9999").localeCompare(b.item.decision.decide_by ?? "9999") || b.importance - a.importance;
-  const list = [...groups.values()].map((g) => g.sort(byDate));
-  const shown = research ? list : list.slice(0, 8);
+  for (const r of rows) {
+    const k = r.item.topic_id || `item:${r.meeting_id}:${r.idx}`;
+    groups.set(k, [...(groups.get(k) ?? []), r]);
+  }
+  const list = [...groups.values()].map((g) => g.sort((a, b) => b.importance - a.importance))
+    .sort((a, b) => b[0].importance - a[0].importance);
+  const shown = research ? list : list.slice(0, 6);
   const card = (g: RankedDecision[], i: number) => {
     if (g.length === 1) return <DecisionRow key={i} r={g[0]} research={research} />;
     const head = g[0], first = research ? g : g.slice(0, 2);
@@ -125,17 +105,13 @@ async function Open({ research }: { research: boolean }) {
     <>
       <ol className="space-y-3">{shown.map(card)}</ol>
       {!research && (
-        <More count={list.length - shown.length} noun="topics with decisions ahead">
+        <More count={list.length - shown.length} noun="more topics with decisions ahead">
           <ol className="space-y-3">{list.slice(shown.length).map(card)}</ol>
         </More>
       )}
     </>
   );
 }
-
-/** One row per body per day: its meeting (if any) and everything summaries say happens there that day. */
-type Day = { date: string; body: string | null; meeting?: { href: string; canceled: boolean; important: boolean; minor: boolean };
-  items: { what: string; href: string }[] };
 
 function weekOf(date: string) {
   const d = new Date(date + "T12:00:00");
@@ -147,15 +123,16 @@ function CalendarToggle({ grid }: { grid: boolean }) {
   const cls = (on: boolean) => `inline-flex items-center gap-1 rounded-md px-2 py-0.5 ${on ? "bg-[var(--brand)] text-white" : "text-[var(--brand)] hover:underline"}`;
   return (
     <span className="inline-flex items-center gap-1 text-xs" role="group" aria-label="Calendar layout">
-      <Link href="/decisions" className={cls(!grid)} aria-pressed={!grid}><Icon name="ListChecks" size={13} />List</Link>
-      <Link href="/decisions?cal=grid" className={cls(grid)} aria-pressed={grid}><Icon name="CalendarDays" size={13} />By board</Link>
+      <Link href="/calendar" className={cls(!grid)} aria-pressed={!grid}><Icon name="ListChecks" size={13} />List</Link>
+      <Link href="/calendar?cal=grid" className={cls(grid)} aria-pressed={grid}><Icon name="CalendarDays" size={13} />By board</Link>
     </span>
   );
 }
 
-async function Calendar({ deep, grid }: { deep: boolean; grid: boolean }) {
+/** One row per body per day: its meeting (if any) and everything summaries say is decided or due there that day. */
+async function Calendar({ deep, grid, decisions }: { deep: boolean; grid: boolean; decisions: RankedDecision[] }) {
   const [meetings, deadlines] = await Promise.all([getMeetings(0, deep ? 60 : 42), getDeadlines()]);
-  const days = new Map<string, Day>();
+  const days = new Map<string, AgendaEntry>();
   const day = (date: string, body: string | null) => {
     const k = `${date}|${bodyKey(body) || "?"}`;
     if (!days.has(k)) days.set(k, { date, body, items: [] });
@@ -165,7 +142,21 @@ async function Calendar({ deep, grid }: { deep: boolean; grid: boolean }) {
   for (const m of meetings)
     day(m.meeting_date, m.board).meeting = { href: `/meetings/${m.id}`, canceled: m.status === "canceled", important: m.priority <= 1,
                                              minor: m.status === "canceled" || m.priority > 2 };
+  // Dated decisions first, so a deadline that restates one becomes its decision rather than a second line.
+  // Meetings are posted a week or two ahead; decisions and deadlines reach further, so the window is fixed.
+  const until = new Date(Date.now() + (deep ? 60 : 42) * 864e5).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  for (const r of [...decisions].sort((a, b) => b.importance - a.importance)) {
+    const date = r.item.decision.decide_by;
+    if (!date || date > until) continue;
+    // "Select Board (budget vote), then Advisory Committee and Town Meeting": the day's row is the first body named.
+    const decider = (r.item.decision.decided_by_body ?? "").split(/,|;| then | \(/)[0].trim() || r.board;
+    const row = day(date, decider);
+    const what = r.item.title;
+    if (!row.items.some((x) => itemKey(x.what) === itemKey(what)))
+      row.items.push({ what, href: `/meetings/${r.meeting_id}${r.idx != null ? `?item=${r.idx}#item-${r.idx}` : ""}`, decision: true });
+  }
   for (const d of deadlines) {
+    if (d.date! > until) continue;
     const row = day(d.date!, d.body ?? null);
     // The same plan is often written down by several meetings in slightly different words: keep the first.
     const k = itemKey(d.what);
@@ -177,15 +168,23 @@ async function Calendar({ deep, grid }: { deep: boolean; grid: boolean }) {
   if (!entries.length) return <Empty>Nothing posted yet for the coming weeks.</Empty>;
 
   if (grid) return <AgendaGrid entries={entries} showMinor={deep} />;
-  const weeks = new Map<string, Day[]>();
+  const weeks = new Map<string, AgendaEntry[]>();
   for (const e of entries) weeks.set(weekOf(e.date), [...(weeks.get(weekOf(e.date)) ?? []), e]);
-  const item = (x: Day["items"][number], i: number) => (
-    <li key={i} className="flex gap-1.5"><Icon name="Clock" size={13} className="mt-[3px] text-[var(--status-attention)]" />
-      <Link href={x.href} className="hover:underline">{tidy(x.what)}</Link></li>
+  const item = (x: AgendaEntry["items"][number], i: number) => (
+    <li key={i} className="flex gap-1.5">
+      {x.decision
+        ? <Icon name="Gavel" size={13} className="mt-[3px] text-[var(--brand)]" label="Decision" />
+        : <Icon name="Clock" size={13} className="mt-[3px] text-[var(--status-attention)]" label="Deadline" />}
+      <Link href={x.href} className="hover:underline">
+        {x.decision && <span className="mr-1 font-medium text-stone-800">Decision:</span>}{tidy(x.what)}
+      </Link>
+    </li>
   );
   // A row folds away only when it is just a minor meeting: anything with items stays in view.
-  const isMinor = (e: Day) => !!e.meeting?.minor && !e.items.length;
-  const entry = (e: Day, i: number) => (
+  const isMinor = (e: AgendaEntry) => !!e.meeting?.minor && !e.items.length;
+  const entry = (e: AgendaEntry, i: number) => {
+    const items = [...e.items].sort((a, b) => Number(!!b.decision) - Number(!!a.decision));
+    return (
         <li key={i} className="flex items-baseline gap-3 px-3 py-2 text-sm">
           <span className="w-20 shrink-0 text-stone-500">{fmtDate(e.date)}</span>
           <span className="min-w-0 flex-1">
@@ -201,19 +200,20 @@ async function Calendar({ deep, grid }: { deep: boolean; grid: boolean }) {
                 {e.meeting?.canceled && <span className="ml-1.5 text-xs text-stone-400">canceled</span>}
               </span>
             </span>
-            {e.items.length > 0 && (
+            {items.length > 0 && (
               <>
-                <ul className="mt-1 space-y-0.5 pl-6 text-[13px] text-stone-600">{e.items.slice(0, 2).map(item)}</ul>
-                {e.items.length > 2 && (
-                  <More count={e.items.length - 2} noun={e.items.length - 2 === 1 ? "item" : "items"} className="pl-6 !mt-0.5 text-xs">
-                    <ul className="space-y-0.5 text-[13px] text-stone-600">{e.items.slice(2).map(item)}</ul>
+                <ul className="mt-1 space-y-0.5 pl-6 text-[13px] text-stone-600">{items.slice(0, 2).map(item)}</ul>
+                {items.length > 2 && (
+                  <More count={items.length - 2} noun={items.length - 2 === 1 ? "item" : "items"} className="pl-6 !mt-0.5 text-xs">
+                    <ul className="space-y-0.5 text-[13px] text-stone-600">{items.slice(2).map(item)}</ul>
                   </More>
                 )}
               </>
             )}
           </span>
         </li>
-  );
+    );
+  };
   return (
     <div className="space-y-5">
       {[...weeks.entries()].map(([wk, list]) => (

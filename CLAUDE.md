@@ -171,7 +171,9 @@ Docker: `towndigest transcribe --export DIR --meeting ID` (worker venv on the Ma
 transcript doc (source `enhanced-transcript`, `meta.caption_kind = 'whisper'`, `meta.speakers`) and marks the YouTube
 one `meta.superseded_by`; summaries, chunking and the meeting page skip superseded transcripts, and the YouTube
 adapter doesn't count the Whisper copy as another video. Prompt vocabulary: board members, agenda names,
-`towns/<slug>/vocabulary.yaml`. Runbook: [tools/mac-transcribe/README.md](tools/mac-transcribe/README.md).
+`towns/<slug>/vocabulary.yaml`. Speaker names: `transcribe --speakers` matches each speaker's voice fingerprint with people already named
+(`speaker_voices`, migration 0044, `worker/towndigest/speaker_voices.py`; import enrolls named speakers) and writes a short digest for one Haiku
+agent; `--apply-suggestions` checks its quotes. Whole runbook: [docs/manual-processes.md](docs/manual-processes.md). Runbook: [tools/mac-transcribe/README.md](tools/mac-transcribe/README.md).
 
 ## Asking questions (MCP server)
 
