@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { VoteRow } from "@/components/blocks";
 import { DecisionRow } from "@/components/decision-row";
 import { Empty, fmtDate, Loading, PageHeader, Section } from "@/components/ui";
 import { Help } from "@/components/help";
@@ -10,7 +9,7 @@ import { AgendaGrid, type AgendaEntry } from "@/components/agenda-grid";
 import { bodyKey, itemKey, otherTown, restatesRow } from "@/lib/calendar";
 import { tidy } from "@/lib/dates";
 import { getMeetings } from "@/lib/data";
-import { getDeadlines, getRecentVotes } from "@/lib/dashboard";
+import { getDeadlines } from "@/lib/dashboard";
 import { getRankedDecisions, type RankedDecision } from "@/lib/priority";
 import { getView } from "@/lib/view";
 
@@ -18,7 +17,8 @@ export const metadata = { title: "Calendar" };
 
 /**
  * What's coming up: every board's meetings week by week, with the decisions and deadlines meeting summaries put on
- * each day. Took over the calendar, the decisions ahead and the recent votes of the old Decisions page
+ * each day. Took over the calendar and the decisions ahead of the old Decisions page (its recent votes went to
+ * Headlines)
  * (docs/headlines-and-navigation-design.md). Dated decisions sit on their day; undated ones get their own list.
  */
 export default function CalendarPage({ searchParams }: PageProps<"/calendar">) {
@@ -58,9 +58,10 @@ async function CalendarView({ searchParams }: { searchParams: PageProps<"/calend
           </Section>
         </div>
       )}
-      <Section title={deep ? "Votes in the last 90 days" : "Recent votes"} id="votes">
-        <Votes days={deep ? 90 : 30} />
-      </Section>
+      <p className="text-sm text-stone-600">
+        <Icon name="Gavel" size={14} className="mr-1 inline text-stone-500" />Votes already taken are on{" "}
+        <Link href="/headlines?votes=1" className="text-[var(--brand)] hover:underline">Headlines, votes only</Link>.
+      </p>
     </div>
   );
 }
@@ -231,10 +232,4 @@ async function Calendar({ deep, grid, decisions }: { deep: boolean; grid: boolea
       ))}
     </div>
   );
-}
-
-async function Votes({ days }: { days: number }) {
-  const rows = await getRecentVotes(days);
-  if (!rows.length) return <Empty>No recorded votes in summarized meetings yet.</Empty>;
-  return <ul className="divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white px-4">{rows.map((r, i) => <VoteRow key={i} r={r} />)}</ul>;
 }

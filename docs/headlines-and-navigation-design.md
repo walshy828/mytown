@@ -1,9 +1,11 @@
 # Headlines, Calendar and the main menu (design, 2026-12-17)
 
-Status: step 1 built 2026-12-17 (menu, `/calendar`, `/decisions` redirect). Until Headlines exists, the top bar
-links **Meetings** (`/meetings`) in its place, `/decisions?q=` goes to `/search`, and recent votes sit at the bottom of
-`/calendar` (`#votes`). Step 2 built 2026-12-17 (`news_headline`, `towndigest headlines`, nightly step
-`headlines`). Step 3 open.
+Status: built 2026-12-17. Step 1: menu, `/calendar`, `/decisions` redirect. Step 2: `news_headline` on every summary
+(`ai/headlines.py`, `towndigest headlines`, nightly step `headlines`; 178 back-filled with Haiku). Step 3: `/headlines`
+(`web/src/lib/headlines.ts`), Today card, the meeting page opens with the news headline, Headlines in the top bar and
+the meeting archive (`/meetings`) under Reference → Records. Recent votes: Headlines → Votes only; `/decisions?q=` →
+`/headlines?q=`. Differences from the plan below: each day's meetings still waiting for a summary share one line
+(today's are in the Today card instead); the Today card shows three meetings in full and the rest as "Also meeting".
 
 ## Why
 

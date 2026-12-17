@@ -91,7 +91,7 @@ doesn't print.
   agendas". Mention board names go through `boards.board_name` (worker) / `boardLabelSql` (web); keep the two in step.
   Design: [docs/meeting-page-design.md](docs/meeting-page-design.md).
 
-## Meeting headlines (Pass H) and the Calendar
+## Headlines, the Calendar and meeting headlines (Pass H)
 
 - Every meeting summary carries `news_headline`: a 6-14 word newspaper headline for the Headlines page and the meeting
   page (`worker/towndigest/ai/headlines.py`; style in docs/ai-writing-guide.md, "Meeting headline"). New summaries write it
@@ -99,8 +99,11 @@ doesn't print.
   `headlines` fills any still missing from the stored summary via the API. Hand-off: `towndigest headlines --town X
   --export DIR` → `town-reader` (Haiku) writes `headlines-out-NNN.json`, `headlines --validate` (length, no hype, every
   number printed in the summary) → `--import` (keeps existing ones unless `--force`). Editors correct it like any summary text.
-- `/decisions` is retired: `/calendar` (top bar) has the meetings, dated decisions on their day, undated decisions and
-  recent votes. Design and next steps: [docs/headlines-and-navigation-design.md](docs/headlines-and-navigation-design.md).
+- Top bar: Topics · Headlines · Calendar · Schools · Reference. `/headlines` (`web/src/lib/headlines.ts`): summarized
+  meetings as stories by day (news headline, start of the summary, a fact strip read off the summary: main vote, money,
+  next decision date, residents who spoke), board / time / Votes-only filters and full-text search, and a Today card from
+  the day's agendas and previews (no AI). `/decisions` is retired: `/calendar` has the meetings, dated decisions on their
+  day and undated decisions; `/decisions?q=` goes to `/headlines?q=`. The meeting archive (`/meetings`) is under Reference. Design and next steps: [docs/headlines-and-navigation-design.md](docs/headlines-and-navigation-design.md).
 
 ## Topic roadmaps (decision path)
 

@@ -114,6 +114,8 @@ export type SummaryItem = {
   editor_removed?: { id: number; reason: string };
 };
 export type MeetingSummary = {
+  /** The short newspaper headline (Pass H, worker/towndigest/ai/headlines.py); older summaries may lack it. */
+  news_headline?: string;
   headline: string; summary: string; detailed_summary: string; importance: string; items: SummaryItem[];
   deadlines: { date: string | null; what: string; body: string | null }[];
   people: { name: string; role: string; name_confidence: string }[];

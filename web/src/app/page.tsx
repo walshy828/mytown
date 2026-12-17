@@ -71,7 +71,7 @@ async function Overview() {
           <Section title="Money in recent meetings" action={<MoreLink href="/budget">Money</MoreLink>}>
             <Money />
           </Section>
-          <Section title="Meetings in the last 14 days" action={<MoreLink href="/meetings">All meetings</MoreLink>}>
+          <Section title="Meetings in the last 14 days" action={<MoreLink href="/headlines">Headlines</MoreLink>}>
             <Recent />
           </Section>
           <Section title="Local news (headlines link to the source)">
@@ -79,7 +79,7 @@ async function Overview() {
           </Section>
         </>
       ) : (
-        <Section title="Recently decided" action={<MoreLink href="/calendar#votes">More</MoreLink>}>
+        <Section title="Recently decided" action={<MoreLink href="/headlines?votes=1">More</MoreLink>}>
           <Votes limit={5} />
         </Section>
       )}

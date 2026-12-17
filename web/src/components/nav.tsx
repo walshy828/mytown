@@ -7,10 +7,10 @@ import { Help } from "@/components/help";
 
 // The logo goes home, so Home isn't repeated in the desktop bar; the phone menu lists it.
 // The main questions get the top bar (docs/headlines-and-navigation-design.md): the big issues (Topics), what happened
-// (Meetings, becoming Headlines), what's coming (Calendar) and Schools. Everything else sits in Reference.
+// (Headlines), what's coming (Calendar) and Schools. Everything else sits in Reference.
 const LINKS = [
   { href: "/topics", label: "Topics", note: "Everything the town is working on, ranked" },
-  { href: "/meetings", label: "Meetings", note: "What happened at every board's meetings, newest first" },
+  { href: "/headlines", label: "Headlines", note: "What happened at every board's meetings, newest first", also: ["/meetings/"] },
   { href: "/calendar", label: "Calendar", note: "Meetings, decisions and deadlines coming up", also: ["/decisions"] },
   { href: "/schools", label: "Schools", note: "Students, staff, the school budget and plans" },
 ];
@@ -30,6 +30,7 @@ const REFERENCE_GROUPS = [
     { href: "/learn", label: "Learn the terms", note: "Levy, free cash, 40B and more" },
   ] },
   { heading: "Records", items: [
+    { href: "/meetings", label: "Meeting archive", note: "Every meeting with its agenda, packet, minutes and video" },
     { href: "/documents", label: "Documents", note: "Everything the town has posted" },
     { href: "/development", label: "Development projects", note: "Housing and building proposals before the land-use boards" },
     { href: "/search", label: "Search everything", note: "Meetings, documents and topics" },
@@ -76,7 +77,8 @@ function Reference({ path }: { path: string | null }) {
     document.addEventListener("keydown", close);
     return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", close); };
   }, [open]);
-  const active = path !== null && REFERENCE_PATHS.some((h) => path.startsWith(h));
+  // A top-bar section wins: a meeting page (/meetings/123) lights Headlines, not the archive in here.
+  const active = path !== null && !LINKS.some((l) => isActive(path, l)) && REFERENCE_PATHS.some((h) => path.startsWith(h));
   return (
     <div ref={ref} className="relative">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}

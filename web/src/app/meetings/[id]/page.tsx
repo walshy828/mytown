@@ -147,7 +147,9 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
       <header className="space-y-3">
         {from
           ? <Link href={from.href} className="text-sm text-stone-500 hover:underline">← Back to {from.label}</Link>
-          : <Link href="/meetings" className="text-sm text-stone-500 hover:underline">← All meetings</Link>}
+          : before
+            ? <Link href="/calendar" className="text-sm text-stone-500 hover:underline">← Calendar</Link>
+            : <Link href="/headlines" className="text-sm text-stone-500 hover:underline">← Headlines</Link>}
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           <div className="min-w-0">
             <h1 className="flex items-center gap-2.5 text-2xl font-semibold"><BodyIcon name={m.board} size={24} />{m.board}</h1>

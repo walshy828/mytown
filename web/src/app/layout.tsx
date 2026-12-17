@@ -57,6 +57,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <p className="font-semibold text-stone-800">Find your way</p>
               <ul className="mt-1 space-y-0.5">
                 <li><Link href="/topics" className="hover:underline">Topics, ranked by priority</Link></li>
+                <li><Link href="/headlines" className="hover:underline">Headlines: what happened at meetings</Link></li>
                 <li><Link href="/calendar" className="hover:underline">Calendar: meetings and decisions coming up</Link></li>
                 <li><Link href="/budget" className="hover:underline">Money: budget and taxes</Link></li>
                 <li><Link href="/government" className="hover:underline">How your government works</Link></li>
