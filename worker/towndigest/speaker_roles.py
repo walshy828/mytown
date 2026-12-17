@@ -31,6 +31,9 @@ from __future__ import annotations
 import re
 from datetime import date, timedelta
 from difflib import SequenceMatcher
+from pathlib import Path
+
+import yaml
 
 NAMES_FILE_SOURCES = ("editor", "agent")    # agent = suggested by the speaker digest's agent, quote checked
 ROLE_KINDS = ("chair", "member", "liaison", "staff", "official_guest", "applicant", "public", "other")
@@ -93,6 +96,48 @@ def split_names(names: dict | None) -> tuple[dict[str, str], dict[str, dict]]:
     return plain, roles
 
 
+# ---------------- hand-kept staff ----------------
+
+HAND_KEPT_DAYS = 365        # a hand-kept staff list counts for meetings this close to its as_of date
+
+
+def _towns_dir() -> Path | None:
+    try:
+        from .config import Settings
+        d = Settings.from_env().towns_dir
+        if d.exists():
+            return d
+    except Exception:          # noqa: BLE001 - no settings in a bare test run
+        pass
+    d = Path(__file__).resolve().parents[2] / "towns"
+    return d if d.exists() else None
+
+
+def hand_kept_staff(town_slug: str, towns_dir: Path | None = None) -> list[dict]:
+    """Staff with titles from cited, hand-kept files: towns/<slug>/schools.yaml (district leaders, each school's
+    principal). Seats with no board (`staff` set), source `schools.yaml`."""
+    d = towns_dir or _towns_dir()
+    f = d / town_slug / "schools.yaml" if d else None
+    if not f or not f.exists():
+        return []
+    data = yaml.safe_load(f.read_text()) or {}
+    as_of = data.get("as_of")
+    as_of = as_of if isinstance(as_of, date) else (date.fromisoformat(str(as_of)) if as_of else None)
+    if not as_of:
+        return []
+    people = [(x.get("name"), x.get("role")) for x in (data.get("district") or {}).get("leaders") or []]
+    people += [(sc.get("principal"), f"Principal, {sc.get('name')}") for sc in data.get("schools") or []
+               if sc.get("principal") and sc.get("name")]
+    out = []
+    for i, (name, title) in enumerate(people):
+        w = _words(name or "")
+        if len(w) >= 2 and title:
+            out.append({"first": w[0].title(), "last": w[-1].title(), "board_id": None, "board_slug": None,
+                        "board_name": None, "elected": False, "role": None, "title": None, "staff": title,
+                        "position": i, "source": "schools.yaml", "as_of": as_of})
+    return out
+
+
 # ---------------- seats in effect on a date ----------------
 
 def _words(name: str) -> list[str]:
@@ -137,6 +182,7 @@ def seats_on(conn, town_slug: str, when: date, board_id: int | None = None) -> l
                       "as_of": max(r["first_seen"], when)})    # later than the meeting = read after it
     if board_id is not None:
         seats += minutes_seats(conn, town_slug, board_id, when)
+    seats += [x for x in hand_kept_staff(town_slug) if abs((x["as_of"] - when).days) <= HAND_KEPT_DAYS]
     return seats
 
 
@@ -197,6 +243,8 @@ def _norm_role(role: str | None) -> str | None:
 
 
 def _staff_title(seat: dict) -> str | None:
+    if seat.get("staff"):
+        return seat["staff"]
     m = _EX_OFFICIO.match((seat.get("title") or "").strip())
     return m.group(1).strip() if m else None
 
@@ -246,7 +294,7 @@ def resolve(name: str, seats: list[dict], board_id: int) -> dict | None:
     # the emergency planning list) says nothing about why they are here, so it is left out
     elsewhere = [s for s in seats if s["board_id"] != board_id and _is(name, s)
                  and not (s["board_id"] is None and s.get("title") and not _staff_title(s))]
-    staff = next((s for s in elsewhere if _staff_title(s)), None)
+    staff = next((s for s in sorted(elsewhere, key=lambda s: s["source"] != "schools.yaml") if _staff_title(s)), None)
     if staff:
         return {**_out(staff, _staff_title(staff), "staff"), "role_board": None}
     if also:                     # only a list heading ("Administration: Present:"), and no seat elsewhere says more

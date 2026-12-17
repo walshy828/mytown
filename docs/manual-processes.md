@@ -155,6 +155,10 @@ Karina Quinn, ..." in the meeting's own minutes, else the board's nearest minute
 approved weeks later). The Town Clerk roster reaches back to Aug 6, 2026 (up to 120 days before it, marked with the
 later `role_as_of`) and the board page to Dec 9, 2026; before that, minutes are the source. Minutes the parser can't
 read (a run of names with no commas, joint meetings' member lists) give nothing rather than a guess.
+A staff title written after a listed person's name further down the minutes ("Rebecca Pellegrino, Assistant
+Superintendent of Finance, outlined ...") is used too, and the district leaders and principals in
+`towns/southborough-ma/schools.yaml` are staff at any meeting within a year of its `as_of` (so keep that list current).
+The Town Clerk's PDF cuts some titles short ("Ex-Officio - Asst. School"); these two sources win over it.
 
 The speaker digest (step 4a) lists every named speaker's known role and marks the others "name known, role unknown";
 the agent may answer with `role`, `role_kind` and a `role_quote` from the transcript. `--apply-suggestions` checks the

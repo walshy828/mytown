@@ -263,3 +263,19 @@ def test_agent_roles_fill_only_empty_slots_off_the_rosters(tmp_path):
     assert any("rosters say Chair" in x for x in res["skipped"])
     _, roles = sr.split_names(names)
     assert roles["S0"]["role_source"] == "agent" and roles["S2"]["role_source"] == "editor"
+
+
+def test_hand_kept_school_staff(tmp_path):
+    d = tmp_path / "t"
+    d.mkdir()
+    (d / "schools.yaml").write_text(
+        "as_of: 2026-12-09\ndistrict:\n  leaders:\n    - {name: Gregory L. Martineau, role: Superintendent of Schools}\n"
+        "schools:\n  - {id: woodward, name: Woodward School, principal: Steve Mucci}\n")
+    staff = sr.hand_kept_staff("t", tmp_path)
+    assert [(s["first"], s["last"], s["staff"]) for s in staff] == [
+        ("Gregory", "Martineau", "Superintendent of Schools"), ("Steve", "Mucci", "Principal, Woodward School")]
+    seats = SEATS + staff + [seat("Greg", "Martineau", 10, title="Ex-Officio - School Superint", elected=False)]
+    r = sr.resolve("Greg Martineau", seats, 1)
+    assert (r["role"], r["role_kind"], r["role_source"]) == ("Superintendent of Schools", "staff", "schools.yaml")
+    assert sr.resolve("Steve Mucci", seats, 1)["role"] == "Principal, Woodward School"
+    assert sr.hand_kept_staff("none", tmp_path) == []

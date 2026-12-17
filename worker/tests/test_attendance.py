@@ -79,3 +79,14 @@ def test_list_headings_zba_table_and_joint_meetings():
                 "meeting to order") == [("present", "Kathryn McKee", None, None),
                                          ("present", "Satyendra Sharma", None, None),
                                          ("absent", "William Warren", None, None), ("also", "Sam Stivers", None, None)]
+
+
+def test_title_from_the_minutes_text():
+    t = ("Present: Chelsea Malinowski, Roger Challen Administration: Present: Gregory Martineau, Keith Lavoie, Rebecca "
+         "Pellegrino 1. Call to Order ... 7. FY'27 Capital Plan Keith Lavoie, Assistant Superintendent of Operations, "
+         "reviewed the plan. Rebecca Pellegrino, Assistant Superintendent of Finance, outlined the budget. Gregory "
+         "Martineau, who spoke next, said")
+    p = {x["name"]: (x["title"], x["generic"]) for x in parse(t)}
+    assert p["Keith Lavoie"] == ("Assistant Superintendent of Operations", False)
+    assert p["Rebecca Pellegrino"] == ("Assistant Superintendent of Finance", False)
+    assert p["Gregory Martineau"] == ("Administration", True)     # "who spoke next" is not a title

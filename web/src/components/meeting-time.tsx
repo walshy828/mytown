@@ -99,7 +99,7 @@ export function WhoIsSpeaking({ data }: { data: { groups: SpeakerGroup[]; noRole
         </div>
       )}
       <p className="mt-2 text-xs text-stone-500">
-        Roles as of this meeting, from the board&apos;s roster and minutes.
+        Roles as of this meeting, from the town&apos;s rosters and minutes, or from what the speaker said.
         {data.unknownCount > 0 ? ` ${data.unknownCount} ${data.unknownCount === 1 ? "voice is" : "voices are"} not identified yet.` : ""}
       </p>
     </div>

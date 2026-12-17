@@ -164,6 +164,22 @@ def _pieces(seg: str) -> list[dict]:
     return people
 
 
+_TITLE_RUN = r"((?:[A-Z][\w.’'&-]*|of|the|and|for|at)(?:\s+(?:[A-Z][\w.’'&-]*|of|the|and|for|at)){0,7}?)"
+
+
+def title_in_text(text: str, name: str) -> str | None:
+    """"Keith Lavoie, Assistant Superintendent of Operations, reviewed ...": the title written after the name in the
+    body of the minutes, if one is."""
+    first, last = name.split()[0], name.split()[-1]
+    rx = re.compile(rf"\b{re.escape(first)}(?:\s+[A-Z]\.)?\s+{re.escape(last)},\s+{_TITLE_RUN}\s*[,.;:]")
+    for m in rx.finditer(re.sub(r"\s+", " ", text or "")):
+        t = m.group(1).strip()
+        words = t.split()
+        if words and words[0][0].isupper() and _is_title(words) and not _ROLE_PREFIX.match(t) and len(t) <= 80:
+            return t
+    return None
+
+
 def parse(text: str) -> list[dict]:
     """[{name, status: present|absent|also, role, title, generic}], in the order the minutes list them. `generic`: the
     title is only the list's heading ("Administration"), not the person's own."""
@@ -184,6 +200,8 @@ def parse(text: str) -> list[dict]:
             title = p["title"]
             if status != "also" and title and not p["role"]:
                 status = "also"                                 # a member list entry with a staff title
+            if status == "also" and not title:
+                title = title_in_text(text, p["name"])          # named with a title further down the minutes
             generic = status == "also" and not title and bool(default_title)
             if generic:
                 title = default_title                           # "Administration: Present: ..."

@@ -192,7 +192,9 @@ agent; `--apply-suggestions` checks its quotes. Speaker roles (`worker/towndiges
 a person at one meeting and never goes in the name. Import adds `role`, `role_kind`, `role_board`, `role_source`,
 `role_as_of` to each `meta.speakers` entry from the seats in effect on the meeting date (board page, then the Town Clerk
 roster snapshot for that date, and the board's minutes: `worker/towndigest/attendance.py` reads "Members present / Also
-present: Town Planner Karina Quinn" by rules, the meeting's own minutes first, else the nearest within 180 days;
+present: Town Planner Karina Quinn" by rules, plus a title written after a listed name further down ("Keith Lavoie,
+Assistant Superintendent of Operations, reviewed"), the meeting's own minutes first, else the nearest within 180 days;
+school leaders and principals from `schools.yaml` (within a year of its `as_of`) count as staff anywhere;
 ex-officio = staff, "Rep." = liaison, another board's seat = official_guest). A names-file object
 `{"name", "role", "role_kind"}` sets one by hand (`role_source = 'editor'`, kept on re-import); the speaker digest's agent
 may add roles for people the rosters don't cover (`role`, `role_kind`, `role_quote`, checked; written as `role_source:
