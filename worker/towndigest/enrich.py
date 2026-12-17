@@ -10,7 +10,7 @@ Steps, in order (each is skipped when it has nothing to do):
 
   budget     no AI: what every pass has waiting, its token cost and impact tier (ai/budget.py; Admin → Pipeline)
 
-Nightly default: summaries, previews, match, rank, school-five, budget. Judge, reconcile and dossiers stay with agents (Claude Code) until the
+Nightly default: summaries, headlines, previews, match, rank, school-five, budget. Judge, reconcile and dossiers stay with agents (Claude Code) until the
 output has earned trust; `judge` can be asked for from the admin page, the CLI or MCP.
 """
 from __future__ import annotations
@@ -30,8 +30,8 @@ from .runctx import Progress
 
 log = logging.getLogger(__name__)
 
-STEPS = ("summaries", "previews", "projects", "match", "judge", "rank", "radar", "school-five", "budget")
-NIGHTLY = ("summaries", "previews", "projects", "match", "rank", "radar", "school-five", "budget")
+STEPS = ("summaries", "headlines", "previews", "projects", "match", "judge", "rank", "radar", "school-five", "budget")
+NIGHTLY = ("summaries", "headlines", "previews", "projects", "match", "rank", "radar", "school-five", "budget")
 JUDGE_MAX_TASKS = 12          # per run: 12 × 25 passages; the rest wait for the next run
 _locks: dict[str, threading.Lock] = {}
 
@@ -177,6 +177,19 @@ def _run(settings, town, steps, trigger, label, topic_ids, provider) -> dict:
                     note = out["api"] if isinstance(out.get("api"), str) else None
                     progress.finish(step, "error" if api.get("errors") else "notice" if note else "ok", new=n,
                                     errors=len(api.get("errors") or []) or None, note=note)
+                elif step == "headlines":   # newspaper headline for summaries that have none (ai/headlines.py)
+                    from .ai import headlines
+                    prov = provider or get_provider("meeting")
+                    if prov is None:
+                        progress.finish(step, "notice", note="no API provider configured (AI_PROVIDER and its key)")
+                        continue
+                    res = headlines.headlines_with_api(conn, town.slug, prov, progress=progress)
+                    counts["headlines"] = len(res["written"])
+                    errors += [{"source": "headlines", "error": f"meeting {e['meeting_id']}: {e['error']}"} for e in res["errors"]]
+                    progress.finish(step, "error" if res["errors"] else "ok", new=len(res["written"]) or None,
+                                    errors=len(res["errors"]) or None,
+                                    note=f"{len(res['written'])} headlines written"
+                                    + (f", {res['waiting']} wait for the next run" if res["waiting"] else ""))
                 elif step == "previews":
                     from .ai import preview
                     prov = provider or get_provider("meeting")

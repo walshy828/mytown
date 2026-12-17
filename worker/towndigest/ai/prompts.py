@@ -21,6 +21,7 @@ What to extract:
 - Money: budgets, costs, grants, tax impact. Note risks to the budget and opportunities (grants, savings, revenue).
 - Upcoming deadlines and dates mentioned.
 - Public comment: how many people spoke and the main themes.
+- news_headline: a short newspaper headline for the meeting (see the schema), written last, from what you found.
 - Volunteer or appointment openings mentioned.
 - For each item, the transcript timestamps where it is discussed, so readers can jump to the video.
 - Assign each item to an ongoing topic. Reuse a topic_id from KNOWN TOPICS when the item belongs to it; \

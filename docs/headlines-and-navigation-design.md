@@ -2,7 +2,8 @@
 
 Status: step 1 built 2026-12-17 (menu, `/calendar`, `/decisions` redirect). Until Headlines exists, the top bar
 links **Meetings** (`/meetings`) in its place, `/decisions?q=` goes to `/search`, and recent votes sit at the bottom of
-`/calendar` (`#votes`). Steps 2-3 open.
+`/calendar` (`#votes`). Step 2 built 2026-12-17 (`news_headline`, `towndigest headlines`, nightly step
+`headlines`). Step 3 open.
 
 ## Why
 

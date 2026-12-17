@@ -26,7 +26,7 @@ from psycopg.types.json import Jsonb
 from .ai.cards import number_in_quote
 from .curation import SIMILAR, figure, similar
 
-MEETING_TEXT = ("headline", "summary", "detailed_summary")   # meeting-level text that repeats an item's figures
+MEETING_TEXT = ("headline", "news_headline", "summary", "detailed_summary")   # meeting-level text that repeats an item's figures
 NUMERIC = ("amount_usd", "value")                            # number fields a figure correction also fixes
 
 

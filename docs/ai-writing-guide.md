@@ -107,3 +107,17 @@ The few stages a topic goes through to its decision, drawn as a rail of dots on 
 - `items`: the meeting items that are part of the stage, each under one stage at most. `happened` only when an item
   says it took place.
 - When the topic has a next deadline today or later, one stage carries exactly its date.
+
+### Meeting headline (Pass H) → `MeetingSummary.news_headline`, back-fill `headlines-out-NNN.json`
+The title of the meeting's story on the Headlines page and of its meeting page. Written with each new summary; older
+summaries get one from the headline pass, which reads only the stored summary (`ai/headlines.py`).
+- 6-14 words, at most 90 characters. Present tense, active voice: "slips", "backs", "holds", not "was approved".
+- Lead with what changed or what's at stake, not the board (the page shows the board above it).
+- One story, or two joined by `;` or "as". Pick the item that matters most to residents: a vote, money, a date that
+  moved, a dispute, something residents can act on. Routine business (minutes, bills) is never the headline.
+- A number only if the summary prints it; rounding is fine ($26.9M for $26,893,215). Vote counts as printed (4-1).
+- Neutral: no question marks or exclamation marks, no hype ("slams", "blasts", "chaos", "shocking"), no conflict the
+  summary doesn't describe. Plain words; spell out an acronym unless it's FY, MBTA or ZBA-level common.
+- Examples: "Fire station completion slips to April as resident questions architect fee"; "Auto shop's overdue permit
+  held until January; chair raises wider site plan problems"; "School Committee backs $26.9M budget, 2.98% up, a month
+  early".

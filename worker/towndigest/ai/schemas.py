@@ -81,6 +81,13 @@ class PublicComment(Strict):
 
 class MeetingSummary(Strict):
     headline: str = Field(description="One plain sentence: the most important thing that happened")
+    # Added after PROMPT_VERSION m5 without bumping it (a bump would re-summarize every meeting): older summaries
+    # get theirs from the headline pass (ai/headlines.py), so it defaults to empty.
+    news_headline: str = Field(default="", description=(
+        "A newspaper-style headline for the Headlines page, 6-14 words, at most 90 characters: present tense, active "
+        "voice, what changed or what's at stake first; up to two stories joined by ';' or 'as'. No question marks, "
+        "no hype words, no board name needed. Every number in it must appear in this summary. "
+        "e.g. 'Fire station completion slips to April as resident questions architect fee'"))
     summary: str = Field(description="2-4 plain sentences for a resident who doesn't follow government")
     detailed_summary: str = Field(description="Markdown, a few short paragraphs for a resident who wants detail")
     importance: Literal["low", "medium", "high"] = Field(

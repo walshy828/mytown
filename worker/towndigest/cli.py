@@ -37,6 +37,8 @@
   towndigest cards --validate FILE... [--manifest FILE]   check card-out or JSONL output files (schema, pages, quotes)
   towndigest cards --town X --import FILE... [--manifest FILE] [--provider P] [--model M]   store checked document cards
   towndigest previews --town X --export DIR [--meeting ID ...] [--days 14] [--redo] | --import FILE...
+  towndigest headlines --town X --export DIR [--meeting ID ...] [--redo] | --import FILE... [--force]
+  towndigest headlines --validate FILE...  meeting headlines (Pass H): newspaper headline per summary (Headlines page)
   towndigest previews --validate FILE...   meeting previews (Pass P): agenda + packet, item by item, for meeting prep
   towndigest school-posts --town X --export DIR | --validate FILE... | --import FILE... | --five
                                            school newsletter summaries and each school's weekly Five
@@ -124,6 +126,16 @@ def main(argv: list[str] | None = None) -> int:
     pv.add_argument("--validate", nargs="+", metavar="FILE", help="check prep-out files; no database needed")
     pv.add_argument("--import", dest="imports", nargs="+", metavar="FILE", help="prep-out files to store")
     pv.add_argument("--model", default="claude-haiku", help="model label for imported previews")
+    hl = sub.add_parser("headlines", help="meeting headlines (Pass H): a newspaper headline per summary, for the Headlines page")
+    hl.add_argument("--town")
+    hl.add_argument("--export", metavar="DIR", help="write headlines-in-NNN.json batches for summaries without a headline")
+    hl.add_argument("--meeting", type=int, action="append", default=[], help="only this meeting id (repeatable)")
+    hl.add_argument("--redo", action="store_true", help="export meetings that already have a headline too")
+    hl.add_argument("--batch", type=int, default=25, help="meetings per batch file (default 25)")
+    hl.add_argument("--validate", nargs="+", metavar="FILE", help="check headlines-out files against the in file beside each; no database")
+    hl.add_argument("--import", dest="imports", nargs="+", metavar="FILE", help="headlines-out files to store")
+    hl.add_argument("--force", action="store_true", help="replace headlines meetings already have (an editor's too)")
+    hl.add_argument("--model", default="claude-haiku", help="model label for imported headlines")
     tr = sub.add_parser("transcribe", help="enhanced transcripts: export jobs for the Mac tool, compare, import, restore")
     tr.add_argument("--town")
     tr.add_argument("--export", metavar="DIR", help="write transcribe-job-<meeting>-<video>.json files")
@@ -206,7 +218,7 @@ def main(argv: list[str] | None = None) -> int:
     en = sub.add_parser("enrich", help="the refresh process (see docs/enrichment-design.md)")
     en.add_argument("action", choices=["status", "run"])
     en.add_argument("--town", required=True)
-    en.add_argument("--steps", default=None, help="comma list of summaries,previews,match,judge,rank,school-five (default: the nightly steps)")
+    en.add_argument("--steps", default=None, help="comma list of summaries,headlines,previews,match,judge,rank,school-five (default: the nightly steps)")
     en.add_argument("--topic", action="append", default=[], help="judge/match only this topic (repeatable)")
     mc = sub.add_parser("mcp", help="MCP server on stdio (docs/enrichment-design.md §5)")
     mc.add_argument("--town", help="town slug (default: the only configured town)")
@@ -527,6 +539,32 @@ def main(argv: list[str] | None = None) -> int:
                                    f"({w['chars']:,} chars)" for w in written]
             if a.imports:
                 out.update(preview.import_previews(conn, town.slug, [Path(f) for f in a.imports], model=a.model))
+        print(to_json(out))
+        return 0 if not out.get("rejected") else 1
+
+    if a.cmd == "headlines":
+        from pathlib import Path
+
+        from .ai import headlines
+
+        if a.validate:
+            bad = 0
+            for f in a.validate:
+                problems = headlines.validate_file(Path(f))
+                bad += bool(problems)
+                print(f"{f}: OK" if not problems else f"{f}: {len(problems)} problem(s)\n  " + "\n  ".join(problems))
+            return 1 if bad else 0
+        town = towns.get(a.town or "")
+        if town is None or not (a.export or a.imports):
+            print("headlines needs --validate FILE, or --town with --export DIR or --import FILE", file=sys.stderr)
+            return 2
+        out: dict = {}
+        with db.connect(settings.database_url) as conn:
+            if a.export:
+                out["exported"] = headlines.export(conn, town.slug, Path(a.export), meeting_ids=a.meeting or None,
+                                                   redo=a.redo, batch=a.batch)
+            if a.imports:
+                out.update(headlines.import_files(conn, town.slug, [Path(f) for f in a.imports], force=a.force, model=a.model))
         print(to_json(out))
         return 0 if not out.get("rejected") else 1
 

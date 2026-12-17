@@ -122,6 +122,11 @@ def check_summary(s: MeetingSummary, goal_ids: set[str] | None, source_text: str
                 if not a.is_estimate and not number_in_quote(a.amount_usd, source_text):
                     warnings.append(f"{where}: ${a.amount_usd:,.0f} ({a.label}) isn't printed in the documents; "
                                     "check it, or mark it is_estimate if it was said aloud differently")
+    from .headlines import check_headline, facts
+    if not s.news_headline.strip():
+        warnings.append("news_headline is empty: write a short newspaper headline (see the schema)")
+    else:
+        problems += [f"news_headline: {p}" for p in check_headline(s.news_headline, facts(0, "", "", s.model_dump(mode="json")))]
     for d in s.deadlines:
         if d.date and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", d.date):
             problems.append(f"deadline '{d.what[:40]}': date {d.date!r} must be YYYY-MM-DD")

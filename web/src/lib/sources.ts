@@ -44,6 +44,7 @@ export const KINDS: { key: RunKind; label: string; note: string }[] = [
 /** The steps of an enrichment run (worker/towndigest/enrich.py), shown where a collection run shows sources. */
 export const ENRICH_STEPS: { id: string; label: string; note: string; nightly: boolean }[] = [
   { id: "summaries", label: "Meeting summaries (AI)", note: "Summarize meetings whose agenda, minutes or transcript changed", nightly: true },
+  { id: "headlines", label: "Meeting headlines (AI)", note: "Write a short newspaper headline for summarized meetings that have none, from the stored summary", nightly: true },
   { id: "previews", label: "Meeting previews (AI)", note: "Read the agenda and packet of meetings in the next two weeks, item by item, for the meeting page's prep view", nightly: true },
   { id: "match", label: "Topic matching", note: "Index new documents and match them against every topic's search terms (no AI)", nightly: true },
   { id: "judge", label: "Judge matches (AI)", note: "Decide whether matched passages are really about their topic, with the API (up to 300 passages a run)", nightly: false },

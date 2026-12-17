@@ -21,7 +21,8 @@ def _decision(status="none", **kw):
 
 def meeting_summary(headline="Board set budget guidance") -> dict:
     return {
-        "headline": headline, "summary": "The board asked for two budgets.", "detailed_summary": "Longer text.",
+        "headline": headline, "news_headline": "Board asks departments for two FY28 budgets ahead of override vote",
+        "summary": "The board asked for two budgets.", "detailed_summary": "Longer text.",
         "importance": "high",
         "items": [{
             "title": "FY28 budget guidance", "summary": "Departments prepare Budget A and Budget B.",

@@ -91,6 +91,17 @@ doesn't print.
   agendas". Mention board names go through `boards.board_name` (worker) / `boardLabelSql` (web); keep the two in step.
   Design: [docs/meeting-page-design.md](docs/meeting-page-design.md).
 
+## Meeting headlines (Pass H) and the Calendar
+
+- Every meeting summary carries `news_headline`: a 6-14 word newspaper headline for the Headlines page and the meeting
+  page (`worker/towndigest/ai/headlines.py`; style in docs/ai-writing-guide.md, "Meeting headline"). New summaries write it
+  in the same call (added without bumping `PROMPT_VERSION`, which would re-summarize everything); the nightly enrich step
+  `headlines` fills any still missing from the stored summary via the API. Hand-off: `towndigest headlines --town X
+  --export DIR` → `town-reader` (Haiku) writes `headlines-out-NNN.json`, `headlines --validate` (length, no hype, every
+  number printed in the summary) → `--import` (keeps existing ones unless `--force`). Editors correct it like any summary text.
+- `/decisions` is retired: `/calendar` (top bar) has the meetings, dated decisions on their day, undated decisions and
+  recent votes. Design and next steps: [docs/headlines-and-navigation-design.md](docs/headlines-and-navigation-design.md).
+
 ## Topic roadmaps (decision path)
 
 Home's Five cards and the topic page's decision path draw the same stages: `topics.data.roadmap` (3-7 stages of the

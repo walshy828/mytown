@@ -130,6 +130,10 @@ def summarize_meeting(conn, provider: Provider, meeting: dict, town_slug: str, t
     summary: MeetingSummary = res.data
     if notes:
         summary.caveats.extend(notes)
+    from .headlines import check_headline, facts
+    if summary.news_headline and check_headline(summary.news_headline, facts(meeting["id"], meeting["board"], "",
+                                                                             summary.model_dump(mode="json"))):
+        summary.news_headline = ""   # the nightly headlines step writes a checked one
     store_summary(conn, meeting["id"], town_slug, summary, source="api", provider=res.provider,
                   model=res.model, input_hash=meeting["new_hash"], usage=res.usage)
     from .usage import record
