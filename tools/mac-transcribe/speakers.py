@@ -528,12 +528,15 @@ def detect_ai_provider(preferred: str = "auto") -> str | None:
     env_p = (os.environ.get("AI_PROVIDER") or "").lower()
     if env_p == "none":
         return None
-    if env_p in ("gemini", "claude", "openai", "ollama"):
+    compat_ok = bool(os.environ.get("OPENAI_COMPAT_BASE_URL") and os.environ.get("AI_MODEL")
+                     and (os.environ.get("OPENAI_COMPAT_API_KEY") or os.environ.get("OPENAI_API_KEY")))
+    if env_p in ("gemini", "claude", "openai", "openai_compat", "ollama"):
         key_ok = (
             env_p == "ollama"
             or (env_p == "gemini" and os.environ.get("GEMINI_API_KEY"))
             or (env_p == "claude" and os.environ.get("ANTHROPIC_API_KEY"))
             or (env_p == "openai" and os.environ.get("OPENAI_API_KEY"))
+            or (env_p == "openai_compat" and compat_ok)
         )
         if key_ok:
             return env_p
@@ -598,6 +601,17 @@ def call_small_ai(digest_text: str, provider: str) -> dict:
             "messages": [{"role": "system", "content": sys_msg}, {"role": "user", "content": digest_text}],
             "temperature": 0.1,
         }, {"Authorization": f"Bearer {key}"})
+        return _extract_json(resp["choices"][0]["message"]["content"])
+    if provider == "openai_compat":
+        key = os.environ.get("OPENAI_COMPAT_API_KEY") or os.environ["OPENAI_API_KEY"]
+        model = os.environ.get("AI_TRIAGE_MODEL") or os.environ["AI_MODEL"]
+        base = os.environ["OPENAI_COMPAT_BASE_URL"].rstrip("/")
+        resp = _http_json(f"{base}/chat/completions", {
+            "model": model,
+            "response_format": {"type": "json_object"},
+            "messages": [{"role": "system", "content": sys_msg}, {"role": "user", "content": digest_text}],
+            "temperature": 0.1,
+        }, {"Authorization": f"Bearer {key}"}, timeout=120)
         return _extract_json(resp["choices"][0]["message"]["content"])
     if provider == "ollama":
         host = (os.environ.get("OLLAMA_HOST") or "http://127.0.0.1:11434").rstrip("/")

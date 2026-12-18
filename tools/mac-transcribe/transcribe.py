@@ -384,7 +384,7 @@ def main() -> int:
     ap.add_argument("--no-diarize", action="store_true", help="words only, no speaker labels")
     ap.add_argument("--audio-dir", type=Path, help="look here for an already downloaded <video_id>.m4a first")
     ap.add_argument("--no-ai", action="store_true", help="skip the optional small AI pass (still writes speakers-in-*.md)")
-    ap.add_argument("--ai-provider", default="auto", choices=["auto", "gemini", "claude", "openai", "ollama", "none"],
+    ap.add_argument("--ai-provider", default="auto", choices=["auto", "gemini", "claude", "openai", "openai_compat", "ollama", "none"],
                     help="AI provider for the compact speaker digest (default: auto-detect from .env)")
     ap.add_argument("--min-confidence", default="high", choices=["high", "medium"],
                     help="minimum AI confidence to auto-apply into blank slots (default: high)")
