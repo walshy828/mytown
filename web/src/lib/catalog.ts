@@ -5,9 +5,32 @@ export type CatalogRow = {
   source: "documentcenter" | "archive"; item_id: number; url: string; title: string; file_ext: string | null;
   collection: string | null; status: "live" | "gone"; doc_type: string | null; board: string | null; year: number | null;
   keep: boolean | null; high_value: boolean | null; triage_by: string | null; first_seen: string; document_id: number | null;
+  posted: string | null;       // the date the town's Document Center gives the file (modified_on), when listed
+  downloaded: string | null;   // when we downloaded and read it
 };
 
-export type CatalogFilter = { q?: string; type?: string; board?: string; year?: number; keep?: "yes" | "no" | "high"; gone?: boolean };
+/** How the file list is ordered. "added" = first listed by the catalog (when it was ingested). */
+export type CatalogOrder = "added" | "posted" | "downloaded" | "title" | "year";
+export const ORDERS: { key: CatalogOrder; label: string; asc: string; desc: string }[] = [
+  { key: "added", label: "Date added", asc: "oldest first", desc: "newest first" },
+  { key: "posted", label: "Date posted", asc: "oldest first", desc: "newest first" },
+  { key: "downloaded", label: "Date downloaded", asc: "oldest first", desc: "newest first" },
+  { key: "title", label: "Title", asc: "A to Z", desc: "Z to A" },
+  { key: "year", label: "Year", asc: "oldest first", desc: "newest first" },
+];
+const ORDER_SQL: Record<CatalogOrder, (d: string) => string> = {
+  added: (d) => `first_seen ${d}, item_id ${d}`,
+  posted: (d) => `modified_on ${d} NULLS LAST, first_seen ${d}`,
+  downloaded: (d) => `fetched_at ${d} NULLS LAST, first_seen ${d}`,
+  title: (d) => `lower(title) ${d}, item_id ${d}`,
+  year: (d) => `year ${d} NULLS LAST, item_id ${d}`,
+};
+/** The direction each order starts in when the reader first picks it (title reads A to Z). */
+export const defaultDir = (o: CatalogOrder): "asc" | "desc" => (o === "title" ? "asc" : "desc");
+
+export type CatalogFilter = { q?: string; type?: string; board?: string; year?: number; keep?: "yes" | "no" | "high"; gone?: boolean;
+  /** Only files first listed in the last N days. */ addedDays?: number;
+  /** Only files we have downloaded and read (true) or not yet (false). */ read?: boolean };
 
 function where(f: CatalogFilter): { sql: string; args: unknown[] } {
   const args: unknown[] = [TOWN];
@@ -21,16 +44,20 @@ function where(f: CatalogFilter): { sql: string; args: unknown[] } {
   if (f.keep === "yes") c.push("keep");
   if (f.keep === "no") c.push("keep IS FALSE");
   if (f.keep === "high") c.push("high_value");
+  if (f.addedDays) add("first_seen >= now() - (? * interval '1 day')", f.addedDays);
+  if (f.read === true) c.push("document_id IS NOT NULL");
+  if (f.read === false) c.push("document_id IS NULL");
   return { sql: c.join(" AND "), args };
 }
 
-export async function getCatalog(f: CatalogFilter, limit: number, offset: number) {
+export async function getCatalog(f: CatalogFilter, limit: number, offset: number, order: CatalogOrder = "added", dir: "asc" | "desc" = "desc") {
   const w = where(f);
   return q<CatalogRow>(
     `SELECT source, item_id, url, title, file_ext, collection, status, doc_type, board, year, keep, high_value, triage_by,
-            to_char(first_seen, 'YYYY-MM-DD') AS first_seen, document_id
+            to_char(first_seen, 'YYYY-MM-DD') AS first_seen, document_id,
+            to_char(modified_on, 'YYYY-MM-DD') AS posted, to_char(fetched_at, 'YYYY-MM-DD') AS downloaded
        FROM doc_catalog WHERE ${w.sql}
-      ORDER BY year DESC NULLS LAST, item_id DESC LIMIT ${Number(limit)} OFFSET ${Number(offset)}`, w.args);
+      ORDER BY ${ORDER_SQL[order](dir === "asc" ? "ASC" : "DESC")} LIMIT ${Number(limit)} OFFSET ${Number(offset)}`, w.args);
 }
 
 /** Counts for the filter sidebar, over the same filters except the facet's own. */

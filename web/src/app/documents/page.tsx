@@ -8,7 +8,7 @@ import { Icon } from "@/components/visual";
 import { docTypeIcon } from "@/lib/visual";
 import { SearchBox } from "@/components/search-box";
 import { HitList, SortLinks, WholeSiteLink } from "@/components/search-results";
-import { getCatalog, getCatalogFacets, type CatalogFilter } from "@/lib/catalog";
+import { getCatalog, getCatalogFacets, defaultDir, ORDERS, type CatalogFilter, type CatalogOrder } from "@/lib/catalog";
 import { type SearchParams, type SearchSort, sectionQuery } from "@/lib/search";
 import { getView } from "@/lib/view";
 
@@ -42,14 +42,19 @@ async function Catalog({ searchParams }: { searchParams: Promise<Record<string, 
   const f: CatalogFilter = {
     q: str(sp.q), type: str(sp.type), board: str(sp.board),
     year: Number(sp.year) || undefined, keep: sp.keep === "yes" || sp.keep === "no" || sp.keep === "high" ? sp.keep : undefined, gone: sp.gone === "1",
+    addedDays: [7, 30, 90].includes(Number(sp.added)) ? Number(sp.added) : undefined,
+    read: sp.read === "yes" ? true : sp.read === "no" ? false : undefined,
   };
+  // List order (the search-results sort below is separate: it ranks pages, not files). Newest ingested first by default.
+  const order: CatalogOrder = ORDERS.some((o) => o.key === sp.order) ? (sp.order as CatalogOrder) : "added";
+  const dir: "asc" | "desc" = sp.dir === "asc" || sp.dir === "desc" ? sp.dir : defaultDir(order);
   const page = Math.max(0, Number(sp.page ?? 0) || 0);
   // With a query, search inside every page unless "titles only" is chosen (the catalog also lists files not yet read).
   const titles = sp.in === "titles";
   const text = !!f.q && !titles;
   const sort: SearchSort = sp.sort === "newest" || sp.sort === "oldest" ? sp.sort : "best";
   const [rows, facets, view] = await Promise.all([
-    text ? Promise.resolve([]) : getCatalog(f, PAGE + 1, page * PAGE),
+    text ? Promise.resolve([]) : getCatalog(f, PAGE + 1, page * PAGE, order, dir),
     getCatalogFacets(text ? { ...f, q: undefined } : f), getView(),
   ]);
   const more = rows.length > PAGE;
@@ -60,6 +65,8 @@ async function Catalog({ searchParams }: { searchParams: Promise<Record<string, 
     const cur: Record<string, string | undefined> = {
       q: f.q, in: titles ? "titles" : undefined, sort: text && sort !== "best" ? sort : undefined,
       type: f.type, board: f.board, year: f.year ? String(f.year) : undefined, keep: f.keep, gone: f.gone ? "1" : undefined,
+      added: f.addedDays ? String(f.addedDays) : undefined, read: sp.read === "yes" || sp.read === "no" ? String(sp.read) : undefined,
+      order: order !== "added" || dir !== "desc" ? order : undefined, dir: dir !== defaultDir(order) ? dir : undefined,
     };
     const next = { ...cur, ...Object.fromEntries(Object.entries(change).map(([k, v]) => [k, v === undefined ? undefined : String(v)])) };
     const qs = new URLSearchParams(Object.entries(next).filter((e): e is [string, string] => !!e[1]));
@@ -99,7 +106,9 @@ async function Catalog({ searchParams }: { searchParams: Promise<Record<string, 
         </p>
         <SearchBox action="/documents" defaultValue={f.q} label="Search documents"
           placeholder={titles ? "Search titles" : "Search inside documents"}
-          hidden={{ in: titles ? "titles" : undefined, type: f.type, board: f.board, year: f.year ? String(f.year) : undefined }} />
+          hidden={{ in: titles ? "titles" : undefined, type: f.type, board: f.board, year: f.year ? String(f.year) : undefined,
+            added: f.addedDays ? String(f.addedDays) : undefined, read: sp.read === "yes" || sp.read === "no" ? String(sp.read) : undefined,
+            order: order !== "added" ? order : undefined, dir: dir !== defaultDir(order) ? dir : undefined }} />
         <p className="-mt-4 text-xs text-stone-500">
           {titles ? <>Searching titles only · <Link href={href({ in: undefined, page: undefined })} className="underline">search inside documents</Link></>
             : <>Searching every page · <Link href={href({ in: "titles", page: undefined })} className="underline">titles only</Link></>}
@@ -115,6 +124,23 @@ async function Catalog({ searchParams }: { searchParams: Promise<Record<string, 
             </>}
           </ul>
         </div>
+        <div>
+          <h2 className="mb-1 font-semibold text-stone-500">Added to the catalog</h2>
+          <ul>
+            <li><Link href={href({ added: undefined, page: undefined })} className={pill(!f.addedDays)}>Any time</Link></li>
+            {[7, 30, 90].map((d) => (
+              <li key={d}><Link href={href({ added: d, page: undefined })} className={pill(f.addedDays === d)}>Last {d} days</Link></li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <h2 className="mb-1 font-semibold text-stone-500">Text on this site</h2>
+          <ul>
+            <li><Link href={href({ read: undefined, page: undefined })} className={pill(f.read === undefined)}>Either</Link></li>
+            <li><Link href={href({ read: "yes", page: undefined })} className={pill(f.read === true)}>Downloaded and readable</Link></li>
+            <li><Link href={href({ read: "no", page: undefined })} className={pill(f.read === false)}>Not downloaded yet</Link></li>
+          </ul>
+        </div>
         <div className="hidden space-y-6 lg:block">{facetList}</div>
         <details className="rounded-lg border border-stone-200 bg-white px-3 py-2 lg:hidden">
           <summary className="cursor-pointer font-medium text-stone-700">Filter by type, board or year{f.type || f.board || f.year ? " (on)" : ""}</summary>
@@ -128,11 +154,42 @@ async function Catalog({ searchParams }: { searchParams: Promise<Record<string, 
             docType: f.type && f.type !== "untriaged" ? f.type : null,
             from: f.year ? `${f.year}-01-01` : null, to: f.year ? `${f.year}-12-31` : null }}
             view={view} href={href} untriaged={f.type === "untriaged"} />
-        ) : shown.length === 0 ? <Empty>No files match.</Empty> : (
+        ) : shown.length === 0 ? <Empty>No files match.</Empty> : (<>
+          <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+            <span className="font-medium text-stone-500">Sort by</span>
+            <span className="flex flex-wrap gap-1">
+              {ORDERS.map((o) => {
+                const on = o.key === order;
+                // Picking the active order flips its direction; picking another starts in that order's usual direction.
+                const nextDir = on ? (dir === "asc" ? "desc" : "asc") : defaultDir(o.key);
+                return (
+                  <Link key={o.key} href={href({ order: o.key, dir: nextDir, page: undefined })} aria-current={on ? "true" : undefined}
+                    className={`rounded px-2 py-1 ${on ? "bg-stone-200 font-medium" : "hover:bg-stone-100"}`}>
+                    {o.label}{on ? (dir === "asc" ? " ↑" : " ↓") : ""}
+                  </Link>
+                );
+              })}
+            </span>
+            <span className="text-xs text-stone-500">{ORDERS.find((o) => o.key === order)![dir]}
+              {(order === "posted" || order === "downloaded") && " · files without that date come last"}</span>
+          </div>
           <ul className="divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white text-sm">
             {shown.map((r) => (
               <li key={`${r.source}:${r.item_id}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2">
-                <span className="w-12 shrink-0 text-stone-500">{r.year ?? ""}</span>
+                <span className="w-40 shrink-0 whitespace-nowrap text-xs leading-tight text-stone-500">
+                  {/* The date being sorted on leads; the others follow, so every row says when it was posted and when we got it. */}
+                  {(() => {
+                    const dates: { key: CatalogOrder; label: string; v: string | null }[] = [
+                      { key: "added", label: "Added", v: r.first_seen }, { key: "posted", label: "Posted", v: r.posted },
+                      { key: "downloaded", label: "Downloaded", v: r.downloaded },
+                    ];
+                    const lead = dates.find((d) => d.key === order) ?? dates[1];
+                    const show = [lead, ...dates.filter((d) => d !== lead)].filter((d) => d.v);
+                    return show.length ? show.map((d, i) => (
+                      <span key={d.key} className={`block ${i === 0 ? "font-medium text-stone-700" : "text-stone-400"}`}>{d.label} {dayOf(d.v!)}</span>
+                    )) : (r.year ?? "");
+                  })()}
+                </span>
                 {/* Key documents show their first page; the picture is hidden when we hold none. */}
                 {r.high_value && r.document_id && r.status !== "gone" && (
                   <a href={citeHref({ doc: r.document_id, page: 1 })} tabIndex={-1} aria-hidden className="self-start"><PageThumb doc={r.document_id} title={r.title} /></a>
@@ -151,7 +208,7 @@ async function Catalog({ searchParams }: { searchParams: Promise<Record<string, 
               </li>
             ))}
           </ul>
-        )}
+        </>)}
         {!text && <div className="mt-4 flex justify-between text-sm">
           {page > 0 ? <Link href={href({ page: page - 1 || undefined })} className="text-[var(--brand)] hover:underline">← Newer</Link> : <span />}
           {more && <Link href={href({ page: page + 1 })} className="text-[var(--brand)] hover:underline">Older →</Link>}
