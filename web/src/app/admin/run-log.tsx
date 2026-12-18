@@ -23,7 +23,10 @@ export function RunLog({ progress, live }: { progress: Progress; live: boolean }
     if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 80) el.scrollTop = el.scrollHeight;
   }, [log.length]);
   const left = live && progress.wait ? Math.ceil((new Date(progress.wait.until).getTime() - now) / 1000) : 0;
-  if (!log.length && !progress.wait) return null;
+  const call = live ? progress.call : null;
+  const waited = call ? Math.max(0, Math.floor((now - new Date(call.started_at).getTime()) / 1000)) : 0;
+  const slow = call?.timeout ? waited > call.timeout : false;
+  if (!log.length && !progress.wait && !call) return null;
   return (
     <div className="mt-3 space-y-2">
       <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -32,6 +35,15 @@ export function RunLog({ progress, live }: { progress: Progress; live: boolean }
         {stats && stats.quota > 0 && <span className="rounded bg-red-100 px-1.5 py-0.5 text-red-900">✕ {stats.quota} quota / key problem{stats.quota === 1 ? "" : "s"}</span>}
         {stats && stats.retries === 0 && stats.quota === 0 && <span className="text-stone-400">no rate limits or retries</span>}
       </div>
+      {call && (
+        <p className={`rounded border px-3 py-2 text-sm ${slow ? "border-red-300 bg-red-50 text-red-900" : "border-sky-200 bg-sky-50 text-sky-950"}`} role="status">
+          <strong>⏳ Waiting on {call.who ?? "the model"} for {Math.floor(waited / 60)}m {String(waited % 60).padStart(2, "0")}s</strong>
+          {" "}— about {Math.round((call.size ?? 0) / 1000)}k characters sent
+          {call.attempt && call.attempts ? `, try ${call.attempt} of ${call.attempts}` : ""}
+          {call.timeout ? `; gives up after ${call.timeout}s and moves to the next account` : ""}
+          {slow ? " (past that; this account may not support a cutoff)" : ""}
+        </p>
+      )}
       {left > 0 && (
         <p className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">
           <strong>Waiting {left}s</strong> — {progress.wait!.why}

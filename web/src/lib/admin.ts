@@ -36,6 +36,8 @@ export type Progress = {
   sources?: SourceProgress[];
   log?: LogLine[];
   wait?: { until: string; why: string } | null;
+  /** The model request in flight: who it went to, when, how big, which try, and the timeout in seconds. */
+  call?: { started_at: string; who?: string; size?: number; attempt?: number; attempts?: number; timeout?: number } | null;
   stats?: { retries: number; quota: number; waits: number };
 };
 export type RunSummary = {

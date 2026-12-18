@@ -56,12 +56,24 @@ class Progress:
         events.set_sink(None)
 
     def _on_event(self, kind: str, message: str, **info) -> None:
+        if kind == "call":      # a model request just went out: the page shows how long it has been waiting
+            self.state["call"] = {"started_at": _now(), "who": info.get("who"), "size": info.get("size"),
+                                  "attempt": info.get("attempt"), "attempts": info.get("attempts"),
+                                  "timeout": info.get("timeout")}
+            self.log(message, "info")
+            self.flush(force=True)
+            return
+        if kind == "call_end":
+            self.state["call"] = None
+            self.flush(force=True)
+            return
         stats = self.state.setdefault("stats", {"retries": 0, "quota": 0, "waits": 0})
         level = "warn"
         if kind == "wait":
             stats["waits"] += 1
             stats["retries"] += 1
             secs = float(info.get("seconds") or 0)
+            self.state["call"] = None
             self.state["wait"] = {"until": datetime.fromtimestamp(time.time() + secs, timezone.utc).isoformat(), "why": message}
         elif kind == "retry":
             stats["retries"] += 1
@@ -89,6 +101,7 @@ class Progress:
         n = e.get("processed", 0) + 1
         e["item"], e["item_started_at"] = label, _now()
         self.state["wait"] = None
+        self.state["call"] = None
         self.state["detail"] = f"{n} of {e.get('queue', '?')}: {label}"
         self.flush(force=True)
 

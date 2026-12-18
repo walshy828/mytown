@@ -146,3 +146,15 @@ def test_profiles_build_ordered_chain(monkeypatch):
     assert providers.get_provider("meeting").name == "openai_compat"    # one account: no wrapper
     monkeypatch.setenv("AI_PROFILES", "nokey")
     assert providers.get_provider("meeting") is None
+
+
+def test_retry_announces_each_call_and_ends_it():
+    from towndigest.ai import events, providers
+
+    seen = []
+    events.set_sink(lambda kind, msg, **info: seen.append((kind, info.get("who"))))
+    try:
+        assert providers._retry(lambda: 7, who="acct (x: m)", size=5000) == 7
+    finally:
+        events.set_sink(None)
+    assert seen == [("call", "acct (x: m)"), ("call_end", "acct (x: m)")]

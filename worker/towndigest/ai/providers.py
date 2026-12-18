@@ -82,9 +82,27 @@ def _validate(text: str, schema: type[T]) -> T:
         raise AIError(f"model output did not match {schema.__name__}: {e}") from e
 
 
-def _retry(fn, *, attempts: int = 3, rate_limit_exc: tuple = (), patient: bool = True):
-    """patient=False (another account can take over) raises on the first rate limit instead of sleeping."""
+def _who(p) -> str:
+    """'gemini_a (gemini: gemini-2.5-flash)': the account label (set by FailoverProvider) and the model."""
+    return f"{getattr(p, 'label', None) or p.name} ({p.name}: {p.model})"
+
+
+def _timeout() -> float:
+    """Seconds one model request may take before it is given up on (AI_TIMEOUT_SECONDS, default 180). The OpenAI
+    SDK's own default is 10 minutes, retried twice, which looks like a hang from the admin page."""
+    try:
+        return max(float(os.environ.get("AI_TIMEOUT_SECONDS") or 180), 10.0)
+    except ValueError:
+        return 180.0
+
+
+def _retry(fn, *, attempts: int = 3, rate_limit_exc: tuple = (), patient: bool = True, who: str = "", size: int = 0):
+    """patient=False (another account can take over) raises on the first rate limit instead of sleeping.
+    Each try is announced (kind "call") so the run page can say what it is waiting on, and ended ("call_end")."""
+    from .events import emit
     for i in range(attempts):
+        emit("call", f"Asking {who}: {size // 1000}k characters in, try {i + 1} of {attempts}, gives up after "
+                     f"{int(_timeout())}s", who=who, size=size, attempt=i + 1, attempts=attempts, timeout=_timeout())
         try:
             return fn()
         except rate_limit_exc as e:
@@ -95,12 +113,13 @@ def _retry(fn, *, attempts: int = 3, rate_limit_exc: tuple = (), patient: bool =
             time.sleep(30 * (i + 1))
         except AIAuthError:
             raise
-        except AIError:
+        except AIError as e:
             if i == attempts - 1:
                 raise
-            log.warning("invalid model output; retrying (%d/%d)", i + 1, attempts)
-            from .events import emit
-            emit("retry", f"Model output was not valid; retrying ({i + 2} of {attempts})")
+            log.warning("model call failed (%s); retrying (%d/%d)", str(e)[:120], i + 1, attempts)
+            emit("retry", f"{who or 'Model'} failed ({str(e)[:100]}); retrying ({i + 2} of {attempts})")
+        finally:
+            emit("call_end", "", who=who)
 
 
 class GeminiProvider:
@@ -144,7 +163,7 @@ class GeminiProvider:
                      "output_tokens": getattr(u, "candidates_token_count", None)} if u else {}
             return Result(_validate(r.text, schema), self.name, self.model, usage)
 
-        return _retry(call, rate_limit_exc=(_GeminiRateLimit,), patient=self.patient)
+        return _retry(call, rate_limit_exc=(_GeminiRateLimit,), patient=self.patient, who=_who(self), size=len(system) + len(prompt))
 
 
 class _GeminiRateLimit(Exception):
@@ -206,7 +225,7 @@ class ClaudeProvider:
                      "cache_read_input_tokens": getattr(msg.usage, "cache_read_input_tokens", None)}
             return Result(_validate(text, schema), self.name, msg.model, usage)
 
-        return _retry(call, rate_limit_exc=(_ClaudeRateLimit,), patient=self.patient)
+        return _retry(call, rate_limit_exc=(_ClaudeRateLimit,), patient=self.patient, who=_who(self), size=len(system) + len(prompt))
 
 
 class _ClaudeRateLimit(Exception):
@@ -221,7 +240,7 @@ class OpenAIProvider:
 
         self.patient = True
         self.model = model or DEFAULT_MODELS["openai"]
-        self.client = openai.OpenAI(api_key=api_key) if api_key else openai.OpenAI()
+        self.client = openai.OpenAI(api_key=api_key, timeout=_timeout(), max_retries=0) if api_key else openai.OpenAI(timeout=_timeout(), max_retries=0)
 
     def generate(self, system, prompt, schema, *, max_output_tokens=16000):
         import openai
@@ -248,7 +267,7 @@ class OpenAIProvider:
                      "output_tokens": getattr(r.usage, "output_tokens", None)} if r.usage else {}
             return Result(_validate(r.output_text, schema), self.name, self.model, usage)
 
-        return _retry(call, rate_limit_exc=(_OpenAIRateLimit,), patient=self.patient)
+        return _retry(call, rate_limit_exc=(_OpenAIRateLimit,), patient=self.patient, who=_who(self), size=len(system) + len(prompt))
 
 
 class _OpenAIRateLimit(Exception):
@@ -270,6 +289,7 @@ class OpenAICompatProvider:
         self.client = openai.OpenAI(
             base_url=(base_url or os.environ["OPENAI_COMPAT_BASE_URL"]).rstrip("/"),
             api_key=api_key or os.environ.get("OPENAI_COMPAT_API_KEY") or os.environ["OPENAI_API_KEY"],
+            timeout=_timeout(), max_retries=0,
         )
         self._json_schema_ok = True
 
@@ -323,7 +343,7 @@ class OpenAICompatProvider:
                      "output_tokens": getattr(u, "completion_tokens", None)} if u else {}
             return Result(_validate(text, schema), self.name, self.model, usage)
 
-        return _retry(call, rate_limit_exc=(_OpenAICompatRateLimit,), patient=self.patient)
+        return _retry(call, rate_limit_exc=(_OpenAICompatRateLimit,), patient=self.patient, who=_who(self), size=len(system) + len(prompt))
 
 
 class _OpenAICompatRateLimit(Exception):
@@ -448,6 +468,7 @@ class FailoverProvider:
         problems: list[str] = []
         only_limits = True
         for i, (label, p) in enumerate(usable):
+            p.label = label
             p.patient = i == len(usable) - 1   # wait out a rate limit only when no other account is left
             try:
                 res = p.generate(system, prompt, schema, max_output_tokens=max_output_tokens)
