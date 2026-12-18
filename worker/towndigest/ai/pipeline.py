@@ -20,12 +20,15 @@ def local_today(town: Town) -> date:
     return datetime.now(ZoneInfo(town.timezone)).date()
 
 
-def summarize_step(settings: Settings, town: Town, *, since_days: int = 21, provider=None, today: date | None = None) -> dict:
+def summarize_step(settings: Settings, town: Town, *, since_days: int = 21, provider=None, today: date | None = None,
+                   progress=None) -> dict:
     """Import Claude Desktop files, summarize changed meetings with the API provider (if configured),
     then refresh the Claude Desktop export with whatever still needs a summary."""
     today = today or local_today(town)
     out: dict = {}
     with db.connect(settings.database_url) as conn:
+        if progress:
+            progress.detail("importing Claude Desktop files")
         out["claude_desktop"] = import_from_claude(conn, settings, town)
         provider = provider or get_provider("meeting")
         if provider is None:
@@ -33,7 +36,9 @@ def summarize_step(settings: Settings, town: Town, *, since_days: int = 21, prov
         else:
             limit = int(os.environ.get("AI_MAX_MEETINGS_PER_RUN", "30"))
             out["api"] = summarize_pending(conn, provider, town.slug, town.name, today=today,
-                                           since_days=since_days, limit=limit)
+                                           since_days=since_days, limit=limit, progress=progress)
+        if progress:
+            progress.detail("exporting what still needs a summary for Claude Desktop")
         out["pending_for_claude"] = export_for_claude(conn, settings, town, today=today, since_days=since_days)
     api = out["api"] if isinstance(out["api"], dict) else {}
     if api.get("errors"):

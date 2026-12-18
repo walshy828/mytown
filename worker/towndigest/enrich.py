@@ -108,11 +108,13 @@ def judge_with_api(conn, town_slug: str, provider, *, topic_ids: list[str] | Non
     tasks = sweep.judge_tasks(conn, town_slug, topic_ids=topic_ids)
     done: dict[str, int] = {}
     errors = []
+    if progress:
+        progress.queue(min(len(tasks), max_tasks), "batches of passages", more=max(0, len(tasks) - max_tasks))
     for i, t in enumerate(tasks[:max_tasks], 1):
         if progress:
             if progress.stop_requested():
                 break
-            progress.detail(f"{t['topic']['topic_id']}: batch {i} of {min(len(tasks), max_tasks)}")
+            progress.item(f"topic {t['topic']['topic_id']} ({len(t['candidates'])} passages)")
         prompt = json.dumps({"topic": t["topic"], "candidates": t["candidates"]}, ensure_ascii=False)
         try:
             res = provider.generate(JUDGE_SYSTEM, prompt, Verdicts, max_output_tokens=8000)
@@ -122,9 +124,13 @@ def judge_with_api(conn, town_slug: str, provider, *, topic_ids: list[str] | Non
             got = sweep.store_verdicts(conn, town_slug, t, res.data.model_dump(), model=f"{res.provider}:{res.model}")
             for k, v in got.items():
                 done[k] = done.get(k, 0) + v
+            if progress:
+                progress.done_item(f"✓ {t['topic']['topic_id']}: " + ", ".join(f"{n} {k}" for k, n in got.items() if n))
         except Exception as e:  # noqa: BLE001  one bad batch never stops the rest
             conn.rollback()
             errors.append({"topic_id": t["topic"]["topic_id"], "error": f"{type(e).__name__}: {str(e)[:300]}"})
+            if progress:
+                progress.done_item(f"✕ {t['topic']['topic_id']}: {type(e).__name__}: {str(e)[:140]}", "error")
     return {"verdicts": done, "batches": min(len(tasks), max_tasks), "waiting": max(0, len(tasks) - max_tasks),
             "errors": errors}
 
@@ -159,6 +165,7 @@ def _run(settings, town, steps, trigger, label, topic_ids, provider) -> dict:
                                       "topic_ids": topic_ids}))).fetchone()["id"]
         progress = Progress(pconn, run_id, steps)
         progress.flush(force=True)
+        progress.attach()      # AI rate limits, retries and account switches go to the run's log
         counts: dict = {}
         errors: list[dict] = []
         items: list[dict] = []
@@ -169,7 +176,7 @@ def _run(settings, town, steps, trigger, label, topic_ids, provider) -> dict:
             progress.start(step)
             try:
                 if step == "summaries":
-                    out = summarize_step(settings, town, provider=provider, today=today)
+                    out = summarize_step(settings, town, provider=provider, today=today, progress=progress)
                     api = out.get("api") if isinstance(out.get("api"), dict) else {}
                     n = len(api.get("summarized") or [])
                     counts["summaries"] = n
@@ -281,8 +288,10 @@ def _run(settings, town, steps, trigger, label, topic_ids, provider) -> dict:
             except Exception as e:  # noqa: BLE001
                 conn.rollback()
                 log.exception("enrich step %s failed", step)
+                progress.log(f"{step} failed: {type(e).__name__}: {str(e)[:200]}", "error")
                 errors.append({"source": step, "error": f"{type(e).__name__}: {str(e)[:300]}"})
                 progress.finish(step, "error", errors=1)
+        progress.detach()
         stopped = progress.stop_requested()
         status = "stopped" if stopped else "partial" if errors else "ok"
         progress.state.update(current=None, detail=None)

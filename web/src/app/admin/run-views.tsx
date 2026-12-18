@@ -4,6 +4,7 @@ import type { RunSummary, SourceInfo, SourceProgress } from "@/lib/admin";
 import { ENRICH_STEPS, fmtAgo, fmtDay, fmtDuration, fmtWhen, kindLabel, STATUS_STYLE } from "@/lib/sources";
 import { AutoRefresh } from "./auto-refresh";
 import { StopButton } from "./run-controls";
+import { RunLog } from "./run-log";
 
 export function StatusBadge({ status }: { status: string }) {
   return <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${STATUS_STYLE[status] ?? "bg-stone-100"}`}>{status}</span>;
@@ -29,6 +30,35 @@ const STEP_ICON: Record<string, string> = {
   ok: "✓", notice: "!", error: "✕", paused: "‖", stopped: "■", waiting: "○", running: "●", skipped: "–",
 };
 
+/** An enrichment step's queue: "7 of 30 meetings", a bar, how long the current item has taken and a rough time left. */
+function QueueBar({ step }: { step: SourceProgress }) {
+  if (!step.queue) return null;
+  const done = Math.min(step.processed ?? 0, step.queue);
+  const pct = Math.round((done / step.queue) * 100);
+  const running = step.status === "running";
+  let eta = "";
+  if (running && done > 0 && step.started_at) {
+    const per = (Date.now() - new Date(step.started_at).getTime()) / done;
+    const mins = Math.round((per * (step.queue - done)) / 60000);
+    eta = mins >= 1 ? ` · about ${mins} min left` : " · under a minute left";
+  }
+  return (
+    <span className="mt-1 block">
+      <span className="flex items-center gap-2">
+        <span className="h-1.5 w-40 overflow-hidden rounded bg-stone-100" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+          <span className="block h-full bg-sky-500" style={{ width: `${pct}%` }} />
+        </span>
+        <span className="text-xs tabular-nums text-stone-600">{done} of {step.queue} {step.unit ?? "items"}{eta}</span>
+      </span>
+      {step.more ? <span className="block text-xs text-stone-500">{step.more} more wait for a later run (per-run limit)</span> : null}
+      {step.item_errors ? <span className="block text-xs text-red-700">{step.item_errors} failed</span> : null}
+      {running && step.item && step.item_started_at && (
+        <span className="block text-xs text-sky-800">on “{step.item}” for {fmtDuration(step.item_started_at)}</span>
+      )}
+    </span>
+  );
+}
+
 /** One source's line in a run: how it went, how long it took, what it found. */
 export function StepRow({ step, label, live }: { step: SourceProgress; label: string; live?: string | null }) {
   const tone = step.status === "error" ? "text-red-700" : step.status === "notice" ? "text-amber-700"
@@ -39,6 +69,7 @@ export function StepRow({ step, label, live }: { step: SourceProgress; label: st
       <span className={step.status === "waiting" ? "text-stone-400" : ""}>
         {label}
         {step.status === "running" && live && <span className="block text-xs text-sky-800">{live}</span>}
+        <QueueBar step={step} />
         {step.note && <span className="block text-xs text-stone-500">{step.note}</span>}
       </span>
       <span className="text-right text-xs tabular-nums text-stone-500">
@@ -83,7 +114,7 @@ export function LiveRuns({ runs, sources, compact = false }: { runs: RunSummary[
               <div className="h-2 flex-1 overflow-hidden rounded bg-white" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
                 <div className="h-full bg-sky-600 transition-all" style={{ width: `${pct}%` }} />
               </div>
-              <span className="tabular-nums text-stone-600">{done} of {total} sources</span>
+              <span className="tabular-nums text-stone-600">{done} of {total} {r.kind === "enrich" ? "steps" : "sources"}</span>
             </div>
             {stalled ? (
               <p className="mt-2 text-sm text-amber-800">
@@ -98,6 +129,7 @@ export function LiveRuns({ runs, sources, compact = false }: { runs: RunSummary[
                 {steps.map((s) => <StepRow key={s.id} step={s} label={labelFor(sources, s.id)} live={s.id === p.current ? p.detail : null} />)}
               </ul>
             )}
+            {!compact && r.kind === "enrich" && <RunLog progress={p} live />}
           </div>
         );
       })}

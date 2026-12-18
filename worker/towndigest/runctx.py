@@ -37,6 +37,72 @@ class Progress:
         self._stop_checked = 0.0
         self._stop = False
 
+    LOG_MAX = 80
+
+    def log(self, message: str, level: str = "info") -> None:
+        """One line in the run's on-screen log (the last LOG_MAX are kept). level: info | warn | error."""
+        lines = self.state.setdefault("log", [])
+        lines.append({"t": _now(), "level": level, "msg": message[:300]})
+        del lines[:-self.LOG_MAX]
+        self.flush()
+
+    def attach(self) -> None:
+        """Receive AI provider events (rate limits, retries, account switches) into this run's log and counters."""
+        from .ai import events
+        events.set_sink(self._on_event)
+
+    def detach(self) -> None:
+        from .ai import events
+        events.set_sink(None)
+
+    def _on_event(self, kind: str, message: str, **info) -> None:
+        stats = self.state.setdefault("stats", {"retries": 0, "quota": 0, "waits": 0})
+        level = "warn"
+        if kind == "wait":
+            stats["waits"] += 1
+            stats["retries"] += 1
+            secs = float(info.get("seconds") or 0)
+            self.state["wait"] = {"until": datetime.fromtimestamp(time.time() + secs, timezone.utc).isoformat(), "why": message}
+        elif kind == "retry":
+            stats["retries"] += 1
+        elif kind in ("quota", "auth"):
+            stats["quota"] += 1
+            level = "error"
+        elif kind == "switch":
+            level = "info"
+        self.log(message, level)
+        self.flush(force=kind in ("wait", "quota", "auth"))
+
+    def queue(self, total: int, unit: str = "items", more: int = 0) -> None:
+        """The current step has `total` things to do this run (and `more` that will wait for a later run)."""
+        e = self._entry(self.state["current"]) if self.state.get("current") else None
+        if e is not None:
+            e.update(queue=total, processed=0, unit=unit, more=more or None)
+        self.log(f"{total} {unit} to do" + (f"; {more} more wait for a later run" if more else ""))
+        self.flush(force=True)
+
+    def item(self, label: str) -> None:
+        """Starting the next queued thing: shown as 'N of M: label'."""
+        e = self._entry(self.state["current"]) if self.state.get("current") else None
+        if e is None:
+            return
+        n = e.get("processed", 0) + 1
+        e["item"], e["item_started_at"] = label, _now()
+        self.state["wait"] = None
+        self.state["detail"] = f"{n} of {e.get('queue', '?')}: {label}"
+        self.flush(force=True)
+
+    def done_item(self, text: str | None = None, level: str = "info") -> None:
+        e = self._entry(self.state["current"]) if self.state.get("current") else None
+        if e is not None:
+            e["processed"] = e.get("processed", 0) + 1
+            if level == "error":
+                e["item_errors"] = e.get("item_errors", 0) + 1
+            e["item"] = None
+        if text:
+            self.log(text, level)
+        self.flush(force=True)
+
     def _entry(self, source_id: str) -> dict:
         for e in self.state["sources"]:
             if e["id"] == source_id:
@@ -47,7 +113,8 @@ class Progress:
 
     def start(self, source_id: str) -> None:
         self._entry(source_id).update(status="running", started_at=_now())
-        self.state.update(current=source_id, detail=None)
+        self.state.update(current=source_id, detail=None, wait=None)
+        self.log(f"Started {source_id}")
         self.flush(force=True)
 
     def finish(self, source_id: str, status: str, **info) -> None:
@@ -56,7 +123,10 @@ class Progress:
             e["started_at"] = _now()
         e.update(status=status, finished_at=_now(), **{k: v for k, v in info.items() if v is not None})
         self.state["done"] = sum(1 for x in self.state["sources"] if x["status"] not in ("waiting", "running"))
-        self.state.update(current=None, detail=None)
+        if status != "waiting":
+            self.log(f"Finished {source_id}: {status}" + (f". {info['note']}" if info.get("note") else ""),
+                     "error" if status == "error" else "warn" if status == "notice" else "info")
+        self.state.update(current=None, detail=None, wait=None)
         self.flush(force=True)
 
     def detail(self, text: str) -> None:

@@ -90,6 +90,8 @@ def _retry(fn, *, attempts: int = 3, rate_limit_exc: tuple = (), patient: bool =
         except rate_limit_exc as e:
             if not patient or i == attempts - 1:
                 raise AIRateLimited(str(e)) from e
+            from .events import emit
+            emit("wait", f"Rate limited; waiting {30 * (i + 1)}s, then retry {i + 2} of {attempts}", seconds=30 * (i + 1))
             time.sleep(30 * (i + 1))
         except AIAuthError:
             raise
@@ -97,6 +99,8 @@ def _retry(fn, *, attempts: int = 3, rate_limit_exc: tuple = (), patient: bool =
             if i == attempts - 1:
                 raise
             log.warning("invalid model output; retrying (%d/%d)", i + 1, attempts)
+            from .events import emit
+            emit("retry", f"Model output was not valid; retrying ({i + 2} of {attempts})")
 
 
 class GeminiProvider:
@@ -454,15 +458,21 @@ class FailoverProvider:
                     wait = min(_cooldown_base() * 2 ** (st["fails"] - 1), 6 * 3600)
                     st["until"] = time.monotonic() + wait
                 log.warning("AI account %s is rate limited or out of quota; cooling down %d min", label, wait // 60)
+                from .events import emit
+                emit("quota", f"Account {label} is rate limited or out of quota; cooling down {wait // 60} min")
                 problems.append(f"{label}: rate limited ({str(e)[:120]})")
             except AIAuthError as e:
                 with _LOCK:
                     _STATE.setdefault(label, {})["dead"] = True
                 log.error("AI account %s disabled until restart: %s", label, e)
+                from .events import emit
+                emit("auth", f"Account {label} key was rejected; disabled until restart")
                 problems.append(f"{label}: {e}")
                 only_limits = False
             except AIError as e:
                 log.warning("AI account %s failed (%s); trying the next", label, str(e)[:160])
+                from .events import emit
+                emit("retry", f"Account {label} failed ({str(e)[:100]}); trying the next account")
                 problems.append(f"{label}: {str(e)[:160]}")
                 only_limits = False
             else:
@@ -470,6 +480,8 @@ class FailoverProvider:
                     _STATE.setdefault(label, {})["fails"] = 0
                 if i > 0 or usable[0][0] != self.members[0][0]:
                     log.info("AI call served by %s", label)
+                    from .events import emit
+                    emit("switch", f"Served by account {label}")
                 return res
         msg = "all AI accounts failed: " + "; ".join(problems)
         raise (AIRateLimited if only_limits else AIError)(msg)

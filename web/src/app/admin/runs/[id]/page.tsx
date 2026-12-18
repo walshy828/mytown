@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getRun, getSources, type RunError, type RunItem, type SourceProgress } from "@/lib/admin";
 import { explain, fmtDuration, fmtWhen, kindLabel } from "@/lib/sources";
+import { RunLog } from "../../run-log";
 import { LiveRuns, labelFor, StatusBadge, StepRow, windowText } from "../../run-views";
 
 export const metadata = { title: "Run details" };
@@ -59,6 +60,7 @@ async function Run({ params }: { params: Promise<{ id: string }> }) {
           <ul className="mt-2 divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white px-3">
             {steps.map((s) => <StepRow key={s.id} step={s} label={labelFor(sources, s.id)} />)}
           </ul>
+          {run.kind === "enrich" && <RunLog progress={run.progress ?? {}} live={false} />}
         </section>
       )}
 

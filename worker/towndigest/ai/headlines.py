@@ -276,10 +276,14 @@ def headlines_with_api(conn, town_slug: str, provider, *, limit: int = 40, progr
 
     done, errors = [], []
     todo = pending(conn, town_slug)
+    if progress:
+        progress.queue(min(len(todo), limit), "meetings", more=max(0, len(todo) - limit))
     for f in todo[:limit]:
         mid = f["meeting_id"]
         if progress:
-            progress.detail(f"meeting {mid}")
+            if progress.stop_requested():
+                break
+            progress.item(f"meeting {mid}")
         prompt = "MEETING FACTS:\n" + json.dumps(f, ensure_ascii=False)
         try:
             for _ in range(2):
@@ -292,12 +296,20 @@ def headlines_with_api(conn, town_slug: str, provider, *, limit: int = 40, progr
                     store(conn, mid, h)
                     conn.commit()
                     done.append(mid)
+                    if progress:
+                        progress.done_item(f"✓ meeting {mid}: {h[:90]}")
                     break
+                if progress:
+                    progress.log(f"meeting {mid}: headline rejected ({'; '.join(problems[:2])[:120]}); asking again", "warn")
                 prompt += f"\n\nYOUR LAST HEADLINE {h!r} HAD THESE PROBLEMS; fix them:\n- " + "\n- ".join(problems)
             else:
                 conn.commit()   # keep the usage records
                 errors.append({"meeting_id": mid, "error": "; ".join(problems[:3])})
+                if progress:
+                    progress.done_item(f"✕ meeting {mid}: {'; '.join(problems[:2])[:140]}", "error")
         except Exception as e:  # noqa: BLE001
             conn.rollback()
             errors.append({"meeting_id": mid, "error": f"{type(e).__name__}: {str(e)[:300]}"})
+            if progress:
+                progress.done_item(f"✕ meeting {mid}: {type(e).__name__}: {str(e)[:140]}", "error")
     return {"written": done, "errors": errors, "waiting": max(0, len(todo) - limit)}

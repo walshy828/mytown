@@ -189,19 +189,31 @@ def store_summary(conn, meeting_id: int, town_slug: str, summary: MeetingSummary
 
 
 def summarize_pending(conn, provider: Provider, town_slug: str, town_name: str, *, today: date,
-                      since_days: int = 21, limit: int = 30) -> dict:
+                      since_days: int = 21, limit: int = 30, progress=None) -> dict:
     todo = meetings_needing_summary(conn, town_slug, today - timedelta(days=since_days), today, provider.model)
     done, errors = [], []
+    if progress:
+        progress.queue(min(len(todo), limit), "meetings", more=max(0, len(todo) - limit))
     for m in todo[:limit]:
+        if progress:
+            if progress.stop_requested():
+                break
+            progress.item(f"{m['board']} {m['meeting_date']}")
         try:
             done.append(summarize_meeting(conn, provider, m, town_slug, town_name))
             conn.commit()
             log.info("summarized %s %s", m["board"], m["meeting_date"])
+            if progress:
+                progress.done_item(f"✓ summarized {m['board']} {m['meeting_date']}")
         except AIRateLimited as e:
             conn.rollback()
             errors.append({"meeting_id": m["id"], "error": f"rate limited, stopping: {e}"})
+            if progress:
+                progress.done_item(f"✕ rate limited, stopping the summaries: {str(e)[:160]}", "error")
             break
         except AIError as e:
             conn.rollback()
             errors.append({"meeting_id": m["id"], "error": str(e)})
+            if progress:
+                progress.done_item(f"✕ {m['board']} {m['meeting_date']}: {str(e)[:160]}", "error")
     return {"summarized": done, "errors": errors, "remaining": max(0, len(todo) - limit)}

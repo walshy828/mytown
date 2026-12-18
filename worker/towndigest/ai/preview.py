@@ -388,7 +388,11 @@ def preview_with_api(conn, town_slug: str, town_name: str, provider, *, limit: i
     """Write missing or stale previews for the next DAYS_AHEAD days with the configured provider."""
     done, errors = [], []
     ids = pending(conn, town_slug, today=today)
+    if progress:
+        progress.queue(min(len(ids), limit), "meetings", more=max(0, len(ids) - limit))
     for mid in ids[:limit]:
+        if progress and progress.stop_requested():
+            break
         built = build_input(conn, town_slug, town_name, mid)
         if not built:
             continue
@@ -396,7 +400,7 @@ def preview_with_api(conn, town_slug: str, town_name: str, provider, *, limit: i
         docs = _docs(conn, mid)
         entry["agenda"], entry["packet"] = docs["agenda"]["body"], docs["packet"]["body"] if "packet" in docs else None
         if progress:
-            progress.detail(f"meeting {mid}")
+            progress.item(f"meeting {mid}")
         system, prompt = SYSTEM.format(town=town_name), text
         try:
             for attempt in range(2):
@@ -410,11 +414,19 @@ def preview_with_api(conn, town_slug: str, town_name: str, provider, *, limit: i
                     store(conn, town_slug, pv, entry["input_hash"], source="api", provider=res.provider, model=res.model)
                     conn.commit()
                     done.append(mid)
+                    if progress:
+                        progress.done_item(f"✓ preview for meeting {mid}")
                     break
+                if progress:
+                    progress.log(f"meeting {mid}: preview rejected ({len(problems)} problems); asking again", "warn")
                 prompt = text + "\n\nYOUR LAST ANSWER HAD THESE PROBLEMS; fix them:\n- " + "\n- ".join(problems[:12])
             else:
                 errors.append({"meeting_id": mid, "error": "; ".join(problems[:4])})
+                if progress:
+                    progress.done_item(f"✕ meeting {mid}: {'; '.join(problems[:2])[:140]}", "error")
         except Exception as e:  # noqa: BLE001
             conn.rollback()
             errors.append({"meeting_id": mid, "error": f"{type(e).__name__}: {str(e)[:300]}"})
+            if progress:
+                progress.done_item(f"✕ meeting {mid}: {type(e).__name__}: {str(e)[:140]}", "error")
     return {"previewed": done, "errors": errors, "waiting": max(0, len(ids) - limit)}

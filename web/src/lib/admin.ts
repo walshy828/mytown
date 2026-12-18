@@ -27,10 +27,16 @@ export type RunItem = { source: string; type: string; status: string; title: str
 export type SourceProgress = {
   id: string; status: "waiting" | "running" | "ok" | "notice" | "error" | "paused" | "stopped" | "skipped";
   started_at?: string; finished_at?: string; new?: number; errors?: number; notices?: number; note?: string;
+  /** Enrichment steps: how many things this run does (queue), how many are done, what is being worked on now. */
+  queue?: number; processed?: number; unit?: string; more?: number; item?: string | null; item_started_at?: string; item_errors?: number;
 };
+export type LogLine = { t: string; level: "info" | "warn" | "error"; msg: string };
 export type Progress = {
   current?: string | null; detail?: string | null; done?: number; total?: number; updated_at?: string;
   sources?: SourceProgress[];
+  log?: LogLine[];
+  wait?: { until: string; why: string } | null;
+  stats?: { retries: number; quota: number; waits: number };
 };
 export type RunSummary = {
   id: number; trigger: string; status: string; kind: RunKind; started_at: string; finished_at: string | null;
