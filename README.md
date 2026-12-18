@@ -78,8 +78,8 @@ grow), saves `data/<town>/digest/weekly/YYYY-Www.{json,md}`, and pushes 3 headli
 |---|---|
 | `AI_PROVIDER` | `gemini` (default), `claude`, `openai`, `openai_compat`, or `none` |
 | `GEMINI_API_KEY` / `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` | Without the chosen provider's key, only Claude Desktop summaries are used |
-| `OPENAI_COMPAT_BASE_URL` / `OPENAI_COMPAT_API_KEY` | For `openai_compat` (any OpenAI-compatible Chat Completions endpoint, e.g. DeepSeek via `https://api.sandbase.ai/v1`). Needs `AI_MODEL`; the key falls back to `OPENAI_API_KEY`; `AI_MAX_OUTPUT_TOKENS` caps output |
-| `AI_PROFILES`, `AI_PROFILE_<NAME>_*`, `AI_COOLDOWN_MINUTES` | Several AI accounts in order (e.g. `default,deepseek,gemini_b`). On a rate limit or quota error the next account takes the call and the first rests for `AI_COOLDOWN_MINUTES`. Each profile has `_PROVIDER`, `_API_KEY`, `_MODEL`, `_TRIAGE_MODEL`, `_DIGEST_MODEL`, `_BASE_URL`. See `.env.example` |
+| `OPENAI_COMPAT_BASE_URL` / `OPENAI_COMPAT_API_KEY` | For `openai_compat` (any OpenAI-compatible Chat Completions endpoint, e.g. DeepSeek via `https://api.sandbase.ai/v1`). Needs `AI_MODEL`; the key falls back to `OPENAI_API_KEY`; `AI_MAX_OUTPUT_TOKENS` sets the output-token cap for every call (empty = each pass's own) |
+| `AI_PROFILES`, `AI_PROFILE_<NAME>_*`, `AI_COOLDOWN_MINUTES` | Several AI accounts in order (e.g. `default,deepseek,gemini_b`). On a rate limit or quota error the next account takes the call and the first rests for `AI_COOLDOWN_MINUTES`. `AI_PROFILES_TRIAGE` / `AI_PROFILES_DIGEST` give a job its own order (headlines use the lite models, in the triage order). A truncated answer is retried once with twice the output room, not passed to the next account. Each profile has `_PROVIDER`, `_API_KEY`, `_MODEL`, `_TRIAGE_MODEL`, `_DIGEST_MODEL`, `_BASE_URL`. See `.env.example` |
 | `AI_MODEL`, `AI_DIGEST_MODEL` | Model overrides. Defaults: `gemini-flash-latest`, `claude-opus-5-5`, `gpt-5` |
 | `AI_TRIAGE_MODEL` | Lite model for bulk classification (`get_provider("triage")`). Defaults: `gemini-flash-lite-latest`, `claude-haiku-5-5`, `gpt-5-mini` |
 | `AI_MAX_MEETINGS_PER_RUN` | Cost guard (default 30) |

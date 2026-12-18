@@ -287,7 +287,8 @@ def headlines_with_api(conn, town_slug: str, provider, *, limit: int = 40, progr
         prompt = "MEETING FACTS:\n" + json.dumps(f, ensure_ascii=False)
         try:
             for _ in range(2):
-                res = provider.generate(SYSTEM, prompt, HeadlineOut, max_output_tokens=300)
+                res = provider.generate(SYSTEM, prompt, HeadlineOut, max_output_tokens=1500,
+                                        thinking="off")   # thinking tokens count against the cap; 300 was eaten whole
                 h = res.data.news_headline.strip()
                 record(conn, town_slug, "headlines", str(mid), source="api", model=res.model, usage=res.usage,
                        in_chars=len(prompt) + len(SYSTEM), out={"news_headline": h})

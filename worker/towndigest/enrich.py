@@ -187,7 +187,7 @@ def _run(settings, town, steps, trigger, label, topic_ids, provider) -> dict:
                                     errors=len(api.get("errors") or []) or None, note=note)
                 elif step == "headlines":   # newspaper headline for summaries that have none (ai/headlines.py)
                     from .ai import headlines
-                    prov = provider or get_provider("meeting")
+                    prov = provider or get_provider("triage")   # one short sentence per meeting: lite model, AI_PROFILES_TRIAGE order
                     if prov is None:
                         progress.finish(step, "notice", note="no API provider configured (AI_PROVIDER and its key)")
                         continue
