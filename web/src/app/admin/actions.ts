@@ -5,6 +5,7 @@ import { actionEditor, SIGNED_OUT } from "@/lib/auth";
 import { refresh } from "next/cache";
 import { DATABANK_REPORTS } from "@/lib/budget-sources";
 import { TOWN } from "@/lib/db";
+import { ENRICH_STEPS } from "@/lib/sources";
 
 export type RunState = { message: string; ok: boolean } | null;
 
@@ -43,7 +44,7 @@ export async function startCustomRun(_prev: RunState, form: FormData): Promise<R
 /** Start an enrichment run (worker/towndigest/enrich.py) with the chosen steps. */
 export async function startEnrich(_prev: RunState, form: FormData): Promise<RunState> {
   if (!(await actionEditor())) return { ok: false, message: SIGNED_OUT };
-  const steps = form.getAll("step").map(String).filter((s) => /^(summaries|match|judge|rank)$/.test(s));
+  const steps = form.getAll("step").map(String).filter((s) => ENRICH_STEPS.some((e) => e.id === s));
   if (!steps.length) return { ok: false, message: "Choose at least one step." };
   return post("/enrich", new URLSearchParams({ town: TOWN, steps: steps.join(",") }),
     "Enrichment started. Progress shows on the Overview tab and in Run history.");

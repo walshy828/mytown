@@ -81,7 +81,10 @@ async function Overview() {
               The daily run checks every source; meetings from the last {dailyWindow(sources)} days.
             </p>
           </div>
-          <RunNowButton busy={collecting} />
+          <div className="flex flex-wrap items-center gap-3">
+            <RunNowButton busy={collecting} />
+            <Link href="/admin/collection#enrichment" className="rounded-md border border-stone-300 px-4 py-2 text-sm font-medium hover:bg-stone-50">Run enrichment…</Link>
+          </div>
         </div>
         <LiveRuns runs={live} sources={sources} />
       </section>

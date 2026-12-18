@@ -42,13 +42,19 @@ export const KINDS: { key: RunKind; label: string; note: string }[] = [
 ];
 
 /** The steps of an enrichment run (worker/towndigest/enrich.py), shown where a collection run shows sources. */
-export const ENRICH_STEPS: { id: string; label: string; note: string; nightly: boolean }[] = [
-  { id: "summaries", label: "Meeting summaries (AI)", note: "Summarize meetings whose agenda, minutes or transcript changed", nightly: true },
-  { id: "headlines", label: "Meeting headlines (AI)", note: "Write a short newspaper headline for summarized meetings that have none, from the stored summary", nightly: true },
-  { id: "previews", label: "Meeting previews (AI)", note: "Read the agenda and packet of meetings in the next two weeks, item by item, for the meeting page's prep view", nightly: true },
-  { id: "match", label: "Topic matching", note: "Index new documents and match them against every topic's search terms (no AI)", nightly: true },
-  { id: "judge", label: "Judge matches (AI)", note: "Decide whether matched passages are really about their topic, with the API (up to 300 passages a run)", nightly: false },
-  { id: "rank", label: "Topic ranking", note: "Save today's scores and note topics new to the Five", nightly: true },
+/** Every enrichment step the worker knows (worker/towndigest/enrich.py STEPS), in the order it runs them. Keep in step. */
+export const ENRICH_STEPS: { id: string; label: string; note: string; nightly: boolean; ai: boolean }[] = [
+  { id: "roles", label: "Speaker roles", note: "Work out each speaker's role in enhanced transcripts from rosters and minutes (no AI; runs first because summaries read it)", nightly: true, ai: false },
+  { id: "summaries", label: "Meeting summaries", note: "Summarize meetings whose agenda, minutes or transcript changed", nightly: true, ai: true },
+  { id: "headlines", label: "Meeting headlines", note: "Write a short newspaper headline for summarized meetings that have none, from the stored summary", nightly: true, ai: true },
+  { id: "previews", label: "Meeting previews", note: "Read the agenda and packet of meetings in the next two weeks, item by item, for the meeting page's prep view", nightly: true, ai: true },
+  { id: "projects", label: "Development projects", note: "Find addresses and permits in Planning, ZBA and ConCom records and queue new project topics (no AI)", nightly: true, ai: false },
+  { id: "match", label: "Topic matching", note: "Index new documents and match them against every topic's search terms (no AI). Run this after adding search terms to a topic", nightly: true, ai: false },
+  { id: "judge", label: "Judge matches", note: "Decide whether matched passages are really about their topic (up to 300 passages a run)", nightly: false, ai: true },
+  { id: "rank", label: "Topic ranking", note: "Save today's scores and note topics new to the Five (no AI)", nightly: true, ai: false },
+  { id: "radar", label: "Under the radar picks", note: "Choose this week's high-stakes, low-attention cards for Home (no AI)", nightly: true, ai: false },
+  { id: "school-five", label: "Each school's Five", note: "Rebuild this week's Five for every school from the newsletters (no AI)", nightly: true, ai: false },
+  { id: "budget", label: "AI work budget", note: "Count what every AI pass has waiting and its token cost (no AI, about half a minute)", nightly: true, ai: false },
 ];
 
 export const kindLabel = (k: RunKind) => KINDS.find((x) => x.key === k)?.label ?? k;

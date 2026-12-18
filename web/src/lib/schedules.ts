@@ -34,11 +34,7 @@ export const JOBS: { key: JobKey; label: string; icon: "Download" | "Sparkles" |
   { key: "digest", label: "Weekly digest", icon: "Newspaper", note: "The weekly roll-up of what happened." },
 ];
 
-const EXTRA_STEPS: Record<string, string> = {
-  projects: "Development projects", radar: "Under the radar picks", "school-five": "Each school's Five",
-  budget: "AI work budget (no AI)", roles: "Speaker roles (no AI)",
-};
-export const stepLabel = (id: string) => ENRICH_STEPS.find((s) => s.id === id)?.label ?? EXTRA_STEPS[id] ?? id;
+export const stepLabel = (id: string) => ENRICH_STEPS.find((s) => s.id === id)?.label ?? id;
 
 export const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 

@@ -163,30 +163,51 @@ export function CustomRunForm({ sources, busy }: { sources: SourceInfo[]; busy: 
   );
 }
 
-/** Start an enrichment run: the nightly steps are ticked; judging with the API is opt-in. */
+/** Start an enrichment run: pick any steps (presets: nightly set, none, AI only), then run just those, in the worker's order. */
 export function EnrichForm({ busy, provider }: { busy: boolean; provider: string | null }) {
   const [state, action, pending] = useActionState<RunState, FormData>(startEnrich, null);
   useRefreshAfter(state);
+  const nightly = useMemo(() => ENRICH_STEPS.filter((s) => s.nightly).map((s) => s.id), []);
+  const [picked, setPicked] = useState<Set<string>>(() => new Set(nightly));
+  const set = (ids: string[]) => setPicked(new Set(ids));
+  const toggle = (id: string, on: boolean) => setPicked((p) => { const n = new Set(p); if (on) n.add(id); else n.delete(id); return n; });
+  const preset = "text-xs text-[var(--brand)] hover:underline";
+  const usesAi = ENRICH_STEPS.some((s) => s.ai && picked.has(s.id));
   return (
     <form action={action} className="space-y-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="text-sm font-medium">Steps to run</span>
+        <button type="button" className={preset} onClick={() => set(nightly)}>Nightly set</button>
+        <button type="button" className={preset} onClick={() => set(ENRICH_STEPS.map((s) => s.id))}>All</button>
+        <button type="button" className={preset} onClick={() => set(ENRICH_STEPS.filter((s) => !s.ai).map((s) => s.id))}>No-AI only</button>
+        <button type="button" className={preset} onClick={() => set([])}>None</button>
+      </div>
       <ul className="space-y-1.5">
         {ENRICH_STEPS.map((s) => (
           <li key={s.id}>
             <label className="flex items-start gap-2 text-sm">
-              <input type="checkbox" name="step" value={s.id} defaultChecked={s.nightly} className="mt-1" />
-              <span><span className="font-medium">{s.label}</span>{s.nightly ? "" : " (not in the nightly run)"}
-                <span className="block text-xs text-stone-500">{s.note}</span></span>
+              <input type="checkbox" name="step" value={s.id} checked={picked.has(s.id)} onChange={(e) => toggle(s.id, e.target.checked)} className="mt-1" />
+              <span>
+                <span className="font-medium">{s.label}</span>
+                {s.ai && <span className="ml-1.5 rounded bg-stone-100 px-1.5 py-0.5 text-[11px] text-stone-600">uses AI</span>}
+                {!s.nightly && <span className="ml-1.5 text-xs text-stone-500">(not in the nightly run)</span>}
+                <span className="block text-xs text-stone-500">{s.note}</span>
+              </span>
             </label>
           </li>
         ))}
       </ul>
-      <p className="text-xs text-stone-500">AI steps use {provider ? <>the <strong>{provider}</strong> API key{provider.startsWith("fallback") ? "s" : ""} in .env</> : "the API provider in .env (none is set, so they will be skipped)"}.
-        Reconciling the review queue and rewriting topic pages stay with Claude (&ldquo;refresh the town data&rdquo;).</p>
-      <button disabled={pending || busy}
-        className="rounded-md bg-[var(--brand)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
-        {busy ? "Enrichment is running" : pending ? "Starting…" : "Run enrichment"}
-      </button>
-      <Message state={state} />
+      <p className="text-xs text-stone-500">
+        Steps run in the order listed. {usesAi && <>AI steps use {provider ? <>the <strong>{provider}</strong> API key{provider.startsWith("fallback") ? "s" : ""} in .env</> : "the API provider in .env (none is set, so they will be skipped)"}. </>}
+        Reconciling the review queue and rewriting topic pages stay with Claude (&ldquo;refresh the town data&rdquo;).
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <button disabled={pending || busy || picked.size === 0}
+          className="rounded-md bg-[var(--brand)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
+          {busy ? "Enrichment is running" : pending ? "Starting…" : picked.size === 0 ? "Choose a step" : `Run ${picked.size} step${picked.size > 1 ? "s" : ""}`}
+        </button>
+        <Message state={state} />
+      </div>
     </form>
   );
 }

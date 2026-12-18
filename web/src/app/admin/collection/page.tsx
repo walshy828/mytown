@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getHolds, getLiveRuns, getNextRun, getSources, getSourceStatus } from "@/lib/admin";
 import { dailyWindow, DATED_TYPES, fmtAgo, fmtDay, fmtWhen, GROUPS } from "@/lib/sources";
-import { CustomRunForm, RunNowButton } from "../run-controls";
+import { getEnrichRuns } from "@/lib/topics-admin";
+import { CustomRunForm, EnrichForm, RunNowButton } from "../run-controls";
 import { LiveRuns, labelFor, StatusBadge } from "../run-views";
 
 export const metadata = { title: "Collection" };
@@ -22,6 +23,7 @@ async function Collection() {
   const [live, nextRun, status, { holds, tooLarge }] = await Promise.all([
     getLiveRuns(sources), getNextRun(), getSourceStatus(), getHolds(),
   ]);
+  const enriching = (await getEnrichRuns(1)).some((r) => r.status === "running" && !r.finished_at);
   const collecting = live.some((r) => r.kind !== "catalog");
   const held = new Map(holds.map((h) => [h.source_id, h]));
   const ytHold = holds.find((h) => h.kind === "youtube_cooldown");
@@ -48,6 +50,17 @@ async function Collection() {
           </details>
         </div>
         {live.length > 0 && <div className="space-y-3"><h3 className="text-sm font-medium text-stone-500">Running now</h3><LiveRuns runs={live} sources={sources} /></div>}
+      </section>
+
+      <section id="enrichment" className="space-y-3 scroll-mt-4">
+        <h2 className="text-lg font-semibold">Run the enrichment</h2>
+        <p className="text-sm text-stone-600">
+          Summaries, headlines, previews, topic matching, ranking and the weekly picks. It runs by itself after the daily collection; run
+          it here when you want only certain steps now. Progress shows on Overview and in Run history.
+        </p>
+        <div className="rounded-lg border border-stone-200 bg-white p-4">
+          <EnrichForm busy={enriching} provider={process.env.AI_PROFILES ? `fallback list (${process.env.AI_PROFILES})` : process.env.AI_PROVIDER ?? null} />
+        </div>
       </section>
 
       <section>
