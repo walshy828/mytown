@@ -1,12 +1,14 @@
 "use client";
 
-import { startTransition, useActionState } from "react";
-import { Icon } from "@/components/visual";
+import { startTransition, useActionState, useRef } from "react";
+import { Icon, StatusPill } from "@/components/visual";
 import { saveSpeaker, undoSpeaker } from "@/lib/speaker-actions";
+import type { SpeakerHints } from "@/lib/speaking";
 
 export type EditableSpeaker = {
   id: string; label: string; name: string | null; role: string | null; role_kind: string | null;
   role_source: string | null; seconds: number; sample: { at: string; secs: number; text: string } | null;
+  hints?: SpeakerHints | null;
 };
 export type SpeakerLogRow = {
   id: number; speaker: string; before: string; after: string; reason: string | null; author: string; created_at: string;
@@ -68,7 +70,18 @@ export function SpeakerEditor({ documentId, videoId, speakers, log }:
 
 function SpeakerRow({ s, documentId, videoId }: { s: EditableSpeaker; documentId: number; videoId: string }) {
   const [state, action, pending] = useActionState(saveSpeaker, null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const roleRef = useRef<HTMLInputElement>(null);
+  const kindRef = useRef<HTMLSelectElement>(null);
+  const reasonRef = useRef<HTMLInputElement>(null);
   const hand = s.role_source === "editor" || s.role_source === "agent";
+  const hints = s.hints;
+  const fillSuggestion = (name: string, why: string, role?: string, roleKind?: string) => {
+    if (nameRef.current && name) nameRef.current.value = name;
+    if (roleRef.current && role !== undefined) roleRef.current.value = role;
+    if (kindRef.current && roleKind) kindRef.current.value = roleKind;
+    if (reasonRef.current && !reasonRef.current.value) reasonRef.current.value = why;
+  };
   return (
     <li className="py-1.5">
       <details>
@@ -77,6 +90,8 @@ function SpeakerRow({ s, documentId, videoId }: { s: EditableSpeaker; documentId
           <span className={s.name ? "font-medium text-stone-900" : "italic text-stone-500"}>{s.label}</span>
           {s.role && <span className="text-stone-600">· {s.role}</span>}
           <span className="text-xs text-stone-500">{mins(s.seconds)}</span>
+          {hints?.conflict && <StatusPill kind="attention" icon="TriangleAlert">Conflict</StatusPill>}
+          {!s.name && !hints?.conflict && hints?.status === "maybe" && <StatusPill kind="open" icon="CircleHelp">Check match</StatusPill>}
           {s.sample && (
             <span className="min-w-0 flex-1 truncate text-xs text-stone-500">
               <a href={`https://www.youtube.com/watch?v=${videoId}&t=${s.sample.secs}s`} target="_blank" rel="noreferrer"
@@ -93,17 +108,65 @@ function SpeakerRow({ s, documentId, videoId }: { s: EditableSpeaker; documentId
         }} className="mt-2 grid max-w-2xl gap-2 rounded-md border border-stone-200 bg-stone-50 p-3 sm:grid-cols-2">
           <input type="hidden" name="document_id" value={documentId} />
           <input type="hidden" name="speaker" value={s.id} />
-          <label className={lab}>Name<input name="name" defaultValue={s.name ?? ""} maxLength={80} className={input} placeholder="First and last name" /></label>
+          {hints && (hints.conflict || hints.voice?.length || hints.ai || hints.clips?.length) && (
+            <div className="space-y-1.5 rounded border border-stone-200 bg-white p-2.5 text-xs sm:col-span-2">
+              {hints.conflict && (
+                <p className="flex items-center gap-1.5 font-medium text-amber-800">
+                  <Icon name="TriangleAlert" size={13} />Conflict: {hints.conflict}
+                </p>
+              )}
+              {hints.note && <p className="text-stone-600">{hints.note}</p>}
+              {hints.voice && hints.voice.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-stone-500">Voice matches:</span>
+                  {hints.voice.map((v) => (
+                    <button key={v.name} type="button"
+                      onClick={() => fillSuggestion(v.name, `voice match ${v.score.toFixed(2)}`)}
+                      className="rounded border border-stone-300 bg-stone-50 px-1.5 py-0.5 font-medium text-stone-800 hover:bg-stone-100">
+                      {v.name} ({v.score.toFixed(2)})
+                    </button>
+                  ))}
+                </div>
+              )}
+              {hints.ai && (
+                <div className="flex flex-wrap items-center gap-1.5 text-stone-700">
+                  <span className="text-stone-500">AI ({hints.ai.confidence ?? "suggested"}):</span>
+                  {hints.ai.name && (
+                    <button type="button"
+                      onClick={() => fillSuggestion(hints.ai?.name ?? "", `AI quote: "${hints.ai?.quote ?? ""}"`, hints.ai?.role, hints.ai?.role_kind)}
+                      className="rounded border border-stone-300 bg-stone-50 px-1.5 py-0.5 font-medium text-stone-800 hover:bg-stone-100">
+                      Use {hints.ai.name}{hints.ai.role ? ` · ${hints.ai.role}` : ""}
+                    </button>
+                  )}
+                  {hints.ai.quote && <span className="italic text-stone-500">“{hints.ai.quote}”</span>}
+                </div>
+              )}
+              {hints.clips && hints.clips.length > 0 && (
+                <div className="space-y-1 pt-1">
+                  <p className="font-medium text-stone-600">Best video clips to check:</p>
+                  {hints.clips.map((c, idx) => (
+                    <p key={idx} className="text-stone-600">
+                      <a href={`https://www.youtube.com/watch?v=${videoId}&t=${c.secs}s`} target="_blank" rel="noreferrer"
+                        className="font-mono text-[var(--brand)] hover:underline">{c.at}</a>{" "}
+                      <span className="text-stone-400">({c.why})</span>{" "}
+                      {c.before ? `…${c.before} ` : ""}“{c.turn}”
+                    </p>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+          <label className={lab}>Name<input ref={nameRef} name="name" defaultValue={s.name ?? ""} maxLength={80} className={input} placeholder="First and last name" /></label>
           <label className={lab}>Role at this meeting
-            <input name="role" defaultValue={hand ? s.role ?? "" : ""} maxLength={80} className={input}
+            <input ref={roleRef} name="role" defaultValue={hand ? s.role ?? "" : ""} maxLength={80} className={input}
               placeholder={s.role && !hand ? `Now: ${s.role}` : "e.g. Engineer for the applicant"} />
           </label>
           <label className={lab}>Kind of role
-            <select name="role_kind" defaultValue={hand ? s.role_kind ?? "other" : "public"} className={input}>
+            <select ref={kindRef} name="role_kind" defaultValue={hand ? s.role_kind ?? "other" : "public"} className={input}>
               {KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
           </label>
-          <label className={lab}>Why (kept in the log)<input name="reason" maxLength={500} className={input} placeholder="e.g. introduces himself at 0:12:04" /></label>
+          <label className={lab}>Why (kept in the log)<input ref={reasonRef} name="reason" maxLength={500} className={input} placeholder="e.g. introduces himself at 0:12:04" /></label>
           <p className="text-[11px] text-stone-500 sm:col-span-2">
             {s.role ? <>Role now: {s.role}{s.role_source ? `, ${SOURCE[s.role_source] ?? s.role_source}` : ""}. </> : null}
             The kind of role is used only when you type a role.

@@ -19,6 +19,9 @@
   POST /topics?town=<slug>   body JSON {"action": "create"|"update"|"merge"|"decide"|"sync"|"match"|"curate"|"uncurate"|"content_save"|"content_archive", ...}
        admin Topics tab and editor curation (towndigest.curation; the web app sends the signed-in editor as "author")
        header x-api-token: WORKER_API_TOKEN      -> 202 {"started": true}
+  GET  /transcribe/candidates?town=<slug>[&board=...&since=YYYY-MM-DD&redo=1]
+  GET  /transcribe/job?town=<slug>&meeting=<id>[&redo=1]   -> self-contained v2 job bundle(s) for tools/mac-transcribe
+  POST /transcribe/import?town=<slug>[&summarize=1]        -> store transcribe-out (+ optional names, hints), gzip supported
 
 /upload saves a Municipal Databank export into the town inbox (the web container has no data volume)
 and starts a run of the town's ma_databank_import source so it is imported right away.
@@ -27,6 +30,7 @@ Runs happen in a background thread; results land in the `runs` table.
 """
 from __future__ import annotations
 
+import gzip
 import hmac
 import json
 import logging
@@ -40,6 +44,7 @@ from .config import Settings, Town
 from .runner import AlreadyRunning, _locks, run_town
 
 MAX_UPLOAD = 25 * 1024 * 1024
+MAX_TRANSCRIBE_IMPORT = 50 * 1024 * 1024
 _UPLOAD_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,80}$")
 _UPLOAD_EXT = {"csv", "xlsx", "xlsm"}
 from .scheduler import Scheduler
@@ -66,6 +71,8 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
                 return self._page_image(u)
             if u.path == "/schedules":
                 return self._schedules(u, None)
+            if u.path in ("/transcribe/candidates", "/transcribe/job"):
+                return self._transcribe_get(u)
             if u.path == "/health":
                 from . import schedules
                 self._json(200, {"ok": True, "towns": list(towns), "instance": schedules.instance_name(),
@@ -125,7 +132,8 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
                 if not 0 < size <= 100_000:
                     return self._json(400, {"error": "send a JSON body"})
                 return self._schedules(u, self.rfile.read(size))
-            if u.path not in ("/run", "/run/stop", "/ai", "/upload", "/catalog", "/catalog/stop", "/topics", "/enrich"):
+            if u.path not in ("/run", "/run/stop", "/ai", "/upload", "/catalog", "/catalog/stop", "/topics", "/enrich",
+                              "/transcribe/import"):
                 return self._json(404, {"error": "not found"})
             token = self.headers.get("x-api-token", "")
             if not settings.worker_api_token or not hmac.compare_digest(token, settings.worker_api_token):
@@ -134,6 +142,8 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
             town = towns.get(q.get("town", ""))
             if town is None:
                 return self._json(400, {"error": f"unknown town; one of {list(towns)}"})
+            if u.path == "/transcribe/import":
+                return self._transcribe_import(town, q)
             if u.path == "/ai":
                 return self._ai(town, q.get("task", "summarize"))
             if u.path == "/enrich":
@@ -381,6 +391,78 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
             except EnrichRunning as e:
                 return self._json(409, {"error": str(e)})
             self._json(202, {"started": True, "steps": steps})
+
+        def _transcribe_get(self, u):
+            from . import db, enhanced_transcripts as et
+
+            token = self.headers.get("x-api-token", "")
+            if not settings.worker_api_token or not hmac.compare_digest(token, settings.worker_api_token):
+                return self._json(401, {"error": "bad or missing x-api-token"})
+            qs = parse_qs(u.query)
+            q = {k: v[0] for k, v in qs.items()}
+            town = towns.get(q.get("town", ""))
+            if town is None:
+                return self._json(400, {"error": f"unknown town; one of {list(towns)}"})
+            try:
+                mids = [int(x) for x in qs.get("meeting", []) if x]
+                since = date.fromisoformat(q["since"]) if q.get("since") else None
+            except ValueError as e:
+                return self._json(400, {"error": str(e)})
+            boards = [x for x in qs.get("board", []) if x] or None
+            redo = q.get("redo") == "1"
+            with db.connect(settings.database_url) as conn:
+                if u.path == "/transcribe/candidates":
+                    rows = et.candidates(conn, town.slug, meeting_ids=mids or None, boards=boards, since=since, redo=redo)
+                    return self._json(200, {
+                        "town": town.slug,
+                        "candidates": [{
+                            "meeting_id": r["meeting_id"], "date": r["meeting_date"].isoformat(),
+                            "board": r["board"], "board_slug": r["board_slug"],
+                            "video_id": r["meta"]["video_id"], "title": r["title"],
+                            "duration_s": r["meta"].get("duration_s"), "enhanced": r["enhanced"],
+                        } for r in rows],
+                    })
+                if not (mids or boards):
+                    return self._json(400, {"error": "meeting or board parameter is required"})
+                jobs = et.build_jobs(conn, town.slug, town.name, settings.towns_dir,
+                                     meeting_ids=mids or None, boards=boards, since=since, redo=redo)
+                return self._json(200, {"town": town.slug, "jobs": jobs})
+
+        def _transcribe_import(self, town, q):
+            from . import db, enhanced_transcripts as et
+            from .enrich import EnrichRunning, start_in_background
+
+            size = int(self.headers.get("content-length") or 0)
+            if not 0 < size <= MAX_TRANSCRIBE_IMPORT:
+                return self._json(413 if size else 400, {"error": f"body must be 1 byte to {MAX_TRANSCRIBE_IMPORT // 1024 // 1024} MB"})
+            raw = self.rfile.read(size)
+            if self.headers.get("content-encoding", "").lower() == "gzip":
+                try:
+                    raw = gzip.decompress(raw)
+                except OSError as e:
+                    return self._json(400, {"error": f"bad gzip body: {e}"})
+            try:
+                body = json.loads(raw)
+            except (UnicodeDecodeError, json.JSONDecodeError) as e:
+                return self._json(400, {"error": f"invalid JSON: {e}"})
+            if not isinstance(body, dict):
+                return self._json(400, {"error": "JSON body must be an object"})
+            out_payload = body if body.get("kind") == "transcribe-out" else body.get("out")
+            names = None if body.get("kind") == "transcribe-out" else body.get("names")
+            hints = None if body.get("kind") == "transcribe-out" else body.get("hints")
+            try:
+                with db.connect(settings.database_url) as conn:
+                    res = et.import_one(conn, town.slug, settings.data_dir, out_payload, names=names, hints=hints)
+            except ValueError as e:
+                return self._json(400, {"error": str(e)})
+            enrich_started = False
+            if q.get("summarize") == "1" or body.get("summarize"):
+                try:
+                    start_in_background(settings, town, steps=["summaries", "match"], trigger="transcribe")
+                    enrich_started = True
+                except EnrichRunning:
+                    pass
+            self._json(200, {"ok": True, "imported": res, "enrich_started": enrich_started})
 
         def _ai(self, town, task):
             from .ai.pipeline import digest_step, summarize_step

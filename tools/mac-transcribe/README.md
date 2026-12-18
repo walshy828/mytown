@@ -24,7 +24,24 @@ worker (Mac venv, talks to Docker's Postgres on :5433)       this tool (Mac, App
 4. The worker's own venv (`worker/.venv`) already reads `.env` and reaches the Docker database at `localhost:5433`
    and the shared `./data` folder, so no `docker exec` is needed.
 
-## Each time (simplified 3-step flow, local or remote Docker server)
+## Each time
+
+### Option A: One command over HTTP from a Mac to a remote Docker server
+
+If your worker runs in Docker on another host (set `WORKER_BIND=<tailscale-or-lan-ip>` and `WORKER_API_TOKEN` in `.env`),
+the Mac pulls the job, runs on Apple GPU, matches speakers, and pushes the result + triggers re-summarization in one command:
+
+```bash
+# List eligible meetings on the server:
+tools/mac-transcribe/mac-transcribe --server http://homelab:8077 --list --since 2026-12-01
+
+# Pick interactively (or pass --meeting 1599): pulls bundle -> GPU transcribe -> match -> pushes back + summarizes:
+tools/mac-transcribe/mac-transcribe --server http://homelab:8077 --pick
+```
+
+Set `MYTOWN_SERVER=http://homelab:8077` in `.env` (alongside `WORKER_API_TOKEN`) to omit `--server` and `--token`.
+
+### Option B: 3-step file bundle flow (local or offline)
 
 ```bash
 # 1. on the worker / Docker server: list candidates and export a self-contained job bundle

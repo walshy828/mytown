@@ -388,7 +388,7 @@ function editableSpeakers(raw: unknown, body: string): EditableSpeaker[] {
   }
   return Object.entries(speakers).map(([id, s]) => ({
     id, label: s.label, name: s.name, role: s.role ?? null, role_kind: s.role_kind ?? null, role_source: s.role_source ?? null,
-    seconds: s.seconds ?? 0, sample: first.get(s.label) ?? null,
+    seconds: s.seconds ?? 0, sample: first.get(s.label) ?? null, hints: s.hints ?? null,
   })).sort((a, b) => b.seconds - a.seconds);
 }
 

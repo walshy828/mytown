@@ -1,6 +1,7 @@
 """Local speaker matching, small AI ID pass, video review guidance, and interactive matcher for Mac transcribe."""
 from __future__ import annotations
 
+import gzip
 import json
 import math
 import os
@@ -10,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import urllib.error
+import urllib.parse
 import urllib.request
 import wave
 from pathlib import Path
@@ -674,7 +676,7 @@ def resolve_speakers_locally(
     save_names(npath, names)
     clips = rank_review_clips(out, roster, out.get("url") or job.get("url") or "")
     review_path = write_review_md(job, out, out_path, matches, kept, conflicts, names, clips, known_roles)
-    return {
+    info = {
         "names_path": npath,
         "names": names,
         "matches": matches,
@@ -687,6 +689,108 @@ def resolve_speakers_locally(
         "roster": roster,
         "known_roles": known_roles,
     }
+    hints = build_speaker_hints(out, info)
+    info["hints"] = hints
+    out["speaker_hints"] = hints
+    out_path.write_text(json.dumps(out))
+    return info
+
+
+def build_speaker_hints(out: dict, info: dict) -> dict[str, dict]:
+    """Build compact per-speaker hints for the web SpeakerEditor (voice matches, AI quote, conflict, ranked clips)."""
+    hints: dict[str, dict] = {}
+    for spk, st in (out.get("speakers") or {}).items():
+        m = info["matches"].get(spk) or {}
+        sugg = info["ai_suggestions"].get(spk)
+        status = _speaker_status(spk, st, info)
+        entry: dict = {
+            "status": status.lower().replace(" (", "_").replace(")", ""),
+            "voice": [{"name": n, "score": sc} for n, sc in (m.get("best") or [])],
+            "clips": [
+                {"at": c["at"], "secs": c["play_s"], "why": c["why"], "before": c["before"], "turn": c["turn"]}
+                for c in (info["clips"].get(spk) or [])
+            ],
+        }
+        if m.get("note"):
+            entry["note"] = m["note"]
+        if spk in info["conflicts"]:
+            entry["conflict"] = info["conflicts"][spk]
+        if sugg:
+            entry["ai"] = {
+                k: sugg[k] for k in ("name", "confidence", "quote", "role", "role_kind") if sugg.get(k)
+            }
+        hints[spk] = entry
+    return hints
+
+
+# ---------------- 6. remote Worker API sync ----------------
+
+def _api_call(server: str, token: str, path: str, *, method: str = "GET", payload: dict | None = None,
+              timeout: int = 120) -> dict:
+    url = server.rstrip("/") + path
+    headers = {"x-api-token": token}
+    data = None
+    if payload is not None:
+        raw = json.dumps(payload).encode()
+        data = gzip.compress(raw)
+        headers["Content-Type"] = "application/json"
+        headers["Content-Encoding"] = "gzip"
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode())
+    except urllib.error.HTTPError as e:
+        msg = e.read().decode(errors="replace")
+        raise RuntimeError(f"{method} {path} failed (HTTP {e.code}): {msg}") from e
+
+
+def fetch_candidates(server: str, token: str, town: str, *, meetings: list[int] | None = None,
+                     boards: list[str] | None = None, since: str | None = None, redo: bool = False) -> list[dict]:
+    params: list[tuple[str, str]] = [("town", town)]
+    for m in meetings or []:
+        params.append(("meeting", str(m)))
+    for b in boards or []:
+        params.append(("board", b))
+    if since:
+        params.append(("since", since))
+    if redo:
+        params.append(("redo", "1"))
+    qs = urllib.parse.urlencode(params)
+    return _api_call(server, token, f"/transcribe/candidates?{qs}")["candidates"]
+
+
+def fetch_jobs(server: str, token: str, town: str, out_dir: Path, *, meetings: list[int] | None = None,
+               boards: list[str] | None = None, since: str | None = None, redo: bool = False) -> list[Path]:
+    params: list[tuple[str, str]] = [("town", town)]
+    for m in meetings or []:
+        params.append(("meeting", str(m)))
+    for b in boards or []:
+        params.append(("board", b))
+    if since:
+        params.append(("since", since))
+    if redo:
+        params.append(("redo", "1"))
+    qs = urllib.parse.urlencode(params)
+    jobs = _api_call(server, token, f"/transcribe/job?{qs}")["jobs"]
+    out_dir.mkdir(parents=True, exist_ok=True)
+    paths: list[Path] = []
+    for job in jobs:
+        p = out_dir / f"transcribe-job-{job['meeting_id']}-{job['video_id']}.json"
+        p.write_text(json.dumps(job, indent=2))
+        paths.append(p)
+    return paths
+
+
+def push_result(server: str, token: str, town: str, out_path: Path, names_path: Path | None,
+                *, summarize: bool = True) -> dict:
+    out = json.loads(out_path.read_text())
+    names = json.loads(names_path.read_text()) if names_path and names_path.exists() else None
+    qs = urllib.parse.urlencode({"town": town, **({"summarize": "1"} if summarize else {})})
+    return _api_call(
+        server, token, f"/transcribe/import?{qs}", method="POST",
+        payload={"out": out, "names": names, "hints": out.get("speaker_hints"), "summarize": summarize},
+        timeout=300,
+    )
 
 
 def _speaker_status(spk: str, st: dict, info: dict) -> str:

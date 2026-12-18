@@ -127,9 +127,19 @@ export function mainVoices(lines: SpeakerLine[], windows: Window[], endSec?: num
 /** What a speaker was at this meeting (worker/towndigest/speaker_roles.py): chair, member, liaison of this board;
  * staff; a member of another board; the applicant's side; the public; other. */
 export type RoleKind = "chair" | "member" | "liaison" | "staff" | "official_guest" | "applicant" | "public" | "other";
+export type SpeakerHintClip = { at: string; secs: number; why: string; before?: string; turn: string };
+export type SpeakerHints = {
+  status?: string;
+  voice?: { name: string; score: number }[];
+  note?: string | null;
+  conflict?: string | null;
+  ai?: { name?: string; confidence?: string; quote?: string; role?: string; role_kind?: string } | null;
+  clips?: SpeakerHintClip[];
+};
 export type SpeakerStat = {
   label: string; name: string | null; seconds: number | null; turns: number | null;
   role?: string | null; role_kind?: RoleKind | null; role_source?: string | null;
+  hints?: SpeakerHints | null;
 };
 export type SpeakerRole = { role: string; kind: RoleKind };
 export type WhoData = { named: { name: string; seconds: number; role?: string | null }[]; unknownCount: number; unknownSeconds: number };

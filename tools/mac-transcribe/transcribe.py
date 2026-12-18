@@ -366,10 +366,20 @@ def _job_and_out(path: Path, out_dir: Path | None, *, model: str, diarize_on: bo
     return job, out_path, out, work
 
 
+def _print_candidates(cands: list[dict]) -> None:
+    if not cands:
+        print("No matching meetings found.")
+        return
+    for i, c in enumerate(cands, 1):
+        hrs = (c.get("duration_s") or 0) / 3600
+        tag = " [enhanced]" if c.get("enhanced") else ""
+        print(f"  {i:>2}) {c['meeting_id']:>5}  {c['date']}  {c['board_slug']:22} {hrs:4.1f}h  {c['video_id']}{tag}  {c['title']}")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("jobs", nargs="+", type=Path, help="transcribe-job-*.json (or transcribe-out-*.json with --match-only)")
-    ap.add_argument("--out", type=Path, help="output folder (default: the job file's folder)")
+    ap.add_argument("jobs", nargs="*", type=Path, help="transcribe-job-*.json (or transcribe-out-*.json with --match-only)")
+    ap.add_argument("--out", type=Path, help="output folder (default: the job file's folder, or data/enhanced-transcripts/remote)")
     ap.add_argument("--model", default=DEFAULT_MODEL)
     ap.add_argument("--no-diarize", action="store_true", help="words only, no speaker labels")
     ap.add_argument("--audio-dir", type=Path, help="look here for an already downloaded <video_id>.m4a first")
@@ -380,17 +390,69 @@ def main() -> int:
                     help="minimum AI confidence to auto-apply into blank slots (default: high)")
     ap.add_argument("--no-match", action="store_true", help="skip interactive speaker matching prompt")
     ap.add_argument("--match-only", action="store_true", help="skip transcription; run matching/review on existing transcribe-out")
+    ap.add_argument("--server", help="remote Worker API base URL (or MYTOWN_SERVER), e.g. http://homelab:8077")
+    ap.add_argument("--token", help="Worker API token (default: WORKER_API_TOKEN from env/.env)")
+    ap.add_argument("--town", help="town slug for --server (default: MYTOWN_TOWN or southborough-ma)")
+    ap.add_argument("--list", action="store_true", help="with --server: list eligible meetings and exit")
+    ap.add_argument("--pick", action="store_true", help="with --server: pick a meeting interactively from the list")
+    ap.add_argument("--meeting", type=int, action="append", default=[], help="with --server: meeting id to pull (repeatable)")
+    ap.add_argument("--board", action="append", default=[], help="with --server: board slug to pull (repeatable)")
+    ap.add_argument("--since", help="with --server: meetings on or after YYYY-MM-DD")
+    ap.add_argument("--redo", action="store_true", help="with --server: include meetings already enhanced")
+    ap.add_argument("--no-push", action="store_true", help="with --server: keep output locally instead of pushing back")
+    ap.add_argument("--no-summarize", action="store_true", help="with --server: skip triggering re-summarize after push")
     a = ap.parse_args()
-    load_env(Path(__file__).resolve().parents[2])
+    repo_root = Path(__file__).resolve().parents[2]
+    load_env(repo_root)
 
     here = str(Path(__file__).resolve().parent)
     if here not in sys.path:
         sys.path.insert(0, here)
     import speakers as spk_mod
 
+    server = a.server or os.environ.get("MYTOWN_SERVER")
+    token = a.token or os.environ.get("WORKER_API_TOKEN") or ""
+    town = a.town or os.environ.get("MYTOWN_TOWN") or "southborough-ma"
+    job_paths = list(a.jobs)
+
+    if server:
+        if not token:
+            raise SystemExit("--server requires --token or WORKER_API_TOKEN in .env")
+        if a.list:
+            cands = spk_mod.fetch_candidates(server, token, town, meetings=a.meeting or None,
+                                             boards=a.board or None, since=a.since, redo=a.redo)
+            _print_candidates(cands)
+            return 0
+        if a.pick or (not job_paths and not a.meeting and not a.board):
+            cands = spk_mod.fetch_candidates(server, token, town, boards=a.board or None, since=a.since, redo=a.redo)
+            _print_candidates(cands)
+            if not cands:
+                return 0
+            choice = input("Pick row number(s) or meeting id(s) (e.g. 1 or 1599): ").strip()
+            if not choice:
+                return 0
+            for tok in re.split(r"[\s,]+", choice):
+                if tok.isdigit():
+                    idx = int(tok)
+                    if 1 <= idx <= len(cands):
+                        a.meeting.append(cands[idx - 1]["meeting_id"])
+                    else:
+                        a.meeting.append(idx)
+        if not job_paths:
+            dest_dir = a.out or (repo_root / "data" / "enhanced-transcripts" / "remote")
+            job_paths = spk_mod.fetch_jobs(server, token, town, dest_dir, meetings=a.meeting or None,
+                                           boards=a.board or None, since=a.since, redo=a.redo)
+            if not job_paths:
+                print("No jobs exported for those filters.")
+                return 0
+            log(f"fetched {len(job_paths)} job(s) from {server} into {dest_dir}")
+
+    if not job_paths:
+        ap.error("pass one or more JOB.json files, or use --server")
+
     results = []
     # Run all GPU transcription jobs first so multi-meeting batches don't block waiting on interactive input.
-    for jp in a.jobs:
+    for jp in job_paths:
         job, out_path, out, work = _job_and_out(
             jp, a.out, model=a.model, diarize_on=not a.no_diarize, audio_dir=a.audio_dir, match_only=a.match_only,
         )
@@ -411,7 +473,19 @@ def main() -> int:
             if info and out.get("speakers"):
                 spk_mod.interactive_match(out, info, work / "audio16k.f32")
 
-    town = next((j.get("town_slug") for j, *_ in results if j.get("town_slug")), "southborough-ma")
+    town = next((j.get("town_slug") for j, *_ in results if j.get("town_slug")), town)
+    if server and not a.no_push:
+        do_push = True
+        if not a.no_match and sys.stdin.isatty():
+            ans = input(f"\nPush {len(results)} transcript(s) to {server} now? [Y/n]: ").strip().lower()
+            do_push = ans in ("", "y", "yes")
+        if do_push:
+            for _job, out_path, _out, _work, info in results:
+                npath = info["names_path"] if info else None
+                resp = spk_mod.push_result(server, token, town, out_path, npath, summarize=not a.no_summarize)
+                log(f"pushed {out_path.name} -> {resp}")
+            return 0
+
     print("\nNext step (on the server / Docker host or local worker):")
     for _job, out_path, _out, _work, info in results:
         names_flag = " --names auto" if info else ""

@@ -42,6 +42,7 @@ services:
       - ${HOST_DATA_DIR:-./data}:/data
     # default command (Dockerfile): upgrade yt-dlp, migrate, then scheduler + run API on :8077
     expose: ["8077"]
+    ports: ["${WORKER_BIND:-127.0.0.1}:8077:8077"]
 
   # Reads the download queue: OCR for scanned PDFs. More copies: `docker compose up -d --scale ocr=2`.
   # Each copy reads OCR_JOBS files at once, OCR_PAGE_THREADS pages per file (one Tesseract process each).

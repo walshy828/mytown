@@ -165,13 +165,12 @@ def _known_roles_map(conn, town_slug: str, board_id: int, when: date, names: lis
     return out
 
 
-def export_jobs(conn, town_slug: str, town_name: str, towns_dir: Path, out_dir: Path, **filters) -> list[dict]:
-    """Write self-contained transcribe-job-<meeting>-<video>.json bundles for tools/mac-transcribe."""
+def build_jobs(conn, town_slug: str, town_name: str, towns_dir: Path, **filters) -> list[dict]:
+    """Build self-contained transcribe-job v2 payloads for tools/mac-transcribe."""
     from . import speaker_voices
 
-    out_dir.mkdir(parents=True, exist_ok=True)
     vocab = town_vocabulary(towns_dir, town_slug)
-    written = []
+    jobs = []
     for r in candidates(conn, town_slug, include_body=True, **filters):
         people = [{"name": _plain_name(p["name"]), "role": p["role"]}       # who sat on the board that day
                   for p in speaker_roles.board_seats(conn, town_slug, r["board_id"], r["meeting_date"])]
@@ -186,7 +185,7 @@ def export_jobs(conn, town_slug: str, town_name: str, towns_dir: Path, out_dir: 
         known_roles = _known_roles_map(conn, town_slug, r["board_id"], r["meeting_date"],
                                         [p["name"] for p in people] + roster + list(voice_lib))
         yt_lines = [[s, t] for s, t in _ts_lines(r.get("body") or "")]
-        job = {
+        jobs.append({
             "kind": "transcribe-job", "version": 2,
             "town_slug": town_slug,
             "meeting_id": r["meeting_id"], "board": r["board"], "board_slug": r["board_slug"],
@@ -198,8 +197,16 @@ def export_jobs(conn, town_slug: str, town_name: str, towns_dir: Path, out_dir: 
             "voice_library": voice_lib,
             "youtube_lines": yt_lines,
             "min_speakers": None, "max_speakers": None,
-        }
-        path = out_dir / f"transcribe-job-{r['meeting_id']}-{vid}.json"
+        })
+    return jobs
+
+
+def export_jobs(conn, town_slug: str, town_name: str, towns_dir: Path, out_dir: Path, **filters) -> list[dict]:
+    """Write self-contained transcribe-job-<meeting>-<video>.json bundles for tools/mac-transcribe."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    written = []
+    for job in build_jobs(conn, town_slug, town_name, towns_dir, **filters):
+        path = out_dir / f"transcribe-job-{job['meeting_id']}-{job['video_id']}.json"
         path.write_text(json.dumps(job, indent=2))
         written.append({**job, "path": str(path)})
     return written
@@ -227,16 +234,96 @@ def render_body(out: dict, labels: dict[str, dict]) -> str:
     return "\n".join(lines)
 
 
-def load_out(path: Path) -> dict:
-    out = json.loads(path.read_text())
-    if out.get("kind") != "transcribe-out":
-        raise ValueError(f"{path.name}: not a transcribe-out file")
+def validate_out(out: dict, label: str = "transcribe-out") -> dict:
+    if not isinstance(out, dict) or out.get("kind") != "transcribe-out":
+        raise ValueError(f"{label}: not a transcribe-out payload")
     for k in ("meeting_id", "video_id", "segments", "engine"):
         if k not in out:
-            raise ValueError(f"{path.name}: missing {k}")
+            raise ValueError(f"{label}: missing {k}")
     if not out["segments"]:
-        raise ValueError(f"{path.name}: no speech found")
+        raise ValueError(f"{label}: no speech found")
     return out
+
+
+def load_out(path: Path) -> dict:
+    return validate_out(json.loads(path.read_text()), path.name)
+
+
+def import_one(conn, town_slug: str, data_dir: Path, out: dict, *, names: dict | None = None,
+               replace_roles: bool = False, src_path: Path | None = None, hints: dict | None = None,
+               label: str = "transcribe-out") -> dict:
+    """Import one validated `transcribe-out` dict (from CLI file or Worker HTTP API)."""
+    out = validate_out(out, label)
+    problems = speaker_roles.check_names(names or {})
+    if problems:
+        raise ValueError("; ".join(f"names file: {p}" for p in problems))
+    given, given_roles = speaker_roles.split_names(names)
+    vid, mid = out["video_id"], out["meeting_id"]
+    m = conn.execute("SELECT id FROM meetings WHERE id=%s AND town_slug=%s", (mid, town_slug)).fetchone()
+    if not m:
+        raise ValueError(f"{label}: meeting {mid} not found")
+    key = f"whisper:{vid}"
+    prev = conn.execute("SELECT meta FROM documents WHERE town_slug=%s AND external_key=%s", (town_slug, key)).fetchone()
+    prev_spk = (prev or {}).get("meta", {}).get("speakers") or {}
+    kept = {k: v["name"] for k, v in prev_spk.items() if v.get("name")}
+    final = {**kept, **given}
+    # an editor's role from an earlier import stays while the speaker keeps the same name
+    roles = {} if replace_roles else {   # replace_roles: `names` carries every hand-set role (speaker_edits)
+        k: v for k, v in speaker_roles.editor_roles(prev_spk).items()
+        if (final.get(k) or None) == (prev_spk[k].get("name") or None)}
+    roles.update(given_roles)
+    labels = speaker_labels(out, final)
+    speaker_roles.assign(conn, town_slug, mid, labels, roles)
+    merged_hints = hints if hints is not None else out.get("speaker_hints")
+    for spk, lab in labels.items():
+        h = (merged_hints or {}).get(spk) or (prev_spk.get(spk) or {}).get("hints")
+        if h:
+            lab["hints"] = h
+    body = render_body(out, labels)
+
+    store = data_dir / "enhanced-transcripts"
+    store.mkdir(parents=True, exist_ok=True)
+    dest = store / f"{vid}.json"
+    if src_path is not None and hints is None:
+        if src_path.resolve() != dest.resolve():
+            shutil.copyfile(src_path, dest)
+    else:
+        if hints is not None:
+            out = {**out, "speaker_hints": hints}
+        dest.write_text(json.dumps(out))
+
+    yt = conn.execute("SELECT id, title FROM documents WHERE town_slug=%s AND kind='transcript' AND meeting_id=%s "
+                      "AND source_id<>%s AND meta->>'video_id'=%s ORDER BY id LIMIT 1",
+                      (town_slug, mid, SOURCE_ID, vid)).fetchone()
+    eng = out["engine"]
+    diarized = bool(eng.get("diarizer"))
+    title = (yt["title"] if yt else f"{out.get('board', '')} {out.get('date', '')}") + \
+        (" (Whisper, speakers)" if diarized else " (Whisper)")
+    meta = {
+        "video_id": vid, "caption_kind": "whisper", "duration_s": out.get("duration_s"),
+        "engine": eng, "timing": out.get("timing"), "diarized": diarized, "speakers": labels,
+        "replaces": yt["id"] if yt else None, "created": out.get("created"),
+        "note": ("Transcribed from the meeting audio by Whisper" + (" with automatic speaker labels" if diarized else "")
+                 + "; check names and figures against the video."),
+    }
+    doc_id, status = db.upsert_document(
+        conn, town_slug, source_id=SOURCE_ID, kind="transcript", external_key=key, url=watch_url(vid),
+        content_hash=sha256(body), body=body, title=title, meeting_id=mid, content_type="text/plain",
+        text_path=f"enhanced-transcripts/{vid}.json", meta=meta)
+    # speaker names can change without the text changing: always refresh them
+    conn.execute("UPDATE documents SET meta = meta || %s WHERE id=%s", (Jsonb({"speakers": labels}), doc_id))
+    if yt:
+        conn.execute("UPDATE documents SET meta = meta || %s WHERE id=%s",
+                     (Jsonb({"superseded_by": doc_id}), yt["id"]))
+        conn.execute("DELETE FROM doc_chunks WHERE document_id=%s", (yt["id"],))   # search uses the new text
+        conn.execute("DELETE FROM doc_chunk_state WHERE document_id=%s", (yt["id"],))
+    conn.commit()
+    from . import speaker_voices
+    enrolled = speaker_voices.enroll(conn, town_slug, out, {k: v["name"] for k, v in labels.items()})
+    return {"doc_id": doc_id, "voices_enrolled": len(enrolled), "status": status, "meeting_id": mid, "video_id": vid,
+            "replaces": meta["replaces"], "turns": len(out["segments"]),
+            "speakers": {v["label"]: v["seconds"] for v in labels.values()},
+            "roles": [speaker_roles.describe(v) for v in labels.values() if v.get("role")]}
 
 
 def import_outputs(conn, town_slug: str, data_dir: Path, files: list[Path],
@@ -248,69 +335,13 @@ def import_outputs(conn, town_slug: str, data_dir: Path, files: list[Path],
     if problems:
         res["rejected"] += [f"names file: {p}" for p in problems]
         return res
-    given, given_roles = speaker_roles.split_names(names)
     for f in files:
         try:
             out = load_out(f)
+            res["imported"].append(import_one(conn, town_slug, data_dir, out, names=names,
+                                              replace_roles=replace_roles, src_path=f, label=f.name))
         except (ValueError, json.JSONDecodeError) as e:
             res["rejected"].append(str(e))
-            continue
-        vid, mid = out["video_id"], out["meeting_id"]
-        m = conn.execute("SELECT id FROM meetings WHERE id=%s AND town_slug=%s", (mid, town_slug)).fetchone()
-        if not m:
-            res["rejected"].append(f"{f.name}: meeting {mid} not found")
-            continue
-        key = f"whisper:{vid}"
-        prev = conn.execute("SELECT meta FROM documents WHERE town_slug=%s AND external_key=%s", (town_slug, key)).fetchone()
-        prev_spk = (prev or {}).get("meta", {}).get("speakers") or {}
-        kept = {k: v["name"] for k, v in prev_spk.items() if v.get("name")}
-        final = {**kept, **given}
-        # an editor's role from an earlier import stays while the speaker keeps the same name
-        roles = {} if replace_roles else {   # replace_roles: `names` carries every hand-set role (speaker_edits)
-            k: v for k, v in speaker_roles.editor_roles(prev_spk).items()
-            if (final.get(k) or None) == (prev_spk[k].get("name") or None)}
-        roles.update(given_roles)
-        labels = speaker_labels(out, final)
-        speaker_roles.assign(conn, town_slug, mid, labels, roles)
-        body = render_body(out, labels)
-
-        store = data_dir / "enhanced-transcripts"
-        store.mkdir(parents=True, exist_ok=True)
-        if f.resolve() != (store / f"{vid}.json").resolve():
-            shutil.copyfile(f, store / f"{vid}.json")
-
-        yt = conn.execute("SELECT id, title FROM documents WHERE town_slug=%s AND kind='transcript' AND meeting_id=%s "
-                          "AND source_id<>%s AND meta->>'video_id'=%s ORDER BY id LIMIT 1",
-                          (town_slug, mid, SOURCE_ID, vid)).fetchone()
-        eng = out["engine"]
-        diarized = bool(eng.get("diarizer"))
-        title = (yt["title"] if yt else f"{out.get('board', '')} {out.get('date', '')}") + \
-            (" (Whisper, speakers)" if diarized else " (Whisper)")
-        meta = {
-            "video_id": vid, "caption_kind": "whisper", "duration_s": out.get("duration_s"),
-            "engine": eng, "timing": out.get("timing"), "diarized": diarized, "speakers": labels,
-            "replaces": yt["id"] if yt else None, "created": out.get("created"),
-            "note": ("Transcribed from the meeting audio by Whisper" + (" with automatic speaker labels" if diarized else "")
-                     + "; check names and figures against the video."),
-        }
-        doc_id, status = db.upsert_document(
-            conn, town_slug, source_id=SOURCE_ID, kind="transcript", external_key=key, url=watch_url(vid),
-            content_hash=sha256(body), body=body, title=title, meeting_id=mid, content_type="text/plain",
-            text_path=f"enhanced-transcripts/{vid}.json", meta=meta)
-        # speaker names can change without the text changing: always refresh them
-        conn.execute("UPDATE documents SET meta = meta || %s WHERE id=%s", (Jsonb({"speakers": labels}), doc_id))
-        if yt:
-            conn.execute("UPDATE documents SET meta = meta || %s WHERE id=%s",
-                         (Jsonb({"superseded_by": doc_id}), yt["id"]))
-            conn.execute("DELETE FROM doc_chunks WHERE document_id=%s", (yt["id"],))   # search uses the new text
-            conn.execute("DELETE FROM doc_chunk_state WHERE document_id=%s", (yt["id"],))
-        conn.commit()
-        from . import speaker_voices
-        enrolled = speaker_voices.enroll(conn, town_slug, out, {k: v["name"] for k, v in labels.items()})
-        res["imported"].append({"doc_id": doc_id, "voices_enrolled": len(enrolled), "status": status, "meeting_id": mid, "video_id": vid,
-                                "replaces": meta["replaces"], "turns": len(out["segments"]),
-                                "speakers": {v["label"]: v["seconds"] for v in labels.values()},
-                                "roles": [speaker_roles.describe(v) for v in labels.values() if v.get("role")]})
     return res
 
 
