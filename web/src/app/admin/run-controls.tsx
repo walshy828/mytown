@@ -180,7 +180,7 @@ export function EnrichForm({ busy, provider }: { busy: boolean; provider: string
           </li>
         ))}
       </ul>
-      <p className="text-xs text-stone-500">AI steps use {provider ? <>the <strong>{provider}</strong> API key in .env</> : "the API provider in .env (none is set, so they will be skipped)"}.
+      <p className="text-xs text-stone-500">AI steps use {provider ? <>the <strong>{provider}</strong> API key{provider.startsWith("fallback") ? "s" : ""} in .env</> : "the API provider in .env (none is set, so they will be skipped)"}.
         Reconciling the review queue and rewriting topic pages stay with Claude (&ldquo;refresh the town data&rdquo;).</p>
       <button disabled={pending || busy}
         className="rounded-md bg-[var(--brand)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50">

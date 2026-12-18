@@ -66,3 +66,83 @@ def test_openai_compat_falls_back_json_object(monkeypatch):
     assert seen == ["json_schema", "json_object"]
     p.generate("sys", "hi", S)
     assert seen[-1] == "json_object" and len(seen) == 3
+
+
+# ---- failover across several accounts -------------------------------------------------------
+
+class _Fake:
+    def __init__(self, name, outcomes):
+        self.name, self.model, self.outcomes, self.calls, self.patient = name, name + "-m", list(outcomes), 0, True
+
+    def generate(self, system, prompt, schema, *, max_output_tokens=16000):
+        self.calls += 1
+        o = self.outcomes.pop(0) if len(self.outcomes) > 1 else self.outcomes[0]
+        if isinstance(o, Exception):
+            raise o
+        return providers.Result(o, self.name, self.model)
+
+
+def _chain(*members):
+    providers._STATE.clear()
+    return providers.FailoverProvider([(p.name, p) for p in members])
+
+
+def test_failover_moves_on_when_rate_limited_then_cools_down(monkeypatch):
+    monkeypatch.setenv("AI_COOLDOWN_MINUTES", "15")
+    a = _Fake("a", [providers.AIRateLimited("quota")])
+    b = _Fake("b", ["ok"])
+    f = _chain(a, b)
+    assert f.generate("s", "p", None).data == "ok"
+    assert a.patient is False and b.patient is True   # only the last account left waits out a rate limit
+    assert f.generate("s", "p", None).data == "ok"
+    assert a.calls == 1 and b.calls == 2       # a is cooling down, not asked again
+
+
+def test_failover_all_limited_raises_rate_limited_and_auth_disables():
+    a = _Fake("a", [providers.AIAuthError("bad key")])
+    b = _Fake("b", [providers.AIRateLimited("quota")])
+    f = _chain(a, b)
+    try:
+        f.generate("s", "p", None)
+        raise AssertionError("should raise")
+    except providers.AIError as e:
+        assert not isinstance(e, providers.AIRateLimited)   # an auth failure is not just a rate limit
+    try:
+        f.generate("s", "p", None)
+        raise AssertionError("should raise")
+    except providers.AIRateLimited:
+        pass
+    assert a.calls == 1                         # the rejected key is not retried
+
+
+def test_failover_other_errors_try_next_without_cooldown():
+    a = _Fake("a", [providers.AIError("bad json"), "fine"])
+    b = _Fake("b", ["from-b"])
+    f = _chain(a, b)
+    assert f.generate("s", "p", None).data == "from-b"
+    assert f.generate("s", "p", None).data == "fine"    # a was never put on cooldown
+
+
+def test_profiles_build_ordered_chain(monkeypatch):
+    for k in list(__import__("os").environ):
+        if k.startswith("AI_PROFILE"):
+            monkeypatch.delenv(k)
+    monkeypatch.setenv("AI_PROFILES", "gemini_a, deepseek, gemini_b, nokey")
+    monkeypatch.setenv("AI_PROFILE_GEMINI_A_PROVIDER", "gemini")
+    monkeypatch.setenv("AI_PROFILE_GEMINI_A_API_KEY", "k1")
+    monkeypatch.setenv("AI_PROFILE_DEEPSEEK_PROVIDER", "openai_compat")
+    monkeypatch.setenv("AI_PROFILE_DEEPSEEK_API_KEY", "k2")
+    monkeypatch.setenv("AI_PROFILE_DEEPSEEK_BASE_URL", "https://api.sandbase.ai/v1")
+    monkeypatch.setenv("AI_PROFILE_DEEPSEEK_MODEL", "deepseek/deepseek-v4.1-flash:free")
+    monkeypatch.setenv("AI_PROFILE_GEMINI_B_PROVIDER", "gemini")
+    monkeypatch.setenv("AI_PROFILE_GEMINI_B_API_KEY", "k3")
+    monkeypatch.setenv("AI_PROFILE_GEMINI_B_MODEL", "gemini-pro-latest")
+    monkeypatch.setenv("AI_PROFILE_NOKEY_PROVIDER", "claude")          # no key: skipped
+    f = providers.get_provider("meeting")
+    assert [l for l, _ in f.members] == ["gemini_a", "deepseek", "gemini_b"]
+    assert [p.model for _, p in f.members] == ["gemini-flash-latest", "deepseek/deepseek-v4.1-flash:free", "gemini-pro-latest"]
+    assert providers.get_provider("triage").members[0][1].model == "gemini-flash-lite-latest"
+    monkeypatch.setenv("AI_PROFILES", "deepseek")
+    assert providers.get_provider("meeting").name == "openai_compat"    # one account: no wrapper
+    monkeypatch.setenv("AI_PROFILES", "nokey")
+    assert providers.get_provider("meeting") is None

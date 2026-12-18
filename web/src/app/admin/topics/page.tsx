@@ -196,7 +196,7 @@ async function TopicsAdmin({ searchParams }: { searchParams: PageProps<"/admin/t
           Runs by itself after every daily collection (summaries, matching, ranking). Run it here after adding search terms to a topic, or to judge waiting matches with the API.
         </SectionHeader>
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="rounded-lg border border-stone-200 bg-white p-4"><EnrichForm busy={enriching} provider={process.env.AI_PROVIDER ?? null} /></div>
+          <div className="rounded-lg border border-stone-200 bg-white p-4"><EnrichForm busy={enriching} provider={process.env.AI_PROFILES ? `fallback list (${process.env.AI_PROFILES})` : process.env.AI_PROVIDER ?? null} /></div>
           <div className="rounded-lg border border-stone-200 bg-white p-4">
             <h3 className="text-sm font-semibold">Recent enrichment runs</h3>
             {runs.length ? <ul className="mt-2 space-y-2">{runs.map((r) => <EnrichRunRow key={r.id} r={r} />)}</ul>

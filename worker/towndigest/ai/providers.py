@@ -6,7 +6,15 @@ AI_TRIAGE_MODEL overrides the lite model (default gemini-flash-lite-latest) used
 Keys: GEMINI_API_KEY, ANTHROPIC_API_KEY, OPENAI_API_KEY.
 openai_compat = any OpenAI-compatible Chat Completions endpoint (DeepSeek, gateways, local servers):
 OPENAI_COMPAT_BASE_URL, OPENAI_COMPAT_API_KEY (falls back to OPENAI_API_KEY) and AI_MODEL (required, no default).
-AI_TRIAGE_MODEL defaults to AI_MODEL there. AI_MAX_OUTPUT_TOKENS caps output (default 16000).
+AI_TRIAGE_MODEL defaults to AI_MODEL there. AI_MAX_OUTPUT_TOKENS is a ceiling on output tokens per call.
+
+Several accounts, tried in order (failover): AI_PROFILES=default,deepseek,gemini_b
+  "default" = the single-provider setup above; any other name NAME is read from
+  AI_PROFILE_<NAME>_PROVIDER (gemini|claude|openai|openai_compat; defaults to NAME), _API_KEY, _MODEL,
+  _TRIAGE_MODEL, _DIGEST_MODEL, _BASE_URL (openai_compat). When an account is rate limited or out of quota it
+  cools down (AI_COOLDOWN_MINUTES, default 15, doubling while it keeps failing, 6h max) and the next account
+  takes the call; a rejected key disables the account until the worker restarts. Every call starts again from the
+  top of the list. If all accounts are cooling down the call raises AIRateLimited, which stops the run as before.
 """
 from __future__ import annotations
 
@@ -14,6 +22,7 @@ import json
 import logging
 import os
 import re
+import threading
 import time
 from dataclasses import dataclass, field
 from typing import Protocol, TypeVar
@@ -47,6 +56,10 @@ class AIRateLimited(AIError):
     pass
 
 
+class AIAuthError(AIError):
+    """The key was rejected (401/403): retrying won't help."""
+
+
 @dataclass
 class Result:
     data: BaseModel
@@ -69,14 +82,17 @@ def _validate(text: str, schema: type[T]) -> T:
         raise AIError(f"model output did not match {schema.__name__}: {e}") from e
 
 
-def _retry(fn, *, attempts: int = 3, rate_limit_exc: tuple = ()):
+def _retry(fn, *, attempts: int = 3, rate_limit_exc: tuple = (), patient: bool = True):
+    """patient=False (another account can take over) raises on the first rate limit instead of sleeping."""
     for i in range(attempts):
         try:
             return fn()
         except rate_limit_exc as e:
-            if i == attempts - 1:
+            if not patient or i == attempts - 1:
                 raise AIRateLimited(str(e)) from e
             time.sleep(30 * (i + 1))
+        except AIAuthError:
+            raise
         except AIError:
             if i == attempts - 1:
                 raise
@@ -90,6 +106,7 @@ class GeminiProvider:
         from google import genai
         from google.genai import types
 
+        self.patient = True
         self.model = model or DEFAULT_MODELS["gemini"]
         # google-genai 3.x defaults to the stable "v1" API, which doesn't serve the "-latest" aliases; v1beta does.
         self.client = genai.Client(api_key=api_key or os.environ["GEMINI_API_KEY"],
@@ -113,6 +130,8 @@ class GeminiProvider:
             except errors.APIError as e:
                 if getattr(e, "code", None) == 429:
                     raise _GeminiRateLimit(str(e)) from e
+                if getattr(e, "code", None) in (401, 403):
+                    raise AIAuthError(f"Gemini key rejected: {e}") from e
                 raise AIError(f"Gemini API error: {e}") from e
             if not r.text:
                 raise AIError(f"Gemini returned no text (finish reason: {_finish_reason(r)})")
@@ -121,7 +140,7 @@ class GeminiProvider:
                      "output_tokens": getattr(u, "candidates_token_count", None)} if u else {}
             return Result(_validate(r.text, schema), self.name, self.model, usage)
 
-        return _retry(call, rate_limit_exc=(_GeminiRateLimit,))
+        return _retry(call, rate_limit_exc=(_GeminiRateLimit,), patient=self.patient)
 
 
 class _GeminiRateLimit(Exception):
@@ -139,11 +158,13 @@ class ClaudeProvider:
     """Anthropic Messages API with structured output (output_config.format), streamed for long inputs."""
     name = "claude"
 
-    def __init__(self, model: str | None = None):
+    def __init__(self, model: str | None = None, api_key: str | None = None):
         import anthropic
 
+        self.patient = True
         self.model = model or DEFAULT_MODELS["claude"]
-        self.client = anthropic.Anthropic()   # ANTHROPIC_API_KEY or an `ant auth login` profile
+        # An explicit key (a profile), else ANTHROPIC_API_KEY or an `ant auth login` profile.
+        self.client = anthropic.Anthropic(api_key=api_key) if api_key else anthropic.Anthropic()
 
     def generate(self, system, prompt, schema, *, max_output_tokens=16000):
         import anthropic
@@ -166,6 +187,8 @@ class ClaudeProvider:
             except anthropic.RateLimitError as e:
                 raise _ClaudeRateLimit(str(e)) from e
             except anthropic.APIStatusError as e:
+                if e.status_code in (401, 403):
+                    raise AIAuthError(f"Claude key rejected: {e.message}") from e
                 raise AIError(f"Claude API error {e.status_code}: {e.message}") from e
             except anthropic.APIConnectionError as e:
                 raise AIError(f"Claude connection error: {e}") from e
@@ -179,7 +202,7 @@ class ClaudeProvider:
                      "cache_read_input_tokens": getattr(msg.usage, "cache_read_input_tokens", None)}
             return Result(_validate(text, schema), self.name, msg.model, usage)
 
-        return _retry(call, rate_limit_exc=(_ClaudeRateLimit,))
+        return _retry(call, rate_limit_exc=(_ClaudeRateLimit,), patient=self.patient)
 
 
 class _ClaudeRateLimit(Exception):
@@ -189,11 +212,12 @@ class _ClaudeRateLimit(Exception):
 class OpenAIProvider:
     name = "openai"
 
-    def __init__(self, model: str | None = None):
+    def __init__(self, model: str | None = None, api_key: str | None = None):
         import openai
 
+        self.patient = True
         self.model = model or DEFAULT_MODELS["openai"]
-        self.client = openai.OpenAI()
+        self.client = openai.OpenAI(api_key=api_key) if api_key else openai.OpenAI()
 
     def generate(self, system, prompt, schema, *, max_output_tokens=16000):
         import openai
@@ -211,6 +235,8 @@ class OpenAIProvider:
             except openai.RateLimitError as e:
                 raise _OpenAIRateLimit(str(e)) from e
             except openai.APIStatusError as e:
+                if e.status_code in (401, 403):
+                    raise AIAuthError(f"OpenAI key rejected: {e.message}") from e
                 raise AIError(f"OpenAI API error {e.status_code}: {e.message}") from e
             except openai.APIConnectionError as e:
                 raise AIError(f"OpenAI connection error: {e}") from e
@@ -218,7 +244,7 @@ class OpenAIProvider:
                      "output_tokens": getattr(r.usage, "output_tokens", None)} if r.usage else {}
             return Result(_validate(r.output_text, schema), self.name, self.model, usage)
 
-        return _retry(call, rate_limit_exc=(_OpenAIRateLimit,))
+        return _retry(call, rate_limit_exc=(_OpenAIRateLimit,), patient=self.patient)
 
 
 class _OpenAIRateLimit(Exception):
@@ -230,22 +256,23 @@ class OpenAICompatProvider:
     falls back to json_object (schema spelled out in the prompt) when the endpoint rejects it."""
     name = "openai_compat"
 
-    def __init__(self, model: str | None = None):
+    def __init__(self, model: str | None = None, api_key: str | None = None, base_url: str | None = None):
         import openai
 
+        self.patient = True
         self.model = model or os.environ.get("AI_MODEL") or ""
         if not self.model:
             raise AIError("openai_compat needs a model id: set AI_MODEL")
         self.client = openai.OpenAI(
-            base_url=os.environ["OPENAI_COMPAT_BASE_URL"].rstrip("/"),
-            api_key=os.environ.get("OPENAI_COMPAT_API_KEY") or os.environ["OPENAI_API_KEY"],
+            base_url=(base_url or os.environ["OPENAI_COMPAT_BASE_URL"]).rstrip("/"),
+            api_key=api_key or os.environ.get("OPENAI_COMPAT_API_KEY") or os.environ["OPENAI_API_KEY"],
         )
         self._json_schema_ok = True
 
     def generate(self, system, prompt, schema, *, max_output_tokens=16000):
         import openai
 
-        cap = int(os.environ.get("AI_MAX_OUTPUT_TOKENS") or max_output_tokens)
+        cap = min(max_output_tokens, int(os.environ.get("AI_MAX_OUTPUT_TOKENS") or max_output_tokens))
         sch = strict_schema(schema)
 
         def create(strict: bool):
@@ -274,6 +301,8 @@ class OpenAICompatProvider:
             except openai.RateLimitError as e:
                 raise _OpenAICompatRateLimit(str(e)) from e
             except openai.APIStatusError as e:
+                if e.status_code in (401, 403):
+                    raise AIAuthError(f"OpenAI-compatible key rejected: {e.message}") from e
                 raise AIError(f"OpenAI-compatible API error {e.status_code}: {e.message}") from e
             except openai.APIConnectionError as e:
                 raise AIError(f"OpenAI-compatible connection error: {e}") from e
@@ -290,7 +319,7 @@ class OpenAICompatProvider:
                      "output_tokens": getattr(u, "completion_tokens", None)} if u else {}
             return Result(_validate(text, schema), self.name, self.model, usage)
 
-        return _retry(call, rate_limit_exc=(_OpenAICompatRateLimit,))
+        return _retry(call, rate_limit_exc=(_OpenAICompatRateLimit,), patient=self.patient)
 
 
 class _OpenAICompatRateLimit(Exception):
@@ -318,9 +347,8 @@ def configured_provider_name() -> str | None:
     return name
 
 
-def get_provider(purpose: str = "meeting") -> Provider | None:
-    """Return the configured provider, or None when it isn't configured (no key) — then only
-    Claude Desktop summaries are used."""
+def _single_provider(purpose: str) -> Provider | None:
+    """The one-provider setup: AI_PROVIDER plus its key and AI_MODEL / AI_TRIAGE_MODEL / AI_DIGEST_MODEL."""
     name = configured_provider_name()
     if name is None:
         return None
@@ -335,3 +363,130 @@ def get_provider(purpose: str = "meeting") -> Provider | None:
     else:
         model = (os.environ.get("AI_DIGEST_MODEL") if purpose == "digest" else None) or os.environ.get("AI_MODEL") or None
     return _CLASSES[name](model=model)
+
+
+def _profile_names() -> list[str]:
+    seen: list[str] = []
+    for n in (os.environ.get("AI_PROFILES") or "").replace(";", ",").split(","):
+        n = n.strip().lower()
+        if n and n not in seen:
+            seen.append(n)
+    return seen
+
+
+def _profile_var(name: str, field: str) -> str:
+    key = "".join(c if c.isalnum() else "_" for c in name.upper())
+    return (os.environ.get(f"AI_PROFILE_{key}_{field}") or "").strip()
+
+
+def _profile_provider(name: str, purpose: str) -> Provider | None:
+    """One named account from AI_PROFILE_<NAME>_*; None (with a warning) when it is incomplete."""
+    kind = (_profile_var(name, "PROVIDER") or name).lower()
+    if kind not in _CLASSES:
+        log.warning("AI profile %r: unknown provider %r; skipped", name, kind)
+        return None
+    key, base = _profile_var(name, "API_KEY"), _profile_var(name, "BASE_URL")
+    model = _profile_var(name, "MODEL")
+    if not key:
+        log.warning("AI profile %r: no AI_PROFILE_%s_API_KEY; skipped", name, name.upper())
+        return None
+    if kind == "openai_compat" and not (base and model):
+        log.warning("AI profile %r: openai_compat needs _BASE_URL and _MODEL; skipped", name)
+        return None
+    if purpose == "triage":
+        model = _profile_var(name, "TRIAGE_MODEL") or LITE_MODELS.get(kind) or model
+    elif purpose == "digest":
+        model = _profile_var(name, "DIGEST_MODEL") or model
+    kw = {"model": model or None, "api_key": key}
+    if kind == "openai_compat":
+        kw["base_url"] = base
+    return _CLASSES[kind](**kw)
+
+
+# Cooldowns outlive any one FailoverProvider (get_provider builds a new one per step), so they live here.
+_STATE: dict[str, dict] = {}
+_LOCK = threading.Lock()
+
+
+def _cooldown_base() -> float:
+    try:
+        return max(float(os.environ.get("AI_COOLDOWN_MINUTES") or 15), 0.0) * 60
+    except ValueError:
+        return 15 * 60
+
+
+class FailoverProvider:
+    """Tries each account in order. A rate-limited one cools down; a rejected key is dropped until restart."""
+    name = "failover"
+
+    def __init__(self, members: list[tuple[str, Provider]]):
+        if not members:
+            raise AIError("FailoverProvider needs at least one account")
+        self.members = members
+
+    @property
+    def model(self) -> str:
+        return self.members[0][1].model
+
+    def labels(self) -> list[str]:
+        return [f"{label} ({p.name}: {p.model})" for label, p in self.members]
+
+    def _usable(self) -> list[tuple[str, Provider]]:
+        now = time.monotonic()
+        with _LOCK:
+            return [(l, p) for l, p in self.members
+                    if not _STATE.get(l, {}).get("dead") and _STATE.get(l, {}).get("until", 0.0) <= now]
+
+    def generate(self, system, prompt, schema, *, max_output_tokens=16000):
+        usable = self._usable()
+        if not usable:
+            raise AIRateLimited("every AI account is cooling down or disabled: " + ", ".join(l for l, _ in self.members))
+        problems: list[str] = []
+        only_limits = True
+        for i, (label, p) in enumerate(usable):
+            p.patient = i == len(usable) - 1   # wait out a rate limit only when no other account is left
+            try:
+                res = p.generate(system, prompt, schema, max_output_tokens=max_output_tokens)
+            except AIRateLimited as e:
+                with _LOCK:
+                    st = _STATE.setdefault(label, {})
+                    st["fails"] = st.get("fails", 0) + 1
+                    wait = min(_cooldown_base() * 2 ** (st["fails"] - 1), 6 * 3600)
+                    st["until"] = time.monotonic() + wait
+                log.warning("AI account %s is rate limited or out of quota; cooling down %d min", label, wait // 60)
+                problems.append(f"{label}: rate limited ({str(e)[:120]})")
+            except AIAuthError as e:
+                with _LOCK:
+                    _STATE.setdefault(label, {})["dead"] = True
+                log.error("AI account %s disabled until restart: %s", label, e)
+                problems.append(f"{label}: {e}")
+                only_limits = False
+            except AIError as e:
+                log.warning("AI account %s failed (%s); trying the next", label, str(e)[:160])
+                problems.append(f"{label}: {str(e)[:160]}")
+                only_limits = False
+            else:
+                with _LOCK:
+                    _STATE.setdefault(label, {})["fails"] = 0
+                if i > 0 or usable[0][0] != self.members[0][0]:
+                    log.info("AI call served by %s", label)
+                return res
+        msg = "all AI accounts failed: " + "; ".join(problems)
+        raise (AIRateLimited if only_limits else AIError)(msg)
+
+
+def get_provider(purpose: str = "meeting") -> Provider | None:
+    """Return the configured provider, or None when it isn't configured (no key) — then only
+    Claude Desktop summaries are used. With AI_PROFILES set: the accounts in order, as a FailoverProvider
+    (a single complete account is returned as itself)."""
+    names = _profile_names()
+    if not names:
+        return _single_provider(purpose)
+    members: list[tuple[str, Provider]] = []
+    for n in names:
+        p = _single_provider(purpose) if n == "default" else _profile_provider(n, purpose)
+        if p is not None:
+            members.append((n, p))
+    if not members:
+        return None
+    return members[0][1] if len(members) == 1 else FailoverProvider(members)
