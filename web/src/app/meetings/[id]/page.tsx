@@ -37,6 +37,8 @@ export default function MeetingPage({ params, searchParams }: PageProps<"/meetin
 import { WhoIsSpeaking } from "@/components/meeting-time";
 import { SpeakerEditor, type EditableSpeaker } from "@/components/speaker-editor";
 import { getSpeakerEdits, type SpeakerEdit, type SpeakerFix } from "@/lib/speaker-edits";
+import { getTownMeetingOn, type TownMeeting } from "@/lib/town-meeting";
+import { TownMeetingView } from "@/components/town-meeting";
 import { endOf, itemWindows, LINE_RE, mainVoices, parseSpeakerLines, SPEAKER_RE, speakerGroups, speakerRoles, whoSpoke, type ItemVoices, type SpeakerRole, type SpeakerStat } from "@/lib/speaking";
 
 async function Meeting({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -50,6 +52,8 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
   if (!Number.isInteger(id)) notFound();
   const [m, ai, editor, pv] = await Promise.all([getMeeting(id), getMeetingSummary(id), getEditor(), getMeetingPreview(id)]);
   if (!m) notFound();
+  // Town Meeting: the warrant's articles, each board's recommendation and the result (docs/town-meeting-design.md)
+  const tm: TownMeeting | null = /^town meeting/i.test(m.board) ? await getTownMeetingOn(m.meeting_date) : null;
   const editing = !!editor && sp.edit === "1";
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
   const { stage, steps } = meetingStage(m, !!ai, today);
@@ -112,6 +116,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
        { id: "transcript", label: "Transcript" }]
     // Simple has no Connections or Transcript sections, so their nav links would go nowhere.
     .filter((x) => research || !["connections", "transcript"].includes(x.id));
+  if (tm) nav.unshift({ id: "articles", label: "Articles" });
 
   const zoomBox = m.zoom && m.status !== "canceled" && m.meeting_date >= today ? (
     <div className="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm">
@@ -195,6 +200,12 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
       </header>
 
       {stage !== "canceled" && <SectionNav items={nav} />}
+
+      {tm && stage !== "canceled" && (
+        <Section id="articles" title={before ? "On the warrant" : "Article by article"}>
+          <TownMeetingView tm={tm} research={research} before={before} backTo={backTo} date={m.meeting_date} />
+        </Section>
+      )}
 
       {before ? (
         <>

@@ -44,6 +44,14 @@ export const GLOSSARY: Record<string, { term: string; text: string; more?: strin
     term: "Cherry sheet",
     text: "The state's yearly list, printed on cherry-colored paper, of the aid it will send the town (receipts, mostly school aid) and the charges it will take back (assessments, such as the bus system and charter school tuition). The figures for the newest year are the state's estimates until its budget is final.",
   },
+  "two-thirds-vote": {
+    term: "Two-thirds vote",
+    text: "Some articles pass only if two of every three voters in the hall vote yes: changes to the zoning bylaw, borrowing, and money into or out of a stabilization fund, among others. A majority isn't enough. Some housing zoning (accessory apartments, MBTA Communities) needs only a majority under state law. The moderator says which rule applies before the vote.",
+  },
+  "warrant-article": {
+    term: "Warrant article",
+    text: "One item of business on the Town Meeting warrant, the official list posted before the meeting. Town Meeting can only act on what an article says; the motion made at the meeting may narrow it but not widen it. The Select Board and the Advisory Committee each recommend for or against most articles.",
+  },
   "stabilization-fund": {
     term: "Stabilization fund",
     text: "The town's rainy-day savings account. Spending from it takes a two-thirds vote of Town Meeting, so it is harder to dip into than free cash.",
