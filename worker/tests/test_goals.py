@@ -1,7 +1,5 @@
 from pathlib import Path
 
-import pytest
-
 from towndigest.adapters.page_watch import doc_label, document_links
 from towndigest.goals import flatten, load_goals
 
@@ -9,21 +7,11 @@ TOWNS = Path(__file__).resolve().parents[2] / "towns"
 
 
 def test_town_goals_file_is_valid():
-    plans, goals, articles = flatten(load_goals(TOWNS, "southborough-ma"))
+    plans, goals = flatten(load_goals(TOWNS, "southborough-ma"))
     assert plans[0]["plan_id"] == "fy27-select-board"
     ids = {g["goal_id"] for g in goals}
     assert {"atwood-tower", "recc", "neary-project", "stormwater-enterprise"} <= ids
     assert all(g["timeline"] == "FY27" for g in goals)
-    assert [a["num"] for a in articles] == list(range(1, 9))
-    assert next(a for a in articles if a["num"] == 2)["result"] == "failed"
-
-
-def test_flatten_rejects_unknown_goal_reference():
-    data = {"plans": [{"id": "p", "title": "P", "areas": [{"title": "A", "goals": [{"id": "a", "title": "A"}]}]}],
-            "town_meetings": [{"id": "stm", "title": "STM", "date": "2026-10-17",
-                               "articles": [{"num": 1, "title": "x", "goal_ids": ["nope"]}]}]}
-    with pytest.raises(ValueError, match="unknown goal ids"):
-        flatten(data)
 
 
 def test_document_links_dedupe_skip_and_extra():

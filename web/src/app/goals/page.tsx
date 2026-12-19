@@ -465,7 +465,9 @@ function GoalCard({ g, deep, counts, act, max, hits, ai, articles, rollup, actBy
   );
 }
 
-function TownMeeting({ articles, goals }: { articles: WarrantArticle[]; goals: Goal[] }) {
+function TownMeeting({ articles: all, goals }: { articles: WarrantArticle[]; goals: Goal[] }) {
+  // the most recent Town Meeting only (warrant_articles holds every meeting since migration 0046)
+  const articles = all.filter((a) => a.meeting_key === all[0]?.meeting_key);
   if (!articles.length) return <Empty>No Town Meeting articles loaded.</Empty>;
   const title = new Map(goals.map((g) => [g.goal_id, g.title]));
   const first = articles[0];

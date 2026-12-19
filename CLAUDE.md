@@ -106,6 +106,18 @@ doesn't print.
   day and undated decisions; `/decisions?q=` goes to `/headlines?q=`. The meeting archive (`/meetings`) is under Reference.
   Home shows the newest stories under the Five (`components/latest-headlines.tsx`: lead story + four, routine ones left out). Design and next steps: [docs/headlines-and-navigation-design.md](docs/headlines-and-navigation-design.md).
 
+## Town Meeting article by article
+
+Design: [docs/town-meeting-design.md](docs/town-meeting-design.md) (ROADMAP §14). Step 1 built: migration 0046
+(`town_meetings`, `tm_articles`, `tm_recommendations` (many per article: each board, each source), `tm_outcomes`,
+`tm_debate`; `warrant_articles` is now a view of them for `/goals`). `worker/towndigest/town_meeting.py` reads the
+warrant ("Proposed by", "<Board> Recommendation: Support (5-0-0)") and Advisory reports by rules; which documents belong
+to which meeting, and hand-kept results, live in `towns/<slug>/town_meetings.yaml` (counts as `count: "85-80"`, quoted:
+YAML reads `yes`/`no` as booleans). `towndigest town-meeting --town X --load | --check | --discover | [--meeting KEY]`;
+also loaded on worker start. Vote counts are always for the article – against – abstaining (warrants print both ways).
+Debate speakers: Simple shows the role only, Research adds the name, never a house number. Pass T (reading the
+transcripts) waits for enhanced transcripts of the Town Meetings.
+
 ## Topic roadmaps (decision path)
 
 Home's Five cards and the topic page's decision path draw the same stages: `topics.data.roadmap` (3-7 stages of the

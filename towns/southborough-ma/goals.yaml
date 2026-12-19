@@ -1,5 +1,5 @@
-# Select Board goals and Town Meeting articles, hand-entered from the town's PDFs.
-# The worker syncs this file into the `goal_plans`, `goals` and `warrant_articles` tables on start.
+# Select Board goals, hand-entered from the town's PDFs.
+# The worker syncs this file into the `goal_plans` and `goals` tables on start. Town Meeting articles: town_meetings.yaml.
 #
 # Per goal:
 #   search   websearch-style query (Postgres websearch_to_tsquery) used to find mentions in collected documents.
@@ -638,19 +638,4 @@ plans:
             sources:
               - {board: Cemetery Expansion Committee, date: 2026-11-12, what: "Town parcels scored"}
 
-town_meetings:
-  - id: stm-2026-10-17
-    title: Special Town Meeting
-    date: 2026-10-17
-    warrant_url: https://southboroughma.gov/DocumentCenter/View/6376/Warrant-for-Special-Town-Meeting-Signed-Finalpdf
-    results_url: https://southboroughma.gov/DocumentCenter/View/6517
-    results_note: Results from the Town Clerk's certified minutes (a scanned PDF, read by hand).
-    articles:
-      - {num: 1, title: "Change Town Clerk from elected to appointed", proposed_by: Select Board, sb: "Support (5-0-0)", advisory: "Support (6-0-0)", result: passed, result_note: "Majority. Also needs a ballot vote on May 11, 2027.", goal_ids: [charter-review]}
-      - {num: 2, title: "Amend zoning: two-family dwellings", proposed_by: "Select Board / Zoning Board of Appeals", sb: "Support (4-1-0)", advisory: "Not Support (3-4-0)", result: failed, result_note: "Amended, then failed 85–80 by clicker; needed two-thirds.", goal_ids: [downtown-zoning]}
-      - {num: 3, title: "CPA: more money for golf course irrigation ($433,546)", proposed_by: Community Preservation Committee, sb: "Support (5-0-0)", advisory: "Not Support (0-7-0)", result: passed, result_note: "Majority.", goal_ids: [golf-course]}
-      - {num: 4, title: "CPA: more money for Peninsula Trail footbridge ($217,318)", proposed_by: Community Preservation Committee, sb: "Not Support (1-4-0)", advisory: "Not Support (0-7-0)", result: passed, result_note: "Majority, against both boards' recommendations. Must seek a MassTrails grant.", goal_ids: [grants-management]}
-      - {num: 5, title: "Create a Stormwater Enterprise Fund", proposed_by: Select Board, sb: "Support (4-1-0)", advisory: "Support (7-0-0)", result: passed, result_note: "Majority. Starts July 1, 2027.", goal_ids: [stormwater-enterprise]}
-      - {num: 6, title: "Rescind unused borrowing ($727,960 Breakneck Hill; $375,000 Neary study)", proposed_by: Select Board, sb: "Support (5-0-0)", advisory: "Support (7-0-0)", result: passed, result_note: "Majority.", goal_ids: [debt-management, neary-project]}
-      - {num: 7, title: "Connect two Parkerville Rd homes near the old landfill to town water ($240,000)", proposed_by: Select Board, sb: "Support (4-0-1)", advisory: "At Town Meeting", result: passed, result_note: "Majority.", goal_ids: []}
-      - {num: 8, title: "Raise the business personal property tax exemption to $2,500", proposed_by: Board of Assessors, sb: "Support (5-0-0)", advisory: "Support (7-0-0)", result: unknown, result_note: "The scanned minutes don't show a result for this article.", goal_ids: []}
+# Town Meetings and their warrant articles moved to town_meetings.yaml (docs/town-meeting-design.md).

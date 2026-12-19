@@ -741,6 +741,14 @@ meeting page and in the summary input, the nightly `roles` step, and editors fix
    but runs the meeting like the chair; SPEAKER_09 (John Vardalini Jr) rests on a voice match only. Fix them with
    "Fix who is speaking".
 
+## 14. Town Meeting article by article
+
+_Added 2026-12-19. Status: step 1 built 2026-12-19 (tables, warrant and Advisory readers, back-fill of 7 meetings); steps 2-5 open. Design: [docs/town-meeting-design.md](docs/town-meeting-design.md)._ Each warrant
+article with every board's recommendation (count, source, changes), the debate pulse for and against, amendments and
+the outcome (method, threshold, count), plus "does the town follow its boards?" across meetings. Steps 1-3 (warrants,
+Advisory reports, clerk results; mostly rules) need no transcripts; Pass T reads the transcripts once the Town Meetings have
+enhanced transcripts.
+
 ---
 
 ## Inbox

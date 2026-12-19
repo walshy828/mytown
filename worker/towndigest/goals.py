@@ -1,4 +1,4 @@
-"""Strategic goals and Town Meeting articles from towns/<slug>/goals.yaml.
+"""Strategic goals from towns/<slug>/goals.yaml (Town Meeting articles: town_meeting.py and town_meetings.yaml).
 
 The file is the source of truth: each sync replaces the town's rows. The goal ids are also given to the
 AI meeting summaries (see ai/summarize.py) so summary items can be tagged with the goals they advance.
@@ -24,9 +24,9 @@ PRIORITIES = {"high", "medium", "low"}
 STATUSES = {"not_started", "on_track", "at_risk", "behind", "done", "deferred"}
 
 
-def flatten(data: dict) -> tuple[list[dict], list[dict], list[dict]]:
-    """(plans, goals, articles) as flat rows. Raises ValueError on duplicate ids or unknown references."""
-    plans, goals, articles = [], [], []
+def flatten(data: dict) -> tuple[list[dict], list[dict]]:
+    """(plans, goals) as flat rows. Raises ValueError on duplicate ids or unknown references."""
+    plans, goals = [], []
     for pi, plan in enumerate(data.get("plans") or []):
         plans.append({**{k: plan.get(k) for k in ("title", "body", "fiscal_year", "source_url", "note_as_of", "members")},
                       "plan_id": plan["id"], "ord": pi})
@@ -56,24 +56,12 @@ def flatten(data: dict) -> tuple[list[dict], list[dict], list[dict]]:
     for g in goals:
         if g["parent_id"] and g["parent_id"] not in known:
             raise ValueError(f"goal {g['goal_id']}: unknown parent {g['parent_id']!r}")
-    for tm in data.get("town_meetings") or []:
-        for a in tm.get("articles") or []:
-            if bad := [i for i in a.get("goal_ids") or [] if i not in known]:
-                raise ValueError(f"{tm['id']} article {a['num']}: unknown goal ids {bad}")
-            articles.append({
-                "meeting_key": tm["id"], "meeting_title": tm["title"], "meeting_date": str(tm["date"]),
-                "warrant_url": tm.get("warrant_url"), "results_url": tm.get("results_url"),
-                "num": a["num"], "title": a["title"], "proposed_by": a.get("proposed_by"),
-                "sb_rec": a.get("sb"), "advisory_rec": a.get("advisory"), "result": a.get("result") or "unknown",
-                "result_note": a.get("result_note"), "goal_ids": a.get("goal_ids") or [],
-            })
-    return plans, goals, articles
+    return plans, goals
 
 
 def sync_goals(conn, town_slug: str, data: dict | None) -> int:
-    """Replace the town's goal plans, goals and warrant articles. Returns the number of goals."""
-    plans, goals, articles = flatten(data or {})
-    conn.execute("DELETE FROM warrant_articles WHERE town_slug=%s", (town_slug,))
+    """Replace the town's goal plans and goals. Returns the number of goals."""
+    plans, goals = flatten(data or {})
     conn.execute("DELETE FROM goal_plans WHERE town_slug=%s", (town_slug,))  # cascades to goals
     for p in plans:
         conn.execute(
@@ -89,13 +77,6 @@ def sync_goals(conn, town_slug: str, data: dict | None) -> int:
                        %(dept_liaison)s, %(comment)s, %(timeline)s, %(search)s, %(note)s, %(sources)s, %(links)s, %(documents)s,
                        %(priority)s, %(status)s, %(status_note)s, %(status_as_of)s)""",
             {**g, "t": town_slug, "sources": Jsonb(g["sources"]), "links": Jsonb(g["links"]), "documents": Jsonb(g["documents"])})
-    for a in articles:
-        conn.execute(
-            """INSERT INTO warrant_articles (town_slug, meeting_key, meeting_title, meeting_date, warrant_url, results_url, num, title,
-                                             proposed_by, sb_rec, advisory_rec, result, result_note, goal_ids)
-               VALUES (%(t)s, %(meeting_key)s, %(meeting_title)s, %(meeting_date)s, %(warrant_url)s, %(results_url)s, %(num)s, %(title)s,
-                       %(proposed_by)s, %(sb_rec)s, %(advisory_rec)s, %(result)s, %(result_note)s, %(goal_ids)s)""",
-            {**a, "t": town_slug})
     return len(goals)
 
 

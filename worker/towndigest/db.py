@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from pathlib import Path
 from typing import Any
 
@@ -11,6 +12,8 @@ from psycopg.types.json import Jsonb
 
 from .boards import slugify
 from .config import Town
+
+log = logging.getLogger(__name__)
 
 
 def connect(database_url: str) -> psycopg.Connection:
@@ -51,6 +54,11 @@ def sync_town(conn: psycopg.Connection, town: Town, towns_dir: Path | None = Non
     if towns_dir is not None:
         from .goals import load_goals, sync_goals
         sync_goals(conn, town.slug, load_goals(towns_dir, town.slug))
+        from . import town_meeting
+        if town_meeting.yaml_path(towns_dir, town.slug).is_file():
+            rep = town_meeting.load(conn, town.slug, towns_dir)
+            if rep["errors"]:
+                log.warning("town_meetings.yaml: %s", "; ".join(rep["errors"]))
     conn.commit()
 
 

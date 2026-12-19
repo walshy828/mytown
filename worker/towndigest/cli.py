@@ -46,6 +46,7 @@
                                            enhanced transcripts: jobs for tools/mac-transcribe (Whisper + speakers on a Mac)
   towndigest transcribe --compare FILE...  side by side with the YouTube captions (compare-*.md, names-*.json)
   towndigest transcribe --town X --import FILE... [--names NAMES.json] | --restore VIDEO_ID
+  towndigest town-meeting --town X --load [--meeting KEY] | --check | --discover | [--meeting KEY]   Town Meeting articles
   towndigest transcribe --town X --speakers FILE...            match voices with people already named, prefill names, write the agent's digest
   towndigest transcribe --town X --apply-suggestions FILE...   check the agent's speakers-out files and fill the names file
   towndigest transcribe --town X --enroll-all | --voices | --forget NAME     the voice library (docs/manual-processes.md)
@@ -282,6 +283,12 @@ def main(argv: list[str] | None = None) -> int:
     gp.add_argument("--topic", help="list: only this topic's gaps")
     gp.add_argument("--who", help="list: only gaps for this department or board id")
     gp.add_argument("--status", default="open", help="list: open (default), answered, dropped or all")
+    tmp = sub.add_parser("town-meeting", help="Town Meeting articles: read warrants and Advisory reports, list, discover")
+    tmp.add_argument("--town", required=True)
+    tmp.add_argument("--load", action="store_true", help="read town_meetings.yaml, its warrants and Advisory reports (no AI)")
+    tmp.add_argument("--check", action="store_true", help="only validate town_meetings.yaml")
+    tmp.add_argument("--meeting", help="one Town Meeting key, e.g. stm-2026-10-17")
+    tmp.add_argument("--discover", action="store_true", help="Town Meeting videos and the documents that name their date")
     ed = sub.add_parser("editors", help="people who can sign in to /admin (add, passwd, list, disable, enable)")
     ed.add_argument("action", choices=["add", "passwd", "list", "disable", "enable"])
     ed.add_argument("--email")
@@ -761,6 +768,19 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 out = gaps.listing(conn, a.town, topic_id=a.topic, who=a.who,
                                    status=None if a.status == "all" else a.status)
+        print(json.dumps(out, indent=2, default=str))
+        return 1 if isinstance(out, dict) and out.get("errors") else 0
+
+    if a.cmd == "town-meeting":
+        from . import town_meeting
+
+        with db.connect(settings.database_url) as conn:
+            if a.load or a.check:
+                out = town_meeting.load(conn, a.town, settings.towns_dir, only=a.meeting, check_only=a.check)
+            elif a.discover:
+                out = town_meeting.discover(conn, a.town)
+            else:
+                out = town_meeting.listing(conn, a.town, a.meeting)
         print(json.dumps(out, indent=2, default=str))
         return 1 if isinstance(out, dict) and out.get("errors") else 0
 

@@ -1,0 +1,85 @@
+# Town Meetings: which documents belong to each, and what the documents can't give yet.
+# Design: docs/town-meeting-design.md. Loaded by `towndigest town-meeting --town southborough-ma --load` (and on
+# worker start) into town_meetings / tm_articles / tm_recommendations / tm_outcomes.
+#
+# Per meeting:
+#   id            atm-YYYY-MM-DD (annual) or stm-YYYY-MM-DD (special), first session's date
+#   sessions      every night it met (each is a Town Meeting video), when more than one
+#   warrant_doc   document id of the final warrant: articles, "Proposed by", each board's printed recommendation
+#   advisory_docs Advisory Committee reports (rules read "Voted 7-0-0 ... to support", "Recommendation: SUPPORT (5-0-0)"
+#                 and the closing "Recommendation to Town Meeting" table; commentary-only reports give nothing)
+#   minutes_doc   the Town Clerk's minutes with certified results (read in step 3; until then results go below by hand)
+# Per article (only what you want to set or correct; everything else comes from the warrant):
+#   title, goal_ids, topic_id, kind, vote_required (+ vote_required_why), consent,
+#   result (passed | passed_amended | failed | postponed_indefinitely | tabled | referred | passed_over |
+#           withdrawn_motion | consent | unknown), result_note, method (voice | show_of_hands | standing_count | clicker |
+#   secret_ballot | unanimous), count ("85-80" or "85-80-2", quoted), threshold, certified (true = read from the clerk's minutes),
+#   next_steps [{what, date}]
+# `towndigest town-meeting --town X --discover` lists Town Meeting videos and the documents that name their date.
+
+town_meetings:
+  - id: stm-2026-10-17
+    kind: special
+    date: 2026-10-17
+    warrant_doc: 152
+    minutes_doc: 144
+    warrant_url: https://southboroughma.gov/DocumentCenter/View/6376/Warrant-for-Special-Town-Meeting-Signed-Finalpdf
+    results_url: https://southboroughma.gov/DocumentCenter/View/6517
+    results_note: Results from the Town Clerk's certified minutes (a scanned PDF, read by hand).
+    articles:
+      - {num: 1, title: "Change Town Clerk from elected to appointed", result: passed, certified: true, result_note: "Majority. Also needs a ballot vote on May 11, 2027.", next_steps: [{what: "Ballot question at the town election", date: 2027-05-11}], goal_ids: [charter-review]}
+      - {num: 2, title: "Amend zoning: two-family dwellings", result: failed, certified: true, method: clicker, count: "85-80", threshold: two_thirds, result_note: "Amended, then failed 85–80 by clicker; needed two-thirds.", goal_ids: [downtown-zoning]}
+      - {num: 3, title: "CPA: more money for golf course irrigation ($433,546)", result: passed, certified: true, result_note: "Majority.", goal_ids: [golf-course]}
+      - {num: 4, title: "CPA: more money for Peninsula Trail footbridge ($217,318)", result: passed, certified: true, result_note: "Majority, against both boards' recommendations. Must seek a MassTrails grant.", goal_ids: [grants-management]}
+      - {num: 5, title: "Create a Stormwater Enterprise Fund", result: passed, certified: true, result_note: "Majority. Starts July 1, 2027.", goal_ids: [stormwater-enterprise]}
+      - {num: 6, title: "Rescind unused borrowing ($727,960 Breakneck Hill; $375,000 Neary study)", result: passed, certified: true, result_note: "Majority.", goal_ids: [debt-management, neary-project]}
+      - {num: 7, title: "Connect two Parkerville Rd homes near the old landfill to town water ($240,000)", result: passed, certified: true, result_note: "Majority."}
+      - {num: 8, title: "Raise the business personal property tax exemption to $2,500", result: unknown, result_note: "The scanned minutes don't show a result for this article."}
+
+  - id: atm-2026-04-11
+    kind: annual
+    date: 2026-04-11
+    warrant_doc: 178
+    advisory_docs: [157]
+    minutes_doc: 158
+
+  - id: stm-2026-03-02
+    kind: special
+    date: 2026-03-02
+    warrant_doc: 186
+    advisory_docs: [467]
+
+  - id: stm-2025-10-27
+    kind: special
+    date: 2025-10-27
+    warrant_doc: 305          # "AS APPROVED", all 10 articles; doc 191 is an OCR copy without Article 10
+
+  - id: stm-2025-05-10
+    kind: special
+    date: 2025-05-10
+    advisory_docs: [628]      # no warrant collected yet; the Advisory report names Article 1 only
+    notes: The warrant for this meeting is not in the collected documents yet.
+
+  - id: atm-2025-04-07
+    kind: annual
+    date: 2025-04-07
+    warrant_doc: 204          # titled "2024 ATM Warrant" on the town site, but it is the April 7, 2025 warrant
+    advisory_docs: [631]      # commentary only: no per-article votes
+
+  - id: stm-2024-09-30
+    kind: special
+    title: Fall Special Town Meeting
+    date: 2024-09-30
+    sessions: [2024-09-30, 2024-10-01]
+    notes: The warrant (doc 312) has a broken text layer; re-read it with `towndigest extract` before linking it.
+
+  - id: atm-2024-03-23
+    kind: annual
+    date: 2024-03-23
+    warrant_doc: 215
+    advisory_docs: [214]      # commentary only
+
+  - id: atm-2023-03-25
+    kind: annual
+    date: 2023-03-25
+    notes: No warrant collected yet (docs 902/903 are handouts).
