@@ -27,11 +27,11 @@ town_meetings:
     results_url: https://southboroughma.gov/DocumentCenter/View/6517
     results_note: Results from the Town Clerk's certified minutes (a scanned PDF, read by hand).
     articles:
-      - {num: 1, title: "Change Town Clerk from elected to appointed", result: passed, certified: true, result_note: "Majority. Also needs a ballot vote on May 11, 2027.", next_steps: [{what: "Ballot question at the town election", date: 2027-05-11}], goal_ids: [charter-review]}
-      - {num: 2, title: "Amend zoning: two-family dwellings", result: failed, certified: true, method: clicker, count: "85-80", threshold: two_thirds, result_note: "Amended, then failed 85–80 by clicker; needed two-thirds.", goal_ids: [downtown-zoning]}
-      - {num: 3, title: "CPA: more money for golf course irrigation ($433,546)", result: passed, certified: true, result_note: "Majority.", goal_ids: [golf-course]}
-      - {num: 4, title: "CPA: more money for Peninsula Trail footbridge ($217,318)", result: passed, certified: true, result_note: "Majority, against both boards' recommendations. Must seek a MassTrails grant.", goal_ids: [grants-management]}
-      - {num: 5, title: "Create a Stormwater Enterprise Fund", result: passed, certified: true, result_note: "Majority. Starts July 1, 2027.", goal_ids: [stormwater-enterprise]}
+      - {num: 1, title: "Change Town Clerk from elected to appointed", topic_id: governance-study, result: passed, certified: true, result_note: "Majority. Also needs a ballot vote on May 11, 2027.", next_steps: [{what: "Ballot question at the town election", date: 2027-05-11}], goal_ids: [charter-review]}
+      - {num: 2, title: "Amend zoning: two-family dwellings", topic_id: zoning-bylaw-updates, result: failed, certified: true, method: clicker, count: "85-80", threshold: two_thirds, result_note: "Amended, then failed 85–80 by clicker; needed two-thirds.", goal_ids: [downtown-zoning]}
+      - {num: 3, title: "CPA: more money for golf course irrigation ($433,546)", topic_id: golf-course, result: passed, certified: true, result_note: "Majority.", goal_ids: [golf-course]}
+      - {num: 4, title: "CPA: more money for Peninsula Trail footbridge ($217,318)", topic_id: trails-and-open-space, result: passed, certified: true, result_note: "Majority, against both boards' recommendations. Must seek a MassTrails grant.", goal_ids: [grants-management]}
+      - {num: 5, title: "Create a Stormwater Enterprise Fund", topic_id: stormwater, result: passed, certified: true, result_note: "Majority. Starts July 1, 2027.", goal_ids: [stormwater-enterprise]}
       - {num: 6, title: "Rescind unused borrowing ($727,960 Breakneck Hill; $375,000 Neary study)", result: passed, certified: true, result_note: "Majority.", goal_ids: [debt-management, neary-project]}
       - {num: 7, title: "Connect two Parkerville Rd homes near the old landfill to town water ($240,000)", result: passed, certified: true, result_note: "Majority."}
       - {num: 8, title: "Raise the business personal property tax exemption to $2,500", result: unknown, result_note: "The scanned minutes don't show a result for this article."}
@@ -42,22 +42,49 @@ town_meetings:
     warrant_doc: 178
     advisory_docs: [157]
     minutes_doc: 158
+    articles:
+      - {num: 15, topic_id: trottier-roof-replacement}
+      - {num: 16, topic_id: costco-dell-site}
+      - {num: 17, topic_id: zoning-bylaw-updates}
+      - {num: 29, topic_id: zoning-bylaw-updates}
+      - {num: 30, topic_id: zoning-bylaw-updates}
+      - {num: 31, topic_id: zoning-bylaw-updates}
+      - {num: 32, topic_id: zoning-bylaw-updates}
+      - {num: 33, topic_id: governance-study}
 
   - id: stm-2026-03-02
     kind: special
     date: 2026-03-02
     warrant_doc: 186
     advisory_docs: [467]
+    articles:
+      - {num: 1, title: "Neary School renovation study ($175,000)", topic_id: neary-school-project}
+      - {num: 2, title: "Study adding on to Trottier and Finn, closing Neary as a school ($500,000)", topic_id: elementary-facilities-plan}
+      - {num: 3, title: "Finn School expansion study ($324,000)", topic_id: elementary-facilities-plan}
+      - {num: 4, title: "Neary School roof and accessibility work ($6,850,000)", topic_id: neary-school-project}
 
   - id: stm-2025-10-27
     kind: special
     date: 2025-10-27
     warrant_doc: 305          # "AS APPROVED", all 10 articles; doc 191 is an OCR copy without Article 10
+    articles:
+      - {num: 1, title: "Zoning: allow highway major retail in the Industrial Park by special permit", topic_id: costco-dell-site}
+      - {num: 2, title: "Golf course fund: money over $75,000 a year to the general fund", topic_id: golf-course}
+      - {num: 3, title: "Atwood water tank site cleanup ($100,000)", topic_id: atwood-water-tower}
+      - {num: 4, title: "Pay plan: merge the business administrator titles", topic_id: personnel-and-pay}
+      - {num: 5, title: "Non-union staff: three weeks of vacation a year", topic_id: personnel-and-pay}
+      - {num: 6, title: "Move long-serving non-union staff to the pay midpoint ($78,783)", topic_id: personnel-and-pay}
+      - {num: 7, title: "Cable funds for a new hybrid meeting-room system", topic_id: cable-tv-license}
+      - {num: 8, title: "Cable funds for Southborough Media Access", topic_id: cable-tv-license}
+      - {num: 9, title: "Zoning: update the accessory dwelling unit (ADU) bylaw", topic_id: zoning-bylaw-updates}
+      - {num: 10, title: "Create a Town Government Structure Committee", topic_id: governance-study}
 
   - id: stm-2025-05-10
     kind: special
     date: 2025-05-10
     advisory_docs: [628]      # no warrant collected yet; the Advisory report names Article 1 only
+    articles:
+      - {num: 1, title: "Neary School building project", topic_id: neary-school-project}
     notes: The warrant for this meeting is not in the collected documents yet.
 
   - id: atm-2025-04-07

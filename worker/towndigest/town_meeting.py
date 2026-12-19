@@ -149,7 +149,8 @@ ARTICLE = re.compile(r"^[ \t]*ARTICLE[ \t]+(\d{1,3})[ \t]*[:.]", re.M)
 PROPOSED = re.compile(r"^[ \t]*(?:Proposed|Submitted|Sponsored)[ \t]+by[ \t]*:?[ \t]*(.*)$", re.M | re.I)
 REC_LINE = re.compile(r"^[ \t]*([A-Za-z][A-Za-z .&’'()/-]{1,80}?)[ \t]+Recommendation[ \t]*:[ \t]*(.+)$", re.M)
 SUMMARY = re.compile(r"^[ \t]*Summary[ \t]*:", re.M | re.I)
-END = re.compile(r"(?im)^\s*(and you are (hereby )?directed|hereof,? fail not|given under our hands|in witness whereof)")
+END = re.compile(r"(?i)(?:^|(?<=[.;]))\s*(and you are (hereby )?directed|and you are to give notice|hereof,? fail not|"
+                 r"given under our hands|in witness whereof)", re.M)
 
 
 def parse_warrant(body: str) -> list[dict]:
@@ -259,7 +260,7 @@ def first_amount(text: str) -> float | None:
     return v if v >= 100 else None
 
 
-def classify(text: str, proposed_by: str | None) -> dict:
+def classify(text: str, proposed_by: str | None, summary: str | None = None) -> dict:
     """kind, funding, amount, vote required (with why) from the article text, by rules."""
     t = re.sub(r"(\d)\s+,\s*(\d{3})", r"\1,\2", norm(text)).replace("$ ", "$")
     low = t.lower()
@@ -331,7 +332,7 @@ def classify(text: str, proposed_by: str | None) -> dict:
     elif re.search(r"(sell|convey|dispose of).{0,60}(land|parcel|property)", low):
         need, why = "two_thirds", "Selling town land (G.L. c. 40 §15A)."
     if kind == "zoning_bylaw" and re.search(r"mbta communities|multi-?family (zoning|overlay)|accessory dwelling",
-                                             re.split(r"as follows|;|:", low[:300])[0]):
+                                             re.split(r"as follows|;|:", low[:300])[0] + " " + norm(summary or "").lower()[:200]):
         need, why = "majority", "Housing zoning that state law (Housing Choice, G.L. c. 40A §5) lets pass by a simple majority."
 
     money = bool(re.search(r"appropriat|transfer|borrow|raise|rescind|expend", low)) and kind != "operating_budget"
@@ -485,7 +486,7 @@ def _load_one(conn, town: str, tm: dict) -> dict:
 
     for n in nums:
         a = by_num.get(n) or {"num": n, "text": None, "page": None, "proposed_by": None, "recs": [], "summary": None}
-        info = classify(" ".join(filter(None, [a["text"], a["summary"]])), a["proposed_by"]) if a["text"] \
+        info = classify(" ".join(filter(None, [a["text"], a["summary"]])), a["proposed_by"], a["summary"]) if a["text"] \
             else {"kind": "other", "funding": None, "amount_usd": None, "vote_required": "majority",
                   "vote_required_why": None, "petition": False}
         title, title_by = (adv_title[n], "advisory_report") if adv_title.get(n) else \

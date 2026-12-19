@@ -184,3 +184,13 @@ def test_counts_are_for_against_the_article():
 def test_amount_survives_broken_spacing():
     c = tm.classify("To see if the Town will vote to appropriate from Free Cash the sum of $100 ,000 for the engineering", None)
     assert c["amount_usd"] == 100000.0
+
+
+def test_closing_notice_is_cut_and_summary_names_adus():
+    w = ("ARTICLE 4: To see if the Town will vote to borrow $6,850,000 for the Neary roof.\nProposed by: SELECT BOARD\n"
+         "Select Board Recommendation: Support (5-0-0)\nSummary: This article funds the roof. And you are to give notice "
+         "hereby by posting true and attested copies of the Warrant.\n")
+    assert tm.parse_warrant(w)[0]["summary"] == "This article funds the roof."
+    c = tm.classify("To see if the Town will vote to amend the Zoning Code, § 174-2 Definitions, as follows: ...", None,
+                    "Warrant Article 9 updates the Accessory Dwelling Unit (ADU) bylaw to comply with state law.")
+    assert c["vote_required"] == "majority"
