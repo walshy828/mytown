@@ -1,7 +1,7 @@
 # Town Meeting: article by article
 
-_Design, 2026-12-19. Status: step 1 built 2026-12-19 (tables, warrant and Advisory report readers, back-fill); steps 2-5
-open. Nothing here re-runs Town Meeting summaries yet: the AI step (Pass T) waits for the enhanced transcripts
+_Design, 2026-12-19. Status: steps 1-2 built 2026-12-19 (tables, warrant and Advisory report readers, back-fill; the article view on
+the meeting page); steps 3-5 open. Nothing here re-runs Town Meeting summaries yet: the AI step (Pass T) waits for the enhanced transcripts
 (Whisper + speaker labels) of the Town Meetings._
 
 ## Why Town Meeting needs its own shape
@@ -228,8 +228,18 @@ editor. Students who speak (it happens at ATM) are never named.
      zoning (ADUs, MBTA Communities) is marked majority only when the article's opening clause names it.
    - Titles: the Advisory report's subject when there is one, else a cut of the warrant text ("Transfer from Free Cash a
      sum not to exceed $175…"); plain titles come later (hand, or a Haiku pass).
-2. **Page from step 1.** Article cards with recommendations and warrant text (before-the-meeting view works for every
-   meeting); results from `town_meetings.yaml` where kept by hand.
+2. **Built 2026-12-19: the article view on `/meetings/<id>`** for Town Meeting sessions (`getTownMeetingOn` in
+   `web/src/lib/town-meeting.ts`, `components/town-meeting.tsx`), as a section "Article by article" ("On the warrant"
+   before the meeting) above the AI summary. Header: tally, the warrant / Advisory report / clerk's minutes, and the
+   article strip (result glyph per tile, a ✓ / ✗ / ? per Select Board and Advisory). "Worth a look": articles where the
+   town voted against a board, boards that split, close votes. Cards: title, kind, amount and source of money, "Needs
+   two thirds" (glossary term), the warrant summary, each board's latest recommendation with vote dots (counts for –
+   against – abstaining), a "Changed:" line when sources disagree, the Advisory's quoted reasons, then the result,
+   method, count bar against the votes needed, next steps and "the town's vote matched / went against" each board.
+   Simple folds articles that don't stand out (every board supports, majority, under $1M, not zoning / borrowing /
+   home rule / petition) into "N more articles every board supported"; Research shows every card, the printed article
+   text and each recommendation's source page. Plain titles and topic links for the March 2026 and Oct 2025 specials
+   are hand-kept in `town_meetings.yaml`; the 2024 and 2025 annual meetings still show titles cut from the warrant.
 3. **Certified results.** The clerk's minutes are collected for Oct 2026 (doc 144) and April 2026 (doc 158), with the
    article text then the vote; read them by rules (Haiku where the OCR layout breaks), then older meetings from the
    annual reports' Town Meeting sections.

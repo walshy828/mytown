@@ -149,8 +149,8 @@ ARTICLE = re.compile(r"^[ \t]*ARTICLE[ \t]+(\d{1,3})[ \t]*[:.]", re.M)
 PROPOSED = re.compile(r"^[ \t]*(?:Proposed|Submitted|Sponsored)[ \t]+by[ \t]*:?[ \t]*(.*)$", re.M | re.I)
 REC_LINE = re.compile(r"^[ \t]*([A-Za-z][A-Za-z .&’'()/-]{1,80}?)[ \t]+Recommendation[ \t]*:[ \t]*(.+)$", re.M)
 SUMMARY = re.compile(r"^[ \t]*Summary[ \t]*:", re.M | re.I)
-END = re.compile(r"(?i)(?:^|(?<=[.;]))\s*(and you are (hereby )?directed|and you are to give notice|hereof,? fail not|"
-                 r"given under our hands|in witness whereof)", re.M)
+END = re.compile(r"(?i)(?:^|(?<=[.;]))\s*(and\s+you\s+are\s+(hereby\s+)?directed|and\s+you\s+are\s+to\s+give\s+notice|"
+                 r"hereof,?\s+fail\s+not|given\s+under\s+our\s+hands|in\s+witness\s+whereof)", re.M)
 
 
 def parse_warrant(body: str) -> list[dict]:

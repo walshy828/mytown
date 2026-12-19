@@ -115,7 +115,7 @@ warrant ("Proposed by", "<Board> Recommendation: Support (5-0-0)") and Advisory 
 to which meeting, and hand-kept results, live in `towns/<slug>/town_meetings.yaml` (counts as `count: "85-80"`, quoted:
 YAML reads `yes`/`no` as booleans). `towndigest town-meeting --town X --load | --check | --discover | [--meeting KEY]`;
 also loaded on worker start. Vote counts are always for the article – against – abstaining (warrants print both ways).
-Debate speakers: Simple shows the role only, Research adds the name, never a house number. Pass T (reading the
+The meeting page of a Town Meeting session shows "Article by article" (`web/src/lib/town-meeting.ts`, `components/town-meeting.tsx`); Simple folds articles that don't stand out. Debate speakers: Simple shows the role only, Research adds the name, never a house number. Pass T (reading the
 transcripts) waits for enhanced transcripts of the Town Meetings.
 
 ## Topic roadmaps (decision path)
