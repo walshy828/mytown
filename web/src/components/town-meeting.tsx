@@ -234,6 +234,29 @@ function ArticleCard({ a, research, before, docLink }: {
           </div>
           {a.outcome && <CountBar o={a.outcome} required={a.vote_required} />}
           {a.outcome?.note && <p className="mt-1.5 text-stone-700">{a.outcome.note}</p>}
+          {research && a.outcome && (a.outcome.motion_differs || a.outcome.amendments.length > 0) && (
+            <details className="mt-1.5 text-xs text-stone-600">
+              <summary className="cursor-pointer">
+                {[a.outcome.motion_differs && "The motion as made", a.outcome.amendments.length > 0
+                  && `${a.outcome.amendments.length} amendment${a.outcome.amendments.length === 1 ? "" : "s"}`].filter(Boolean).join(" and ")}
+              </summary>
+              {a.outcome.motion_differs && a.outcome.motion && (
+                <p className="mt-1 rounded bg-stone-50 p-2 leading-relaxed">{a.outcome.motion.length > 900 ? `${a.outcome.motion.slice(0, 900)}…` : a.outcome.motion}</p>
+              )}
+              {a.outcome.amendments.length > 0 && (
+                <ul className="mt-1 space-y-1">
+                  {a.outcome.amendments.map((m, i) => (
+                    <li key={i} className="flex gap-1.5">
+                      <Icon name={m.result === "passed" ? "Check" : m.result === "failed" ? "X" : "Minus"} size={13} strokeWidth={2.25} className="mt-0.5 shrink-0" />
+                      <span><span className="font-medium">{m.result === "passed" ? "Passed" : m.result === "failed" ? "Failed" : "Result not given"}</span>
+                        {m.yes != null && m.no != null ? ` ${m.yes} to ${m.no}` : ""}{m.method === "clicker" ? " by clicker" : ""}
+                        {m.what ? <>: {m.what.length > 300 ? `${m.what.slice(0, 300)}…` : m.what}</> : null}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </details>
+          )}
           {a.outcome?.next_steps?.length ? (
             <ul className="mt-1 text-stone-700">
               {a.outcome.next_steps.map((s, i) => (
@@ -319,7 +342,11 @@ const METHOD: Record<string, string> = {
 };
 
 function OutcomeLine({ o }: { o: TmOutcome }) {
-  const bits = [o.method && METHOD[o.method], o.certified ? "from the Town Clerk's minutes" : o.source_kind === "transcript" ? "from the recording" : null].filter(Boolean);
+  const how = o.action === "consent" ? "on the consent list, with no debate"
+    : o.method ? METHOD[o.method]
+    : o.declared ? `the Moderator declared ${o.threshold === "two_thirds" ? "two thirds" : o.threshold === "majority" ? "a majority" : "the vote"}`
+    : null;
+  const bits = [how, o.certified ? "Town Clerk's minutes" : o.source_kind === "transcript" ? "from the recording" : null].filter(Boolean);
   return bits.length ? <span className="text-stone-600">{bits.join(" · ")}</span> : null;
 }
 

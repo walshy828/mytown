@@ -329,6 +329,8 @@ def classify(text: str, proposed_by: str | None, summary: str | None = None) -> 
         need, why = "two_thirds", "Money into or out of a stabilization fund (G.L. c. 40 §5B)."
     elif re.search(r"eminent domain|take by taking", low):
         need, why = "two_thirds", "Taking land (G.L. c. 40 §14)."
+    elif re.search(r"\bacquire\b.{0,120}\b(land|parcel|easements?|property|fee interest)", low):
+        need, why = "two_thirds", "Buying or taking land or easements (G.L. c. 40 §14)."
     elif re.search(r"(sell|convey|dispose of).{0,60}(land|parcel|property)", low):
         need, why = "two_thirds", "Selling town land (G.L. c. 40 §15A)."
     if kind == "zoning_bylaw" and re.search(r"mbta communities|multi-?family (zoning|overlay)|accessory dwelling",
@@ -526,6 +528,10 @@ def _load_one(conn, town: str, tm: dict) -> dict:
                 _rec(conn, town, key, n, {**f, "body": "advisory", "body_label": "Advisory Committee"},
                      "advisory_report", d, f.get("page"))
 
+    minutes = _doc(conn, tm.get("minutes_doc"))
+    if minutes:
+        out["minutes_results"], mw = _load_minutes(conn, town, key, minutes, set(nums))
+        out["warnings"] += [f"minutes: {w}" for w in mw]
     hand = _apply_hand(conn, town, key, tm, set(nums))
     out["warnings"] += hand
     rows = conn.execute(
@@ -582,7 +588,21 @@ def _apply_hand(conn, town: str, key: str, tm: dict, known: set[int]) -> list[st
         if sets:
             conn.execute(f"UPDATE tm_articles SET {', '.join(sets)}, updated_at=now() "
                          "WHERE town_slug=%(t)s AND tm_key=%(k)s AND num=%(n)s", vals)
+        steps = Jsonb([{**x, "date": str(x["date"])} if x.get("date") else x for x in a.get("next_steps") or []])
+        if not a.get("result") and (a.get("result_note") or a.get("next_steps")):
+            # a note or next steps on top of the result the minutes give
+            hit = conn.execute(
+                """UPDATE tm_outcomes SET note = NULLIF(concat_ws(' ', note, %s::text), ''),
+                          next_steps = CASE WHEN %s::boolean THEN %s::jsonb ELSE next_steps END
+                    WHERE town_slug=%s AND tm_key=%s AND num=%s AND source_kind='minutes' RETURNING num""",
+                (norm(a.get("result_note")) or None, bool(a.get("next_steps")), steps, town, key, n)).fetchall()
+            if not hit:
+                warns.append(f"article {n}: result_note / next_steps given but no result to attach them to (add result)")
         if a.get("result"):
+            got = conn.execute("SELECT action FROM tm_outcomes WHERE town_slug=%s AND tm_key=%s AND num=%s AND source_kind='minutes'",
+                               (town, key, n)).fetchone()
+            if got and got["action"] != a["result"]:
+                warns.append(f"article {n}: the yaml says {a['result']}, the clerk's minutes say {got['action']}")
             cnt = [int(x) for x in str(a.get("count") or "").split("-") if x] + [None, None, None]
             conn.execute(
                 """INSERT INTO tm_outcomes (town_slug, tm_key, num, seq, source_kind, action, method, yes, no, abstain,
@@ -591,9 +611,217 @@ def _apply_hand(conn, town: str, key: str, tm: dict, known: set[int]) -> list[st
                 (town, key, n, a["result"], a.get("method"), cnt[0], cnt[1], cnt[2] if a.get("count") else None,
                  a.get("threshold"), bool(a.get("certified")),
                  tm.get("minutes_doc") if a.get("certified") and _doc(conn, tm.get("minutes_doc")) else None,
-                 Jsonb([{**s, "date": str(s["date"])} if s.get("date") else s for s in a.get("next_steps") or []]),
-                 norm(a.get("result_note")) or None))
+                 steps, norm(a.get("result_note")) or None))
     return warns
+
+
+# ---------------------------------------------------------------- the Town Clerk's minutes (step 3)
+
+# A statement in the minutes' result region starts with one of these; following lines continue it.
+STMT = re.compile(r"^[ \t]*(motion\b|main\s+motion|original\s+motion|amendment|a\s+motion\s+was|this\s+article\s+was)", re.I)
+VOTE_COUNT = re.compile(r"(?:yes|favor|in\s+favor)\s*[:-]?\s*(\d{1,4})\W{1,4}(?:no|opposed|against)\s*[:-]?\s*(\d{1,4})", re.I)
+AG = re.compile(r"Approved\s+by\s+the\s+Attorney\s+General\s+on\s+([A-Z][a-z]+\s+\d{1,2},\s*\d{4})")
+HELD = re.compile(r"\[\s*These\s+budgets\s+were\s+held\s*:\s*([^\]]+?)\.?\s*\]", re.I)
+ATTEND = re.compile(r"(\d{2,4})\s+(?:registered\s+)?voters\s+(?:attended|were\s+checked\s+in|checked\s+in)", re.I)
+MODERATOR = re.compile(r"Moderator\s+((?:[A-Z][\w.]*\s+){1,3}[A-Z][a-z]+)\s+called", re.M)
+CLOSE = re.compile(r"^[ \t]*(?:the\s+)?motion\s+to\s+(?:dissolve|adjourn)", re.I | re.M)
+
+
+def _threshold(s: str) -> str | None:
+    s = s.lower()
+    if re.search(r"2\s*/\s*3|two[\s-]*thirds", s):
+        return "two_thirds"
+    if re.search(r"4\s*/\s*5|four[\s-]*fifths", s):
+        return "four_fifths"
+    if re.search(r"9\s*/\s*10|nine[\s-]*tenths", s):
+        return "nine_tenths"
+    return "majority" if re.search(r"\bmajority\b", s) else None
+
+
+def _method(s: str) -> str | None:
+    s = s.lower()
+    for pat, m in ((r"clicker|electronic", "clicker"), (r"secret\s+ballot", "secret_ballot"), (r"standing", "standing_count"),
+                   (r"hand\s+count|show\s+of\s+hands|counted\s+hands", "show_of_hands"), (r"unanimous", "unanimous"),
+                   (r"voice\s+vote", "voice")):
+        if re.search(pat, s):
+            return m
+    return None
+
+
+def _verdict(s: str) -> str | None:
+    low = s.lower()
+    if re.search(r"not\s+moved|passed\s+over", low):
+        return "passed_over"
+    if "consent list" in low and re.search(r"\bpass", low):
+        return "consent"
+    if re.search(r"\bwithdr[ae]wn?\b", low):
+        return "withdrawn_motion"
+    if re.search(r"postpone[ds]?\s+indefinitely", low):
+        return "postponed_indefinitely"
+    if re.search(r"\btabled\b", low):
+        return "tabled"
+    if re.search(r"\bfail(?:ed|s)?\b|\bdefeated\b", low):
+        return "failed"
+    if re.search(r"\bpass(?:ed|es)\b|\bcarried\b|\badopted\b", low):
+        return "passed"
+    return None
+
+
+def _statements(region: str) -> list[tuple[int, str]]:
+    """Split a result region into statements (offset, normalized text): each starts at a Motion / Amendment line."""
+    out: list[list] = []
+    pos = 0
+    for line in region.splitlines(keepends=True):
+        if PAGE.match(line) or re.match(r"^\s*(Report of the Southborough Town Clerk|Minutes of the .*Town Meeting|"
+                                         r"[A-Z][a-z]+ \d{1,2}, ?20\s*\d\s*\d?|ATM .*\.docx.*|STM .*\.docx.*|\d{1,3})\s*$", line):
+            pos += len(line)
+            continue
+        if STMT.match(line) or not out:
+            out.append([pos, line])
+        else:
+            out[-1][1] += " " + line
+        pos += len(line)
+    return [(o, norm(t)) for o, t in out]
+
+
+def parse_minutes(body: str, summaries: dict[int, str] | None = None) -> tuple[dict[int, dict], dict, list[str]]:
+    """Each article's result from the Town Clerk's minutes, by rules.
+
+    Returns ({num: outcome}, meeting facts {attendance, moderator}, warnings). An outcome has action, method, yes, no,
+    threshold, declared (the clerk's words), motion, motion_differs, amendments, note and page. `summaries` (the warrant's
+    summary per article) decides which article a block belongs to when a heading is missing from the text layer (a
+    blank page): the block's printed Summary is matched against the warrant's.
+    """
+    summaries = summaries or {}
+    warns: list[str] = []
+    facts: dict[str, Any] = {}
+    head = body[:3000]
+    if (m := ATTEND.search(head)):
+        facts["attendance"] = int(m.group(1))
+    if (m := MODERATOR.search(norm(head))):
+        facts["moderator"] = m.group(1).strip()
+    if (c := CLOSE.search(body)):
+        body = body[:c.start()]
+    heads = list(ARTICLE.finditer(body))
+    sum_key = {n: despace(s)[:60] for n, s in summaries.items() if s and len(despace(s)) >= 30}
+    out: dict[int, dict] = {}
+    for i, h in enumerate(heads):
+        num = int(h.group(1))
+        block = body[h.end():heads[i + 1].start() if i + 1 < len(heads) else len(body)]
+        prop = PROPOSED.search(block)
+        sm = SUMMARY.search(block, prop.end() if prop else 0)
+        if sm and sum_key:
+            printed = despace(block[sm.end():sm.end() + 400])[:60]
+            owner = next((n for n, k in sum_key.items() if printed[:40] and (k.startswith(printed[:40]) or printed.startswith(k[:40]))), None)
+            if owner is not None and owner != num:
+                warns.append(f"the result under Article {num}'s heading belongs to Article {owner} (matched by its "
+                             f"summary); Article {num}'s own result is missing from the text, probably on a page with "
+                             f"no text layer (page {page_at(body, h.start() + sm.start())} or before)")
+                num = owner
+        start = (sm.end() if sm else prop.end() if prop else 0)
+        first = re.search(r"(?im)^[ \t]*(motion\b|main\s+motion|amendment|this\s+article\s+was|a\s+motion\s+was)", block[start:])
+        if not first:
+            warns.append(f"Article {num}: no motion or result found in the minutes")
+            continue
+        region = block[start + first.start():]
+        stmts = _statements(region)
+        main: tuple[int, str, str] | None = None
+        motion: str | None = None
+        amendments: list[dict] = []
+        pending: dict | None = None
+        for off, st in stmts:
+            low = st.lower()
+            v = _verdict(st)
+            if re.search(r"move\s+the\s+question|previous\s+question|to\s+dispense", low):
+                continue
+            is_amend = low.startswith("amendment") or bool(re.search(r"\bto\s+amend\b", low)) and "as amended" not in low
+            if is_amend:
+                what = re.sub(r"^(amendment\s*#?\s*\d*\s*(made)?\s*:?|a\s+motion\s+was\s+made|motion\s+to\s+amend[^:]*?(?=passed|failed))\s*",
+                              "", st, flags=re.I)
+                what = re.sub(r"\s*\b(passed|failed)\b.*$", "", what, flags=re.I).strip(" .:")
+                if v in ("passed", "failed"):
+                    a = pending if pending and (not what or len(what) < 15) else {"what": what[:400] or None}
+                    c = VOTE_COUNT.search(st)
+                    a.update(result=v, method=_method(st), yes=int(c.group(1)) if c else None, no=int(c.group(2)) if c else None)
+                    amendments.append(a)
+                    pending = None
+                else:
+                    pending = {"what": what[:400] or None}
+                continue
+            if v:
+                main = (off, st, v)
+                if motion is None and low.startswith("motion") and not re.match(r"motion\s*:?\s*to\s+move\s+and\s+pass\s+(all|budget)", low):
+                    motion = st
+            elif low.startswith("motion") and motion is None:
+                motion = st
+        if pending:
+            amendments.append({**pending, "result": None, "method": None, "yes": None, "no": None})
+        if not main:
+            warns.append(f"Article {num}: the minutes give no result")
+            continue
+        off, st, v = main
+        c = VOTE_COUNT.search(st)
+        mtext = re.sub(r"^motion\s*[:|]?\s*", "", motion or "", flags=re.I)
+        mtext = re.sub(r"\s*\b(passed|failed)\b.*$", "", mtext, flags=re.I).strip(" .") or None
+        as_printed = bool(mtext and re.search(r"as\s+(printed|stated|written)\s+in\s+the\s+warrant", mtext, re.I)) or v in ("consent", "passed_over")
+        action = v
+        if v == "passed" and any(a.get("result") == "passed" for a in amendments):
+            action = "passed_amended"
+        notes = []
+        if (hm := HELD.search(block)):
+            notes.append(f"Budgets held for a separate vote: {norm(hm.group(1))}; each passed." if all(
+                "passed" in x[1].lower() for x in stmts if re.search(r"budget\s+\d", x[1], re.I)) else
+                f"Budgets held for a separate vote: {norm(hm.group(1))}.")
+        if any(a.get("result") == "passed" for a in amendments) and action == "failed":
+            notes.append("Amended at the meeting, then failed.")
+        if action == "failed" and c and int(c.group(1)) > int(c.group(2)) and _threshold(st) in ("two_thirds", "four_fifths", "nine_tenths"):
+            notes.append("A majority voted yes, short of the " + {"two_thirds": "two thirds", "four_fifths": "four fifths",
+                                                                   "nine_tenths": "nine tenths"}[_threshold(st)] + " needed.")
+        failed_amend = [a for a in amendments if a.get("result") == "failed"]
+        if failed_amend and action in ("passed", "failed"):
+            notes.append(f"{len(failed_amend)} amendment{'s' if len(failed_amend) > 1 else ''} failed.")
+        if (ag := AG.search(region)):
+            notes.append(f"Approved by the Attorney General on {norm(ag.group(1))}.")
+        declared = None
+        if (d := re.search(r"(?:by\s+)?(moderator\s+declared[^.;(]*|\d/\d\s+majority[^.;(]*)", st, re.I)):
+            declared = norm(d.group(1))
+        out[num] = {
+            "action": action, "method": _method(st), "yes": int(c.group(1)) if c else None, "no": int(c.group(2)) if c else None,
+            "threshold": _threshold(st), "declared": declared,
+            "motion": (mtext[:1500] if mtext and not as_printed else mtext),
+            "motion_differs": not as_printed and bool(mtext),
+            "amendments": amendments, "note": " ".join(notes) or None, "page": page_at(body, h.end() + start + first.start() + off),
+            "statement": st[:400],
+        }
+    return out, facts, warns
+
+
+def _load_minutes(conn, town: str, key: str, doc: dict, known: set[int]) -> tuple[int, list[str]]:
+    summaries = {r["num"]: r["warrant_summary"] for r in conn.execute(
+        "SELECT num, warrant_summary FROM tm_articles WHERE town_slug=%s AND tm_key=%s", (town, key)).fetchall()}
+    found, facts, warns = parse_minutes(doc["body"] or "", summaries)
+    conn.execute("DELETE FROM tm_outcomes WHERE town_slug=%s AND tm_key=%s AND source_kind='minutes' AND by='rules'", (town, key))
+    n_ok = 0
+    for n, o in found.items():
+        if n not in known:
+            warns.append(f"the minutes have Article {n}, which isn't in the warrant")
+            continue
+        conn.execute(
+            """INSERT INTO tm_outcomes (town_slug, tm_key, num, seq, source_kind, action, motion, motion_differs, amendments,
+                                        method, yes, no, threshold, declared, certified, doc_id, page, note, by)
+               VALUES (%s,%s,%s,1,'minutes',%s,%s,%s,%s,%s,%s,%s,%s,%s,true,%s,%s,%s,'rules')
+               ON CONFLICT (town_slug, tm_key, num, seq, source_kind) DO NOTHING""",
+            (town, key, n, o["action"], o["motion"], o["motion_differs"], Jsonb(o["amendments"]), o["method"], o["yes"],
+             o["no"], o["threshold"], o["declared"], doc["id"], o["page"], o["note"]))
+        n_ok += 1
+    if (missing := sorted(known - set(found))):
+        warns.append(f"no result in the minutes for articles {missing}")
+    if facts:
+        conn.execute("""UPDATE town_meetings SET attendance = COALESCE(attendance, %s),
+                               attendance_source = CASE WHEN attendance IS NULL AND %s::int IS NOT NULL THEN 'minutes' ELSE attendance_source END,
+                               moderator = COALESCE(moderator, %s) WHERE town_slug=%s AND tm_key=%s""",
+                     (facts.get("attendance"), facts.get("attendance"), facts.get("moderator"), town, key))
+    return n_ok, warns
 
 
 # ---------------------------------------------------------------- listing / discovery

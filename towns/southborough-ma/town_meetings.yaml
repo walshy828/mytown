@@ -8,13 +8,16 @@
 #   warrant_doc   document id of the final warrant: articles, "Proposed by", each board's printed recommendation
 #   advisory_docs Advisory Committee reports (rules read "Voted 7-0-0 ... to support", "Recommendation: SUPPORT (5-0-0)"
 #                 and the closing "Recommendation to Town Meeting" table; commentary-only reports give nothing)
-#   minutes_doc   the Town Clerk's minutes with certified results (read in step 3; until then results go below by hand)
+#   minutes_doc   the Town Clerk's minutes: each article's certified result is read from it by rules (consent list,
+#                 "passed by Moderator declared 2/3 majority", clicker counts, amendments, Attorney General approval)
 # Per article (only what you want to set or correct; everything else comes from the warrant):
 #   title, goal_ids, topic_id, kind, vote_required (+ vote_required_why), consent,
+#   result_note, next_steps [{what, date}]: added to the result the minutes give
+#   For a meeting with no minutes document (or an article the minutes miss), the result by hand:
 #   result (passed | passed_amended | failed | postponed_indefinitely | tabled | referred | passed_over |
-#           withdrawn_motion | consent | unknown), result_note, method (voice | show_of_hands | standing_count | clicker |
-#   secret_ballot | unanimous), count ("85-80" or "85-80-2", quoted), threshold, certified (true = read from the clerk's minutes),
-#   next_steps [{what, date}]
+#           withdrawn_motion | consent | unknown), method (voice | show_of_hands | standing_count | clicker |
+#   secret_ballot | unanimous), count ("85-80" or "85-80-2", quoted), threshold, certified (true = read from the clerk's minutes)
+#   The loader warns when a hand result disagrees with the minutes.
 # `towndigest town-meeting --town X --discover` lists Town Meeting videos and the documents that name their date.
 
 town_meetings:
@@ -25,16 +28,15 @@ town_meetings:
     minutes_doc: 144
     warrant_url: https://southboroughma.gov/DocumentCenter/View/6376/Warrant-for-Special-Town-Meeting-Signed-Finalpdf
     results_url: https://southboroughma.gov/DocumentCenter/View/6517
-    results_note: Results from the Town Clerk's certified minutes (a scanned PDF, read by hand).
     articles:
-      - {num: 1, title: "Change Town Clerk from elected to appointed", topic_id: governance-study, result: passed, certified: true, result_note: "Majority. Also needs a ballot vote on May 11, 2027.", next_steps: [{what: "Ballot question at the town election", date: 2027-05-11}], goal_ids: [charter-review]}
-      - {num: 2, title: "Amend zoning: two-family dwellings", topic_id: zoning-bylaw-updates, result: failed, certified: true, method: clicker, count: "85-80", threshold: two_thirds, result_note: "Amended, then failed 85–80 by clicker; needed two-thirds.", goal_ids: [downtown-zoning]}
-      - {num: 3, title: "CPA: more money for golf course irrigation ($433,546)", topic_id: golf-course, result: passed, certified: true, result_note: "Majority.", goal_ids: [golf-course]}
-      - {num: 4, title: "CPA: more money for Peninsula Trail footbridge ($217,318)", topic_id: trails-and-open-space, result: passed, certified: true, result_note: "Majority, against both boards' recommendations. Must seek a MassTrails grant.", goal_ids: [grants-management]}
-      - {num: 5, title: "Create a Stormwater Enterprise Fund", topic_id: stormwater, result: passed, certified: true, result_note: "Majority. Starts July 1, 2027.", goal_ids: [stormwater-enterprise]}
-      - {num: 6, title: "Rescind unused borrowing ($727,960 Breakneck Hill; $375,000 Neary study)", result: passed, certified: true, result_note: "Majority.", goal_ids: [debt-management, neary-project]}
-      - {num: 7, title: "Connect two Parkerville Rd homes near the old landfill to town water ($240,000)", result: passed, certified: true, result_note: "Majority."}
-      - {num: 8, title: "Raise the business personal property tax exemption to $2,500", result: unknown, result_note: "The scanned minutes don't show a result for this article."}
+      - {num: 1, title: "Change Town Clerk from elected to appointed", topic_id: governance-study, result_note: "Also needs a ballot vote on May 11, 2027.", next_steps: [{what: "Ballot question at the town election", date: 2027-05-11}], goal_ids: [charter-review]}
+      - {num: 2, title: "Amend zoning: two-family dwellings", topic_id: zoning-bylaw-updates, goal_ids: [downtown-zoning]}
+      - {num: 3, title: "CPA: more money for golf course irrigation ($433,546)", topic_id: golf-course, goal_ids: [golf-course]}
+      - {num: 4, title: "CPA: more money for Peninsula Trail footbridge ($217,318)", topic_id: trails-and-open-space, result_note: "The Town must seek a MassTrails grant.", goal_ids: [grants-management]}
+      - {num: 5, title: "Create a Stormwater Enterprise Fund", topic_id: stormwater, result_note: "Starts July 1, 2027.", goal_ids: [stormwater-enterprise]}
+      - {num: 6, title: "Rescind unused borrowing ($727,960 Breakneck Hill; $375,000 Neary study)", goal_ids: [debt-management, neary-project]}
+      - {num: 7, title: "Connect two Parkerville Rd homes near the old landfill to town water ($240,000)"}
+      - {num: 8, title: "Raise the business personal property tax exemption to $2,500"}
 
   - id: atm-2026-04-11
     kind: annual

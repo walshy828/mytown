@@ -20,6 +20,8 @@ export type TmOutcome = {
   action: TmAction; method: string | null; yes: number | null; no: number | null; abstain: number | null;
   threshold: string | null; declared: string | null; certified: boolean; note: string | null;
   next_steps: { what: string; date?: string | null }[]; doc_id: number | null; page: number | null; source_kind: string;
+  motion: string | null; motion_differs: boolean;
+  amendments: { what: string | null; result: "passed" | "failed" | null; method: string | null; yes: number | null; no: number | null }[];
 };
 export type TmArticle = {
   num: number; title: string; title_by: string; warrant_text: string | null; warrant_summary: string | null;
@@ -74,7 +76,8 @@ export async function getArticles(tmKey: string): Promise<TmArticle[]> {
          FROM tm_recommendations r LEFT JOIN boards b ON b.town_slug=r.town_slug AND b.slug=r.body
         WHERE r.town_slug=$1 AND r.tm_key=$2`, [TOWN, tmKey]),
     q<TmOutcome & { num: number; seq: number }>(
-      `SELECT num, seq, action, method, yes, no, abstain, threshold, declared, certified, note, next_steps, doc_id::int, page, source_kind
+      `SELECT num, seq, action, method, yes, no, abstain, threshold, declared, certified, note, next_steps, doc_id::int, page, source_kind,
+              motion, motion_differs, amendments
          FROM tm_outcomes WHERE town_slug=$1 AND tm_key=$2
         ORDER BY num, certified DESC, array_position(ARRAY['transcript','editor','minutes'], source_kind) DESC, seq DESC`, [TOWN, tmKey]),
   ]);
@@ -86,7 +89,14 @@ export async function getArticles(tmKey: string): Promise<TmArticle[]> {
     for (const r of mine) latest.set(r.body, r);
     const rank = (b: string) => (BODY_ORDER.includes(b) ? BODY_ORDER.indexOf(b) : 9);
     const current = [...latest.values()].sort((x, y) => rank(x.body) - rank(y.body) || x.body_name.localeCompare(y.body_name));
-    return { ...a, recs: current, history: mine, outcome: outs.find((o) => o.num === a.num) ?? null };
+    const outcome = outs.find((o) => o.num === a.num) ?? null;
+    // The Moderator's ruling, as the clerk recorded it, settles which vote the article needed
+    const ruled = outcome?.certified && outcome.threshold && outcome.threshold !== a.vote_required ? outcome.threshold : null;
+    return {
+      ...a, recs: current, history: mine, outcome,
+      ...(ruled ? { vote_required: ruled as TmArticle["vote_required"],
+                    vote_required_why: `The Moderator declared a ${ruled === "majority" ? "majority" : ruled.replace("_", "-")} vote (Town Clerk's minutes).` } : {}),
+    };
   });
 }
 

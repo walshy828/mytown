@@ -1,7 +1,7 @@
 # Town Meeting: article by article
 
-_Design, 2026-12-19. Status: steps 1-2 built 2026-12-19 (tables, warrant and Advisory report readers, back-fill; the article view on
-the meeting page); steps 3-5 open. Nothing here re-runs Town Meeting summaries yet: the AI step (Pass T) waits for the enhanced transcripts
+_Design, 2026-12-19. Status: steps 1-3 built 2026-12-19 (tables, warrant and Advisory report readers, back-fill; the article view on
+the meeting page; results from the Town Clerk's minutes); steps 4-5 open. Nothing here re-runs Town Meeting summaries yet: the AI step (Pass T) waits for the enhanced transcripts
 (Whisper + speaker labels) of the Town Meetings._
 
 ## Why Town Meeting needs its own shape
@@ -240,9 +240,19 @@ editor. Students who speak (it happens at ATM) are never named.
    home rule / petition) into "N more articles every board supported"; Research shows every card, the printed article
    text and each recommendation's source page. Plain titles and topic links for the March 2026 and Oct 2025 specials
    are hand-kept in `town_meetings.yaml`; the 2024 and 2025 annual meetings still show titles cut from the warrant.
-3. **Certified results.** The clerk's minutes are collected for Oct 2026 (doc 144) and April 2026 (doc 158), with the
-   article text then the vote; read them by rules (Haiku where the OCR layout breaks), then older meetings from the
-   annual reports' Town Meeting sections.
+3. **Built 2026-12-19: results from the Town Clerk's minutes** (`parse_minutes` / `_load_minutes` in
+   `town_meeting.py`, rules, no AI), run by `--load` for every meeting with a `minutes_doc`. Per article: consent list,
+   passed over, "passed by Moderator declared 2/3 majority" (threshold + the clerk's words in `declared`), clicker
+   counts ("Yes 90, No 32", "Favor 85 / Opposed 80"), each amendment with its result and count, the motion when it
+   differs from the warrant, budgets held for a separate vote, and "Approved by the Attorney General on …" (note).
+   Also the attendance and the moderator. Rows are `source_kind = 'minutes'`, `certified`, page cited. A block whose
+   heading was lost (a page with no text layer) is matched to its article by its printed Summary against the warrant's.
+   The yaml now only adds `result_note` / `next_steps` on top of a minutes result; a hand `result` is for meetings or
+   articles the minutes miss, and the loader warns when one disagrees with the minutes. The page shows how the vote was
+   taken, and the Moderator's ruling sets "Needs two thirds" when it differs from the rules (Research: the motion as
+   made and each amendment). Result: Oct 2026 8 of 8 (Article 8 passed; the hand file had it unknown), April 2026 33
+   of 34. **Article 30 (April 2026)** has no result: page 46 of the minutes (doc 158) has no text layer, and it held
+   Article 30's vote and Article 31's heading. Older meetings: the annual reports' Town Meeting sections (not yet).
 4. **Pass T** (after enhanced transcripts): split, `town-reader` per few articles, validate, clerk check, summary from
    articles. Start with the Oct 2026 STM.
 5. **`/town-meeting` and alignment**, topic and board page sections, capital ledger feed, MCP tools.
