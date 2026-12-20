@@ -4,6 +4,7 @@ import { startTransition, useActionState, useRef } from "react";
 import { Icon, StatusPill } from "@/components/visual";
 import { saveSpeaker, undoSpeaker } from "@/lib/speaker-actions";
 import type { SpeakerHints } from "@/lib/speaking";
+import { seekLink } from "@/lib/video";
 
 export type EditableSpeaker = {
   id: string; label: string; name: string | null; role: string | null; role_kind: string | null;
@@ -94,7 +95,7 @@ function SpeakerRow({ s, documentId, videoId }: { s: EditableSpeaker; documentId
           {!s.name && !hints?.conflict && hints?.status === "maybe" && <StatusPill kind="open" icon="CircleHelp">Check match</StatusPill>}
           {s.sample && (
             <span className="min-w-0 flex-1 truncate text-xs text-stone-500">
-              <a href={`https://www.youtube.com/watch?v=${videoId}&t=${s.sample.secs}s`} target="_blank" rel="noreferrer"
+              <a {...seekLink(videoId, s.sample.secs)}
                 onClick={(e) => e.stopPropagation()} className="font-mono text-[var(--brand)] hover:underline">{s.sample.at}</a>{" "}
               “{s.sample.text}”
             </span>
@@ -146,7 +147,7 @@ function SpeakerRow({ s, documentId, videoId }: { s: EditableSpeaker; documentId
                   <p className="font-medium text-stone-600">Best video clips to check:</p>
                   {hints.clips.map((c, idx) => (
                     <p key={idx} className="text-stone-600">
-                      <a href={`https://www.youtube.com/watch?v=${videoId}&t=${c.secs}s`} target="_blank" rel="noreferrer"
+                      <a {...seekLink(videoId, c.secs)}
                         className="font-mono text-[var(--brand)] hover:underline">{c.at}</a>{" "}
                       <span className="text-stone-400">({c.why})</span>{" "}
                       {c.before ? `…${c.before} ` : ""}“{c.turn}”

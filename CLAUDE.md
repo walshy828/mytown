@@ -90,6 +90,9 @@ doesn't print.
   the Elsewhere line under agenda and summary items, the meeting page's Connections grid, and the topic page's "Coming up on
   agendas". Mention board names go through `boards.board_name` (worker) / `boardLabelSql` (web); keep the two in step.
   Design: [docs/meeting-page-design.md](docs/meeting-page-design.md).
+- Video in the page (`components/meeting-video.tsx`): "Watch the meeting" between the summary and the outcomes, chapters from the
+  summary items, and every time link built with `seekLink` (`web/src/lib/video.ts`) plays there instead of opening
+  YouTube; on desktop it floats as a mini player while you scroll. New time links must use `seekLink`.
 
 ## Headlines, the Calendar and meeting headlines (Pass H)
 

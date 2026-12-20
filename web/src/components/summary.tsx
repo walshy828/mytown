@@ -24,10 +24,7 @@ const CATEGORY: Record<string, { label: string; cls: string; icon: IconName } | 
 const usd = (n: number) =>
   n >= 1_000_000 ? `$${(n / 1_000_000).toFixed(n % 1_000_000 ? 2 : 0)}M` : n >= 1000 ? `$${Math.round(n / 1000)}K` : `$${n}`;
 
-function toSeconds(t: string) {
-  const p = t.split(":").map(Number);
-  return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p.length === 2 ? p[0] * 60 + p[1] : 0;
-}
+import { seekLink, toSeconds } from "@/lib/video";
 
 export function Badge({ className = "", children }: { className?: string; children: React.ReactNode }) {
   return <span className={`rounded px-1.5 py-0.5 text-xs ${className}`}>{children}</span>;
@@ -151,14 +148,15 @@ function Item({ it, videoId, id, n, controls, num, extra, topicHref, research, v
         </p>
       )}
       {research && it.tax_impact.note && <p className="mt-1 text-xs text-stone-500">{it.tax_impact.note}</p>}
-      {research && videoId && it.transcript_times.length > 0 && (
+      {/* Time links play the video in the page (components/meeting-video.tsx); Simple gets one, Research up to five. */}
+      {videoId && it.transcript_times.length > 0 && (
         <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="mr-0.5 text-stone-500">Watch it:</span>
-          {it.transcript_times.slice(0, 5).map((t) => (
-            <a key={t} href={`https://www.youtube.com/watch?v=${videoId}&t=${toSeconds(t)}s`} target="_blank" rel="noreferrer"
-              title={`Opens the meeting video at ${clock(t)}`}
+          {research && <span className="mr-0.5 text-stone-500">Watch it:</span>}
+          {(research ? it.transcript_times.slice(0, 5) : it.transcript_times.slice(0, 1)).map((t) => (
+            <a key={t} {...seekLink(videoId, toSeconds(t))}
+              title={`Plays the meeting video at ${clock(t)}`}
               className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-2 py-0.5 tabular-nums text-stone-700 hover:border-[var(--brand)] hover:text-[var(--brand)]">
-              <Icon name="Video" size={12} />{clock(t)}
+              <Icon name="Play" size={12} />{research ? clock(t) : `Watch this part (${clock(t)})`}
             </a>
           ))}
         </p>
@@ -174,7 +172,7 @@ function Item({ it, videoId, id, n, controls, num, extra, topicHref, research, v
 /** The topic a summary item belongs to once aliases are resolved (the meeting page fills this in). */
 export type TopicOf = Record<number, { id: string; title: string; href: string | null }>;
 
-export function SummaryView({ s, videoId, credit, focus, controls, extras, topicOf, research, endSec, voices, who }: {
+export function SummaryView({ s, videoId, credit, focus, controls, extras, topicOf, research, endSec, voices, who, afterSummary }: {
   /** Research shows everything; Simple leaves out sources, timestamps, caveats and extra detail (docs/visual-language.md §9). */ research: boolean;
   s: MeetingSummary; videoId: string | null; credit: string; focus?: Focus | null;
   /** More per item index, under the item (the meeting page's Elsewhere chips). */ extras?: Record<number, React.ReactNode>;
@@ -183,6 +181,7 @@ export function SummaryView({ s, videoId, credit, focus, controls, extras, topic
   /** Meeting length in seconds (the transcript's), for the last item's share of time. */ endSec?: number;
   /** Main voices per item index (enhanced transcripts with speakers only). */ voices?: Record<number, ItemVoices>;
   /** Whole-meeting speaking time (enhanced transcripts with speakers only; Research). */ who?: WhoData | null;
+  /** Between the summary and the outcomes (the meeting page's video). */ afterSummary?: React.ReactNode;
 }) {
   const live = s.items.map((it, i) => ({ it, i })).filter((x) => !x.it.editor_removed);
   const decided = live.filter((x) => x.it.decision.status === "voted");
@@ -221,6 +220,8 @@ export function SummaryView({ s, videoId, credit, focus, controls, extras, topic
         <FullSummary text={s.detailed_summary} />
         <p className="mt-3 text-xs text-stone-400">{research ? credit : "Written by AI from the meeting video and documents; may contain errors."}</p>
       </div>
+
+      {afterSummary}
 
       {live.length > 0 && (
         <div id="outcomes" className="scroll-mt-28 rounded-lg border border-stone-200 bg-white p-4">

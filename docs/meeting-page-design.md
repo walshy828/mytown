@@ -51,6 +51,23 @@ the latest discussion.
 Board names: sweep mentions used to store the document catalog's department slug ('planning-board'); they now store the
 board's name (`boards.board_name`, migration 0036 backfilled; the web resolves any left with `boardLabelSql`).
 
+## Video in the page
+
+`components/meeting-video.tsx` (client), shown after the meeting as "Watch the meeting" between the summary and the outcomes
+(`SummaryView`'s `afterSummary`; under the "being written" note when there is no summary yet), whenever the meeting has a YouTube video (`video_urls`; a meeting uploaded twice gets Part 1 / Part 2 buttons). The
+header's Video buttons jump to it; other video links stay plain links.
+
+- Thumbnail first: nothing loads from YouTube until someone presses play (then the IFrame API, `youtube-nocookie.com`).
+- Chapters beside it (under it on phones): the summary's items in the order they come up in the video, each one's
+  first `transcript_times`; the item playing is marked.
+- Time links play in the page: any `<a>` built with `seekLink(videoId, secs)` (`web/src/lib/video.ts`) carries
+  `data-seek` / `data-video`, and the player catches the click (capture phase) and seeks. Used by the summary items'
+  time chips (Simple: one "Watch this part"; Research: up to five), the transcript timestamps and the speaker editor.
+  Cmd/Ctrl-click, a video the player doesn't have, or no JavaScript yet: the href opens YouTube at that time.
+- Desktop (768px and up): once played, scrolling the player out of view floats it bottom-right (Back, Bigger, Close);
+  Bigger is a large overlay (Esc or the backdrop shrinks it). The iframe is never moved in the DOM, only restyled, so
+  it never reloads. Phones: no mini player; a time link scrolls up to the player and plays.
+
 ## Later
 
 - After the meeting, match agenda items to summary items one to one (today by topic only), so "What happened" shows on every

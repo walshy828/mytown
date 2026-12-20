@@ -45,15 +45,9 @@ Speaker labels need a Hugging Face token: accept the conditions on the `pyannote
 model page, make a read token, and put `HF_TOKEN=hf_...` in `.env`. Without it, add `--no-diarize` in step 2 (words
 only, no speakers). The Whisper model (about 1.6 GB) downloads on the first run.
 
-### Steps for one meeting (remote sync or bundle flow)
+### Steps for one meeting (simplified bundle flow)
 
-**Remote one-command mode (`--server`).** When the stack runs in Docker on another host (expose `:8077` via `WORKER_BIND=<tailscale-or-lan-ip>` and `WORKER_API_TOKEN` in `.env`, or set `MYTOWN_SERVER` in `.env`), run everything from your Mac in one command—it lists/picks the meeting, pulls the self-contained job bundle, transcribes on Apple GPU, matches speakers, and pushes the result + triggers re-summarization:
-
-```bash
-tools/mac-transcribe/mac-transcribe --server http://homelab:8077 --pick
-```
-
-**Manual 3-step bundle flow (offline / no exposed ports).** Pick a folder name for the batch. Below it is `data/enhanced-transcripts/batch`. Use a fresh folder per batch.
+Pick a folder name for the batch. Below it is `data/enhanced-transcripts/batch`. Use a fresh folder per batch.
 If the service runs in Docker on another server, run steps 1 and 3 inside the worker container (`docker compose exec worker towndigest ...`) and copy the batch folder between the server and your Mac; step 2 runs standalone on the Mac with zero database access.
 
 **1. List eligible meetings and export a self-contained job bundle.**

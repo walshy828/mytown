@@ -8,7 +8,7 @@ import {
   CircleDashed, ClipboardList, Clock, Construction, ExternalLink, Droplet, Droplets, FileText, Files, Flag, Flame, Flower, Footprints,
   Gavel, GraduationCap, Hammer, HeartHandshake, HeartPulse, House, IdCard, Landmark, Library, ListChecks, type LucideIcon,
   Map, Medal, MessagesSquare, Minus, Monitor, MonitorPlay, Mountain, Palette, PawPrint, PiggyBank, Scale, School,
-  Presentation, UserPlus, X, CalendarClock, Hourglass, MapPin, History, Download, Pause, Play, Server, Pin, PinOff,
+  Presentation, UserPlus, X, CalendarClock, Hourglass, MapPin, History, Download, Pause, Play, Server, Pin, PinOff, ArrowUp, Maximize2, Minimize2,
   ChevronRight, ChevronDown, Rss, LogIn, LogOut, PencilLine, EyeOff, Trash2, Undo2, UserCheck, ScrollText, Shield, ShieldPlus, Siren, Sparkles, Sprout, Stamp, Store, Target, Trees, TriangleAlert, Truck, Users, Video, Vote,
 } from "lucide-react";
 import { areaVisual, bodyIcon, bodySlugFromName, type IconName, parseVote, STATUS, type StatusKind } from "@/lib/visual";
@@ -21,6 +21,7 @@ const ICONS: Record<IconName, LucideIcon> = {
   CircleDashed, Target, CircleAlert, ListChecks, Files, FileText, Video, Sparkles, MessagesSquare, ChevronRight, ChevronDown, ExternalLink,
   LogIn, LogOut, PencilLine, EyeOff, Trash2, Undo2, UserCheck,
   Presentation, UserPlus, X, CalendarClock, Hourglass, MapPin, History, Download, Pause, Play, Server, Pin, PinOff,
+  ArrowUp, Maximize2, Minimize2,
 };
 
 /** A Lucide icon by name. Decorative (aria-hidden) unless given a label; the word beside it carries the meaning. */

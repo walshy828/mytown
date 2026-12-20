@@ -9,6 +9,8 @@ import { getMeeting, getMeetingSummary } from "@/lib/data";
 import { parseN } from "@/lib/highlight";
 import { Icon, StatusPill } from "@/components/visual";
 import { ScrollTo } from "@/components/scroll-to";
+import { MeetingVideo, type Chapter, type VideoPart } from "@/components/meeting-video";
+import { seekLink, toSeconds, youtubeId } from "@/lib/video";
 import { safeFrom } from "@/lib/source";
 import { getEditor } from "@/lib/auth";
 import { getMeetingCorrections, type Correction } from "@/lib/corrections";
@@ -108,6 +110,17 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
   const roles = diarized ? speakerRoles(tr.meta?.speakers as Record<string, SpeakerStat> | undefined) : undefined;
   const voices: Record<number, ItemVoices> | undefined = ai && diarized && speakerLines.length > 0
     ? Object.fromEntries([...itemWindows(ai.summary.items, endSec)].map(([i, ws]) => [i, mainVoices(speakerLines, ws, endSec, roles)])) : undefined;
+  // The video in the page (components/meeting-video.tsx): every YouTube video of the meeting, and the summary's items
+  // as chapters on the video its transcript came from. Links that aren't YouTube stay plain links in the header.
+  const videos: VideoPart[] = !before && stage !== "canceled"
+    ? m.video_urls.map((u) => youtubeId(u)).filter((v): v is string => !!v).filter((v, i, a) => a.indexOf(v) === i)
+        .map((v, i, a) => ({ id: v, label: a.length > 1 ? `Part ${i + 1}` : "Video" }))
+    : [];
+  const summaryVideo = tr ? String(tr.meta?.video_id ?? "") || null : null;
+  const chapters: Chapter[] = ai && summaryVideo ? ai.summary.items.flatMap((it, i) => {
+    const at = Math.min(...it.transcript_times.map(toSeconds).filter((t) => t > 0));
+    return !it.editor_removed && Number.isFinite(at) ? [{ at, num: i + 1, title: it.title, item: `item-${i}`, video: summaryVideo }] : [];
+  }).sort((a, b) => a.at - b.at) : [];
   const nav = before
     ? [{ id: "prep", label: "Before you go" }, { id: "agenda", label: "Agenda" }, { id: "topics", label: "Background" }, { id: "connections", label: "Connections" }, { id: "open", label: "Still open" }]
     : [{ id: "summary", label: "Summary" }, { id: "outcomes", label: "Outcomes" }, { id: "time", label: "Time" }, { id: "happened", label: "What happened" },
@@ -116,7 +129,15 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
        { id: "transcript", label: "Transcript" }]
     // Simple has no Connections or Transcript sections, so their nav links would go nowhere.
     .filter((x) => research || !["connections", "transcript"].includes(x.id));
+  if (videos.length) nav.splice(nav.findIndex((x) => x.id === "summary") + 1, 0, { id: "video", label: "Video" });
   if (tm) nav.unshift({ id: "articles", label: "Articles" });
+
+  // Under the summary, above the outcomes (or under the "summary is being written" note when there is none yet).
+  const videoBlock = videos.length > 0 && (
+    <Section id="video" title="Watch the meeting">
+      <MeetingVideo videos={videos} chapters={chapters} />
+    </Section>
+  );
 
   const zoomBox = m.zoom && m.status !== "canceled" && m.meeting_date >= today ? (
     <div className="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm">
@@ -184,7 +205,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
               </a>
             ))}
             {m.video_urls.map((v, i) => (
-              <a key={v} href={v} className={docBtn}>
+              <a key={v} href={videos.some((x) => x.id === youtubeId(v)) ? "#video" : v} className={docBtn}>
                 <Icon name="Video" size={15} className="text-stone-500" />Video{m.video_urls.length > 1 ? ` ${i + 1}` : ""}
               </a>
             ))}
@@ -200,6 +221,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
       </header>
 
       {stage !== "canceled" && <SectionNav items={nav} />}
+
 
       {tm && stage !== "canceled" && (
         <Section id="articles" title={before ? "On the warrant" : "Article by article"}>
@@ -265,6 +287,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
                 endSec={endSec}
                 voices={voices}
                 who={who}
+                afterSummary={videoBlock}
                 videoId={transcripts[0] ? String(transcripts[0].meta?.video_id ?? "") || null : null}
                 credit={`AI summary (${ai.source === "claude_desktop" ? "Claude Desktop" : `${ai.provider}${ai.model ? ` · ${ai.model}` : ""}`}), ${new Date(ai.created_at).toLocaleDateString()}. May contain errors; check the documents and video.`}
               />
@@ -274,6 +297,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
               {transcripts.length ? "The transcript is in; the summary is being written." : "No transcript yet. Captions can take a few days to appear after a livestream; the summary follows."}
             </p>
           )}
+          {!ai && videoBlock}
 
           {agendaBody && stage !== "canceled" && (
             <Section id="agenda" title="On the agenda">
@@ -325,7 +349,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
                       const secs = Number(mm[1]) * 3600 + Number(mm[2]) * 60 + Number(mm[3]);
                       return (
                         <p key={i} className="flex gap-3">
-                          <a href={`https://www.youtube.com/watch?v=${vid}&t=${secs}s`}
+                          <a {...seekLink(vid, secs)}
                             className="shrink-0 font-mono text-xs leading-6 text-[var(--brand)] hover:underline">
                             {mm[1]}:{mm[2]}:{mm[3]}
                           </a>
