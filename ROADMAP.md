@@ -31,6 +31,7 @@ work and ideas.
 | 17 | [Meeting summaries by section](#17-meeting-summaries-by-section) | `shaping`, from Inbox 2026-12-20 (video and chapters already shipped) |
 | 18 | [Headlines](#18-headlines-a-newspaper-view-of-meetings) | `shipped` 2026-12-17 (from Inbox) |
 | 19 | [The Five's "most important number"](#19-the-fives-most-important-number-not-the-biggest) | `built` 2026-12-20 (pin built; data gaps open) |
+| 20 | [Topic pages that tell the story](#20-topic-pages-that-tell-the-story) | `building`: step 1 (reorder, no AI) built 2026-12-20; [docs/topic-story-design.md](docs/topic-story-design.md) |
 
 ---
 
@@ -438,6 +439,9 @@ Simple shows overview, outcome and things to know; Research adds discussion and 
 3. Is the five-part structure right, or too heavy for routine meetings (fold those into one paragraph)?
 
 ### Next steps
+The discussion part now comes from the per-item discussion notes in [docs/topic-story-design.md](docs/topic-story-design.md) §3.2 and §3.5
+(positions, reasons, consensus, public-comment themes), shared with the topic pages (§20). Build those first.
+
 1. Define the section schema (additive, optional fields). 2. Write it for new summaries and for 10 recent meetings as a trial.
 3. Build the section view with the chapter video and speaker strip. 4. Decide the backfill.
 
@@ -494,6 +498,26 @@ source, and the second one under it; `/topics` shows the figure with its stage w
   largest figure of its item, not the one that matters, so topics with no qualifying key number still show the biggest figure).
 - Data gap: topics whose dossier has no whole-budget / whole-cost key number (e.g. `fy28-town-budget`) show a part. The writer
   prompt now asks for the whole figure; refresh those pages.
+
+## 20. Topic pages that tell the story
+
+`building` · 2026-12-20 · design: [docs/topic-story-design.md](docs/topic-story-design.md) · step 1 built 2026-12-20
+
+### Idea
+Topic pages answer three things in order: what's the latest, where every board stands (proposed / recommended / approved,
+votes, where they disagree), and how we got here (chapters with milestones). Facets and the source record move lower.
+
+### Why
+The FY28 budget page has the parts (roadmap, risks, 23 timeline entries, passages) but no story. Meeting items store
+outcomes and votes, not positions, so contention and consensus can't be shown.
+
+### Proposal
+No-AI reorder first (entry kinds, vote parsing, number threads, sources grouped by document). Then a per-item `item_notes`
+pass (positions for / against / concern, from transcript slices, quotes checked; shared with §17). Then a topic story pass
+(`data.story`: latest, chapters, issues, stances). Prototype by hand on `fy28-town-budget` before building the passes.
+
+### Open questions
+See the design doc §6.
 
 ---
 

@@ -35,8 +35,11 @@ export function roadmapPath(roadmap: Roadmap, items: ItemRow[], next: ReturnType
   today = new Date().toISOString().slice(0, 10)): Step[] {
   const byRef = new Map(items.map((r) => [itemRef(r), r]));
   const stages = roadmap.stages.map((s, i) => {
-    const rows = s.items.map((x) => byRef.get(x)).filter((r): r is ItemRow => !!r)
-      .sort((a, b) => a.meeting_date.localeCompare(b.meeting_date));
+    const listed = s.items.map((x) => byRef.get(x)).filter((r): r is ItemRow => !!r);
+    // A meeting held after the roadmap was written: the stage's own board on the stage's own date counts as its record.
+    const same = s.date && s.date.length === 10 && s.body
+      ? items.filter((r) => r.meeting_date === s.date && r.board === s.body && !listed.includes(r)) : [];
+    const rows = [...listed, ...same].sort((a, b) => a.meeting_date.localeCompare(b.meeting_date));
     const month = !!s.date && s.date.length === 7;
     const past = !!s.date && (month ? s.date < today.slice(0, 7) : s.date < today);
     const voted = s.kind === "vote" && rows.some((r) => r.item.decision?.status === "voted");

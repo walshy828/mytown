@@ -5,7 +5,8 @@ import { Suspense } from "react";
 import { SearchBox } from "@/components/search-box";
 import { EditorNote, HeatBadge, ScoreHelp, ScoreWorking, Sparkline, TrendTag } from "@/components/priority";
 import { nextStep, shortDecider } from "@/components/topic-bits";
-import { AreaMark, BodyChain, BodyIcon, BodyName, GoalTag, Icon, StatusPill } from "@/components/visual";
+import { AreaMark, BodyIcon, BodyName, GoalTag, Icon, StatusPill, VoteDots } from "@/components/visual";
+import { byDocument, ENTRY_KIND, type EntryStep, isMilestone, latestEntries, numberThreads, stepFor } from "@/lib/topic-story";
 import type { IconName } from "@/lib/visual";
 import { Badge, CATEGORY, fmtDate, Loading, Section, usd } from "@/components/ui";
 import { getTopic } from "@/lib/dashboard";
@@ -25,7 +26,6 @@ import { getGaps } from "@/lib/gaps";
 import { ComingUp, Elsewhere } from "@/components/connections";
 import { byBoard, getTopicActivity, shiftDay } from "@/lib/activity";
 import { DeciderSeats } from "@/components/board-seats";
-import { Clamp } from "@/components/clamp";
 import { AmountBars, BodyBars, TimelineLanes } from "@/components/topic-visuals";
 import { OpenOnHash } from "@/components/open-on-hash";
 import { Cited, SourceNotes } from "@/components/cited";
@@ -90,14 +90,19 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
   const data = t.topic?.data ?? {};
   const title = t.topic?.title ?? t.items[0]?.item.topic ?? id;
 
-  const timeline = (t.events.length
-    ? t.events.map((e) => ({ date: e.event_date, body: e.body, entry: e.entry, meeting_id: e.meeting_id }))
-    : t.items.map((r) => ({ date: r.meeting_date, body: r.board, entry: `${r.item.title}: ${r.item.summary}`, meeting_id: r.meeting_id as number | null })))
-    .filter((e) => !cur.event(e.date, e.meeting_id, e.entry));
-  const numbers = (data.key_numbers?.length
+  // The timeline is written with the topic page, so meetings since then aren't in it yet: their items are added as
+  // entries of their own ("fresh"), so the latest never stops at the last rewrite.
+  const lastEvent = t.events.reduce((m, e) => (e.event_date > m ? e.event_date : m), "");
+  const timeline = [
+    ...t.events.map((e) => ({ date: e.event_date, body: e.body, entry: e.entry, meeting_id: e.meeting_id, fresh: false })),
+    ...t.items.filter((r) => r.meeting_date > lastEvent)
+      .map((r) => ({ date: r.meeting_date, body: r.board as string | null, entry: t.events.length ? r.item.summary : `${r.item.title}: ${r.item.summary}`, meeting_id: r.meeting_id as number | null, fresh: t.events.length > 0 })),
+  ].filter((e) => !cur.event(e.date, e.meeting_id, e.entry));
+  // A figure revised over time (a shortfall estimated in September, again in November) is one card with an "earlier" line.
+  const numbers = numberThreads((data.key_numbers?.length
     ? data.key_numbers.map((k) => ({ label: k.label, unit: k.unit, value: unitFmt(k.value, k.unit), raw: k.value, est: k.is_estimate, as_of: k.as_of, source: k.source ?? null, role: k.role ?? null }))
     : t.items.flatMap((r) => r.item.amounts.map((a) => ({ label: a.label, unit: "usd", value: usd(a.amount_usd), raw: a.amount_usd, est: a.is_estimate, as_of: r.meeting_date as string | null, source: null as NumberSource | null, role: null as string | null }))))
-    .filter((n) => !cur.figure(n.unit, n.raw));
+    .filter((n) => !cur.figure(n.unit, n.raw)));
   // What the editor added: shown first, marked, never overwritten by AI rewrites.
   const notes = added.filter((a) => a.kind === "summary" || a.kind === "note");
   const slides = added.filter((a) => a.kind === "slides" || a.kind === "chart" || a.kind === "image");
@@ -105,9 +110,13 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
   const editorEvents = added.filter((a) => a.kind === "timeline_event");
   const fullTimeline = [
     ...timeline.map((e) => ({ ...e, added: null as EditorItem | null })),
-    ...editorEvents.map((a) => ({ date: a.data.date!, body: a.data.body ?? null, entry: a.body ?? "", meeting_id: null as number | null, added: a as EditorItem | null })),
-  ].sort((a, b) => b.date.localeCompare(a.date));
-  const from = `/topics/${encodeURIComponent(topicId)}`;
+    ...editorEvents.map((a) => ({ date: a.data.date!, body: a.data.body ?? null, entry: a.body ?? "", meeting_id: null as number | null, fresh: false, added: a as EditorItem | null })),
+  ].sort((a, b) => b.date.localeCompare(a.date))
+    // What kind of step each entry was (vote, presentation, ...), from the meeting item behind it.
+    .map((e) => ({ ...e, step: e.added ? null : stepFor(e, t.items) }));
+  const latest = latestEntries(fullTimeline, t.items);
+  const milestones = fullTimeline.filter((e) => isMilestone(e.step?.kind ?? null)).length;
+  const from =`/topics/${encodeURIComponent(topicId)}`;
   const ctx = await sourceCtx(data.sources, from);
   const risks = data.risks ?? [...new Set(t.items.flatMap((r) => r.item.risks))];
   const opps = data.opportunities ?? [...new Set(t.items.flatMap((r) => r.item.opportunities))];
@@ -117,6 +126,8 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
   // With a roadmap, "What happens next" is its next stage, so the box and the rail agree.
   const next = nextOf(path) ?? nextStep({ data });
   const done = path.filter((p) => p.done), ahead = path.filter((p) => !p.done);
+  // "Stage 4 of 7": only for a roadmap, whose stages are the whole round.
+  const stageNow = roadmap ? path.findIndex((p) => !p.done) : -1;
   const shownDone = research ? done : done.slice(-3);
   // Where it sits: its area (and others it is listed under), its parent project, its sub-projects, its neighbours.
   const area = s?.area_id ? areas.find((a) => a.area_id === s.area_id) ?? null : null;
@@ -132,6 +143,12 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
       <p className="font-display text-2xl font-semibold text-stone-900">{n.est ? "~" : ""}{n.value}</p>
       <p className="mt-0.5 text-sm text-stone-600">{n.label}</p>
       <p className="text-xs text-stone-400">{n.est ? "estimate" : ""}{n.est && n.as_of ? " · " : ""}{n.as_of ? `as of ${short(n.as_of)}` : ""}</p>
+      {n.earlier.length > 0 && (
+        <p className="mt-1.5 flex items-start gap-1.5 text-xs text-stone-600">
+          <Icon name="History" size={13} className="mt-px text-stone-500" />
+          <span>Earlier: {n.earlier.map((e) => `${e.est ? "~" : ""}${e.value}${e.as_of ? ` (${short(e.as_of)})` : ""}`).join(", ")}</span>
+        </p>
+      )}
       {research && <SourceLinks src={n.source} n={n.raw} from={from} />}
       {n.unit === "usd" && cur.headlinePin?.target_key === `usd:${figure(n.raw)}` && (
         <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-stone-700"><Icon name="Pin" size={12} />Headline number</p>
@@ -143,11 +160,15 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
   );
   const timelineItem = (e: (typeof fullTimeline)[number], i: number) => (
     <li key={i} id={`tl-${i}`} className="relative scroll-mt-28">
-      <span className="absolute -left-[37px] grid h-6 w-6 place-items-center rounded-full border border-stone-300 bg-white" aria-hidden>
+      <span className={`absolute -left-[37px] grid h-6 w-6 place-items-center rounded-full bg-white ${isMilestone(e.step?.kind ?? null) ? "border-2 border-[var(--brand)]" : "border border-stone-300"}`} aria-hidden>
         <BodyIcon name={e.body} size={13} />
       </span>
-      <p className="text-sm text-stone-500">{short(e.date)}{e.body ? ` · ${e.body}` : ""}</p>
-      <p className="leading-relaxed text-stone-800">{e.entry}</p>
+      <p className="flex flex-wrap items-center gap-x-2 text-sm text-stone-500">
+        <span>{short(e.date)}{e.body ? ` · ${e.body}` : ""}</span>
+        {e.step && <StepTag step={e.step} />}
+        {e.fresh && <FreshTag />}
+      </p>
+      <p className={`leading-relaxed ${isMilestone(e.step?.kind ?? null) ? "font-medium text-stone-900" : "text-stone-800"}`}>{e.entry}</p>
       {e.added && <><div className="mt-1"><EditorMark kind="timeline_event" /></div>{research && <CiteLinks cites={e.added.citations} titles={cites} />}</>}
       {e.added && editing && <ContentActions v={values(e.added)} topicId={topicId} />}
       {research && e.meeting_id && <Source to={{ meeting: e.meeting_id }} kind="Read the meeting summary" className="mt-1" />}
@@ -186,7 +207,17 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
       </div>
     </li>
   );
-  const docsFirst = research ? t.docs : t.docs.filter((d) => d.relevance === "about").slice(0, 5);
+  // Passages grouped under their document; Simple shows the documents with an "about" passage first.
+  const docGroups = byDocument(research ? t.docs : [...t.docs.filter((d) => d.relevance === "about"), ...t.docs.filter((d) => d.relevance !== "about")]);
+  const docGroup = (g: (typeof docGroups)[number]) => (
+    <li key={`${g.document_id}-${g.title}`}>
+      <p className="flex items-start gap-2 font-medium text-stone-900">
+        <Icon name="FileText" size={16} className="mt-[3px] text-stone-500" />
+        <span>{g.title ?? "Document"}<span className="ml-2 text-xs font-normal text-stone-500">{g.passages.length} passage{g.passages.length === 1 ? "" : "s"}</span></span>
+      </p>
+      <ul className="mt-2 space-y-3 border-l-2 border-stone-200 pl-4">{g.passages.map(docItem)}</ul>
+    </li>
+  );
   const docItem = (d: (typeof t.docs)[number], i: number) => (
     <li key={i} className="text-sm">
       {d.title && <p className="text-stone-800">{d.title}</p>}
@@ -194,7 +225,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
       <p className="mt-1 text-xs text-stone-500">
         <Source variant="bare" to={d.document_id ? { doc: d.document_id, page: d.page } : { url: d.url, page: d.page }}
           q={d.quote && d.quote.length <= 300 ? d.quote : null} from={from}
-          label={<>{d.doc_title ?? "Document"}{d.page ? `, page ${d.page}` : ""}</>} />
+          label={d.page ? `Page ${d.page}` : "Open the document"} />
         {d.date ? ` · ${short(d.date)}` : ""}
         {research && ` · ${d.source === "card" ? "document card" : "search match"}${d.relevance === "mention" ? ", passing mention" : ""}`}
       </p>
@@ -228,21 +259,50 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
         {editor && <EditorBar topicId={topicId} editing={editing} off={curations.length} />}
       </div>
 
-      {/* Catch me up */}
+      {/* Where it stands, in one line */}
+      {(stageNow >= 0 || s?.last_date || next) && (
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-stone-600">
+          {stageNow >= 0 && (
+            <a href="#path" className="inline-flex items-center gap-1.5 font-medium text-[var(--brand)] hover:underline">
+              <Icon name="Milestone" size={15} />Stage {stageNow + 1} of {path.length}: {path[stageNow].label}
+            </a>
+          )}
+          {s?.last_date && <span className="inline-flex items-center gap-1.5"><Icon name="CalendarDays" size={15} className="text-stone-500" />Last discussed {short(s.last_date)}</span>}
+          {next && !next.past && next.date && next.date >= todayIso.slice(0, next.date.length) && (
+            <span className="inline-flex items-center gap-1.5"><Icon name="ArrowRight" size={15} className="text-stone-500" />
+              Next: {next.body ? `${next.body}, ` : ""}{"month" in next && next.month ? fmtDate(next.date, { month: "long", year: "numeric" }) : short(next.date)}</span>
+          )}
+        </p>
+      )}
+
+      {/* The latest + what happens next. Without dated entries, the definition takes the left column instead. */}
       <section className="grid gap-4 lg:grid-cols-[1fr_20rem]">
         <div className="rounded-2xl border border-stone-200 bg-white p-5 md:p-6">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">Catch me up</p>
-          {(data.what_it_is ?? t.topic?.brief) && <p className="mt-2 leading-relaxed text-stone-800 md:text-lg">
-            {data.what_it_is ? <Cited text={data.what_it_is} field="what_it_is" ctx={ctx} plain={!research} /> : t.topic?.brief}</p>}
-          {!data.what_it_is && t.topic?.brief && (
-            <p className="mt-2 text-sm text-stone-500">The editor added this topic to follow. A fuller summary appears as meetings and documents about it are read.</p>
-          )}
-          {data.why_it_matters && (
-            <Clamp lines={3} className="mt-4">
-              <p className="leading-relaxed text-stone-700"><span className="font-semibold text-stone-900">Why it matters. </span><Cited text={data.why_it_matters} field="why_it_matters" ctx={ctx} plain={!research} /></p>
-            </Clamp>
-          )}
-          {research && <SourceNotes ctx={ctx} fields={["what_it_is", "why_it_matters"]} className="mt-4" />}
+          {latest.entries.length > 0 ? (
+            <>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">The latest{latest.since ? ` · since ${fmtDate(latest.since, { month: "short", day: "numeric" })}` : ""}</p>
+              <ul className="mt-3 space-y-3">
+                {latest.entries.map((e, i) => (
+                  <li key={i} className="flex gap-3">
+                    <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full border border-stone-200 bg-stone-50" aria-hidden><BodyIcon name={e.body} size={14} /></span>
+                    <div className="min-w-0">
+                      <p className="flex flex-wrap items-center gap-x-2 text-sm text-stone-500">
+                        <span className="font-medium text-stone-700">{fmtDate(e.date, { month: "short", day: "numeric" })}{e.body ? ` · ${e.body}` : ""}</span>
+                        {e.step && <StepTag step={e.step} />}
+                        {e.fresh && <FreshTag />}
+                      </p>
+                      <p className="leading-relaxed text-stone-800">{e.entry}</p>
+                      {e.step && <Link href={itemHref(e.step.item)} className="text-xs text-[var(--brand)] hover:underline">Meeting record →</Link>}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              {latest.entries.some((e) => e.fresh) && (
+                <p className="mt-4 text-xs text-stone-500">&ldquo;New&rdquo; marks meetings since this page&apos;s summary was last written; the sections below don&apos;t include them yet.</p>
+              )}
+              <a href="#timeline" className="mt-3 inline-block text-sm text-[var(--brand)] hover:underline">How we got here →</a>
+            </>
+          ) : <About data={data} brief={t.topic?.brief ?? null} ctx={ctx} research={research} />}
         </div>
         <div className="order-first rounded-2xl bg-[var(--brand)] p-5 text-white md:p-6 lg:order-none">
           {next ? (
@@ -251,12 +311,28 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
               {next.date && <p className="mt-2 font-display text-3xl font-semibold">{"month" in next && next.month ? fmtDate(next.date, { month: "long", year: "numeric" }) : fmtDate(next.date, { month: "long", day: "numeric" })}</p>}
               {next.body && <p className="mt-1 text-sm text-white/70">{next.body}</p>}
               <p className="mt-3 leading-relaxed text-white/90">{next.what}</p>
+              {!next.past && next.date && !("month" in next && next.month) && next.date < todayIso && (
+                <p className="mt-3 inline-flex items-center gap-1.5 text-sm text-white/70"><Icon name="Clock" size={14} />{stageNow >= 0 && path[stageNow].items?.some((r) => r.meeting_date === next.date)
+                  ? "The meeting was held; no vote is on record yet." : "The date has passed; no meeting record of it yet."}</p>
+              )}
             </>
           ) : (
             <p className="text-white/80">No next step has been announced yet.</p>
           )}
         </div>
       </section>
+
+      {/* What this is: folded under the latest, since a returning reader knows it */}
+      {latest.entries.length > 0 && (data.what_it_is || t.topic?.brief) && (
+        <details className="group rounded-2xl border border-stone-200 bg-white px-5 py-4 md:px-6">
+          <summary className="flex cursor-pointer list-none items-center gap-2 font-medium text-stone-800 [&::-webkit-details-marker]:hidden">
+            <Icon name="ChevronRight" size={16} className="transition-transform group-open:rotate-90" />
+            <Icon name="BookOpen" size={16} className="text-stone-500" />
+            What this is and why it matters
+          </summary>
+          <div className="mt-3"><About data={data} brief={t.topic?.brief ?? null} ctx={ctx} research={research} bare /></div>
+        </details>
+      )}
 
       {schoolPagesForTopic(topicId).map((l) => (
         <Link key={l.href} href={l.href} className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-white p-4 hover:border-stone-300">
@@ -265,30 +341,16 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
           <Icon name="ChevronRight" size={16} className="ml-auto shrink-0 text-stone-400" />
         </Link>
       ))}
-
-      {/* Status strip */}
-      {s && (
-        <section aria-label="At a glance" className="grid gap-px overflow-hidden rounded-2xl border border-stone-200 bg-stone-200 grid-cols-2 lg:grid-cols-4">
-          <Tile label="First came up">{s.first_date ? long(s.first_date) : "—"}</Tile>
-          <Tile label="Last discussed">{s.last_date ? long(s.last_date) : "—"}</Tile>
-          <Tile label="How much talk">
-            <span className="flex items-center gap-3"><Sparkline weekly={s.weekly} heat={s.heat} />
-              <span className="text-sm text-stone-600">{s.mentions_30d} in 30 days</span></span>
-          </Tile>
-          <Tile label={`Where (${s.bodies.length} board${s.bodies.length === 1 ? "" : "s"})`}><BodyBars bodies={s.bodies} /></Tile>
-        </section>
-      )}
       </div>
 
       <SectionNav items={[
-        ...(comingUp.length + lately.length > 0 ? [{ id: "coming-up", label: "Coming up" }] : []),
         ...(path.length > 0 || data.who_decides ? [{ id: "path", label: "Decision path" }] : []),
+        ...(comingUp.length + lately.length > 0 ? [{ id: "coming-up", label: "Coming up" }] : []),
         ...(risks.length + opps.length + questions.length > 0 ? [{ id: "outlook", label: "Risks and questions" }] : []),
-        ...(shelf.length > 0 ? [{ id: "read", label: "What to read" }] : []),
         ...(gaps.length > 0 ? [{ id: "unanswered", label: "Unanswered" }] : []),
+        { id: "timeline", label: "How we got here" },
         ...(numbers.length + editorNumbers.length > 0 ? [{ id: "key-numbers", label: "Key numbers" }] : []),
-        { id: "timeline", label: "Timeline" },
-        ...(t.docs.length > 0 && (research || shelf.length === 0) ? [{ id: "documents", label: "Documents" }] : []),
+        { id: "sources", label: "Sources" },
       ]} />
 
       {(notes.length > 0 || editing) && (
@@ -310,17 +372,6 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
             ))}
           </div>
           {editing && <div className="flex flex-wrap gap-3"><AddContent kind="chart" topicId={topicId} /><AddContent kind="slides" topicId={topicId} /><AddContent kind="image" topicId={topicId} /></div>}
-        </Section>
-      )}
-
-      {comingUp.length + lately.length > 0 && (
-        <Section title={comingUp.length ? "Coming up on agendas" : "Across boards"} id="coming-up">
-          {comingUp.length > 0 ? <ComingUp items={comingUp} today={todayIso} />
-            : <p className="text-sm text-stone-600">Not on any posted agenda in the next three weeks.</p>}
-          {lately.length > 0 && (
-            <div className="mt-3"><Elsewhere groups={lately} topicId={topicId} today={todayIso} max={8} label="Lately" /></div>
-          )}
-          <p className="mt-2 text-xs text-stone-500">Boards that discussed this topic, had it on an agenda or mentioned it in their documents in the last 90 days.</p>
         </Section>
       )}
 
@@ -373,6 +424,17 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
         </Section>
       )}
 
+      {comingUp.length + lately.length > 0 && (
+        <Section title={comingUp.length ? "Coming up on agendas" : "Across boards"} id="coming-up">
+          {comingUp.length > 0 ? <ComingUp items={comingUp} today={todayIso} />
+            : <p className="text-sm text-stone-600">Not on any posted agenda in the next three weeks.</p>}
+          {lately.length > 0 && (
+            <div className="mt-3"><Elsewhere groups={lately} topicId={topicId} today={todayIso} max={8} label="Lately" /></div>
+          )}
+          <p className="mt-2 text-xs text-stone-500">Boards that discussed this topic, had it on an agenda or mentioned it in their documents in the last 90 days.</p>
+        </Section>
+      )}
+
       {/* Risks / opportunities / questions */}
       {(risks.length > 0 || opps.length > 0 || questions.length > 0) && (
         <section id="outlook" className="grid scroll-mt-28 gap-4 lg:grid-cols-3">
@@ -382,18 +444,38 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
         </section>
       )}
 
-      {shelf.length > 0 && (
-        <Section title="What to read" id="read">
-          <p className="mb-3 text-sm text-stone-600">The whole documents worth opening on this topic{research ? ", best first." : "."}</p>
-          <ul className="space-y-4">{shelf.map(shelfItem)}</ul>
-        </Section>
-      )}
-
       {gaps.length > 0 && (
         <Section title="Questions the record doesn't answer yet" id="unanswered">
           <OpenGaps gaps={gaps} research={research} />
         </Section>
       )}
+
+      <Section title="How we got here" id="timeline">
+        {s && (
+          <div aria-label="At a glance" className="mb-4 grid gap-px overflow-hidden rounded-2xl border border-stone-200 bg-stone-200 grid-cols-2 lg:grid-cols-4">
+            <Tile label="First came up">{s.first_date ? long(s.first_date) : "—"}</Tile>
+            <Tile label="Last discussed">{s.last_date ? long(s.last_date) : "—"}</Tile>
+            <Tile label="How much talk">
+              <span className="flex items-center gap-3"><Sparkline weekly={s.weekly} heat={s.heat} />
+                <span className="text-sm text-stone-600">{s.mentions_30d} in 30 days</span></span>
+            </Tile>
+            <Tile label={`Where (${s.bodies.length} board${s.bodies.length === 1 ? "" : "s"})`}><BodyBars bodies={s.bodies} /></Tile>
+          </div>
+        )}
+        <TimelineLanes events={fullTimeline.map((e, i) => ({ date: e.date, body: e.body, entry: e.entry, anchor: `tl-${i}` }))} />
+        <p className="mb-4 text-sm text-stone-600">
+          Every meeting step on this topic, newest first{milestones > 0 ? <>. <span className="font-medium text-stone-800">{milestones} {milestones === 1 ? "vote or decision" : "votes and decisions"}</span> in bold</> : ""}.
+        </p>
+        <ol className="relative ml-3 space-y-5 border-l border-stone-300 pl-6">
+          {(research ? fullTimeline : fullTimeline.slice(0, 6)).map(timelineItem)}
+        </ol>
+        {editing && <AddContent kind="timeline_event" topicId={topicId} />}
+        {!research && (
+          <More count={fullTimeline.length - 6} noun="earlier entries">
+            <ol className="relative ml-3 space-y-5 border-l border-stone-300 pl-6">{fullTimeline.slice(6).map((e, i) => timelineItem(e, i + 6))}</ol>
+          </More>
+        )}
+      </Section>
 
       {(numbers.length > 0 || editorNumbers.length > 0 || editing) && (
         <Section title="Key numbers" id="key-numbers">
@@ -420,39 +502,35 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
         </Section>
       )}
 
-      <Section title="Timeline" id="timeline">
-        <TimelineLanes events={fullTimeline.map((e, i) => ({ date: e.date, body: e.body, entry: e.entry, anchor: `tl-${i}` }))} />
-        <ol className="relative ml-3 space-y-5 border-l border-stone-300 pl-6">
-          {(research ? fullTimeline : fullTimeline.slice(0, 6)).map(timelineItem)}
-        </ol>
-        {editing && <AddContent kind="timeline_event" topicId={topicId} />}
-        {!research && (
-          <More count={fullTimeline.length - 6} noun="earlier entries">
-            <ol className="relative ml-3 space-y-5 border-l border-stone-300 pl-6">{fullTimeline.slice(6).map((e, i) => timelineItem(e, i + 6))}</ol>
-          </More>
-        )}
-      </Section>
-
-      <Section title="Search this topic's records">
+      {/* Sources: the record behind the story, at the bottom */}
+      <Section title="Sources" id="sources">
         <div className="max-w-xl">
           <SearchBox hidden={{ topic: t.topic.topic_id }} label={`Search within ${t.topic.title}`}
             placeholder="A name, a place, a dollar figure…" />
         </div>
         <p className="mt-1.5 text-xs text-stone-500">Searches the meetings and documents linked to this topic, every page of them.</p>
-      </Section>
 
-      {t.docs.length > 0 && (research || shelf.length === 0) && (
-        <Section title="In the town's documents" id="documents">
-          <ul className="space-y-4">
-            {docsFirst.map(docItem)}
-          </ul>
-          {!research && (
-            <More count={t.docs.length - docsFirst.length} noun="passages">
-              <ul className="space-y-4">{t.docs.filter((d) => !docsFirst.includes(d)).map(docItem)}</ul>
-            </More>
-          )}
-        </Section>
-      )}
+        {shelf.length > 0 && (
+          <div id="read" className="mt-6 scroll-mt-28">
+            <h3 className="flex items-center gap-2 font-semibold text-stone-900"><Icon name="BookOpen" size={17} className="text-stone-500" />What to read</h3>
+            <p className="mb-3 mt-0.5 text-sm text-stone-600">The whole documents worth opening on this topic{research ? ", best first." : "."}</p>
+            <ul className="space-y-4">{shelf.map(shelfItem)}</ul>
+          </div>
+        )}
+
+        {docGroups.length > 0 && (research || shelf.length === 0) && (
+          <div id="documents" className="mt-6 scroll-mt-28">
+            <h3 className="flex items-center gap-2 font-semibold text-stone-900"><Icon name="Files" size={17} className="text-stone-500" />In the town&apos;s documents</h3>
+            <p className="mb-3 mt-0.5 text-sm text-stone-600">Passages about this topic, grouped by document.</p>
+            <ul className="space-y-5">{docGroups.slice(0, research ? undefined : 5).map(docGroup)}</ul>
+            {!research && (
+              <More count={docGroups.length - 5} noun="more documents">
+                <ul className="space-y-5">{docGroups.slice(5).map(docGroup)}</ul>
+              </More>
+            )}
+          </div>
+        )}
+      </Section>
 
       {research && s && (
         <Section title="How the priority score is worked out">
@@ -522,6 +600,42 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
       {editing && <TakenOff curations={curations} />}
       <SimpleFoot research={research} />
     </article>
+  );
+}
+
+/** What kind of meeting step an entry was (icon + word), with the vote's dots when it was a counted vote. */
+function StepTag({ step }: { step: EntryStep }) {
+  const k = ENTRY_KIND[step.kind];
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-600">
+      <Icon name={k.icon} size={13} className="text-stone-500" />{k.word}
+      {step.vote && <VoteDots vote={step.vote} className="font-normal text-stone-500" />}
+    </span>
+  );
+}
+
+/** A timeline entry from a meeting held after the topic page was last written. */
+function FreshTag() {
+  return <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--status-active)]"><Icon name="Sparkles" size={12} />New</span>;
+}
+
+/** What the topic is and why it matters (the dossier's first two fields), with their sources in Research. */
+function About({ data, brief, ctx, research, bare = false }: {
+  data: { what_it_is?: string; why_it_matters?: string }; brief: string | null; ctx: SourceCtx; research: boolean; bare?: boolean;
+}) {
+  return (
+    <>
+      {!bare && <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">Catch me up</p>}
+      {(data.what_it_is ?? brief) && <p className={`${bare ? "" : "mt-2 md:text-lg"} leading-relaxed text-stone-800`}>
+        {data.what_it_is ? <Cited text={data.what_it_is} field="what_it_is" ctx={ctx} plain={!research} /> : brief}</p>}
+      {!data.what_it_is && brief && (
+        <p className="mt-2 text-sm text-stone-500">The editor added this topic to follow. A fuller summary appears as meetings and documents about it are read.</p>
+      )}
+      {data.why_it_matters && (
+        <p className="mt-4 leading-relaxed text-stone-700"><span className="font-semibold text-stone-900">Why it matters. </span><Cited text={data.why_it_matters} field="why_it_matters" ctx={ctx} plain={!research} /></p>
+      )}
+      {research && <SourceNotes ctx={ctx} fields={["what_it_is", "why_it_matters"]} className="mt-4" />}
+    </>
   );
 }
 
