@@ -172,7 +172,7 @@ function Item({ it, videoId, id, n, controls, num, extra, topicHref, research, v
 /** The topic a summary item belongs to once aliases are resolved (the meeting page fills this in). */
 export type TopicOf = Record<number, { id: string; title: string; href: string | null }>;
 
-export function SummaryView({ s, videoId, credit, focus, controls, extras, topicOf, research, endSec, voices, who, afterSummary }: {
+export function SummaryView({ s, videoId, credit, focus, controls, extras, topicOf, research, endSec, voices, who, afterSummary, afterOutcomes }: {
   /** Research shows everything; Simple leaves out sources, timestamps, caveats and extra detail (docs/visual-language.md §9). */ research: boolean;
   s: MeetingSummary; videoId: string | null; credit: string; focus?: Focus | null;
   /** More per item index, under the item (the meeting page's Elsewhere chips). */ extras?: Record<number, React.ReactNode>;
@@ -182,6 +182,7 @@ export function SummaryView({ s, videoId, credit, focus, controls, extras, topic
   /** Main voices per item index (enhanced transcripts with speakers only). */ voices?: Record<number, ItemVoices>;
   /** Whole-meeting speaking time (enhanced transcripts with speakers only; Research). */ who?: WhoData | null;
   /** Between the summary and the outcomes (the meeting page's video). */ afterSummary?: React.ReactNode;
+  /** Right under the outcomes, before time and the item list (a Town Meeting's article by article). */ afterOutcomes?: React.ReactNode;
 }) {
   const live = s.items.map((it, i) => ({ it, i })).filter((x) => !x.it.editor_removed);
   const decided = live.filter((x) => x.it.decision.status === "voted");
@@ -193,6 +194,8 @@ export function SummaryView({ s, videoId, credit, focus, controls, extras, topic
   const showOpen = hasStillOpen(s);
   const byDate = [...s.deadlines].sort((p, q) => (p.date ?? "9999").localeCompare(q.date ?? "9999"));
   // Simple: only what has a date, soonest five ("what's next and when").
+  // The soonest two dated next steps, repeated under the outcomes; the full list stays under "What's next".
+  const next = byDate.filter((d) => d.date).slice(0, 2);
   const deadlines = research ? byDate : byDate.filter((d) => d.date).slice(0, 5);
 
   // Groups in meeting order (each group sits where its first item is). Every item keeps its own index, so
@@ -268,35 +271,17 @@ export function SummaryView({ s, videoId, credit, focus, controls, extras, topic
             </div>
           )}
           </div>
+          {next.length > 0 && (
+            <p className="mt-3 flex flex-wrap items-baseline gap-x-2 border-t border-stone-100 pt-3 text-sm text-stone-700">
+              <span className="inline-flex items-center gap-1.5 font-medium text-stone-900"><Icon name="CalendarDays" size={14} className="text-stone-500" />Next:</span>
+              {next.map((d, i) => <span key={i}><strong>{dayOf(d.date as string)}</strong> {tidy(d.what)}{i < next.length - 1 ? " ·" : ""}</span>)}
+              <a href="#details" className="text-stone-500 hover:underline">all dates</a>
+            </p>
+          )}
         </div>
       )}
 
-      <TimeByTopic id="time" topics={topicMinutes(s.items, topicOf, endSec)} research={research}
-        lead={research ? <VideoBar s={s} /> : undefined} />
-
-      {s.items.length > 0 && (
-        <div id="happened" className="scroll-mt-28">
-          <h2 className="mb-2 flex items-center gap-2 text-lg font-semibold text-[var(--brand)]"><Icon name="ListChecks" size={19} />What happened</h2>
-          <div className="space-y-5">
-            {groups.map((g) => {
-              // A header only where it groups something; a lone item gets a link to its topic page inside the card.
-              const many = g.idx.length > 1;
-              return (
-                <div key={g.key}>
-                  {many && (
-                    <p className="mb-2 flex items-center gap-2 text-sm font-medium text-stone-900">
-                      <Icon name="Tag" size={14} className="text-stone-500" />
-                      {g.href ? <a href={g.href} className="hover:underline">{g.title}</a> : g.title}
-                      <span className="font-normal text-stone-500">{g.idx.length} items</span>
-                    </p>
-                  )}
-                  <ul className={`space-y-3 ${many ? "border-l-2 border-stone-200 pl-3" : ""}`}>{g.idx.map((i) => renderItem(i, many ? null : g.href))}</ul>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      {afterOutcomes}
 
       {showOpen && (
         <div id="open-after" className="scroll-mt-28 space-y-3 rounded-lg border border-stone-200 bg-white p-4">
@@ -337,6 +322,33 @@ export function SummaryView({ s, videoId, credit, focus, controls, extras, topic
           )}
         </div>
       )}
+
+      {s.items.length > 0 && (
+        <div id="happened" className="scroll-mt-28">
+          <h2 className="mb-2 flex items-center gap-2 text-lg font-semibold text-[var(--brand)]"><Icon name="ListChecks" size={19} />What happened</h2>
+          <div className="space-y-5">
+            {groups.map((g) => {
+              // A header only where it groups something; a lone item gets a link to its topic page inside the card.
+              const many = g.idx.length > 1;
+              return (
+                <div key={g.key}>
+                  {many && (
+                    <p className="mb-2 flex items-center gap-2 text-sm font-medium text-stone-900">
+                      <Icon name="Tag" size={14} className="text-stone-500" />
+                      {g.href ? <a href={g.href} className="hover:underline">{g.title}</a> : g.title}
+                      <span className="font-normal text-stone-500">{g.idx.length} items</span>
+                    </p>
+                  )}
+                  <ul className={`space-y-3 ${many ? "border-l-2 border-stone-200 pl-3" : ""}`}>{g.idx.map((i) => renderItem(i, many ? null : g.href))}</ul>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <TimeByTopic id="time" topics={topicMinutes(s.items, topicOf, endSec)} research={research}
+        lead={research ? <VideoBar s={s} /> : undefined} />
 
       <div id="details" className="grid scroll-mt-28 gap-4 sm:grid-cols-2">
         {deadlines.length > 0 && (

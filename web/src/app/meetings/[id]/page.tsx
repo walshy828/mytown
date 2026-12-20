@@ -123,19 +123,30 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
   }).sort((a, b) => a.at - b.at) : [];
   const nav = before
     ? [{ id: "prep", label: "Before you go" }, { id: "agenda", label: "Agenda" }, { id: "topics", label: "Background" }, { id: "connections", label: "Connections" }, { id: "open", label: "Still open" }]
-    : [{ id: "summary", label: "Summary" }, { id: "outcomes", label: "Outcomes" }, { id: "time", label: "Time" }, { id: "happened", label: "What happened" },
-       { id: "open-after", label: "Still open" }, { id: "details", label: "Dates and people" },
+    : [{ id: "summary", label: "Summary" }, { id: "outcomes", label: "Outcomes" }, { id: "open-after", label: "Still open" },
+       { id: "happened", label: "What happened" }, { id: "time", label: "Time" }, { id: "details", label: "Dates and people" },
        { id: "agenda", label: "On the agenda" }, { id: "topics", label: "Background" }, { id: "connections", label: "Connections" },
        { id: "transcript", label: "Transcript" }]
     // Simple has no Connections or Transcript sections, so their nav links would go nowhere.
     .filter((x) => research || !["connections", "transcript"].includes(x.id));
   if (videos.length) nav.splice(nav.findIndex((x) => x.id === "summary") + 1, 0, { id: "video", label: "Video" });
-  if (tm) nav.unshift({ id: "articles", label: "Articles" });
+  // Town Meeting: the articles follow the summary, video and outcomes (before the meeting: right after the prep glance).
+  if (tm && stage !== "canceled") {
+    const after = before ? "prep" : nav.some((x) => x.id === "outcomes") ? "outcomes" : nav.some((x) => x.id === "video") ? "video" : "summary";
+    nav.splice(nav.findIndex((x) => x.id === after) + 1, 0, { id: "articles", label: "Articles" });
+  }
 
   // Under the summary, above the outcomes (or under the "summary is being written" note when there is none yet).
   const videoBlock = videos.length > 0 && (
     <Section id="video" title="Watch the meeting">
       <MeetingVideo videos={videos} chapters={chapters} />
+    </Section>
+  );
+
+  // A Town Meeting's articles: right after the prep glance before the meeting, right after the outcomes once there is a summary.
+  const articlesBlock = tm && stage !== "canceled" && (
+    <Section id="articles" title={before ? "On the warrant" : "Article by article"}>
+      <TownMeetingView tm={tm} research={research} before={before} backTo={backTo} date={m.meeting_date} />
     </Section>
   );
 
@@ -223,15 +234,11 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
       {stage !== "canceled" && <SectionNav items={nav} />}
 
 
-      {tm && stage !== "canceled" && (
-        <Section id="articles" title={before ? "On the warrant" : "Article by article"}>
-          <TownMeetingView tm={tm} research={research} before={before} backTo={backTo} date={m.meeting_date} />
-        </Section>
-      )}
-
       {before ? (
         <>
           <PrepGlance research={research} meetingId={m.id} date={m.meeting_date} preview={preview} time={time} packetId={packet?.id ?? null} prev={near.prev} zoom={zoomBox} />
+
+          {articlesBlock}
 
           <Section id="agenda" title="Agenda">
             {agendaBody ?? (
@@ -288,6 +295,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
                 voices={voices}
                 who={who}
                 afterSummary={videoBlock}
+                afterOutcomes={articlesBlock}
                 videoId={transcripts[0] ? String(transcripts[0].meta?.video_id ?? "") || null : null}
                 credit={`AI summary (${ai.source === "claude_desktop" ? "Claude Desktop" : `${ai.provider}${ai.model ? ` · ${ai.model}` : ""}`}), ${new Date(ai.created_at).toLocaleDateString()}. May contain errors; check the documents and video.`}
               />
@@ -298,6 +306,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
             </p>
           )}
           {!ai && videoBlock}
+          {!ai && articlesBlock}
 
           {agendaBody && stage !== "canceled" && (
             <Section id="agenda" title="On the agenda">
