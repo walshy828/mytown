@@ -213,23 +213,31 @@ function MeetingRows({ rows, showBoard, markUpcoming = true }: { rows: MeetingLi
 
 function MeetingRow({ m, showBoard, markUpcoming }: { m: MeetingListRow; showBoard: boolean; markUpcoming: boolean }) {
   const canceled = m.status === "canceled";
+  const title = m.news_headline ?? (showBoard ? m.board : fmtDate(m.meeting_date, { weekday: "long" }) + " meeting");
+  const upcoming = markUpcoming && m.status === "scheduled" && m.meeting_date > today();
+  // The board shows under the title only when the title is a headline (otherwise the title already is the board).
+  const boardLine = showBoard && !!m.news_headline;
+  const tags = canceled || upcoming || m.importance === "high";
   return (
-    <li className="px-4 py-3">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="w-28 shrink-0 text-sm tabular-nums text-stone-500">{fmtDate(m.meeting_date, { month: "short", day: "numeric", year: "numeric" })}</span>
-        <Link href={`/meetings/${m.id}`} className={`inline-flex min-w-0 items-center gap-2 ${canceled ? "text-stone-400 line-through" : "font-medium hover:underline"}`}>
-          {showBoard && !m.news_headline && <BodyIcon slug={m.board_slug} className={canceled ? "text-stone-300" : "text-[var(--brand)]"} />}
-          {m.news_headline ?? (showBoard ? m.board : fmtDate(m.meeting_date, { weekday: "long" }) + " meeting")}
+    // Three columns: date | title, tags and summary line | attachment icons. On a phone the icons drop under the text.
+    <li className="grid gap-x-4 gap-y-1.5 px-4 py-3 sm:grid-cols-[6.5rem_minmax(0,1fr)_auto]">
+      <span className="text-sm tabular-nums text-stone-500 sm:pt-0.5">{fmtDate(m.meeting_date, { month: "short", day: "numeric", year: "numeric" })}</span>
+      <div className="min-w-0 space-y-1">
+        <Link href={`/meetings/${m.id}`} className={`inline-flex items-start gap-2 ${canceled ? "text-stone-400 line-through" : "font-medium hover:underline"}`}>
+          {showBoard && !m.news_headline && <BodyIcon slug={m.board_slug} className={`mt-[3px] ${canceled ? "text-stone-300" : "text-[var(--brand)]"}`} />}
+          <span className="min-w-0">{title}</span>
         </Link>
-        {m.news_headline && showBoard && (
-          <span className="inline-flex items-center gap-1.5 text-sm text-stone-500"><BodyIcon slug={m.board_slug} size={14} />{m.board}</span>
+        {(boardLine || tags) && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            {boardLine && <span className="inline-flex items-center gap-1.5 text-stone-500"><BodyIcon slug={m.board_slug} size={14} />{m.board}</span>}
+            {canceled && <StatusPill kind="quiet">canceled</StatusPill>}
+            {upcoming && <StatusPill kind="active">upcoming</StatusPill>}
+            {m.importance === "high" && <Badge tone="brand">important</Badge>}
+          </div>
         )}
-        {canceled && <StatusPill kind="quiet">canceled</StatusPill>}
-        {markUpcoming && m.status === "scheduled" && m.meeting_date > today() && <StatusPill kind="active">upcoming</StatusPill>}
-        {m.importance === "high" && <Badge tone="brand">important</Badge>}
-        {!canceled && <AttachmentIcons className="ml-auto" has={attachments(m)} links={attachmentLinks(m)} />}
+        {m.headline && <p className="text-sm text-stone-600">{m.headline}</p>}
       </div>
-      {m.headline && <p className="mt-1 text-sm text-stone-600 sm:pl-[7.75rem]">{m.headline}</p>}
+      {!canceled && <AttachmentIcons className="sm:pt-0.5" has={attachments(m)} links={attachmentLinks(m)} />}
     </li>
   );
 }
