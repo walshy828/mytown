@@ -3,6 +3,7 @@ import { dayOfStamp } from "@/lib/dates";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SummaryView } from "@/components/summary";
+import { getItemDiscussions } from "@/lib/discussion";
 import { BodyIcon } from "@/components/visual";
 import { BoardSeats } from "@/components/board-seats";
 import { getMeeting, getMeetingSummary } from "@/lib/data";
@@ -70,13 +71,14 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
   const before = STAGE[stage].before;
   const preview = pv?.preview ?? null;
   const topicIds = [...(preview?.items.map((i) => i.topic_id) ?? []), ...(ai?.summary.items.filter((i) => !i.editor_removed).map((i) => i.topic_id) ?? [])];
-  const [corrections, speakerEdits, topics, aliases, near, open] = await Promise.all([
+  const [corrections, speakerEdits, topics, aliases, near, open, discussions] = await Promise.all([
     editor ? getMeetingCorrections(id) : Promise.resolve([] as Correction[]),
     editing ? getSpeakerEdits(id) : Promise.resolve([] as SpeakerEdit[]),
     getMeetingTopics(id, m.meeting_date, topicIds, m.board),
     getAliases(topicIds),
     getBoardNeighbors(id, m.board, m.meeting_date),
     stage === "planning" ? getBoardOpenItems(m.board, m.meeting_date) : Promise.resolve([]),
+    ai ? getItemDiscussions(id, ai.summary.items.map((it) => it.title)) : Promise.resolve({}),
   ]);
   // Every board's activity on these topics, 90 days back and three weeks ahead (Elsewhere chips, Connections grid).
   const activity = await getTopicActivity(topics.map((t) => t.topic_id), shiftDay(m.meeting_date, -90), shiftDay(m.meeting_date, 21), id);
@@ -306,6 +308,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
                 topicOf={topicOf}
                 endSec={endSec}
                 voices={voices}
+                discussions={discussions}
                 who={who}
                 afterSummary={videoBlock}
                 afterOutcomes={articlesBlock}

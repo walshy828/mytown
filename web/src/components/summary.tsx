@@ -25,6 +25,8 @@ const usd = (n: number) =>
   n >= 1_000_000 ? `$${(n / 1_000_000).toFixed(n % 1_000_000 ? 2 : 0)}M` : n >= 1000 ? `$${Math.round(n / 1000)}K` : `$${n}`;
 
 import { seekLink, toSeconds } from "@/lib/video";
+import type { ItemDiscussion } from "@/lib/discussion";
+import { ItemDiscussionView } from "./item-discussion";
 
 export function Badge({ className = "", children }: { className?: string; children: React.ReactNode }) {
   return <span className={`rounded px-1.5 py-0.5 text-xs ${className}`}>{children}</span>;
@@ -79,7 +81,7 @@ export function hasStillOpen(s: MeetingSummary) {
   return o.back.length + o.off.length + o.questions.length > 0;
 }
 
-function Item({ it, videoId, id, n, controls, num, extra, topicHref, research, voices }: { research: boolean; voices?: ItemVoices; it: SummaryItem; videoId: string | null; id: string; n: number | null; controls?: React.ReactNode; num?: number; extra?: React.ReactNode; topicHref?: string | null }) {
+function Item({ it, videoId, id, n, controls, num, extra, topicHref, research, voices, discussion }: { research: boolean; voices?: ItemVoices; discussion?: ItemDiscussion; it: SummaryItem; videoId: string | null; id: string; n: number | null; controls?: React.ReactNode; num?: number; extra?: React.ReactNode; topicHref?: string | null }) {
   if (it.editor_removed) {
     // Kept as a stub, so item numbers (and links to them) stay put.
     return (
@@ -137,6 +139,7 @@ function Item({ it, videoId, id, n, controls, num, extra, topicHref, research, v
           )}
         </dl>
       )}
+      {discussion && <ItemDiscussionView d={discussion} research={research} videoId={videoId} />}
       {voices && (voices.voices.length > 0 || voices.others) && (
         <p className="mt-2 flex items-center gap-1.5 text-sm text-stone-700">
           <Icon name="Users" size={13} className="shrink-0 text-stone-500" /><span className="font-medium text-stone-900">Main voices:</span>
@@ -172,7 +175,7 @@ function Item({ it, videoId, id, n, controls, num, extra, topicHref, research, v
 /** The topic a summary item belongs to once aliases are resolved (the meeting page fills this in). */
 export type TopicOf = Record<number, { id: string; title: string; href: string | null }>;
 
-export function SummaryView({ s, videoId, credit, focus, controls, extras, topicOf, research, endSec, voices, who, afterSummary, afterOutcomes }: {
+export function SummaryView({ s, videoId, credit, focus, controls, extras, topicOf, research, endSec, voices, who, afterSummary, afterOutcomes, discussions }: {
   /** Research shows everything; Simple leaves out sources, timestamps, caveats and extra detail (docs/visual-language.md §9). */ research: boolean;
   s: MeetingSummary; videoId: string | null; credit: string; focus?: Focus | null;
   /** More per item index, under the item (the meeting page's Elsewhere chips). */ extras?: Record<number, React.ReactNode>;
@@ -180,6 +183,7 @@ export function SummaryView({ s, videoId, credit, focus, controls, extras, topic
   /** Topic (after aliasing) per item index, to group "What happened" by topic. */ topicOf?: TopicOf;
   /** Meeting length in seconds (the transcript's), for the last item's share of time. */ endSec?: number;
   /** Main voices per item index (enhanced transcripts with speakers only). */ voices?: Record<number, ItemVoices>;
+  /** What was argued on each item and why (discussion notes, lib/discussion.ts), by item index. */ discussions?: Record<number, ItemDiscussion>;
   /** Whole-meeting speaking time (enhanced transcripts with speakers only; Research). */ who?: WhoData | null;
   /** Between the summary and the outcomes (the meeting page's video). */ afterSummary?: React.ReactNode;
   /** Right under the outcomes, before time and the item list (a Town Meeting's article by article). */ afterOutcomes?: React.ReactNode;
@@ -209,7 +213,7 @@ export function SummaryView({ s, videoId, credit, focus, controls, extras, topic
   });
   const renderItem = (i: number, topicHref?: string | null) => (
     <Item key={i} research={research} it={s.items[i]} videoId={videoId} id={`item-${i}`} num={i + 1} n={focus?.item === i ? focus.n : null}
-      voices={voices?.[i]} controls={controls?.[i]} extra={extras?.[i]} topicHref={topicHref} />
+      voices={voices?.[i]} discussion={discussions?.[i]} controls={controls?.[i]} extra={extras?.[i]} topicHref={topicHref} />
   );
 
   return (

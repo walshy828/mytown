@@ -1,6 +1,6 @@
 # Topic pages that tell the story: latest, where everyone stands, how we got here
 
-Proposal, 2026-12-20. ROADMAP §20. Step 1 (the reorder with today's data) is built: `web/src/lib/topic-story.ts`. Worked example: `fy28-town-budget`
+Proposal, 2026-12-20. ROADMAP §20. Built: step 1 (the reorder with today's data, `web/src/lib/topic-story.ts`) and step 2 (discussion notes, `worker/towndigest/ai/discussion.py`). Worked example: `fy28-town-budget`
 ("FY28 town budget and a likely Proposition 2½ override").
 
 ---
@@ -312,9 +312,12 @@ The discussion notes are per meeting item, so the meeting page gets them first-h
    number threads ("Earlier: ~$2.5M (Sep 8)"), Sources at the bottom (search, What to read, passages grouped by
    document). A roadmap stage also counts its own board's item on its own date (`roadmapPath`). Not done: "since your
    last visit" (open question 3); the stance grid needs 3.2.
-2. **Discussion notes pass** (3.2): schema, transcript slicer, validator (quotes in the slice, no resident names),
-   CLI export / validate / import, table `item_notes`. Trigger: transcript import or change (3.4). Show it on the
-   meeting page (3.5) first, because one meeting is the easiest place to judge whether the notes are right.
+2. **Discussion notes pass** (3.2). **Built 2026-12-20** (`ai/discussion.py`, migration 0047, "The discussion" on the
+   meeting page). Piloted on the Nov 17 and Dec 15 Select Board meetings (6 items, Haiku, all quotes checked). The
+   schema as built: `consensus` + `consensus_note`, `positions` (who, who_kind, on, stance, point, quote, time),
+   `reasons` (outcome, why), `changes` (before / after / because), `public` (speakers, themes), `still_open`. Still to
+   do: the trigger on transcript import (3.4; today run it with `--meeting`), a nightly API step, and sharper stance
+   labels (the pilot tagged a chief arguing against Budget B as "concern").
 3. **Whisper the FY28 budget meetings** (Select Board from August, CIPC, Advisory when it starts) and run step 2 on
    them. Fix the `mi:` renumbering on re-summary before this, since these meetings get re-summarized.
 4. **Hand-make the FY28 story** with `town-writer` from those notes, and review it together.

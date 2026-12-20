@@ -18,7 +18,11 @@ What it removes:
   instruments (deeds, easements) shortened to their opening and a one-line stub; long gaps of spaces narrowed; and, only
   when the packet is still over budget, the longest pages cut first (`fit_pages`) instead of dropping the tail
 - caption transcripts: one [h:mm:ss] mark per ~45 seconds instead of one per caption line, and sound tags like
-  [laughter]
+  [laughter]; the speaker's name only when the speaker changes (not on every paragraph); and speech noise
+  (`tidy_speech`): fillers (um, uh), stutters and repeated words or short phrases ("the the", "we don't we don't"),
+  and "you know," / "I mean," used as fillers. Words that can carry meaning stay: "Okay.", "Right.", "Correct." can
+  be someone agreeing, and "sort of" / "kind of" can soften a claim. Numbers are never collapsed ("5 5" may be a
+  count).
 
 See docs/enrichment-design.md ("Cleaning text for the model").
 """
@@ -118,16 +122,38 @@ def clean_pages(pages: dict[int, str]) -> dict[int, str]:
 SPEAKER_LINE = re.compile(r"^(Speaker \d+|[A-Z][\w.'’-]*(?: [A-Z][\w.'’-]*){0,3}): ")
 
 
+# Fillers, with the commas around them ("is, uh, fine" -> "is fine"). "uh-huh" and "mm-hmm" mean yes, so they stay.
+FILLER = re.compile(r"(?:,\s*)?(?<![\w-])(?:um+|uh+|erm|hmm+)(?![\w-]),?", re.I)
+# "you know" / "I mean" as fillers: set off by commas, or opening a sentence with one. "do you know the cost" stays.
+HEDGE = re.compile(r",\s*(?:you know|I mean),|(?:^|(?<=[.?!]\s))(?:you know|I mean),\s*", re.I)
+# A word, or a phrase of up to three words, said two or more times in a row. Letters only, so figures never collapse.
+STUTTER = re.compile(r"\b((?:[A-Za-z][A-Za-z'’-]*)(?:\s+[A-Za-z][A-Za-z'’-]*){0,2})(?:[\s,]+\1\b)+", re.I)
+
+
+def tidy_speech(said: str) -> str:
+    """Speech noise out of one stretch of transcript text; see the module notes for what stays."""
+    out = FILLER.sub(" ", said)
+    for _ in range(2):                       # "You know, I mean, we" and "I I I think" need a second pass
+        out = HEDGE.sub(lambda m: " " if m.group(0).startswith(",") else "", out)
+        out = STUTTER.sub(r"\1", out)
+    out = re.sub(r"\s+([,.;:!?])", r"\1", out)          # no space before punctuation
+    out = re.sub(r"([,;:])(?=[,.;:!?])", "", out)         # ",." -> "."
+    out = re.sub(r"^[,.;:\s]+", "", out)                  # nothing left before the first word
+    return re.sub(r"\s{2,}", " ", out).strip()
+
+
 def clean_transcript(text: str, every: int = TRANSCRIPT_EVERY) -> str:
-    """Caption lines merged into paragraphs of about `every` seconds, each starting with its first [h:mm:ss].
-    In a transcript with speaker labels ("[0:01:02] Speaker 2: ..." from an enhanced transcript) a paragraph also
-    starts at every change of speaker and keeps one label."""
+    """Caption lines merged into paragraphs of about `every` seconds, each starting with its first [h:mm:ss], with the
+    speech noise taken out (`tidy_speech`). In a transcript with speaker labels ("[0:01:02] Speaker 2: ..." from an
+    enhanced transcript) a paragraph also starts at every change of speaker, and the label is written only there."""
     stamped = [TIME_LINE.match(ln.strip()) for ln in text.split("\n")]
     stamped = [m for m in stamped if m]
     labelled = len(stamped) >= 10 and sum(1 for m in stamped if SPEAKER_LINE.match(m[4])) >= 0.8 * len(stamped)
     out: list[str] = []
     cur: list[str] = []
     start, last, who = None, -10**9, None
+    labelled_now = None   # the speaker whose label was last written
+    label = None          # the label this paragraph opens with
     for ln in text.split("\n"):
         m = TIME_LINE.match(ln.strip())
         if not m:
@@ -141,17 +167,26 @@ def clean_transcript(text: str, every: int = TRANSCRIPT_EVERY) -> str:
             spk, said = sm[1], said[sm.end():]
         if sec - last >= every or (labelled and spk != who):
             if cur:
-                out.append((f"[{start}] " if start else "") + " ".join(cur))
-            cur, start, last = [], f"{m[1]}:{m[2]}:{m[3]}", sec
+                out.append(_para(start, label, cur))
+            cur, start, last, label = [], f"{m[1]}:{m[2]}:{m[3]}", sec, None
             if labelled:
                 who = spk
-                if spk:
-                    cur.append(f"{spk}:")
+                if spk and spk != labelled_now:
+                    label = labelled_now = spk
         if said:
             cur.append(said)
     if cur:
-        out.append((f"[{start}] " if start else "") + " ".join(cur))
-    return "\n".join(out)
+        out.append(_para(start, label, cur))
+    return "\n".join(p for p in out if p)
+
+
+def _para(start: str | None, label: str | None, words: list[str]) -> str:
+    """One paragraph: its time mark, the speaker label (kept apart from tidy_speech, so a name is never taken for a
+    repeated word), then the tidied speech. Empty when nothing is left."""
+    said = tidy_speech(" ".join(words))
+    if not said:
+        return ""
+    return (f"[{start}] " if start else "") + (f"{label}: " if label else "") + said
 
 
 def is_transcript(text: str) -> bool:

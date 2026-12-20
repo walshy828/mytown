@@ -28,10 +28,10 @@ work and ideas.
 | 14 | [Town Meeting article by article](#14-town-meeting-article-by-article) | `building`: steps 1-3 shipped; Pass T and follow-the-boards open |
 | 15 | [Comments and context from editors](#15-comments-and-context-adding-and-reconciling) | `idea`, from Inbox 2026-12-20 |
 | 16 | [Simple mode: less noise, tidier Topics page](#16-simple-mode-less-noise-tidier-topics-page) | `built` 2026-12-20 |
-| 17 | [Meeting summaries by section](#17-meeting-summaries-by-section) | `shaping`, from Inbox 2026-12-20 (video and chapters already shipped) |
+| 17 | [Meeting summaries by section](#17-meeting-summaries-by-section) | `building`: "The discussion" per item built 2026-12-20 (§20's discussion notes) |
 | 18 | [Headlines](#18-headlines-a-newspaper-view-of-meetings) | `shipped` 2026-12-17 (from Inbox) |
 | 19 | [The Five's "most important number"](#19-the-fives-most-important-number-not-the-biggest) | `built` 2026-12-20 (pin built; data gaps open) |
-| 20 | [Topic pages that tell the story](#20-topic-pages-that-tell-the-story) | `building`: step 1 (reorder, no AI) built 2026-12-20; [docs/topic-story-design.md](docs/topic-story-design.md) |
+| 20 | [Topic pages that tell the story](#20-topic-pages-that-tell-the-story) | `building`: reorder and discussion notes built 2026-12-20; story pass next; [docs/topic-story-design.md](docs/topic-story-design.md) |
 
 ---
 

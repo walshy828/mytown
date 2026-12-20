@@ -40,6 +40,8 @@
   towndigest headlines --town X --export DIR [--meeting ID ...] [--redo] | --import FILE... [--force]
   towndigest headlines --validate FILE...  meeting headlines (Pass H): newspaper headline per summary (Headlines page)
   towndigest previews --validate FILE...   meeting previews (Pass P): agenda + packet, item by item, for meeting prep
+  towndigest discussion --town X --export DIR (--meeting ID ... | --topic ID | --since DATE) [--redo] | --import FILE...
+  towndigest discussion --validate FILE... discussion notes (Pass N): who argued what on each item, from its transcript slice
   towndigest school-posts --town X --export DIR | --validate FILE... | --import FILE... | --five
                                            school newsletter summaries and each school's weekly Five
   towndigest transcribe --town X --export DIR (--meeting ID ... | --board SLUG [--since D]) [--redo]
@@ -138,6 +140,16 @@ def main(argv: list[str] | None = None) -> int:
     hl.add_argument("--import", dest="imports", nargs="+", metavar="FILE", help="headlines-out files to store")
     hl.add_argument("--force", action="store_true", help="replace headlines meetings already have (an editor's too)")
     hl.add_argument("--model", default="claude-haiku", help="model label for imported headlines")
+    dn = sub.add_parser("discussion", help="discussion notes (Pass N): positions, reasons and consensus per meeting item, from the transcript")
+    dn.add_argument("--town")
+    dn.add_argument("--export", metavar="DIR", help="write discussion-in-<meeting>.md/.json for items whose notes are missing or stale")
+    dn.add_argument("--meeting", type=int, action="append", default=[], help="only this meeting id (repeatable)")
+    dn.add_argument("--topic", help="only items on this topic, in every meeting with a transcript")
+    dn.add_argument("--since", help="only meetings on or after YYYY-MM-DD")
+    dn.add_argument("--redo", action="store_true", help="export items that already have current notes too")
+    dn.add_argument("--validate", nargs="+", metavar="FILE", help="check discussion-out files against the in file beside each; no database")
+    dn.add_argument("--import", dest="imports", nargs="+", metavar="FILE", help="discussion-out files to store")
+    dn.add_argument("--model", default="claude-haiku", help="model label for imported notes")
     tr = sub.add_parser("transcribe", help="enhanced transcripts: list/export jobs for the Mac tool, compare, import, restore")
     tr.add_argument("--town")
     tr.add_argument("--list", action="store_true", help="list meetings with a YouTube transcript eligible for export")
@@ -577,6 +589,38 @@ def main(argv: list[str] | None = None) -> int:
                                                    redo=a.redo, batch=a.batch)
             if a.imports:
                 out.update(headlines.import_files(conn, town.slug, [Path(f) for f in a.imports], force=a.force, model=a.model))
+        print(to_json(out))
+        return 0 if not out.get("rejected") else 1
+
+    if a.cmd == "discussion":
+        from pathlib import Path
+
+        from .ai import discussion
+
+        if a.validate:
+            bad = 0
+            for f in a.validate:
+                problems = discussion.validate_file(Path(f))
+                bad += bool(problems)
+                print(f"{f}: OK" if not problems else f"{f}: {len(problems)} problem(s)\n  " + "\n  ".join(problems))
+            return 1 if bad else 0
+        town = towns.get(a.town or "")
+        if town is None or not (a.export or a.imports):
+            print("discussion needs --validate FILE, or --town with --export DIR or --import FILE", file=sys.stderr)
+            return 2
+        if a.export and not (a.meeting or a.topic or a.since):
+            print("discussion --export needs --meeting ID, --topic ID or --since DATE (it reads transcripts: choose what)", file=sys.stderr)
+            return 2
+        out: dict = {}
+        with db.connect(settings.database_url) as conn:
+            if a.export:
+                written = discussion.export(conn, town.slug, Path(a.export), meeting_ids=a.meeting or None,
+                                            topic_id=a.topic, since=a.since, redo=a.redo)
+                out["exported"] = [f"{w['meeting_id']} {w['date']} {w['board']}: {w['items']} items, {w['caption_kind']} "
+                                   f"({w['chars']:,} chars)" for w in written]
+                out["total_chars"] = sum(w["chars"] for w in written)
+            if a.imports:
+                out.update(discussion.import_files(conn, town.slug, [Path(f) for f in a.imports], model=a.model))
         print(to_json(out))
         return 0 if not out.get("rejected") else 1
 

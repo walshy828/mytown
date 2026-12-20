@@ -94,6 +94,27 @@ doesn't print.
   summary items, and every time link built with `seekLink` (`web/src/lib/video.ts`) plays there instead of opening
   YouTube; on desktop it floats as a mini player while you scroll. New time links must use `seekLink`.
 
+## Discussion notes (Pass N): who argued what, and why
+
+`worker/towndigest/ai/discussion.py`, table `item_notes` (migration 0047). For each meeting-summary item, from that item's
+slice of the transcript only (`item_segments`: runs of the item's `transcript_times`, 30 s before, up to 4 min after):
+positions (who, for / against / concern / question, the point, a verbatim quote and time), the reasons given for the
+outcome, consensus (unanimous / broad / split / unclear / none), changes said out loud, public comment as a count and
+themes, and what was left open. Slices are about 18% of the full transcripts. Privacy: only speakers with an official
+role at that meeting (`speaker_roles` kinds chair, member, liaison, staff, official_guest, applicant) keep a name in the
+slice; everyone else is "Other speaker" and their names are masked in the text; residents are always "Resident" and the
+check rejects a masked name. `towndigest discussion --town X --export DIR (--meeting ID | --topic ID | --since DATE)` →
+`town-reader` (Haiku) writes `discussion-out-<meeting>.json`, `discussion --validate` (quotes in the slice, times inside
+it, no masked names) → `--import` (skips an item whose title or slice changed since export). Keyed by item index with
+`item_title`; the web uses a row only while the title still matches. `input_hash` covers the slice, so a new enhanced
+transcript or a speaker fix makes notes due again. Shown as "The discussion" under each item on the meeting page
+(`components/item-discussion.tsx`, `lib/discussion.ts`). Not yet: a nightly/API step, and the topic story pass that
+reads them across meetings (docs/topic-story-design.md §3.3).
+
+Transcript text for the model (`clean.clean_transcript`) also drops speech noise (`tidy_speech`: fillers, stutters,
+"you know," / "I mean," as fillers) and writes a speaker's name only when the speaker changes; "Okay." / "Correct." /
+"uh-huh" stay (they can be agreement). Stored text and hashes stay raw.
+
 ## Headlines, the Calendar and meeting headlines (Pass H)
 
 - Every meeting summary carries `news_headline`: a 6-14 word newspaper headline for the Headlines page and the meeting

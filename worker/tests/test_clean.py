@@ -166,3 +166,29 @@ def test_listings_are_skipped():
     assert t("Special Town Meeting Warrant", keep=False) == "skip"
     assert t("FY27 Budget", doc_type="budget", year=2026, high_value=True) == "high"
     assert t("Old study", year=2009) == "low"
+
+
+def test_tidy_speech_drops_noise_keeps_meaning():
+    t = clean.tidy_speech
+    assert t("Um, I think, you know, the the budget is, uh, fine.") == "I think the budget is fine."
+    assert t("we don't we don't have a a plan") == "we don't have a plan"
+    assert t("I I I think so") == "I think so"
+    assert t("Well, the umbrella policy, um. Next.") == "Well, the umbrella policy. Next."
+    # Meaning stays: assent, a real question, softeners, figures
+    assert t("Okay. Correct. Right. Uh-huh. Mm-hmm.") == "Okay. Correct. Right. Uh-huh. Mm-hmm."
+    assert t("Do you know the cost?") == "Do you know the cost?"
+    assert t("it's sort of a gap") == "it's sort of a gap"
+    assert t("we voted 5 5 times") == "we voted 5 5 times"
+    assert t("It's the, uh, $1.4 million gap") == "It's the $1.4 million gap"
+
+
+def test_speaker_label_only_when_speaker_changes():
+    lines = []
+    for i in range(12):
+        who = "Ann Lee" if i < 6 else "Bo Park"
+        lines.append(f"[0:{i:02d}:00] {who}: Point number {i}.")
+    out = clean.clean_transcript("\n".join(lines)).splitlines()
+    assert out[0] == "[0:00:00] Ann Lee: Point number 0."
+    assert out[1] == "[0:01:00] Point number 1."
+    assert out[6] == "[0:06:00] Bo Park: Point number 6."
+    assert sum("Ann Lee:" in x for x in out) == 1
