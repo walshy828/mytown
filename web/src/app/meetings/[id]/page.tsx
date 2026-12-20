@@ -43,6 +43,14 @@ import { getTownMeetingOn, type TownMeeting } from "@/lib/town-meeting";
 import { TownMeetingView } from "@/components/town-meeting";
 import { endOf, itemWindows, LINE_RE, mainVoices, parseSpeakerLines, SPEAKER_RE, speakerGroups, speakerRoles, whoSpoke, type ItemVoices, type SpeakerRole, type SpeakerStat } from "@/lib/speaking";
 
+export async function generateMetadata({ params }: PageProps<"/meetings/[id]">) {
+  const id = Number((await params).id);
+  if (!Number.isInteger(id)) return {};
+  const [m, ai] = await Promise.all([getMeeting(id), getMeetingSummary(id)]);
+  const headline = ai?.summary.news_headline?.trim();
+  return m ? { title: headline ? `${headline} · ${m.board}` : m.board } : {};
+}
+
 async function Meeting({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const research = (await getView()) === "research";
   const id = Number((await params).id);
@@ -77,6 +85,8 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
     const groups = real ? byBoard(activity, real, today, m.board) : [];
     return real && groups.length ? <Elsewhere groups={groups} topicId={real} today={today} /> : null;
   };
+  // The meeting's news headline is its title once summarized; the board and date sit under it.
+  const headline = ai?.summary.news_headline?.trim() || null;
   const date = new Date(m.meeting_date + "T12:00:00").toLocaleDateString("en-US", {
     weekday: "long", month: "long", day: "numeric", year: "numeric",
   });
@@ -194,8 +204,11 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
             : <Link href="/headlines" className="text-sm text-stone-500 hover:underline">← Headlines</Link>}
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           <div className="min-w-0">
-            <h1 className="flex items-center gap-2.5 text-2xl font-semibold"><BodyIcon name={m.board} size={24} />{m.board}</h1>
+            {headline
+              ? <h1 className="font-display text-3xl font-semibold leading-tight text-[var(--brand-ink)]">{headline}</h1>
+              : <h1 className="flex items-center gap-2.5 text-2xl font-semibold"><BodyIcon name={m.board} size={24} />{m.board}</h1>}
             <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-stone-600">
+              {headline && <span className="flex items-center gap-1.5 font-medium"><BodyIcon name={m.board} size={16} />{m.board}</span>}
               <span>{date}{time ? ` · ${time}` : ""}</span>
               <BoardSeats name={m.board} size={14} />
             </p>

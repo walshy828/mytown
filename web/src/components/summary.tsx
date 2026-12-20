@@ -215,11 +215,9 @@ export function SummaryView({ s, videoId, credit, focus, controls, extras, topic
   return (
     <section className="space-y-5">
       <div className="rounded-lg border-l-4 border-[var(--brand)] bg-white p-4">
-        {/* The news headline opens the page like an article; the older sentence headline only where there is none. */}
-        {s.news_headline
-          ? <h2 className="font-display text-2xl font-semibold leading-tight text-[var(--brand-ink)]">{s.news_headline}</h2>
-          : <p className="text-lg font-medium leading-snug">{s.headline}</p>}
-        <p className="mt-2 leading-relaxed text-stone-700">{s.summary}</p>
+        {/* The news headline is the page title (meeting page header); the older sentence headline shows here only where there is none. */}
+        {!s.news_headline && <p className="text-lg font-medium leading-snug">{s.headline}</p>}
+        <p className={`${s.news_headline ? "" : "mt-2 "}leading-relaxed text-stone-700`}>{s.summary}</p>
         <FullSummary text={s.detailed_summary} />
         <p className="mt-3 text-xs text-stone-400">{research ? credit : "Written by AI from the meeting video and documents; may contain errors."}</p>
       </div>

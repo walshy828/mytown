@@ -98,6 +98,13 @@ def removed(conn, town_slug: str, topic_id: str) -> dict:
     return out
 
 
+def headline_pins(conn, town_slug: str) -> dict[str, str]:
+    """{topic_id: figure key} for each topic whose editor pinned a dollar figure as its headline number."""
+    return {r["topic_id"]: r["target_key"] for r in conn.execute(
+        """SELECT topic_id, target_key FROM curations WHERE town_slug=%s AND target_kind='key_number' AND action='pin'
+              AND revoked_at IS NULL""", (town_slug,)).fetchall()}
+
+
 def documents(conn, town_slug: str, topic_id: str) -> dict:
     """The shelf's decisions for one topic: {"pinned": [document ids, oldest pin first], "hidden": [document ids]}."""
     out: dict[str, list[int]] = {"pinned": [], "hidden": []}
@@ -139,8 +146,10 @@ def curate(conn, town_slug: str, data: dict, *, author: str) -> dict:
     kind, action = data.get("target_kind"), data.get("action")
     if kind not in KINDS or action not in ACTIONS:
         raise ValueError(f"target_kind must be one of {KINDS} and action one of {ACTIONS}")
-    if (action == "pin" and kind != "document") or (kind == "document" and action == "remove"):
-        raise ValueError("a document can be pinned or hidden; pin is only for documents")
+    if (action == "pin" and kind not in ("document", "key_number")) or (kind == "document" and action == "remove"):
+        raise ValueError("a document can be pinned or hidden; a dollar figure can be pinned as the topic's headline number")
+    if action == "pin" and kind == "key_number" and data.get("unit") != "usd":
+        raise ValueError("only a dollar figure can be pinned as the headline number")
     if not author.strip():
         raise ValueError("author is required")
     tid = _topic(conn, town_slug, str(data.get("topic_id") or ""))
@@ -179,6 +188,10 @@ def curate(conn, town_slug: str, data: dict, *, author: str) -> dict:
         label = (data.get("label") or m["title"] or key)[:300]
         payload = {"was": {"status": m["status"], "found_by": m["found_by"]}}
 
+    if kind == "key_number" and action == "pin":   # one headline number per topic: a new pin replaces the old one
+        for old in conn.execute("""SELECT id FROM curations WHERE town_slug=%s AND topic_id=%s AND target_kind='key_number'
+                                     AND action='pin' AND revoked_at IS NULL""", (town_slug, tid)).fetchall():
+            revoke(conn, town_slug, old["id"], by=author, commit=False)
     prev = conn.execute(
         """SELECT id FROM curations WHERE town_slug=%s AND topic_id=%s AND target_kind=%s AND target_key=%s
              AND revoked_at IS NULL""", (town_slug, tid, kind, key)).fetchone()
@@ -196,7 +209,7 @@ def curate(conn, town_slug: str, data: dict, *, author: str) -> dict:
     if kind == "mention" and action == "remove":
         conn.execute("""UPDATE topic_mentions SET status='rejected', found_by='human'
                          WHERE town_slug=%s AND ref=%s""", (town_slug, key))
-    if kind == "key_number" and payload["unit"] == "usd":
+    if kind == "key_number" and payload["unit"] == "usd" and action != "pin":
         _set_usd_ignore(conn, town_slug, tid, usd_ignore_key(payload["value"]), True)
     conn.commit()
     return {"id": row["id"], "topic_id": tid, "target_kind": kind, "target_key": key, "action": action}
@@ -215,7 +228,7 @@ def revoke(conn, town_slug: str, curation_id: int, *, by: str, commit: bool = Tr
         was = p.get("was") or {"status": "accepted", "found_by": "human"}
         conn.execute("UPDATE topic_mentions SET status=%s, found_by=%s WHERE town_slug=%s AND ref=%s",
                      (was["status"], was["found_by"], town_slug, c["target_key"]))
-    if c["target_kind"] == "key_number" and p.get("unit") == "usd":
+    if c["target_kind"] == "key_number" and p.get("unit") == "usd" and c["action"] != "pin":
         _set_usd_ignore(conn, town_slug, c["topic_id"], usd_ignore_key(p["value"]), False)
     if commit:
         conn.commit()

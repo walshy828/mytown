@@ -2,13 +2,14 @@ import "server-only";
 import type { CiteTo } from "./source";
 import { cache } from "react";
 import { q, TOWN } from "./db";
+import { pickHeadline, type Headline } from "./headline-number";
 import { getOpenDecisions, type ItemRow, type TopicDetail } from "./dashboard";
 
 /**
  * Priority score for topics ("balanced"): activity is the base, a Select Board goal and big dollars add a boost.
  *
  *   activity = Σ over mentions of  where × weight × 0.5^(age in days / 30)
- *   score    = activity × (1 + 0.5·strategic + 0.5·money)
+ *   score    = activity × (1 + 0.5·strategic + 0.5·money)   (money from the headline figure, not the biggest)
  *
  * where:    Select Board / Town Meeting ×3, other main boards (finance, capital, school committees) ×2,
  *           working boards (Planning, ZBA, ConCom, Health…) ×1.5, everything else ×1
@@ -78,6 +79,9 @@ export type TopicScore = {
   money: number;          // 0–1
   biggest_usd: number | null;
   biggest_src: { to: CiteTo; label: string; n: number; /** what the figure is, e.g. "Budget A shortfall" */ what: string | null } | null;  // where the biggest figure comes from
+  /** The number that matters now (headline-number.ts); `money` weighs this, not the biggest figure. */
+  headline: Headline | null;
+  headline_also: Headline | null;   // a second, clearly labeled figure when it adds something
   goal_ids: string[];
   mentions: number;
   documents: number;      // documents with evidence (cards, search matches)
@@ -131,7 +135,7 @@ function moneyFactor(usd: number | null) {
 
 /** Every topic, ranked. Cached per request. */
 export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
-  const [topics, mentions, events, views] = await Promise.all([
+  const [topics, mentions, events, views, pinRows] = await Promise.all([
     q<TopicRow>(
       `SELECT topic_id, title, status, data, to_char(first_seen,'YYYY-MM-DD') AS first_seen, origin, featured, brief,
               CASE WHEN boost_until IS NULL OR boost_until >= current_date THEN boost ELSE 0 END AS boost,
@@ -149,7 +153,10 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
     q<{ topic_id: string; readers: number }>(
       `SELECT topic_id, sum(uniques)::int AS readers FROM topic_views_daily
         WHERE town_slug=$1 AND day > current_date - 14 GROUP BY topic_id`, [TOWN]),
+    q<{ topic_id: string; target_key: string }>(
+      `SELECT topic_id, target_key FROM curations WHERE town_slug=$1 AND target_kind='key_number' AND action='pin' AND revoked_at IS NULL`, [TOWN]),
   ]);
+  const headPins = new Map(pinRows.map((r) => [r.topic_id, r.target_key]));
   const readers = new Map(views.map((v) => [v.topic_id, v.readers]));
   const counts = views.map((v) => v.readers).filter((n) => n > 0).sort((a, b) => a - b);
   const median = counts.length ? (counts[(counts.length - 1) >> 1] + counts[counts.length >> 1]) / 2 : 0;
@@ -200,7 +207,10 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
             : null;
       }
 
-    const money = moneyFactor(biggest);
+    // Money weight follows the headline figure when it is a whole budget or project cost (total / cost); a request or
+    // income alone says too little of the stakes, so those topics keep the biggest figure. Keep in step with rank.py.
+    const { headline, also } = pickHeadline(t.data.key_numbers as never, t.usd_ignore ?? [], Date.now(), headPins.get(t.topic_id) ?? null);
+    const money = moneyFactor(headline && (headline.role === "total" || headline.role === "cost") ? headline.value : biggest);
     const strategic = goals.size > 0;
     const raw = activity * (1 + 0.5 * (strategic ? 1 : 0) + 0.5 * money);
     const dates = ms.map((m) => m.meeting_date).sort();
@@ -216,7 +226,7 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
       rank: 0, score: 0, base_score: 0, boost: Number(t.boost) || 0, boost_reason: t.boost_reason, boost_until: t.boost_until,
       readers_14d: readers.get(t.topic_id) ?? 0, interest: interestPoints(readers.get(t.topic_id) ?? 0, median),
       featured: t.featured, origin: t.origin, brief: t.brief,
-      raw, activity, strategic, money, biggest_usd: biggest, biggest_src: bigSrc, goal_ids: [...goals],
+      raw, activity, strategic, money, biggest_usd: biggest, biggest_src: bigSrc, headline, headline_also: also, goal_ids: [...goals],
       mentions: ms.length, documents: docs.size, mentions_30d: m30, mentions_prev_30d: mPrev,
       meetings: new Set(ms.filter((m) => m.meeting_id).map((m) => m.meeting_id)).size,
       bodies: bodyList, top_body: bodyList[0]?.name ?? null,

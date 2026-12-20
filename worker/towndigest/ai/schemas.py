@@ -141,6 +141,10 @@ class DossierKeyNumber(KeyNumber):
         "What the figure is, so the page can group them: gap (a shortfall or deficit), offset (savings or new money "
         "that would shrink a gap), request (spending someone asked for), cost (the price of a project or item), "
         "revenue (income: taxes, fees, grants), total (a whole budget or levy), other"))
+    stage: Literal["approved", "recommended", "proposed", "unknown"] | None = Field(default=None, description=(
+        "How far the figure has got: approved (voted, appropriated, adopted, contract signed), recommended (a board or "
+        "committee recommends it), proposed (asked for, drafted, projected, an option). null if unsure; the page then reads "
+        "it off the label"))
 
 
 class SentenceSource(Strict):

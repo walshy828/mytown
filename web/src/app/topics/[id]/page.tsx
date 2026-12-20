@@ -31,7 +31,7 @@ import { OpenOnHash } from "@/components/open-on-hash";
 import { Cited, SourceNotes } from "@/components/cited";
 import { sourceCtx, type SourceCtx } from "@/lib/sentence-cites";
 import { getEditor } from "@/lib/auth";
-import { citeLines, type Cite, type Curation, curationIndex, type EditorItem, getCiteTitles, getCurations, getEditorContent } from "@/lib/curation";
+import { citeLines, type Cite, type Curation, curationIndex, type EditorItem, getCiteTitles, figure, getCurations, getEditorContent } from "@/lib/curation";
 import { CurateMenu, UndoCuration } from "@/components/curate";
 import { docTypeWord, getKeyDocuments, type KeyDocument } from "@/lib/reading";
 import { docTypeIcon } from "@/lib/visual";
@@ -133,7 +133,12 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
       <p className="mt-0.5 text-sm text-stone-600">{n.label}</p>
       <p className="text-xs text-stone-400">{n.est ? "estimate" : ""}{n.est && n.as_of ? " · " : ""}{n.as_of ? `as of ${short(n.as_of)}` : ""}</p>
       {research && <SourceLinks src={n.source} n={n.raw} from={from} />}
-      {editing && <CurateMenu className="mt-2" target={{ target_kind: "key_number", topic_id: topicId, unit: n.unit, value: n.raw, label: n.label }} />}
+      {n.unit === "usd" && cur.headlinePin?.target_key === `usd:${figure(n.raw)}` && (
+        <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-stone-700"><Icon name="Pin" size={12} />Headline number</p>
+      )}
+      {editing && (n.unit === "usd" && cur.headlinePin?.target_key === `usd:${figure(n.raw)}`
+        ? <div className="mt-2"><UndoCuration id={cur.headlinePin.id} label="Unpin" icon="PinOff" /></div>
+        : <CurateMenu className="mt-2" target={{ target_kind: "key_number", topic_id: topicId, unit: n.unit, value: n.raw, label: n.label }} />)}
     </li>
   );
   const timelineItem = (e: (typeof fullTimeline)[number], i: number) => (

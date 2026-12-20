@@ -786,7 +786,8 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
         AI rewrites may not restate it (reason required). Say which item: key_number by value + unit (as in get_topic's
         page.key_numbers; label for the log), timeline by date + meeting_id + entry (as in get_topic's timeline), mention
         (a piece of evidence) by its ref from get_topic's evidence. document (the shelf of whole documents worth reading):
-        by document_id; pin puts it first, hide takes it off the shelf (remove is not allowed)."""
+        by document_id; pin puts it first, hide takes it off the shelf (remove is not allowed). A key_number with unit usd can
+        also be pinned: it becomes the topic's headline number on Home and /topics (one per topic; a new pin replaces it)."""
         data = {"topic_id": topic_id, "target_kind": target_kind, "action": action, "reason": reason, "value": value,
                 "unit": unit, "label": label, "date": date, "meeting_id": meeting_id, "entry": entry, "ref": ref,
                 "document_id": document_id}

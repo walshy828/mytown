@@ -218,9 +218,12 @@ function MeetingRow({ m, showBoard, markUpcoming }: { m: MeetingListRow; showBoa
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="w-28 shrink-0 text-sm tabular-nums text-stone-500">{fmtDate(m.meeting_date, { month: "short", day: "numeric", year: "numeric" })}</span>
         <Link href={`/meetings/${m.id}`} className={`inline-flex min-w-0 items-center gap-2 ${canceled ? "text-stone-400 line-through" : "font-medium hover:underline"}`}>
-          {showBoard && <BodyIcon slug={m.board_slug} className={canceled ? "text-stone-300" : "text-[var(--brand)]"} />}
-          {showBoard ? m.board : fmtDate(m.meeting_date, { weekday: "long" }) + " meeting"}
+          {showBoard && !m.news_headline && <BodyIcon slug={m.board_slug} className={canceled ? "text-stone-300" : "text-[var(--brand)]"} />}
+          {m.news_headline ?? (showBoard ? m.board : fmtDate(m.meeting_date, { weekday: "long" }) + " meeting")}
         </Link>
+        {m.news_headline && showBoard && (
+          <span className="inline-flex items-center gap-1.5 text-sm text-stone-500"><BodyIcon slug={m.board_slug} size={14} />{m.board}</span>
+        )}
         {canceled && <StatusPill kind="quiet">canceled</StatusPill>}
         {markUpcoming && m.status === "scheduled" && m.meeting_date > today() && <StatusPill kind="active">upcoming</StatusPill>}
         {m.importance === "high" && <Badge tone="brand">important</Badge>}

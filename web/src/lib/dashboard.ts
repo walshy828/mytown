@@ -156,7 +156,7 @@ export type MeetingDocLink = { id: number; url: string; body: boolean; n: number
 
 export type MeetingListRow = {
   id: number; meeting_date: string; status: string; board: string; board_slug: string; priority: number;
-  kinds: string[]; has_video: boolean; video_url: string | null; headline: string | null; importance: string | null;
+  kinds: string[]; has_video: boolean; video_url: string | null; headline: string | null; news_headline: string | null; importance: string | null;
   docs: Partial<Record<"agenda" | "packet" | "minutes", MeetingDocLink>>;
 };
 
@@ -187,7 +187,7 @@ export async function getMeetingList(opts: {
                                           'n', count(*) OVER (PARTITION BY d.kind)) AS j
                   FROM documents d WHERE d.meeting_id = x.id AND d.kind IN ('agenda','packet','minutes')
                  ORDER BY d.kind, d.published_at NULLS LAST, d.id) k), '{}') AS docs,
-            s.summary->>'headline' AS headline, s.summary->>'importance' AS importance
+            s.summary->>'headline' AS headline, s.summary->>'news_headline' AS news_headline, s.summary->>'importance' AS importance
        FROM base x LEFT JOIN meeting_summaries s ON s.meeting_id = x.id
       WHERE ($7::int IS NULL OR x.rn <= $7::int)
       ORDER BY x.d ${asc ? "ASC" : "DESC"}, x.priority, x.board

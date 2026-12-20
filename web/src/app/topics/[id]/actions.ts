@@ -15,7 +15,7 @@ export async function curate(_prev: CurateState, f: FormData): Promise<CurateSta
   const action = String(f.get("action") ?? "");
   // "action" is the worker's route; the editor's choice (remove/hide) travels as curate_action.
   return send({ ...target, action: "curate", curate_action: action, reason: String(f.get("reason") ?? "").trim() },
-  action === "remove" ? "Removed. Future AI rewrites will leave it out." : action === "pin" ? "Pinned to the top of the shelf." : "Hidden from this page.");
+  action === "remove" ? "Removed. Future AI rewrites will leave it out." : action === "pin" ? "Pinned. Documents go first on the shelf; a dollar figure becomes the topic's headline number." : "Hidden from this page.");
 }
 
 export async function uncurate(_prev: CurateState, f: FormData): Promise<CurateState> {

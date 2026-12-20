@@ -217,7 +217,7 @@ function TopicCard({ t, area, areaObj, includes }: { t: TopicScore; area?: strin
           ) : (
             <span className="text-stone-500">{t.last_date ? `Last discussed ${fmtDate(t.last_date, { month: "short", day: "numeric" })}` : ""}</span>
           )}
-          {t.biggest_usd ? <span className="inline-flex items-center gap-1 font-medium text-stone-800"><Icon name="Banknote" size={15} className="text-stone-500" />{usd(t.biggest_usd)}</span> : null}
+          {t.headline || t.biggest_usd ? <span className="inline-flex items-center gap-1 font-medium text-stone-800" title={t.headline?.label}><Icon name="Banknote" size={15} className="text-stone-500" />{usd(t.headline?.value ?? t.biggest_usd!)}{t.headline && t.headline.stage !== "unknown" ? <span className="font-normal text-stone-500"> {t.headline.stage}</span> : null}</span> : null}
         </div>
       </Link>
     </li>
@@ -256,7 +256,7 @@ function Table({ rows, areaTitle }: { rows: TopicScore[]; areaTitle: Map<string,
               </td>
               <td className="px-3 py-2"><ScoreMeter score={t.score} heat={t.heat} /></td>
               <td className="px-3 py-2">{t.strategic ? <span title={t.goal_ids.join(", ")}><Icon name="Target" size={15} className="text-[color-mix(in_srgb,var(--accent)_55%,black)]" label="Select Board goal" /></span> : <span className="text-stone-300">–</span>}</td>
-              <td className="px-3 py-2 text-right tabular-nums">{t.biggest_usd ? usd(t.biggest_usd) : "–"}</td>
+              <td className="px-3 py-2 text-right tabular-nums">{t.headline || t.biggest_usd ? usd(t.headline?.value ?? t.biggest_usd!) : "–"}</td>
               <td className="px-3 py-2"><Sparkline weekly={t.weekly} heat={t.heat} /></td>
               <td className="px-3 py-2 text-right tabular-nums">{t.mentions_30d} <span className="text-stone-400">({t.mentions_prev_30d})</span></td>
               <td className="px-3 py-2 whitespace-nowrap text-stone-600">{t.first_date ? fmtDate(t.first_date, { month: "short", day: "numeric", year: "2-digit" }) : "–"}</td>

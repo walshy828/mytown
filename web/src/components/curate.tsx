@@ -23,6 +23,7 @@ const msg = (s: CurateState) => s && (
 export function CurateMenu({ target, className = "" }: { target: CurateTarget; className?: string }) {
   const [state, action, pending] = useActionState(curate, null);
   const doc = target.target_kind === "document";
+  const usdFigure = target.target_kind === "key_number" && target.unit === "usd";
   return (
     <details className={`group text-xs ${className}`}>
       <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded border border-dashed border-stone-300 px-1.5 py-0.5 text-stone-500 hover:border-stone-400 hover:text-stone-800 [&::-webkit-details-marker]:hidden">
@@ -40,11 +41,11 @@ export function CurateMenu({ target, className = "" }: { target: CurateTarget; c
             placeholder="e.g. figure is from FY24, not this project" />
         </label>}
         <div className="flex flex-wrap gap-2">
-          {doc && (
+          {(doc || usdFigure) && (
             <button name="action" value="pin" disabled={pending}
               className="inline-flex items-center gap-1 rounded border border-stone-300 bg-white px-2 py-1 font-medium disabled:opacity-50"
-              title="Put it first on the What to read shelf.">
-              <Icon name="Pin" size={12} />Pin
+              title={doc ? "Put it first on the What to read shelf." : "Make it this topic's headline number on Home and Topics."}>
+              <Icon name="Pin" size={12} />{doc ? "Pin" : "Pin as headline"}
             </button>
           )}
           <button name="action" value="hide" disabled={pending}

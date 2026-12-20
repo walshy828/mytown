@@ -45,8 +45,10 @@ const SIMILAR = 0.4;
 export function curationIndex(cs: Curation[]) {
   const figures = new Map<string, Curation>(), mentions = new Map<string, Curation>();
   const events: Curation[] = [], pins: Curation[] = [], hiddenDocs = new Map<number, Curation>();
+  let headlinePin: Curation | null = null;
   for (const c of cs) {
-    if (c.target_kind === "key_number") figures.set(c.target_key, c);
+    if (c.target_kind === "key_number" && c.action === "pin") headlinePin = headlinePin ?? c;   // newest first; one per topic
+    else if (c.target_kind === "key_number") figures.set(c.target_key, c);
     else if (c.target_kind === "mention") mentions.set(c.target_key, c);
     else if (c.target_kind === "document") {
       if (c.action === "pin") pins.push(c); else hiddenDocs.set(Number(c.target_key), c);
@@ -58,6 +60,8 @@ export function curationIndex(cs: Curation[]) {
     /** Document ids pinned to the shelf, oldest pin first, and the decision for each (for Unpin). */
     pinned: pins.map((c) => Number(c.target_key)),
     pin: (docId: number) => pins.find((c) => Number(c.target_key) === docId) ?? null,
+    /** The dollar figure an editor pinned as the topic's headline number (key `usd:<value>`), if any. */
+    headlinePin,
     /** Document ids hidden from the shelf. */
     hiddenDocs: [...hiddenDocs.keys()],
     figure: (unit: string, v: number) => figures.get(figureKey(unit, v)) ?? null,

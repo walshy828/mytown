@@ -108,6 +108,21 @@ def test_hide_then_remove_key_number_sets_figure_aside(settings):  # noqa: F811
         assert conn.execute("SELECT usd_ignore FROM topics WHERE topic_id=%s", (TID,)).fetchone()["usd_ignore"] == []
 
 
+def test_pin_a_figure_as_the_headline_number(settings):  # noqa: F811
+    with db.connect(settings.database_url) as conn:
+        town, _ = _topic_with_summary(conn)
+        kn = {"topic_id": TID, "target_kind": "key_number", "unit": "usd", "label": "Pinned figure"}
+        a = curation.curate(conn, town.slug, {**kn, "value": 2610000, "action": "pin"}, author="ed@example.org")
+        assert curation.headline_pins(conn, town.slug) == {TID: "usd:2610000"}
+        assert conn.execute("SELECT usd_ignore FROM topics WHERE topic_id=%s", (TID,)).fetchone()["usd_ignore"] in (None, [])
+        assert curation.removed(conn, town.slug, TID)["figures"] == []
+        curation.curate(conn, town.slug, {**kn, "value": 900000, "action": "pin"}, author="ed@example.org")   # replaces
+        assert curation.headline_pins(conn, town.slug) == {TID: "usd:900000"}
+        with pytest.raises(ValueError, match="dollar figure"):
+            curation.curate(conn, town.slug, {**kn, "unit": "pct", "value": 3, "action": "pin"}, author="ed@example.org")
+        assert a["action"] == "pin"
+
+
 def test_pin_and_hide_documents_for_the_shelf(settings):  # noqa: F811
     with db.connect(settings.database_url) as conn:
         town, _ = _topic_with_summary(conn)

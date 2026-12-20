@@ -72,6 +72,8 @@ export type HitTopic = { topic_id: string; title: string };
 
 export type SearchHit = {
   kind: "page" | "meeting" | "card";
+  /** A meeting hit's news headline (the meeting's title), when its summary has one. */
+  headline?: string | null;
   ref: string;
   document_id: number | null;
   meeting_id: number | null;
@@ -122,7 +124,18 @@ export async function searchHits(p: SearchParams, kind: "meetings" | "documents"
     doc_hits: Number(r.doc_hits), total: Number(r.total), topics: [],
   }));
   await attachTopics(hits);
+  await attachHeadlines(hits);
   return { hits, total: hits[0]?.total ?? 0 };
+}
+
+/** A meeting hit's news headline, so the result is titled by what happened rather than "<Board> meeting". */
+async function attachHeadlines(hits: SearchHit[]) {
+  const ids = [...new Set(hits.filter((h) => h.kind === "meeting" && h.meeting_id).map((h) => h.meeting_id!))];
+  if (!ids.length) return;
+  const rows = await q<{ meeting_id: number; headline: string | null }>(
+    `SELECT meeting_id, summary->>'news_headline' AS headline FROM meeting_summaries WHERE meeting_id = ANY($1::int[])`, [ids]);
+  const by = new Map(rows.map((r) => [r.meeting_id, r.headline?.trim() || null]));
+  for (const h of hits) if (h.kind === "meeting") h.headline = by.get(h.meeting_id!) ?? null;
 }
 
 /** Topics each hit is evidence for: a meeting's summary items; a document's cards and sweeps, same page first. */

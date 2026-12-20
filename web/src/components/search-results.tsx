@@ -103,7 +103,7 @@ function Hit({ h, view, p }: { h: SearchHit; view: View; p: SearchParams }) {
   const isMeeting = h.kind === "meeting";
   const href = isMeeting ? `/meetings/${h.meeting_id}`
     : h.document_id ? citeHref({ doc: h.document_id, page: h.page }, { q: p.q }) : h.url ? citeHref({ url: h.url, page: h.page }, { q: p.q }) : null;
-  const label = isMeeting ? (h.board ? `${h.board} meeting` : "Meeting") : h.title ?? "Untitled document";
+  const label = isMeeting ? (h.headline ?? (h.board ? `${h.board} meeting` : "Meeting")) : h.title ?? "Untitled document";
   const type = h.kind === "card" ? "AI summary" : DOC_TYPE[h.doc_type ?? ""] ?? h.doc_type;
   const more = h.kind === "page" && h.doc_hits > 1 && !p.doc;
   return (
@@ -111,6 +111,7 @@ function Hit({ h, view, p }: { h: SearchHit; view: View; p: SearchParams }) {
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm">
         {hitDate(h) && <span className="text-stone-500">{hitDate(h)}</span>}
         {!isMeeting && h.board && <span className="text-stone-500">· {h.board.replaceAll("-", " ")}</span>}
+        {isMeeting && h.headline && h.board && <span className="text-stone-500">· {h.board}</span>}
         {type && <span className="text-xs text-stone-400">{type}</span>}
         {h.page && h.kind === "page" && <span className="text-xs text-stone-400">p. {h.page}</span>}
         {h.locator && <span className="text-xs text-stone-400">at {h.locator}</span>}

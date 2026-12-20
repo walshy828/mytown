@@ -12,7 +12,8 @@ import math
 import re
 from datetime import date
 
-from .curation import usd_ignore_key
+from .curation import headline_pins, usd_ignore_key
+from .headline_number import pick as headline_pick
 
 HALF_LIFE_DAYS = 30
 TOP_N = 5
@@ -82,6 +83,7 @@ def topic_scores(conn, town_slug: str, *, today: date | None = None, as_of: bool
         """SELECT topic_id, min(event_date) AS first, max(event_date) AS last FROM topic_events
             WHERE town_slug=%s AND (NOT %s OR event_date <= %s) GROUP BY 1""", (town_slug, as_of, today)).fetchall()}
 
+    pins = headline_pins(conn, town_slug)
     rows = []
     for t in topics:
         ms = by.get(t["topic_id"], [])
@@ -111,7 +113,11 @@ def topic_scores(conn, town_slug: str, *, today: date | None = None, as_of: bool
                     and f"key:{k.get('label')}" not in (t["usd_ignore"] or []) \
                     and usd_ignore_key(k["value"]) not in (t["usd_ignore"] or []):
                 biggest = float(k["value"])
-        money = money_factor(biggest)
+        # The money weight follows the headline figure (headline_number.py) when it is a whole budget or project cost;
+        # a request or income alone says too little of the stakes, so those topics keep the biggest figure.
+        head, _also = headline_pick((t["data"] or {}).get("key_numbers") or [], t["usd_ignore"] or [], today, pins.get(t["topic_id"]))
+        headline_usd = float(head["value"]) if head and head.get("role") in ("total", "cost") else None
+        money = money_factor(headline_usd or biggest)
         raw = activity * (1 + 0.5 * bool(goals) + 0.5 * money)
         ev = events.get(t["topic_id"])
         dates = sorted(m["event_date"] for m in ms)
@@ -126,7 +132,7 @@ def topic_scores(conn, town_slug: str, *, today: date | None = None, as_of: bool
             "boost_until": str(t["boost_until"]) if t["boost_until"] else None,
             "readers_14d": readers.get(t["topic_id"], 0), "interest": interest_points(readers.get(t["topic_id"], 0), median),
             "raw": raw, "activity": round(activity, 3), "strategic": bool(goals), "money": round(money, 2),
-            "biggest_usd": biggest, "tax_level": tax, "goal_ids": sorted(goals),
+            "biggest_usd": biggest, "headline_usd": headline_usd, "tax_level": tax, "goal_ids": sorted(goals),
             "mentions": len(ms), "meetings": len({m["meeting_id"] for m in ms if m["meeting_id"]}),
             "documents": len({m["document_id"] for m in ms if m["document_id"]}),
             "mentions_30d": m30, "mentions_prev_30d": prev,
