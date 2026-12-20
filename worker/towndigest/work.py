@@ -7,6 +7,7 @@ Used by the CLI and the MCP server. Kinds and their files:
   reconcile  reconcile-in-NNN.json     -> reconcile-out-NNN.json          (town-triage, Haiku)
   dossier    dossier-in-<topic>.md     -> dossier-out-<topic>.json        (town-writer, Sonnet)
   roadmap    roadmap-in-<topic>.md     -> roadmap-out-<topic>.json        (town-writer, Sonnet)
+  story      story-in-<topic>.md       -> story-out-<topic>.json          (town-writer, Sonnet)
 """
 from __future__ import annotations
 
@@ -21,8 +22,9 @@ KINDS = {
     "reconcile": ("reconcile-out-", "town-triage", "haiku"),
     "dossier": ("dossier-out-", "town-writer", "sonnet"),
     "roadmap": ("roadmap-out-", "town-writer", "sonnet"),
+    "story": ("story-out-", "town-writer", "sonnet"),
 }
-OUT_NAME = re.compile(r"(summary-out-\d+|card-out-\d+-\d+|judge-out-\d{3}|reconcile-out-\d{3}|dossier-out-[a-z0-9-]+|roadmap-out-[a-z0-9-]+)\.json")
+OUT_NAME = re.compile(r"(summary-out-\d+|card-out-\d+-\d+|judge-out-\d{3}|reconcile-out-\d{3}|dossier-out-[a-z0-9-]+|roadmap-out-[a-z0-9-]+|story-out-[a-z0-9-]+)\.json")
 
 
 def kind_of(path: Path) -> str | None:
@@ -57,7 +59,11 @@ def validate(path: Path) -> tuple[list[str], list[str]]:
         from .ai import roadmap
 
         return roadmap.validate_roadmap(path), []
-    return ["expected a summary-out, card-out, judge-out, reconcile-out, dossier-out or roadmap-out file"], []
+    if kind == "story":
+        from .ai import story
+
+        return story.validate_story(path), []
+    return ["expected a summary-out, card-out, judge-out, reconcile-out, dossier-out, roadmap-out or story-out file"], []
 
 
 def import_files(conn, town_slug: str, paths: list[Path], *, model: str | None = None) -> dict:
@@ -90,6 +96,10 @@ def import_files(conn, town_slug: str, paths: list[Path], *, model: str | None =
         from .ai import roadmap
 
         out["roadmap"] = roadmap.import_roadmaps(conn, town_slug, g)
+    if g := groups.get("story"):
+        from .ai import story
+
+        out["story"] = story.import_stories(conn, town_slug, g)
     if g := groups.get("skipped"):
         out["skipped"] = [p.name for p in g]
     return out
@@ -118,6 +128,10 @@ def export(conn, town, kind: str, out_dir: Path, *, meeting_ids=None, doc_ids=No
         from .ai import roadmap
 
         res = roadmap.export_roadmaps(conn, town.slug, out_dir, topic_ids=topic_ids, redo=redo, limit=limit)
+    elif kind == "story":
+        from .ai import story
+
+        res = story.export_stories(conn, town.slug, out_dir, topic_ids=topic_ids, redo=redo, limit=limit)
     else:
         raise ValueError(f"kind must be one of {', '.join(KINDS)}")
     files = sorted(p.name for p in out_dir.glob("*-in-*")) if out_dir.exists() else []

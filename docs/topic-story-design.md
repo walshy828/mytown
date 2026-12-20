@@ -1,6 +1,6 @@
 # Topic pages that tell the story: latest, where everyone stands, how we got here
 
-Proposal, 2026-12-20. ROADMAP §20. Built: step 1 (the reorder with today's data, `web/src/lib/topic-story.ts`) and step 2 (discussion notes, `worker/towndigest/ai/discussion.py`). Worked example: `fy28-town-budget`
+Proposal, 2026-12-20. ROADMAP §20. Built: step 1 (the reorder with today's data, `web/src/lib/topic-story.ts`), step 2 (discussion notes, `worker/towndigest/ai/discussion.py`) and the story pass (`worker/towndigest/ai/story.py`, first run on FY28 2026-12-20). Worked example: `fy28-town-budget`
 ("FY28 town budget and a likely Proposition 2½ override").
 
 ---
@@ -230,6 +230,10 @@ The validator checks: every item id exists and belongs to the topic; each `for` 
 existing sentence-cites rule); chapters don't overlap and cover the first to the last item; `stances` with a vote match
 the parsed `decision.vote`. The deterministic stances from 3.1 are merged in first, and the writer fills only what the
 votes don't say ("expects to need an override, no vote").
+
+**Built 2026-12-20** as above, with two changes from this sketch: `stances` are drawn as one row per board (a board ×
+proposal grid is nearly empty when each department stands on its own budget), and `issues[].points` carry `option`,
+`side` and `who` in one list. The deterministic stances from 3.1 are not merged in yet; the writer reads the votes.
 
 The gate is the dossier gate (`dossier_gate`): Five topics, a new meeting item, an editor addition. The `latest` block
 is cheap to redo, so it can refresh on any new item without rewriting the chapters.

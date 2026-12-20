@@ -108,6 +108,19 @@ The few stages a topic goes through to its decision, drawn as a rail of dots on 
   says it took place.
 - When the topic has a next deadline today or later, one stage carries exactly its date.
 
+### Topic story (Pass S) → `story-out-<id>.json`
+The topic page's story (`ai/story.py`, docs/topic-story-design.md §3.3): The latest, what's driving it, the choices on
+the table, where everyone stands, how positions moved, and how we got here in chapters. Told forwards from the record.
+- Every entry cites refs from the record (`mi:<meeting>:<item>`, `doc:<id>:<page>`). Figures only as printed in what it cites.
+- Choices (`issues`): plain questions, 2-4 short option names, the strongest points for and against each, each from
+  the discussion notes or a document page, with who made it as a role ("Fire Chief", "a Select Board member"). Balanced:
+  give each side's best case in its own terms; no side is "right". Consensus from votes first, then the notes.
+- Stances: only a recorded vote makes a stance recommended / approved / opposed, and the count is copied as printed.
+  A split vote is news; say so.
+- Shifts: a position that moved, with the reason the record gives ("not stated" when it gives none).
+- Chapters: 2-6, oldest first, 2-4 sentences, no overlap. They tell the past; the roadmap tells the process.
+- Residents are "Resident", never named.
+
 ### Meeting headline (Pass H) → `MeetingSummary.news_headline`, back-fill `headlines-out-NNN.json`
 The title of the meeting's story on the Headlines page and of its meeting page. Written with each new summary; older
 summaries get one from the headline pass, which reads only the stored summary (`ai/headlines.py`).

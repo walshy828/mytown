@@ -6,6 +6,8 @@ import { SearchBox } from "@/components/search-box";
 import { EditorNote, HeatBadge, ScoreHelp, ScoreWorking, Sparkline, TrendTag } from "@/components/priority";
 import { nextStep, shortDecider } from "@/components/topic-bits";
 import { AreaMark, BodyIcon, BodyName, GoalTag, Icon, StatusPill, VoteDots } from "@/components/visual";
+import { StanceGridView, StoryChapters, StoryDrivers, StoryIssues, StoryLatestList } from "@/components/topic-story";
+import { newerThanStory } from "@/lib/story";
 import { byDocument, ENTRY_KIND, type EntryStep, isMilestone, latestEntries, numberThreads, stepFor } from "@/lib/topic-story";
 import type { IconName } from "@/lib/visual";
 import { Badge, CATEGORY, fmtDate, Loading, Section, usd } from "@/components/ui";
@@ -115,6 +117,10 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
     // What kind of step each entry was (vote, presentation, ...), from the meeting item behind it.
     .map((e) => ({ ...e, step: e.added ? null : stepFor(e, t.items) }));
   const latest = latestEntries(fullTimeline, t.items);
+  // The story pass (lib/story.ts), when written: it replaces the rule-picked latest, adds the choices and stances.
+  const story = data.story?.latest?.length ? data.story : null;
+  const newer = story ? newerThanStory(story, t.items) : [];
+  const hasLatest = !!story || latest.entries.length > 0;
   const milestones = fullTimeline.filter((e) => isMilestone(e.step?.kind ?? null)).length;
   const from =`/topics/${encodeURIComponent(topicId)}`;
   const ctx = await sourceCtx(data.sources, from);
@@ -278,7 +284,17 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
       {/* The latest + what happens next. Without dated entries, the definition takes the left column instead. */}
       <section className="grid gap-4 lg:grid-cols-[1fr_20rem]">
         <div className="rounded-2xl border border-stone-200 bg-white p-5 md:p-6">
-          {latest.entries.length > 0 ? (
+          {story ? (
+            <>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">The latest</p>
+              <StoryLatestList story={story} newer={newer} />
+              <StoryDrivers story={story} />
+              <p className="mt-4 flex flex-wrap gap-x-4 text-sm">
+                {story.issues.length > 0 && <a href="#decided" className="text-[var(--brand)] hover:underline">What&apos;s being decided →</a>}
+                <a href="#timeline" className="text-[var(--brand)] hover:underline">How we got here →</a>
+              </p>
+            </>
+          ) : latest.entries.length > 0 ? (
             <>
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">The latest{latest.since ? ` · since ${fmtDate(latest.since, { month: "short", day: "numeric" })}` : ""}</p>
               <ul className="mt-3 space-y-3">
@@ -323,7 +339,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
       </section>
 
       {/* What this is: folded under the latest, since a returning reader knows it */}
-      {latest.entries.length > 0 && (data.what_it_is || t.topic?.brief) && (
+      {hasLatest && (data.what_it_is || t.topic?.brief) && (
         <details className="group rounded-2xl border border-stone-200 bg-white px-5 py-4 md:px-6">
           <summary className="flex cursor-pointer list-none items-center gap-2 font-medium text-stone-800 [&::-webkit-details-marker]:hidden">
             <Icon name="ChevronRight" size={16} className="transition-transform group-open:rotate-90" />
@@ -345,6 +361,8 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
 
       <SectionNav items={[
         ...(path.length > 0 || data.who_decides ? [{ id: "path", label: "Decision path" }] : []),
+        ...(story?.issues.length ? [{ id: "decided", label: "Being decided" }] : []),
+        ...(story?.stances.length ? [{ id: "stands", label: "Where everyone stands" }] : []),
         ...(comingUp.length + lately.length > 0 ? [{ id: "coming-up", label: "Coming up" }] : []),
         ...(risks.length + opps.length + questions.length > 0 ? [{ id: "outlook", label: "Risks and questions" }] : []),
         ...(gaps.length > 0 ? [{ id: "unanswered", label: "Unanswered" }] : []),
@@ -424,6 +442,19 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
         </Section>
       )}
 
+      {story && story.issues.length > 0 && (
+        <Section title="What's being decided" id="decided">
+          <p className="-mt-1 mb-3 text-sm text-stone-600">The choices on the table, the strongest points made for and against each, and where boards agree. From meeting records and what was said at the meetings.</p>
+          <StoryIssues story={story} research={research} />
+        </Section>
+      )}
+
+      {story && story.stances.length > 0 && (
+        <Section title="Where everyone stands" id="stands">
+          <StanceGridView story={story} research={research} />
+        </Section>
+      )}
+
       {comingUp.length + lately.length > 0 && (
         <Section title={comingUp.length ? "Coming up on agendas" : "Across boards"} id="coming-up">
           {comingUp.length > 0 ? <ComingUp items={comingUp} today={todayIso} />
@@ -462,6 +493,10 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
             <Tile label={`Where (${s.bodies.length} board${s.bodies.length === 1 ? "" : "s"})`}><BodyBars bodies={s.bodies} /></Tile>
           </div>
         )}
+        {story && story.chapters.length > 0 && (
+          <div className="mb-6"><StoryChapters story={story} research={research} stageLabels={(roadmap?.stages ?? []).map((x) => x.label)} /></div>
+        )}
+        {story && <h3 className="mb-2 font-semibold text-stone-900">Every step, meeting by meeting</h3>}
         <TimelineLanes events={fullTimeline.map((e, i) => ({ date: e.date, body: e.body, entry: e.entry, anchor: `tl-${i}` }))} />
         <p className="mb-4 text-sm text-stone-600">
           Every meeting step on this topic, newest first{milestones > 0 ? <>. <span className="font-medium text-stone-800">{milestones} {milestones === 1 ? "vote or decision" : "votes and decisions"}</span> in bold</> : ""}.

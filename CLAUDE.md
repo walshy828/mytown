@@ -115,6 +115,21 @@ Transcript text for the model (`clean.clean_transcript`) also drops speech noise
 "you know," / "I mean," as fillers) and writes a speaker's name only when the speaker changes; "Okay." / "Correct." /
 "uh-huh" stay (they can be agreement). Stored text and hashes stay raw.
 
+## Topic story (Pass S): the story told forwards
+
+`worker/towndigest/ai/story.py` → `topics.data.story` (no migration): `latest` (2-4, newest first), `drivers`, `issues`
+(choices on the table: options, points for / against with who said them, agreement, consensus, still open), `stances`
+(body × proposal, with the vote when there was one), `shifts` (a position that moved, cites the before and after item)
+and `chapters` (2-6, the past). Input: the topic's meeting items oldest first with their discussion notes (Pass N),
+the roadmap, key numbers and document pages. `towndigest topics export --town X --story DIR [--topic ID] [--redo]` →
+`town-writer` (Sonnet) writes `story-out-<topic>.json`, `topics validate` (refs `mi:` / `doc:` exist, figures printed in
+what's cited, a stance's vote matches the record, points cite an item with notes or a document page, chapters run
+forwards) → `topics import`. Dossier imports keep it; `by = 'human'` is never overwritten. Without `--topic`, export
+picks topics with no story or new evidence since it was written. The topic page (`components/topic-story.tsx`,
+`lib/story.ts`) uses it for The latest (+ items newer than it, marked New), What's driving it, What's being decided,
+Where everyone stands and the chapters atop How we got here; without one it falls back to the rule-picked latest.
+Not yet: a nightly step, and a cheaper refresh of `latest` alone.
+
 ## Headlines, the Calendar and meeting headlines (Pass H)
 
 - Every meeting summary carries `news_headline`: a 6-14 word newspaper headline for the Headlines page and the meeting

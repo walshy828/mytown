@@ -1,3 +1,4 @@
+import type { Story } from "@/lib/story";
 import type { Roadmap } from "./decision-path";
 import type { TopicSource } from "./sentence-cites";
 import "server-only";
@@ -113,6 +114,7 @@ export type TopicDetail = {
     open_questions?: string[]; risks?: string[]; opportunities?: string[];
     /** Where each sentence comes from (dossier pass `sources`). */ sources?: TopicSource[];
     /** The stages to its decision (roadmap pass); Home's Five card and the topic page draw it. */ roadmap?: Roadmap | null;
+    /** The story told forwards (story pass, lib/story.ts): latest, drivers, choices, stances, chapters. */ story?: Story | null;
   };
 };
 
