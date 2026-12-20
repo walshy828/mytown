@@ -35,6 +35,10 @@ the Mac pulls the job, runs on Apple GPU, matches speakers, and pushes the resul
 # List eligible meetings on the server:
 tools/mac-transcribe/mac-transcribe --server http://homelab:8077 --list --since 2026-12-01
 
+# Only meetings an editor flagged on the meeting page (add --no-push to review them in Admin → Transcripts first):
+tools/mac-transcribe/mac-transcribe --server http://homelab:8077 --flagged --list
+tools/mac-transcribe/mac-transcribe --server http://homelab:8077 --flagged --no-push
+
 # Pick interactively (or pass --meeting 1599): pulls bundle -> GPU transcribe -> match -> pushes back + summarizes:
 tools/mac-transcribe/mac-transcribe --server http://homelab:8077 --pick
 ```

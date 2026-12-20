@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ItemRow } from "@/lib/dashboard";
-import { CONSENSUS, refHref, STANCE, type Story, type StoryIssue, type StoryShift, type StoryStance } from "@/lib/story";
+import { CONSENSUS, itemRef, refHref, STANCE, type Story, type StoryIssue, type StoryShift, type StoryStance } from "@/lib/story";
 import { fmtDate } from "./ui";
 import { More } from "./more";
 import { BodyIcon, BodyName, Icon, Legend, StatusPill, VoteDots } from "./visual";
@@ -35,7 +35,7 @@ function Refs({ refs, max = 3 }: { refs: string[]; max?: number }) {
 export function StoryLatestList({ story, newer }: { story: Story; newer: ItemRow[] }) {
   const rows = [
     ...newer.map((r) => ({ date: r.meeting_date, body: r.board, text: r.item.title + (r.item.summary ? `: ${r.item.summary}` : ""),
-      items: [`mi:${r.meeting_id}:${r.idx ?? 0}`], fresh: true })),
+      items: [itemRef(r)], fresh: true })),
     ...story.latest.map((l) => ({ ...l, fresh: false })),
   ];
   return (

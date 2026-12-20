@@ -39,6 +39,8 @@ export default function MeetingPage({ params, searchParams }: PageProps<"/meetin
 
 import { WhoIsSpeaking } from "@/components/meeting-time";
 import { SpeakerEditor, type EditableSpeaker } from "@/components/speaker-editor";
+import { FlagTranscript } from "@/components/flag-transcript";
+import { isFlagged } from "@/lib/transcripts-admin";
 import { getSpeakerEdits, type SpeakerEdit, type SpeakerFix } from "@/lib/speaker-edits";
 import { getTownMeetingOn, type TownMeeting } from "@/lib/town-meeting";
 import { TownMeetingView } from "@/components/town-meeting";
@@ -71,7 +73,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
   const before = STAGE[stage].before;
   const preview = pv?.preview ?? null;
   const topicIds = [...(preview?.items.map((i) => i.topic_id) ?? []), ...(ai?.summary.items.filter((i) => !i.editor_removed).map((i) => i.topic_id) ?? [])];
-  const [corrections, speakerEdits, topics, aliases, near, open, discussions] = await Promise.all([
+  const [corrections, speakerEdits, topics, aliases, near, open, discussions, flagged] = await Promise.all([
     editor ? getMeetingCorrections(id) : Promise.resolve([] as Correction[]),
     editing ? getSpeakerEdits(id) : Promise.resolve([] as SpeakerEdit[]),
     getMeetingTopics(id, m.meeting_date, topicIds, m.board),
@@ -79,6 +81,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
     getBoardNeighbors(id, m.board, m.meeting_date),
     stage === "planning" ? getBoardOpenItems(m.board, m.meeting_date) : Promise.resolve([]),
     ai ? getItemDiscussions(id, ai.summary.items.map((it) => it.title)) : Promise.resolve({}),
+    editor ? isFlagged(id) : Promise.resolve(false),
   ]);
   // Every board's activity on these topics, 90 days back and three weeks ahead (Elsewhere chips, Connections grid).
   const activity = await getTopicActivity(topics.map((t) => t.topic_id), shiftDay(m.meeting_date, -90), shiftDay(m.meeting_date, 21), id);
@@ -95,6 +98,9 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
   // YouTube captions that an enhanced (Whisper) transcript replaced are kept in the database but not shown
   const transcripts = m.docs.filter((d) => d.kind === "transcript" && !d.meta?.superseded_by);
   const others = m.docs.filter((d) => d.kind !== "transcript");
+  // An editor can flag a meeting for an enhanced transcript while it only has YouTube captions (Admin → Transcripts)
+  const canEnhance = m.docs.some((d) => d.kind === "transcript" && d.meta?.video_id && d.meta?.caption_kind !== "whisper")
+    && !m.docs.some((d) => d.kind === "transcript" && d.meta?.caption_kind === "whisper");
   const agendaDoc = m.docs.find((d) => d.kind === "agenda") ?? null;
   const packet = m.docs.find((d) => d.kind === "packet") ?? null;
   const backTo = `from=${encodeURIComponent(`/meetings/${m.id}`)}`;
@@ -235,6 +241,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
                 <Icon name="Video" size={15} className="text-stone-500" />Video{m.video_urls.length > 1 ? ` ${i + 1}` : ""}
               </a>
             ))}
+            {editor && canEnhance && <FlagTranscript meetingId={m.id} flagged={flagged} />}
             {editor && (ai || diarized) && !before && (
               <Link href={`/meetings/${id}${editing ? "" : "?edit=1"}`} title="Only editors see this"
                 className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-stone-400 bg-stone-50 px-2.5 py-1 font-medium text-stone-800 hover:bg-white">

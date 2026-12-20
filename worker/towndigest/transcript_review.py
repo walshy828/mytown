@@ -1,0 +1,194 @@
+"""Review an enhanced transcript's speakers before it is imported (Admin → Transcripts).
+
+The Mac tool writes `transcribe-out-<meeting>-<video>.json` (and a `names-<meeting>-<video>.json` template) into a folder
+under DATA_DIR/enhanced-transcripts/. The admin page lists those files, shows each speaker's turns beside the meeting video,
+and an editor puts names (and roles) in the names file; Import then does what
+`towndigest transcribe --import FILE --names NAMES` does.
+
+Only files under DATA_DIR/enhanced-transcripts/ that are named transcribe-out-<meeting>-<video>.json are ever read or
+written; the web app passes the path relative to that folder.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import tempfile
+from pathlib import Path
+
+from . import enhanced_transcripts as et
+from . import speaker_roles
+from .speaker_edits import NAME_MAX, ROLE_MAX, _NAME_OK
+
+_OUT = re.compile(r"^transcribe-out-(\d+)-([\w-]{6,20})\.json$")
+TURN_GAP = 2.0            # seconds of another voice (or silence) that ends a turn
+SNIPPET = 220
+_cache: dict[str, tuple[float, dict]] = {}
+
+
+def _root(data_dir: Path) -> Path:
+    return data_dir / "enhanced-transcripts"
+
+
+def resolve(data_dir: Path, rel: str) -> Path:
+    """The output file a relative path names, or ValueError. No path may leave the enhanced-transcripts folder."""
+    root = _root(data_dir).resolve()
+    p = (root / rel).resolve()
+    if root not in p.parents or not _OUT.match(p.name) or not p.is_file():
+        raise ValueError("not a transcribe-out file in the enhanced-transcripts folder")
+    return p
+
+
+def names_path(out_path: Path) -> Path:
+    m = _OUT.match(out_path.name)
+    return out_path.with_name(f"names-{m[1]}-{m[2]}.json")
+
+
+def read_names(out_path: Path) -> dict:
+    p = names_path(out_path)
+    if not p.exists():
+        return {}
+    try:
+        d = json.loads(p.read_text())
+    except json.JSONDecodeError as e:
+        raise ValueError(f"{p.name} is not valid JSON: {e}") from e
+    if not isinstance(d, dict):
+        raise ValueError(f"{p.name} must be an object of SPEAKER_xx entries")
+    return d
+
+
+def _turns(segments: list[dict]) -> list[list]:
+    """Consecutive segments of one voice joined into turns: [speaker, start_s, end_s, text]."""
+    out: list[list] = []
+    for s in segments:
+        spk = s.get("spk") or ""
+        if out and out[-1][0] == spk and s["s"] - out[-1][2] <= TURN_GAP:
+            out[-1][2] = max(out[-1][2], s.get("e", s["s"]))
+            out[-1][3] += " " + s["text"].strip()
+        else:
+            out.append([spk, s["s"], s.get("e", s["s"]), s["text"].strip()])
+    for t in out:
+        t[1], t[2] = round(t[1], 1), round(t[2], 1)
+        if len(t[3]) > SNIPPET:
+            t[3] = t[3][:SNIPPET].rsplit(" ", 1)[0] + "…"
+    return out
+
+
+def _load(path: Path) -> dict:
+    """The slim view of one output file (its words and voice embeddings are dropped), cached until the file changes."""
+    key, mtime = str(path), path.stat().st_mtime
+    hit = _cache.get(key)
+    if hit and hit[0] == mtime:
+        return hit[1]
+    out = et.load_out(path)
+    slim = {
+        "meeting_id": out["meeting_id"], "video_id": out["video_id"], "board": out.get("board"), "date": out.get("date"),
+        "duration_s": out.get("duration_s"), "created": out.get("created"),
+        "diarized": bool(out["engine"].get("diarizer")),
+        "speakers": out.get("speakers") or {}, "hints": out.get("speaker_hints") or {},
+        "turns": _turns(out["segments"]),
+    }
+    _cache[key] = (mtime, slim)
+    return slim
+
+
+def _state(conn, town_slug: str, slim: dict) -> str:
+    d = conn.execute("SELECT meta->>'created' AS created FROM documents WHERE town_slug=%s AND external_key=%s",
+                     (town_slug, f"whisper:{slim['video_id']}")).fetchone()
+    if not d:
+        return "new"
+    return "imported" if d["created"] == slim["created"] else "newer"     # newer: a re-run since the last import
+
+
+def list_outputs(conn, town_slug: str, data_dir: Path) -> list[dict]:
+    root = _root(data_dir)
+    rows = []
+    for p in sorted(root.rglob("transcribe-out-*.json"), key=lambda x: x.stat().st_mtime, reverse=True):
+        if "work" in p.relative_to(root).parts or not _OUT.match(p.name):
+            continue
+        try:
+            slim = _load(p)
+            names = read_names(p)
+        except ValueError as e:
+            rows.append({"file": str(p.relative_to(root)), "error": str(e)})
+            continue
+        spk = slim["speakers"]
+        named = [k for k in spk if speaker_roles.entry_name(names.get(k))]
+        m = conn.execute("SELECT id FROM meetings WHERE id=%s AND town_slug=%s", (slim["meeting_id"], town_slug)).fetchone()
+        if not m:
+            continue
+        unnamed_s = sum((spk[k].get("seconds") or 0) for k in spk if k not in named)
+        rows.append({
+            "file": str(p.relative_to(root)), "meeting_id": slim["meeting_id"], "video_id": slim["video_id"],
+            "board": slim["board"], "date": slim["date"], "duration_s": slim["duration_s"],
+            "speakers": len(spk), "named": len(named), "unnamed_s": round(unnamed_s),
+            "state": _state(conn, town_slug, slim), "modified": p.stat().st_mtime,
+        })
+    return rows
+
+
+def review(conn, town_slug: str, data_dir: Path, rel: str) -> dict:
+    """Everything the review page needs: each speaker (talk time, turns, hints, name now) and every turn."""
+    p = resolve(data_dir, rel)
+    slim = _load(p)
+    names = read_names(p)
+    order = sorted(slim["speakers"].items(), key=lambda kv: -(kv[1].get("seconds") or 0))
+    speakers = []
+    for spk, st in order:
+        v = names.get(spk)
+        speakers.append({
+            "id": spk, "seconds": st.get("seconds") or 0, "turns": st.get("turns") or 0, "first_s": st.get("first_s") or 0,
+            "name": speaker_roles.entry_name(v) or None,
+            "role": v.get("role") if isinstance(v, dict) else None,
+            "role_kind": v.get("role_kind") if isinstance(v, dict) else None,
+            "hints": slim["hints"].get(spk),
+        })
+    return {"file": rel, "meeting_id": slim["meeting_id"], "video_id": slim["video_id"], "board": slim["board"],
+            "date": slim["date"], "duration_s": slim["duration_s"], "diarized": slim["diarized"],
+            "state": _state(conn, town_slug, slim), "names_file": names_path(p).name, "speakers": speakers,
+            "turns": slim["turns"]}
+
+
+def save_name(data_dir: Path, body: dict) -> dict:
+    """Put one speaker's name (and optional role) in the names file beside the output; "" = not identified."""
+    p = resolve(data_dir, str(body.get("file") or ""))
+    slim = _load(p)
+    spk = str(body.get("speaker") or "")
+    if spk not in slim["speakers"]:
+        raise ValueError(f"{spk} is not a speaker in this recording")
+    name = re.sub(r"\s+", " ", str(body.get("name") or "")).strip()
+    role = re.sub(r"\s+", " ", str(body.get("role") or "")).strip()
+    kind = str(body.get("role_kind") or "") or None
+    if len(name) > NAME_MAX or (name and not _NAME_OK.match(name)):
+        raise ValueError(f"a name is letters, spaces, hyphens and apostrophes, at most {NAME_MAX} characters")
+    if "(" in name:
+        raise ValueError("put the role in the role field, not in brackets after the name")
+    if len(role) > ROLE_MAX:
+        raise ValueError(f"a role is at most {ROLE_MAX} characters")
+    if role and kind not in speaker_roles.ROLE_KINDS:
+        raise ValueError(f"role kind must be one of {', '.join(speaker_roles.ROLE_KINDS)}")
+    names = read_names(p)
+    for k in slim["speakers"]:
+        names.setdefault(k, "")                  # a complete file, like the template the Mac tool writes
+    names[spk] = {"name": name, "role": role, "role_kind": kind, "role_source": "editor"} if role and name else name
+    problems = speaker_roles.check_names(names)
+    if problems:
+        raise ValueError("; ".join(problems))
+    dest = names_path(p)
+    fd, tmp = tempfile.mkstemp(dir=dest.parent, prefix=".names-", suffix=".tmp")
+    with os.fdopen(fd, "w") as f:
+        json.dump(dict(sorted(names.items())), f, indent=2)
+    os.replace(tmp, dest)
+    return {"file": str(body["file"]), "speaker": spk, "name": name or None, "names_file": dest.name,
+            "named": sum(1 for v in names.values() if speaker_roles.entry_name(v))}
+
+
+def import_file(conn, town_slug: str, data_dir: Path, body: dict) -> dict:
+    """Import the output with its names file (blank entries are left out so they never wipe a name set elsewhere)."""
+    p = resolve(data_dir, str(body.get("file") or ""))
+    names = {k: v for k, v in read_names(p).items() if speaker_roles.entry_name(v)}
+    res = et.import_outputs(conn, town_slug, data_dir, [p], names=names or None)
+    if res["rejected"]:
+        raise ValueError("; ".join(res["rejected"]))
+    done = res["imported"][0]
+    return {**done, "named": len(names)}

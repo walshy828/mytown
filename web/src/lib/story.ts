@@ -50,6 +50,9 @@ export const CONSENSUS: Record<Consensus, { kind: StatusKind; word: string }> = 
   unclear: { kind: "quiet", word: "Unclear" },
 };
 
+/** A topic item's ref ('mi:<meeting>:<index>'): topic pages carry the index in `ref`, other lists in `idx`. */
+export const itemRef = (r: ItemRow) => r.ref ?? `mi:${r.meeting_id}:${r.idx ?? 0}`;
+
 /** Every ref the story cites, in any section. */
 export function storyRefs(story: Story): Set<string> {
   return new Set([
@@ -64,7 +67,7 @@ export function newerThanStory(story: Story, items: ItemRow[], max = 3): ItemRow
   const newest = story.latest.reduce((m, l) => (l.date > m ? l.date : m), "");
   const cited = storyRefs(story);
   return items
-    .filter((r) => r.meeting_date > newest && !cited.has(`mi:${r.meeting_id}:${r.idx ?? ""}`))
+    .filter((r) => r.meeting_date > newest && !cited.has(itemRef(r)))
     .sort((a, b) => b.meeting_date.localeCompare(a.meeting_date) || a.priority - b.priority)
     .slice(0, max);
 }

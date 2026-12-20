@@ -21,6 +21,8 @@
        header x-api-token: WORKER_API_TOKEN      -> 202 {"started": true}
   GET  /transcribe/candidates?town=<slug>[&board=...&since=YYYY-MM-DD&redo=1]
   GET  /transcribe/job?town=<slug>&meeting=<id>[&redo=1]   -> self-contained v2 job bundle(s) for tools/mac-transcribe
+  GET  /transcribe/outputs?town=<slug>                      -> transcribe-out files waiting under data/enhanced-transcripts (review page)
+  GET  /transcribe/output?town=<slug>&file=<relative path> -> one file's speakers, hints, names and turns
   POST /transcribe/import?town=<slug>[&summarize=1]        -> store transcribe-out (+ optional names, hints), gzip supported
 
 /upload saves a Municipal Databank export into the town inbox (the web container has no data volume)
@@ -73,6 +75,8 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
                 return self._schedules(u, None)
             if u.path in ("/transcribe/candidates", "/transcribe/job"):
                 return self._transcribe_get(u)
+            if u.path in ("/transcribe/outputs", "/transcribe/output"):
+                return self._transcribe_review_get(u)
             if u.path == "/health":
                 from . import schedules
                 self._json(200, {"ok": True, "towns": list(towns), "instance": schedules.instance_name(),
@@ -353,6 +357,28 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
                         out = (speaker_edits.save(conn, town.slug, settings.data_dir, body, author=who)
                                if action == "speaker_save"
                                else speaker_edits.undo(conn, town.slug, settings.data_dir, int(body.get("id", 0)), by=who))
+                    elif action in ("transcribe_flag", "transcribe_unflag"):
+                        from . import enhanced_transcripts as et
+
+                        mid = int(body.get("meeting_id", 0))
+                        out = (et.flag(conn, town.slug, mid, author=str(body.get("author") or ""), note=body.get("note"))
+                               if action == "transcribe_flag" else et.unflag(conn, town.slug, mid))
+                    elif action == "transcribe_names_save":
+                        from . import transcript_review
+
+                        out = transcript_review.save_name(settings.data_dir, body)
+                    elif action == "transcribe_import":
+                        from . import transcript_review
+                        from .enrich import EnrichRunning, start_in_background
+
+                        out = transcript_review.import_file(conn, town.slug, settings.data_dir, body)
+                        out["enrich_started"] = False
+                        if body.get("summarize"):
+                            try:
+                                start_in_background(settings, town, steps=["summaries", "match"], trigger="transcribe")
+                                out["enrich_started"] = True
+                            except EnrichRunning:
+                                pass
                     elif action == "radar":
                         from . import radar
 
@@ -371,7 +397,7 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
 
                         out = curation.revoke(conn, town.slug, int(body.get("id", 0)), by=str(body.get("author") or ""))
                     else:
-                        return self._json(400, {"error": "action must be create, update, merge, decide, area, area_delete, confirm_grouping, sync, match, curate, uncurate, content_save, content_archive, correction_save, correction_revoke, speaker_save, speaker_undo or radar"})
+                        return self._json(400, {"error": "action must be create, update, merge, decide, area, area_delete, confirm_grouping, sync, match, curate, uncurate, content_save, content_archive, correction_save, correction_revoke, speaker_save, speaker_undo, transcribe_flag, transcribe_unflag, transcribe_names_save, transcribe_import or radar"})
             except (ValueError, json.JSONDecodeError) as e:   # TopicError is a ValueError
                 return self._json(400, {"error": str(e)})
             except Exception as e:  # noqa: BLE001
@@ -410,9 +436,11 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
                 return self._json(400, {"error": str(e)})
             boards = [x for x in qs.get("board", []) if x] or None
             redo = q.get("redo") == "1"
+            flagged = q.get("flagged") == "1"
             with db.connect(settings.database_url) as conn:
                 if u.path == "/transcribe/candidates":
-                    rows = et.candidates(conn, town.slug, meeting_ids=mids or None, boards=boards, since=since, redo=redo)
+                    rows = et.candidates(conn, town.slug, meeting_ids=mids or None, boards=boards, since=since, redo=redo,
+                                         flagged_only=flagged)
                     return self._json(200, {
                         "town": town.slug,
                         "candidates": [{
@@ -420,13 +448,32 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
                             "board": r["board"], "board_slug": r["board_slug"],
                             "video_id": r["meta"]["video_id"], "title": r["title"],
                             "duration_s": r["meta"].get("duration_s"), "enhanced": r["enhanced"],
+                            "flagged": r["flagged"],
                         } for r in rows],
                     })
-                if not (mids or boards):
-                    return self._json(400, {"error": "meeting or board parameter is required"})
+                if not (mids or boards or flagged):
+                    return self._json(400, {"error": "meeting, board or flagged parameter is required"})
                 jobs = et.build_jobs(conn, town.slug, town.name, settings.towns_dir,
-                                     meeting_ids=mids or None, boards=boards, since=since, redo=redo)
+                                     meeting_ids=mids or None, boards=boards, since=since, redo=redo, flagged_only=flagged)
                 return self._json(200, {"town": town.slug, "jobs": jobs})
+
+        def _transcribe_review_get(self, u):
+            from . import db, transcript_review as tr
+
+            token = self.headers.get("x-api-token", "")
+            if not settings.worker_api_token or not hmac.compare_digest(token, settings.worker_api_token):
+                return self._json(401, {"error": "bad or missing x-api-token"})
+            q = {k: v[0] for k, v in parse_qs(u.query).items()}
+            town = towns.get(q.get("town", ""))
+            if town is None:
+                return self._json(400, {"error": f"unknown town; one of {list(towns)}"})
+            try:
+                with db.connect(settings.database_url) as conn:
+                    if u.path == "/transcribe/outputs":
+                        return self._json(200, {"outputs": tr.list_outputs(conn, town.slug, settings.data_dir)})
+                    return self._json(200, tr.review(conn, town.slug, settings.data_dir, q.get("file", "")))
+            except ValueError as e:
+                return self._json(400, {"error": str(e)})
 
         def _transcribe_import(self, town, q):
             from . import db, enhanced_transcripts as et

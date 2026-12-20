@@ -372,7 +372,7 @@ def _print_candidates(cands: list[dict]) -> None:
         return
     for i, c in enumerate(cands, 1):
         hrs = (c.get("duration_s") or 0) / 3600
-        tag = " [enhanced]" if c.get("enhanced") else ""
+        tag = (" [enhanced]" if c.get("enhanced") else "") + (" [flagged]" if c.get("flagged") else "")
         print(f"  {i:>2}) {c['meeting_id']:>5}  {c['date']}  {c['board_slug']:22} {hrs:4.1f}h  {c['video_id']}{tag}  {c['title']}")
 
 
@@ -399,6 +399,9 @@ def main() -> int:
     ap.add_argument("--board", action="append", default=[], help="with --server: board slug to pull (repeatable)")
     ap.add_argument("--since", help="with --server: meetings on or after YYYY-MM-DD")
     ap.add_argument("--redo", action="store_true", help="with --server: include meetings already enhanced")
+    ap.add_argument("--flagged", action="store_true",
+                    help="with --server: only meetings flagged for an enhanced transcript on the meeting page "
+                         "(without --list or --pick, pulls and transcribes all of them)")
     ap.add_argument("--no-push", action="store_true", help="with --server: keep output locally instead of pushing back")
     ap.add_argument("--no-summarize", action="store_true", help="with --server: skip triggering re-summarize after push")
     a = ap.parse_args()
@@ -420,11 +423,12 @@ def main() -> int:
             raise SystemExit("--server requires --token or WORKER_API_TOKEN in .env")
         if a.list:
             cands = spk_mod.fetch_candidates(server, token, town, meetings=a.meeting or None,
-                                             boards=a.board or None, since=a.since, redo=a.redo)
+                                             boards=a.board or None, since=a.since, redo=a.redo, flagged=a.flagged)
             _print_candidates(cands)
             return 0
-        if a.pick or (not job_paths and not a.meeting and not a.board):
-            cands = spk_mod.fetch_candidates(server, token, town, boards=a.board or None, since=a.since, redo=a.redo)
+        if a.pick or (not job_paths and not a.meeting and not a.board and not a.flagged):
+            cands = spk_mod.fetch_candidates(server, token, town, boards=a.board or None, since=a.since, redo=a.redo,
+                                             flagged=a.flagged)
             _print_candidates(cands)
             if not cands:
                 return 0
@@ -441,7 +445,7 @@ def main() -> int:
         if not job_paths:
             dest_dir = a.out or (repo_root / "data" / "enhanced-transcripts" / "remote")
             job_paths = spk_mod.fetch_jobs(server, token, town, dest_dir, meetings=a.meeting or None,
-                                           boards=a.board or None, since=a.since, redo=a.redo)
+                                           boards=a.board or None, since=a.since, redo=a.redo, flagged=a.flagged)
             if not job_paths:
                 print("No jobs exported for those filters.")
                 return 0

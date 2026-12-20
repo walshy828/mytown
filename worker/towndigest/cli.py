@@ -158,6 +158,7 @@ def main(argv: list[str] | None = None) -> int:
     tr.add_argument("--board", action="append", default=[], help="only this board slug (repeatable), e.g. select-board")
     tr.add_argument("--since", help="meetings on or after this date (YYYY-MM-DD)")
     tr.add_argument("--redo", action="store_true", help="include videos that already have an enhanced transcript")
+    tr.add_argument("--flagged", action="store_true", help="only meetings an editor flagged on the meeting page")
     tr.add_argument("--compare", nargs="+", metavar="FILE", help="transcribe-out files to compare with the YouTube captions")
     tr.add_argument("--import", dest="imports", nargs="+", metavar="FILE", help="transcribe-out files to store")
     tr.add_argument("--names", metavar="FILE|DIR|auto", help='speaker names file, directory, or "auto" (reads names-<meeting>-<video>.json beside each output)')
@@ -642,20 +643,20 @@ def main(argv: list[str] | None = None) -> int:
                     return 2
                 if a.list:
                     rows = et.candidates(conn, town.slug, meeting_ids=a.meeting or None, boards=a.board or None,
-                                         since=date_or_none(a.since), redo=a.redo)
+                                         since=date_or_none(a.since), redo=a.redo, flagged_only=a.flagged)
                     out["candidates"] = [
                         f"{r['meeting_id']} {r['meeting_date']} {r['board_slug']} {r['meta']['video_id']} "
                         f"({(r['meta'].get('duration_s') or 0) / 3600:.1f} h)"
-                        + (" [enhanced]" if r["enhanced"] else "")
+                        + (" [enhanced]" if r["enhanced"] else "") + (" [flagged]" if r["flagged"] else "")
                         for r in rows
                     ]
                 if a.export:
-                    if not (a.meeting or a.board):
-                        print("transcribe --export needs --meeting ID or --board SLUG (start small)", file=sys.stderr)
+                    if not (a.meeting or a.board or a.flagged):
+                        print("transcribe --export needs --meeting ID, --board SLUG or --flagged (start small)", file=sys.stderr)
                         return 2
                     jobs = et.export_jobs(conn, town.slug, town.name, settings.towns_dir, Path(a.export),
                                           meeting_ids=a.meeting or None, boards=a.board or None,
-                                          since=date_or_none(a.since), redo=a.redo)
+                                          since=date_or_none(a.since), redo=a.redo, flagged_only=a.flagged)
                     out["exported"] = [f"{j['meeting_id']} {j['date']} {j['board']} {j['video_id']} "
                                        f"({(j['duration_s'] or 0) / 3600:.1f} h)" for j in jobs]
                 if a.imports:

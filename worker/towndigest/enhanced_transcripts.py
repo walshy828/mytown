@@ -54,6 +54,29 @@ thursday friday saturday sunday fy fiscal year room virtual-meetings
 NAME_RE = re.compile(r"\b([A-Z][a-zA-Z'’.-]+(?:\s+(?:[A-Z][a-zA-Z'’.-]+|of|de|van)){0,3})")
 
 
+# ---------------- the queue: meetings an editor flagged ----------------
+
+def flag(conn, town_slug: str, meeting_id: int, *, author: str, note: str | None = None) -> dict:
+    """Put a meeting in the enhanced-transcript queue (from the meeting page). Needs a YouTube transcript to work from."""
+    m = conn.execute("SELECT id FROM meetings WHERE id=%s AND town_slug=%s", (meeting_id, town_slug)).fetchone()
+    if not m:
+        raise ValueError(f"meeting {meeting_id} not found")
+    if not candidates(conn, town_slug, meeting_ids=[meeting_id], redo=True):
+        raise ValueError("this meeting has no video transcript to enhance")
+    note = (note or "").strip()[:300] or None
+    conn.execute("""INSERT INTO transcription_flags (meeting_id, town_slug, flagged_by, note) VALUES (%s,%s,%s,%s)
+                      ON CONFLICT (meeting_id) DO UPDATE SET flagged_by=EXCLUDED.flagged_by, note=EXCLUDED.note,
+                        flagged_at=now(), done_at=NULL""", (meeting_id, town_slug, author or "editor", note))
+    conn.commit()
+    return {"meeting_id": meeting_id, "flagged": True}
+
+
+def unflag(conn, town_slug: str, meeting_id: int) -> dict:
+    conn.execute("DELETE FROM transcription_flags WHERE meeting_id=%s AND town_slug=%s", (meeting_id, town_slug))
+    conn.commit()
+    return {"meeting_id": meeting_id, "flagged": False}
+
+
 # ---------------- export ----------------
 
 def _plain_name(name: str) -> str:
@@ -126,7 +149,8 @@ def build_prompt(town_name: str, board: str, when: date, people: list[dict], age
 
 
 def candidates(conn, town_slug: str, *, meeting_ids: list[int] | None = None, boards: list[str] | None = None,
-               since: date | None = None, redo: bool = False, include_body: bool = False) -> list[dict]:
+               since: date | None = None, redo: bool = False, include_body: bool = False,
+               flagged_only: bool = False) -> list[dict]:
     where = ["d.town_slug=%s", "d.kind='transcript'", "d.source_id<>%s", "d.meta ? 'video_id'"]
     args: list = [town_slug, SOURCE_ID]
     if meeting_ids:
@@ -138,6 +162,8 @@ def candidates(conn, town_slug: str, *, meeting_ids: list[int] | None = None, bo
     if since:
         where.append("m.meeting_date >= %s")
         args.append(since)
+    if flagged_only:
+        where.append("EXISTS (SELECT 1 FROM transcription_flags f WHERE f.meeting_id=d.meeting_id AND f.done_at IS NULL)")
     if not redo:
         where.append("""NOT EXISTS (SELECT 1 FROM documents e WHERE e.town_slug=d.town_slug
                           AND e.external_key = 'whisper:' || (d.meta->>'video_id'))""")
@@ -146,7 +172,9 @@ def candidates(conn, town_slug: str, *, meeting_ids: list[int] | None = None, bo
         f"""SELECT d.id AS doc_id, d.title, d.url, d.meta{body_col}, m.id AS meeting_id, m.meeting_date, m.board_id,
                    b.name AS board, b.slug AS board_slug,
                    EXISTS (SELECT 1 FROM documents e WHERE e.town_slug=d.town_slug
-                           AND e.external_key = 'whisper:' || (d.meta->>'video_id')) AS enhanced
+                           AND e.external_key = 'whisper:' || (d.meta->>'video_id')) AS enhanced,
+                   EXISTS (SELECT 1 FROM transcription_flags f WHERE f.meeting_id=d.meeting_id
+                           AND f.done_at IS NULL) AS flagged
               FROM documents d JOIN meetings m ON m.id=d.meeting_id JOIN boards b ON b.id=m.board_id
              WHERE {' AND '.join(where)} ORDER BY m.meeting_date DESC, d.id""", args).fetchall()
 
@@ -317,6 +345,7 @@ def import_one(conn, town_slug: str, data_dir: Path, out: dict, *, names: dict |
                      (Jsonb({"superseded_by": doc_id}), yt["id"]))
         conn.execute("DELETE FROM doc_chunks WHERE document_id=%s", (yt["id"],))   # search uses the new text
         conn.execute("DELETE FROM doc_chunk_state WHERE document_id=%s", (yt["id"],))
+    conn.execute("UPDATE transcription_flags SET done_at=now() WHERE meeting_id=%s AND done_at IS NULL", (mid,))
     conn.commit()
     from . import speaker_voices
     enrolled = speaker_voices.enroll(conn, town_slug, out, {k: v["name"] for k, v in labels.items()})

@@ -255,7 +255,17 @@ worker action `speaker_save` / `speaker_undo`, `worker/towndigest/speaker_edits.
 0045): it re-renders the transcript from its stored Whisper output, like `--import --names`. The meeting page shows them (Research: "Who's speaking" above the
 transcript, the role on each speaker's first line; Main voices; Who spoke: `speakerGroups` / `speakerRoles` in
 `web/src/lib/speaking.ts`). The summary input (API and agent hand-off) puts a SPEAKERS list with these roles above an
-enhanced transcript (`speaker_block` in `ai/summarize.py`); it is not in the input hash, so new roles don't redo a summary. Whole runbook: [docs/manual-processes.md](docs/manual-processes.md). Runbook: [tools/mac-transcribe/README.md](tools/mac-transcribe/README.md).
+enhanced transcript (`speaker_block` in `ai/summarize.py`); it is not in the input hash, so new roles don't redo a summary. **Flag, review, import in the app** (Admin → Transcripts, `/admin/transcripts`): an editor presses "Flag for enhanced transcript" on a
+meeting page (table `transcription_flags`, migration 0048; `et.flag` / `unflag`, worker actions `transcribe_flag` /
+`transcribe_unflag`). The Mac pulls the queue with `mac-transcribe --server URL --flagged` (`towndigest transcribe --list|--export
+--flagged` too); importing clears the flag. The admin page then lists every `transcribe-out-*.json` under
+`DATA_DIR/enhanced-transcripts/` (`worker/towndigest/transcript_review.py`, GET `/transcribe/outputs` and `/transcribe/output`).
+"Review speakers" (`/admin/transcripts/review?file=`) shows the meeting video (`MeetingVideo`) beside each voice: pick one to see
+every turn (click a time to play it), its voice-match / AI hints, and save a name and role into the names file beside the output
+(`transcribe_names_save`, same format as `names-<meeting>-<video>.json`). "Import transcript" (`transcribe_import`) is
+`transcribe --import FILE --names NAMES` (blank names left out, so they never wipe a name set on the meeting page) and can start
+the summaries step. After import, fix speakers on the meeting page (`?edit=1`) as before. Rebuild the worker and web images.
+Whole runbook: [docs/manual-processes.md](docs/manual-processes.md). Runbook: [tools/mac-transcribe/README.md](tools/mac-transcribe/README.md).
 
 ## Asking questions (MCP server)
 

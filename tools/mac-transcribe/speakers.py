@@ -551,6 +551,16 @@ def detect_ai_provider(preferred: str = "auto") -> str | None:
     return None
 
 
+def _ssl_context():
+    """python.org builds of Python ship no CA bundle; use certifi's when it is installed."""
+    import ssl
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except ImportError:
+        return None
+
+
 def _http_json(url: str, body: dict, headers: dict[str, str], timeout: int = 45) -> dict:
     req = urllib.request.Request(
         url,
@@ -558,7 +568,7 @@ def _http_json(url: str, body: dict, headers: dict[str, str], timeout: int = 45)
         headers={"Content-Type": "application/json", **headers},
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with urllib.request.urlopen(req, timeout=timeout, context=_ssl_context()) as resp:
         return json.loads(resp.read().decode())
 
 
@@ -751,7 +761,7 @@ def _api_call(server: str, token: str, path: str, *, method: str = "GET", payloa
         headers["Content-Encoding"] = "gzip"
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with urllib.request.urlopen(req, timeout=timeout, context=_ssl_context()) as resp:
             return json.loads(resp.read().decode())
     except urllib.error.HTTPError as e:
         msg = e.read().decode(errors="replace")
@@ -759,7 +769,8 @@ def _api_call(server: str, token: str, path: str, *, method: str = "GET", payloa
 
 
 def fetch_candidates(server: str, token: str, town: str, *, meetings: list[int] | None = None,
-                     boards: list[str] | None = None, since: str | None = None, redo: bool = False) -> list[dict]:
+                     boards: list[str] | None = None, since: str | None = None, redo: bool = False,
+                     flagged: bool = False) -> list[dict]:
     params: list[tuple[str, str]] = [("town", town)]
     for m in meetings or []:
         params.append(("meeting", str(m)))
@@ -769,12 +780,15 @@ def fetch_candidates(server: str, token: str, town: str, *, meetings: list[int] 
         params.append(("since", since))
     if redo:
         params.append(("redo", "1"))
+    if flagged:
+        params.append(("flagged", "1"))
     qs = urllib.parse.urlencode(params)
     return _api_call(server, token, f"/transcribe/candidates?{qs}")["candidates"]
 
 
 def fetch_jobs(server: str, token: str, town: str, out_dir: Path, *, meetings: list[int] | None = None,
-               boards: list[str] | None = None, since: str | None = None, redo: bool = False) -> list[Path]:
+               boards: list[str] | None = None, since: str | None = None, redo: bool = False,
+               flagged: bool = False) -> list[Path]:
     params: list[tuple[str, str]] = [("town", town)]
     for m in meetings or []:
         params.append(("meeting", str(m)))
@@ -784,6 +798,8 @@ def fetch_jobs(server: str, token: str, town: str, out_dir: Path, *, meetings: l
         params.append(("since", since))
     if redo:
         params.append(("redo", "1"))
+    if flagged:
+        params.append(("flagged", "1"))
     qs = urllib.parse.urlencode(params)
     jobs = _api_call(server, token, f"/transcribe/job?{qs}")["jobs"]
     out_dir.mkdir(parents=True, exist_ok=True)
