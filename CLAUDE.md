@@ -489,6 +489,11 @@ else" and members over time (annual-report names by year + roster) are live/rule
   `towndigest run --town X --sources agendacenter,youtube --since 2026-01-01 --until 2026-03-31`.
   Only the Agenda Center, YouTube and Drive folder sources use the dates; the rest check their whole page every time.
 - Runs write live progress to `runs.progress` and stop when `runs.stop_requested` is set (Stop button, `POST /run/stop`).
+- A "minutes" file that is only a notice is stored as document kind `notice` by rule (`worker/towndigest/notices.py`),
+  so it never counts as minutes: the Town Clerk's overdue-minutes email, or a notice of no meeting (cancellation form,
+  "no quorum" email, agenda stamped CANCELLED / NO QUORUM). The second sort sets `meta.no_meeting` and the meeting is
+  canceled (kept that way by `db.upsert_meeting`) unless it has a transcript. The Agenda Center asks for a notice's
+  link again in case real minutes replace it. Stored ones: `python -m towndigest.notices [--apply]`.
 - Notices (`errors[].level = "notice"`) are things the worker handles on its own: a file over `max_pdf_mb` (noted once in
   `source_state too_large:<key>`, not retried until the limit is raised) and the shared YouTube cool-down after a 429
   (`source_state _youtube/rate_limited`: 2, 6, then 24 hours). They don't make a run partial or send an alert.

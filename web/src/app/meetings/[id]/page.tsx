@@ -227,8 +227,8 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
           <nav aria-label="Documents and video" className="flex flex-wrap gap-2 text-sm">
             {others.map((d) => (
               <a key={d.id} href={d.body !== undefined || d.chars ? `/documents/${d.id}?${backTo}` : d.url} className={docBtn}>
-                <Icon name={d.kind === "agenda" ? "ListChecks" : d.kind === "packet" ? "Files" : d.kind === "minutes" ? "NotebookPen" : "FileText"} size={15} className="text-stone-500" />
-                {d.kind === "agenda" ? "Agenda" : d.kind === "packet" ? "Packet" : d.kind === "minutes" ? "Minutes" : d.kind}
+                <Icon name={d.kind === "agenda" ? "ListChecks" : d.kind === "packet" ? "Files" : d.kind === "minutes" ? "NotebookPen" : d.kind === "notice" ? "CircleAlert" : "FileText"} size={15} className="text-stone-500" />
+                {d.kind === "agenda" ? "Agenda" : d.kind === "packet" ? "Packet" : d.kind === "minutes" ? "Minutes" : d.kind === "notice" ? "Notice" : d.kind}
                 {d.meta?.revised ? " (revised)" : ""}
                 {research && (d.meta?.text_method === "ocr" || d.meta?.text_method === "mixed") && (
                   <span className="ml-1 rounded bg-stone-100 px-1 py-0.5 text-xs text-stone-600"

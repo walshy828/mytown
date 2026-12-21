@@ -22,7 +22,7 @@ export type KeyDocument = {
 };
 
 /** What kinds of file are not worth a reader's time as a document (meeting paperwork and records of events). */
-export const SKIP_KINDS = ["agenda", "minutes", "transcript", "school_post", "roster", "vacancies", "watch"];
+export const SKIP_KINDS = ["agenda", "minutes", "notice", "transcript", "school_post", "roster", "vacancies", "watch"];
 export const SKIP_TYPES = ["agenda", "minutes", "form", "image", "flyer", "log", "tax_record"];
 
 const TYPE_WORD: Record<string, string> = {

@@ -32,6 +32,32 @@ def pdf_to_text(data: bytes) -> str:
     return extract_pdf(data).text
 
 
+# Some fonts have no usable map back to Unicode, so the text layer is noise although the page prints fine:
+# glyph codes ("/0/1 /2/3 /i255", "/gid00050/gid00028"), private-use characters, or shifted letters with control
+# characters for spaces ("3DUFHO\x03%RXQGDU\\"). Such a page is OCR'd like a scan.
+# A code never starts inside a word or number, so dates ("6/10/2025") and URL paths don't count.
+_GLYPH_CODES = re.compile(r"(?<![A-Za-z0-9/])(?:/(?:gid|[iaGCcg])?\d{1,5}(?![A-Za-z0-9.,%-]))+")
+_BAD_CHAR = re.compile(r"[\x01-\x08\x0e-\x1f\ue000-\uf8ff\ufffd]")
+_PLAIN_WORD = re.compile(r"""[("'\u201c\u2018]?(?:[A-Z]?[a-z]+(?:['\u2019-][A-Za-z]+)?|[A-Z]+|\$?\d[\d,./:-]*%?)[.,;:!?)"'\u201d\u2019]*""")
+GLYPH_SHARE = 0.3       # share of a page's non-space characters that are glyph codes
+BAD_CHAR_SHARE = 0.08   # ... or control / private-use / replacement characters (a few bullet glyphs are normal)
+GARBLED_MIN_CHARS = 40  # too little text to judge below this
+
+
+def is_garbled(text: str) -> bool:
+    """True when a page's text is unreadable font output rather than words."""
+    chars = sum(len(w) for w in text.split())
+    if chars < GARBLED_MIN_CHARS:
+        return False
+    return (sum(len(m.group()) for m in _GLYPH_CODES.finditer(text)) >= GLYPH_SHARE * chars
+            or len(_BAD_CHAR.findall(text)) >= BAD_CHAR_SHARE * chars)
+
+
+def readable_words(text: str) -> int:
+    """Words a reader could use: for comparing a garbled text layer with what OCR got."""
+    return sum(1 for w in text.split() if _PLAIN_WORD.fullmatch(w))
+
+
 # A page with fewer words than this in its text layer is treated as a scan and OCR'd.
 OCR_MIN_WORDS = 20
 OCR_MAX_PAGES = 300
@@ -53,6 +79,7 @@ class PageText:
     method: str  # text | ocr | none
     words: int
     confidence: float | None = None  # mean Tesseract word confidence, 0-100 (OCR pages only)
+    garbled: bool = False            # the text layer was unreadable font output
 
 
 @dataclass
@@ -103,6 +130,9 @@ class PdfText:
         if self.original:
             o = Path(self.original)
             out["original_pdf"] = str(o.relative_to(root)) if root and o.is_relative_to(root) else str(o)
+        garbled = [p.n for p in self.pages if p.garbled]
+        if garbled:
+            out["garbled_pages"] = garbled
         empty = [p.n for p in self.pages if p.method == "none"]
         if empty:
             out["empty_pages"] = empty
@@ -122,8 +152,9 @@ def extract_pdf(data: bytes, *, ocr: bool = True, min_words: int = OCR_MIN_WORDS
                 high_value: bool = False, page_threads: int = 1,
                 progress: Callable[[int, int], None] | None = None) -> PdfText:
     """Text of every page. Uses the PDF's own text layer, and OCRs (poppler + Tesseract) any page whose
-    text layer has fewer than `min_words` words, i.e. a scanned page. Decided per page, because typed minutes
-    often come with scanned attachments.
+    text layer has fewer than `min_words` words, i.e. a scanned page, or is unreadable font output (`is_garbled`).
+    Decided per page, because typed minutes often come with scanned attachments. A garbled layer that OCR can't
+    replace is dropped, so glyph codes are never stored as text.
 
     With `image_dir`, page images are kept there as page-<n>.jpg (150 dpi) for a person or a vision model:
     - normally only OCR pages with low confidence or no text, at most MAX_PAGE_IMAGES per document;
@@ -155,10 +186,14 @@ def extract_pdf(data: bytes, *, ocr: bool = True, min_words: int = OCR_MIN_WORDS
             log.warning("pdf page %s: text layer failed: %s", i, e)
             t = ""
         texts.append(t)
-        pages.append(PageText(i, "text" if t.split() else "none", len(t.split())))
+        if is_garbled(t):
+            words = readable_words(t)
+            pages.append(PageText(i, "text" if words else "none", words, garbled=True))
+        else:
+            pages.append(PageText(i, "text" if t.split() else "none", len(t.split())))
 
     result = PdfText("", pages, original=original)
-    scans = [p for p in pages if p.words < min_words]
+    scans = [p for p in pages if p.words < min_words or p.garbled]
     if ocr and scans:
         if not ocr_available():
             log.warning("pdf has %d page(s) with no text layer, but pdftoppm/tesseract are not installed", len(scans))
@@ -181,8 +216,8 @@ def extract_pdf(data: bytes, *, ocr: bool = True, min_words: int = OCR_MIN_WORDS
 
                 with ThreadPoolExecutor(max_workers=max(1, page_threads)) as pool:
                     for k, (p, text, conf) in enumerate(pool.map(read, todo), 1):
-                        # Keep the OCR only when it beats the (thin) text layer.
-                        if text is not None and len(text.split()) > p.words:
+                        # Keep the OCR only when it beats the (thin or garbled) text layer.
+                        if text is not None and len(text.split()) > p.words and not is_garbled(text):
                             texts[p.n - 1] = text
                             p.method, p.words, p.confidence = "ocr", len(text.split()), conf
                         if progress:
@@ -212,6 +247,12 @@ def extract_pdf(data: bytes, *, ocr: bool = True, min_words: int = OCR_MIN_WORDS
                             result.image_dir = str(image_dir)
             if len(scans) > max_ocr_pages:
                 log.warning("pdf has %d scanned pages; OCR'd the first %d", len(scans), max_ocr_pages)
+
+    # A garbled layer OCR didn't replace, with next to nothing readable in it: better empty (and flagged) than noise.
+    for p in pages:
+        if p.garbled and p.method != "ocr" and p.words < min_words:
+            texts[p.n - 1] = ""
+            p.method, p.words = "none", 0
 
     parts = []
     for p, t in zip(pages, texts):

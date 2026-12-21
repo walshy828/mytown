@@ -9,7 +9,7 @@ import pytest
 from towndigest import db
 from towndigest.ai.summarize import meetings_needing_summary
 from towndigest.config import load_town
-from towndigest.extract import find_unread, reextract
+from towndigest.extract import find_garbled, find_unread, reextract
 from towndigest.textutil import ocr_available
 from test_collect_db import FX, ROOT, FakeHttp, settings  # noqa: F401 - pytest fixture
 
@@ -56,6 +56,29 @@ def test_missing_scan_is_reread_and_resummarized(settings):  # noqa: F811
         assert find_unread(conn, town.slug) == []
         todo = meetings_needing_summary(conn, town.slug, _d("2026-09-01"), _d("2026-10-01"), "x")
         assert [m["id"] for m in todo] == [mid]
+
+
+@pytest.mark.skipif(not ocr_available(), reason="pdftoppm/tesseract not installed")
+def test_glyph_code_text_is_found_and_reread(settings):  # noqa: F811
+    town = load_town(ROOT / "towns" / "southborough-ma.yaml")
+    glyphs = "--- page 1 ---\n" + "/0/1 /2/3 /i255/1 /5 /i255/6/1 /7 /0/8/9 /1 /10 /1 /7 /11 /8 /i255\n" * 80
+    with db.connect(settings.database_url) as conn:
+        db.sync_town(conn, town)
+        # Long enough, and "mixed": neither the length test nor the OCR'd-already test may hide it.
+        doc_id, _ = db.upsert_document(
+            conn, town.slug, source_id="agendacenter", kind="minutes", external_key="agendacenter:x:minutes",
+            url=URL, content_hash="pdfhash", body=glyphs, title="Golf Course Committee — Minutes",
+            content_type="application/pdf", bytes_=1, text_path=None, meta={"text_method": "mixed"})
+        conn.commit()
+        found = find_garbled(conn, town.slug)
+        assert [(d["id"], d["garbled_pages"]) for d in found] == [(doc_id, [1])]
+        assert [d["id"] for d in find_unread(conn, town.slug)] == [doc_id]
+
+        fake = FakeHttp({URL: ("application/pdf", (FX / "scanned_minutes_cemetery_2026-09-24.pdf").read_bytes())})
+        res = reextract(conn, fake, settings.data_dir, town.slug, found)
+        assert res[0]["status"] == "updated" and res[0]["words_before"] == 0
+        assert "Bezokas" in conn.execute("SELECT body FROM documents WHERE id=%s", (doc_id,)).fetchone()["body"]
+        assert find_garbled(conn, town.slug) == []
 
 
 def _d(s):

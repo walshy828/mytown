@@ -266,6 +266,8 @@ def main(argv: list[str] | None = None) -> int:
     ex.add_argument("target", nargs="?", help="a PDF file or URL")
     ex.add_argument("--town")
     ex.add_argument("--missing", action="store_true", help="re-read stored PDFs whose text looks missing")
+    ex.add_argument("--garbled", action="store_true", help="re-read stored PDFs with unreadable (glyph code) text")
+    ex.add_argument("--list", action="store_true", help="with --garbled: list them from the database; fetch nothing")
     ex.add_argument("--doc", type=int, action="append", default=[], help="re-read this document id (repeatable)")
     ex.add_argument("--dry-run", action="store_true")
     ex.add_argument("--high-value", action="store_true", help="keep an image of every scanned page (no cap)")
@@ -917,20 +919,26 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if a.cmd == "extract":
-        from .extract import find_unread, reextract
+        from .extract import find_garbled, find_unread, reextract
         from .http import PoliteClient
 
         town = towns.get(a.town or "")
-        if town is None or not (a.missing or a.doc):
-            print("extract needs a file/URL, or --town with --missing or --doc", file=sys.stderr)
+        if town is None or not (a.missing or a.garbled or a.doc) or (a.list and not a.garbled):
+            print("extract needs a file/URL, or --town with --missing, --garbled [--list] or --doc", file=sys.stderr)
             return 2
         with db.connect(settings.database_url) as conn:
             if a.doc:
                 docs = conn.execute(
                     """SELECT id, kind, title, url, chars, body, meta, text_path, meeting_id FROM documents
                         WHERE town_slug=%s AND id = ANY(%s) ORDER BY id""", (town.slug, a.doc)).fetchall()
+            elif a.garbled:
+                docs = find_garbled(conn, town.slug)[:a.limit]
             else:
                 docs = find_unread(conn, town.slug)[:a.limit]
+            if a.list:
+                print(to_json({"candidates": len(docs), "documents": [
+                    {k: d[k] for k in ("id", "kind", "meeting_id", "title", "garbled_pages", "url")} for d in docs]}))
+                return 0
             with PoliteClient(min_interval=town.http.min_interval_seconds, retries=town.http.retries) as http:
                 results = reextract(conn, http, settings.data_dir, town.slug, docs, dry_run=a.dry_run, high_value=a.high_value)
         print(to_json({"candidates": len(docs), "results": results}))

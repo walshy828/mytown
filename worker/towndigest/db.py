@@ -12,6 +12,7 @@ from psycopg.types.json import Jsonb
 
 from .boards import slugify
 from .config import Town
+from .notices import NO_MEETING_SQL, classify, sync_meeting
 from .textutil import clean_text
 
 log = logging.getLogger(__name__)
@@ -78,13 +79,13 @@ def ensure_board(conn, town_slug: str, slug: str, name: str, category: str | Non
 def upsert_meeting(conn, town_slug: str, board_id: int, meeting_date, *, title: str | None,
                    status: str, flags: list[str], video_urls: list[str], source_refs: dict[str, Any]) -> int:
     row = conn.execute(
-        """INSERT INTO meetings (town_slug, board_id, meeting_date, title, status, flags, video_urls, source_refs)
+        f"""INSERT INTO meetings (town_slug, board_id, meeting_date, title, status, flags, video_urls, source_refs)
            VALUES (%s,%s,%s,%s,%s,%s,%s,%s)
            ON CONFLICT (town_slug, board_id, meeting_date) DO UPDATE SET
              title = COALESCE(EXCLUDED.title, meetings.title),
-             status = EXCLUDED.status,
-             flags = (SELECT coalesce(array_agg(DISTINCT f), '{}') FROM unnest(meetings.flags || EXCLUDED.flags) f),
-             video_urls = (SELECT coalesce(array_agg(DISTINCT v), '{}') FROM unnest(meetings.video_urls || EXCLUDED.video_urls) v),
+             status = CASE WHEN {NO_MEETING_SQL} THEN 'canceled' ELSE EXCLUDED.status END,
+             flags = (SELECT coalesce(array_agg(DISTINCT f), '{{}}') FROM unnest(meetings.flags || EXCLUDED.flags) f),
+             video_urls = (SELECT coalesce(array_agg(DISTINCT v), '{{}}') FROM unnest(meetings.video_urls || EXCLUDED.video_urls) v),
              source_refs = meetings.source_refs || EXCLUDED.source_refs,
              updated_at = now()
            RETURNING id""",
@@ -95,7 +96,7 @@ def upsert_meeting(conn, town_slug: str, board_id: int, meeting_date, *, title: 
 
 def get_document(conn, town_slug: str, external_key: str):
     return conn.execute(
-        "SELECT id, content_hash FROM documents WHERE town_slug=%s AND external_key=%s",
+        "SELECT id, content_hash, kind, meeting_id FROM documents WHERE town_slug=%s AND external_key=%s",
         (town_slug, external_key),
     ).fetchone()
 
@@ -107,6 +108,8 @@ def upsert_document(conn, town_slug: str, *, source_id: str, kind: str, external
     """Insert or update a document. Returns (id, status) where status is new | changed | unchanged."""
     body = clean_text(body)
     title = clean_text(title) if title else title
+    kind, found = classify(kind, body)   # a notice filed as minutes is not minutes
+    meta = {**(meta or {}), **found}
     prev = get_document(conn, town_slug, external_key)
     if prev and prev["content_hash"] == content_hash:
         if meeting_id:
@@ -117,6 +120,7 @@ def upsert_document(conn, town_slug: str, *, source_id: str, kind: str, external
              content_hash, content_type, bytes, chars, text_path, body, meta)
            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
            ON CONFLICT (town_slug, external_key) DO UPDATE SET
+             kind = CASE WHEN 'notice' IN (documents.kind, EXCLUDED.kind) THEN EXCLUDED.kind ELSE documents.kind END,
              meeting_id = COALESCE(EXCLUDED.meeting_id, documents.meeting_id), title = EXCLUDED.title,
              url = EXCLUDED.url, published_at = COALESCE(EXCLUDED.published_at, documents.published_at),
              fetched_at = now(), content_hash = EXCLUDED.content_hash, content_type = EXCLUDED.content_type,
@@ -126,6 +130,8 @@ def upsert_document(conn, town_slug: str, *, source_id: str, kind: str, external
         (town_slug, source_id, kind, external_key, meeting_id, title, url, published_at, content_hash,
          content_type, bytes_, len(body), text_path, body, Jsonb(meta or {})),
     ).fetchone()
+    if kind in ("notice", "minutes"):
+        sync_meeting(conn, meeting_id or (prev and prev["meeting_id"]), restore=bool(prev and prev["kind"] == "notice"))
     return row["id"], ("changed" if prev else "new")
 
 

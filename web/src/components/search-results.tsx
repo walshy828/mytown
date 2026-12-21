@@ -82,7 +82,7 @@ export async function HitList({ p, kind, view, pageHref, empty }: {
 }
 
 const DOC_TYPE: Record<string, string> = {
-  card: "summary", "meeting summary": "meeting summary", town_doc: "document", agenda: "agenda", minutes: "minutes",
+  card: "summary", "meeting summary": "meeting summary", town_doc: "document", agenda: "agenda", minutes: "minutes", notice: "notice",
   packet: "packet", transcript: "video transcript",
 };
 

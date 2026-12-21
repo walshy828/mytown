@@ -25,6 +25,7 @@ from .. import db
 from ..boards import board_from_title_rules, clean_board_name, resolve_board, slugify
 from ..config import Source
 from ..http import FetchError
+from ..notices import NOTICE_KIND
 from ..runctx import RunContext
 from ..textutil import extract_pdf, is_pdf, page_image_dir, sha256, write_raw
 
@@ -230,7 +231,9 @@ class AgendaCenterAdapter:
 
         if minutes_due:
             key = f"agendacenter:{row.agenda_id}:minutes"
-            if not db.get_document(ctx.conn, ctx.town.slug, key):
+            prev = db.get_document(ctx.conn, ctx.town.slug, key)
+            # A stored notice ("minutes overdue") is asked for again: the real minutes replace it at the same link.
+            if not prev or prev["kind"] == NOTICE_KIND:
                 self._store(ctx, source, key, "minutes", row.minutes_url, f"{row.title} — Minutes",
                             meeting_id, f"{prefix}_minutes.txt", max_bytes, {}, **common)
 
