@@ -6,11 +6,11 @@ import { q, TOWN } from "@/lib/db";
 export type OutputRow = {
   file: string; error?: string; meeting_id?: number; video_id?: string; board?: string | null; date?: string | null;
   duration_s?: number | null; speakers?: number; named?: number; unnamed_s?: number; state?: "new" | "imported" | "newer";
-  modified?: number;
+  modified?: number; cleanable_bytes?: number;
 };
 export type ReviewSpeaker = {
   id: string; seconds: number; turns: number; first_s: number; name: string | null; role: string | null;
-  role_kind: string | null;
+  role_kind: string | null; voice_filled?: boolean;
   hints: {
     status?: string; note?: string | null; conflict?: string | null;
     voice?: { name: string; score: number }[]; ai?: { name?: string; confidence?: string; quote?: string; role?: string; role_kind?: string } | null;
@@ -85,4 +85,30 @@ export async function getEnhanceStates(ids: number[]): Promise<Map<number, Enhan
     out.set(r.id, r.whisper ? "enhanced" : r.flagged ? "flagged" : r.captions ? "captions" : "none");
   }
   return out;
+}
+
+/** Where the meeting really runs inside its video (worker/towndigest/meeting_range.py); null = the whole video. */
+export type MeetingRange = { start: number | null; end: number | null; by: "auto" | "human" | null; reason: string | null; duration: number | null };
+
+export async function getMeetingRange(meetingId: number): Promise<MeetingRange> {
+  const r = await q<{ s: number | null; e: number | null; by: "auto" | "human" | null; reason: string | null; d: number | null }>(
+    `SELECT m.content_start_s AS s, m.content_end_s AS e, m.range_by AS by, m.range_reason AS reason,
+            (SELECT max((meta->>'duration_s')::float) FROM documents WHERE meeting_id = m.id AND kind = 'transcript') AS d
+       FROM meetings m WHERE m.id = $1`, [meetingId]);
+  const x = r[0];
+  return { start: x?.s ?? null, end: x?.e ?? null, by: x?.by ?? null, reason: x?.reason ?? null, duration: x?.d ?? null };
+}
+
+export type ImportedRow = { meeting_id: number; date: string; board: string; speakers: number; named: number; imported_at: string };
+
+/** Meetings whose enhanced transcript is in the site (whatever is left of the Mac run's files). */
+export async function getImported(): Promise<ImportedRow[]> {
+  return q<ImportedRow>(
+    `SELECT d.meeting_id, to_char(m.meeting_date,'YYYY-MM-DD') AS date, b.name AS board,
+            (SELECT count(*)::int FROM jsonb_each(coalesce(d.meta->'speakers','{}'::jsonb))) AS speakers,
+            (SELECT count(*)::int FROM jsonb_each(coalesce(d.meta->'speakers','{}'::jsonb)) e WHERE e.value->>'name' IS NOT NULL) AS named,
+            d.meta->>'created' AS imported_at
+       FROM documents d JOIN meetings m ON m.id=d.meeting_id JOIN boards b ON b.id=m.board_id
+      WHERE d.town_slug=$1 AND d.source_id='enhanced-transcript' AND d.meta->>'caption_kind'='whisper'
+      ORDER BY m.meeting_date DESC`, [TOWN]);
 }

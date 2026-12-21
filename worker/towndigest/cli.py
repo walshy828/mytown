@@ -52,6 +52,8 @@
   towndigest transcribe --town X --speakers FILE...            match voices with people already named, prefill names, write the agent's digest
   towndigest transcribe --town X --apply-suggestions FILE...   check the agent's speakers-out files and fill the names file
   towndigest transcribe --town X --enroll-all | --voices | --forget NAME     the voice library (docs/manual-processes.md)
+  towndigest transcribe --town X --range [--meeting ID [--start S --end S]] [--dry-run] [--force]
+                                           where a meeting really starts/ends in its video (music before a Town Meeting)
   towndigest transcribe --town X --roles [--meeting ID ...]    redo speakers' roles from the rosters in effect on each meeting date
   towndigest extract <file-or-url>         text of a PDF, OCR'ing scanned pages (JSON)
   towndigest extract --missing --town X [--dry-run]   re-read stored PDFs that came back (nearly) empty
@@ -170,6 +172,13 @@ def main(argv: list[str] | None = None) -> int:
     tr.add_argument("--voices", action="store_true", help="list the people in the voice library")
     tr.add_argument("--forget", metavar="NAME", help="remove a person from the voice library")
     tr.add_argument("--restore", metavar="VIDEO_ID", help="remove the enhanced transcript of this video; show YouTube's again")
+    tr.add_argument("--range", action="store_true",
+                    help="meeting start/end inside the video: with --meeting ID --start S --end S set one (S = seconds or h:mm:ss, "
+                         "'-' clears), else propose ranges for Town Meetings from the captions (--dry-run to look, --force to redo)")
+    tr.add_argument("--start", help="with --range: where the meeting starts in the video")
+    tr.add_argument("--end", help="with --range: where the meeting ends in the video")
+    tr.add_argument("--dry-run", action="store_true", help="with --range: show what would be set")
+    tr.add_argument("--force", action="store_true", help="with --range: redo automatic ranges that exist")
     tr.add_argument("--roles", action="store_true",
                     help="redo the roles of imported speakers (Chair, member, staff, another board) for the meeting date; "
                          "roles from a names file stay")
@@ -636,7 +645,7 @@ def main(argv: list[str] | None = None) -> int:
             if a.compare:
                 out["compared"] = [str(et.compare(conn, Path(f))) for f in a.compare]
             if (a.list or a.export or a.imports or a.restore or a.speakers or a.apply_suggestions or a.enroll_all or a.voices
-                    or a.forget or a.roles):
+                    or a.forget or a.roles or a.range):
                 town = towns.get(a.town or "")
                 if town is None:
                     print("transcribe needs --town for --list, --export, --import and --restore", file=sys.stderr)
@@ -679,6 +688,20 @@ def main(argv: list[str] | None = None) -> int:
                         out.update(et.import_outputs(conn, town.slug, settings.data_dir, files, names=names))
                 if a.restore:
                     out.update(et.restore_youtube(conn, town.slug, a.restore))
+                if a.range:
+                    from . import meeting_range as mr
+
+                    def secs(v):
+                        if v in (None, "", "-"):
+                            return None
+                        p = [int(x) for x in str(v).split(":")]
+                        return sum(x * 60 ** i for i, x in enumerate(reversed(p)))
+                    if a.meeting and (a.start is not None or a.end is not None):
+                        out["range"] = mr.set_range(conn, town.slug, settings.data_dir, a.meeting[0], secs(a.start),
+                                                    secs(a.end), author="cli", reason="set from the command line")
+                    else:
+                        out["proposed"] = mr.detect_all(conn, town.slug, meeting_ids=a.meeting or None,
+                                                        force=a.force, dry_run=a.dry_run)
                 if a.roles:
                     from . import speaker_roles
                     out["roles"] = speaker_roles.recompute(conn, town.slug, a.meeting or None)

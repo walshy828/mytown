@@ -40,7 +40,8 @@ export default function MeetingPage({ params, searchParams }: PageProps<"/meetin
 import { WhoIsSpeaking } from "@/components/meeting-time";
 import { SpeakerEditor, type EditableSpeaker } from "@/components/speaker-editor";
 import { FlagTranscript } from "@/components/flag-transcript";
-import { isFlagged } from "@/lib/transcripts-admin";
+import { isFlagged, getMeetingRange, type MeetingRange } from "@/lib/transcripts-admin";
+import { MeetingRangeEditor } from "@/components/meeting-range";
 import { getSpeakerEdits, type SpeakerEdit, type SpeakerFix } from "@/lib/speaker-edits";
 import { getTownMeetingOn, type TownMeeting } from "@/lib/town-meeting";
 import { TownMeetingView } from "@/components/town-meeting";
@@ -73,7 +74,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
   const before = STAGE[stage].before;
   const preview = pv?.preview ?? null;
   const topicIds = [...(preview?.items.map((i) => i.topic_id) ?? []), ...(ai?.summary.items.filter((i) => !i.editor_removed).map((i) => i.topic_id) ?? [])];
-  const [corrections, speakerEdits, topics, aliases, near, open, discussions, flagged] = await Promise.all([
+  const [corrections, speakerEdits, topics, aliases, near, open, discussions, flagged, meetingRange] = await Promise.all([
     editor ? getMeetingCorrections(id) : Promise.resolve([] as Correction[]),
     editing ? getSpeakerEdits(id) : Promise.resolve([] as SpeakerEdit[]),
     getMeetingTopics(id, m.meeting_date, topicIds, m.board),
@@ -82,6 +83,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
     stage === "planning" ? getBoardOpenItems(m.board, m.meeting_date) : Promise.resolve([]),
     ai ? getItemDiscussions(id, ai.summary.items.map((it) => it.title)) : Promise.resolve({}),
     editor ? isFlagged(id) : Promise.resolve(false),
+    editor ? getMeetingRange(id) : Promise.resolve(null as MeetingRange | null),
   ]);
   // Every board's activity on these topics, 90 days back and three weeks ahead (Elsewhere chips, Connections grid).
   const activity = await getTopicActivity(topics.map((t) => t.topic_id), shiftDay(m.meeting_date, -90), shiftDay(m.meeting_date, 21), id);
@@ -249,6 +251,9 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
               </Link>
             )}
           </nav>
+          {editor && meetingRange && (canEnhance || diarized) && (
+            <div className="mt-2"><MeetingRangeEditor meetingId={m.id} videoId={summaryVideo} range={meetingRange} /></div>
+          )}
         </div>
         <StageRail stage={stage} steps={steps} />
       </header>

@@ -1,6 +1,7 @@
 "use server";
 
 import { send } from "@/lib/worker";
+import { toSeconds } from "@/lib/video";
 
 /** Flag a meeting (or take the flag off) for an enhanced transcript: the queue the Mac tool reads. */
 export async function flagMeeting(_prev: unknown, f: FormData) {
@@ -27,4 +28,26 @@ export async function importOutput(_prev: unknown, f: FormData) {
   return send({ action: "transcribe_import", file: String(f.get("file") ?? ""), summarize },
     summarize ? "Imported. The transcript replaced the YouTube captions, and the summary is being written again."
       : "Imported. The transcript replaced the YouTube captions; the summary is redone on the next run.");
+}
+
+/** Where the meeting starts and ends inside its video (blank = no limit on that side). */
+export async function saveRange(_prev: unknown, f: FormData) {
+  const id = Number(f.get("meeting_id"));
+  const op = String(f.get("op") ?? "save");
+  const t = (k: string) => { const v = String(f.get(k) ?? "").trim(); return v && /^\d{1,2}(:\d{1,2}){0,2}$/.test(v) ? toSeconds(v) : v ? NaN : null; };
+  if (op === "detect") return send({ action: "range_detect", meeting_id: id }, "Looked at the captions. Any range found is shown above; a range an editor set is never replaced.");
+  const start = op === "clear" ? null : t("start"), end = op === "clear" ? null : t("end");
+  if (Number.isNaN(start) || Number.isNaN(end)) return { ok: false, message: "Write times like 37:56 or 1:02:30." };
+  return send({ action: "range_save", meeting_id: id, start_s: start, end_s: end, reason: String(f.get("reason") ?? "") },
+    start == null && end == null ? "Range cleared: the whole video counts."
+      : "Saved. An existing enhanced transcript was redone for this range; the Mac run only transcribes this part.");
+}
+
+/** Delete the Mac run's working files (audio, word chunks, names, digests) of imported transcripts. The worker checks first
+ *  that the site holds the full output; one file, or `all` imported ones. */
+export async function cleanupOutputs(_prev: unknown, f: FormData) {
+  const all = f.get("all") === "1";
+  const r = await send(all ? { action: "transcribe_cleanup", all: true }
+    : { action: "transcribe_cleanup", file: String(f.get("file") ?? "") }, "Working files deleted.");
+  return r;
 }

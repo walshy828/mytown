@@ -32,7 +32,7 @@ from pathlib import Path
 import yaml
 from psycopg.types.json import Jsonb
 
-from . import db, speaker_roles
+from . import db, meeting_range, speaker_roles
 from .textutil import sha256
 from .transcripts import fmt_ts, watch_url
 
@@ -221,6 +221,7 @@ def build_jobs(conn, town_slug: str, town_name: str, towns_dir: Path, **filters)
             "video_id": vid, "url": watch_url(vid), "youtube_doc_id": r["doc_id"],
             "duration_s": r["meta"].get("duration_s"),
             "people": people, "prompt": prompt,
+            "content_range": meeting_range.get(conn, r["meeting_id"]),   # {start, end, by, reason} in seconds, or None
             "roster": roster, "known_roles": known_roles,
             "voice_library": voice_lib,
             "youtube_lines": yt_lines,
@@ -290,6 +291,10 @@ def import_one(conn, town_slug: str, data_dir: Path, out: dict, *, names: dict |
     m = conn.execute("SELECT id FROM meetings WHERE id=%s AND town_slug=%s", (mid, town_slug)).fetchone()
     if not m:
         raise ValueError(f"{label}: meeting {mid} not found")
+    rng = meeting_range.get(conn, mid)       # the meeting's real start / end inside the video
+    out = meeting_range.apply_to_out(out, rng)
+    if not out["segments"]:
+        raise ValueError(f"{label}: no speech inside the meeting's range")
     key = f"whisper:{vid}"
     prev = conn.execute("SELECT meta FROM documents WHERE town_slug=%s AND external_key=%s", (town_slug, key)).fetchone()
     prev_spk = (prev or {}).get("meta", {}).get("speakers") or {}

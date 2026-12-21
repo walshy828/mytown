@@ -13,11 +13,12 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import tempfile
 from pathlib import Path
 
 from . import enhanced_transcripts as et
-from . import speaker_roles
+from . import speaker_roles, speaker_voices
 from .speaker_edits import NAME_MAX, ROLE_MAX, _NAME_OK
 
 _OUT = re.compile(r"^transcribe-out-(\d+)-([\w-]{6,20})\.json$")
@@ -86,6 +87,7 @@ def _load(path: Path) -> dict:
         "duration_s": out.get("duration_s"), "created": out.get("created"),
         "diarized": bool(out["engine"].get("diarizer")),
         "speakers": out.get("speakers") or {}, "hints": out.get("speaker_hints") or {},
+        "emb": out.get("speaker_embeddings") or {}, "n_segments": len(out["segments"]),
         "turns": _turns(out["segments"]),
     }
     _cache[key] = (mtime, slim)
@@ -98,6 +100,84 @@ def _state(conn, town_slug: str, slim: dict) -> str:
     if not d:
         return "new"
     return "imported" if d["created"] == slim["created"] else "newer"     # newer: a re-run since the last import
+
+
+# ---------------- working files: what an imported transcript no longer needs ----------------
+
+# Per-meeting files the Mac run and the speaker steps leave beside the output, and the folder of cached audio / words.
+_PER_MEETING = ("transcribe-out", "transcribe-job", "names", "compare", "review", "speakers-in", "speakers-out")
+
+
+def _size(p: Path) -> int:
+    if p.is_file():
+        return p.stat().st_size
+    return sum(f.stat().st_size for f in p.rglob("*") if f.is_file()) if p.is_dir() else 0
+
+
+def working_files(path: Path, slim: dict) -> list[Path]:
+    """Everything the Mac run left for this meeting+video next to `path`: the output, job, names, compare / review /
+    speaker digest files, and work/<video_id>/ (the audio, 16 kHz PCM and word chunks that make a run resumable)."""
+    mid, vid = slim["meeting_id"], slim["video_id"]
+    found = [path.with_name(f"{k}-{mid}-{vid}.{ext}") for k in _PER_MEETING for ext in ("json", "md")]
+    found.append(path.parent / "work" / vid)
+    return [f for f in found if f.exists()]
+
+
+def check_imported(conn, town_slug: str, data_dir: Path, path: Path, slim: dict) -> str | None:
+    """Why this output's working files must stay (None = everything it holds is safely in the site).
+
+    After an import the site keeps the full Whisper output in DATA_DIR/enhanced-transcripts/<video_id>.json (words,
+    turns, voice fingerprints) and the transcript text, names and roles in the database; meeting-page corrections,
+    range changes and voice enrolment all work from those. The files beside the run are only inputs to the import."""
+    if _state(conn, town_slug, slim) != "imported":
+        return "not imported yet, or a newer run than the imported one"
+    stored = _root(data_dir) / f"{slim['video_id']}.json"
+    if stored.resolve() == path.resolve():
+        return "this is the stored copy itself"
+    if not stored.is_file():
+        return f"the site's stored copy ({stored.name}) is missing"
+    try:
+        keep = json.loads(stored.read_text())
+    except (OSError, json.JSONDecodeError):
+        return f"the site's stored copy ({stored.name}) can't be read"
+    if keep.get("created") != slim["created"] or len(keep.get("segments") or []) != slim["n_segments"]:
+        return "the site's stored copy is not the same run"
+    if set(keep.get("speaker_embeddings") or {}) != set(slim["emb"]):
+        return "the site's stored copy is missing voice fingerprints"
+    return None
+
+
+def cleanup(conn, town_slug: str, data_dir: Path, body: dict) -> dict:
+    """Delete the working files of imported transcripts: one output (`file`) or every imported one (`all`).
+    Anything not proven imported and stored is left alone and reported."""
+    root = _root(data_dir).resolve()
+    if body.get("all"):
+        rels = [str(p.relative_to(root)) for p in sorted(root.rglob("transcribe-out-*.json"))
+                if "work" not in p.relative_to(root).parts and _OUT.match(p.name)]
+    else:
+        rels = [str(body.get("file") or "")]
+    freed, removed, kept = 0, 0, []
+    for rel in rels:
+        try:
+            p = resolve(data_dir, rel)
+            slim = _load(p)
+        except ValueError:
+            if body.get("all"):
+                continue
+            raise
+        why = check_imported(conn, town_slug, data_dir, p, slim)
+        if why:
+            kept.append({"file": rel, "why": why})
+            continue
+        for f in working_files(p, slim):
+            f = f.resolve()
+            if root not in f.parents:                  # never leave the enhanced-transcripts folder
+                continue
+            freed += _size(f)
+            shutil.rmtree(f) if f.is_dir() else f.unlink()
+            removed += 1
+        _cache.pop(str(p), None)
+    return {"removed": removed, "freed_bytes": freed, "kept": kept}
 
 
 def list_outputs(conn, town_slug: str, data_dir: Path) -> list[dict]:
@@ -118,11 +198,15 @@ def list_outputs(conn, town_slug: str, data_dir: Path) -> list[dict]:
         if not m:
             continue
         unnamed_s = sum((spk[k].get("seconds") or 0) for k in spk if k not in named)
+        state = _state(conn, town_slug, slim)
+        cleanable = 0
+        if state == "imported" and check_imported(conn, town_slug, data_dir, p, slim) is None:
+            cleanable = sum(_size(f) for f in working_files(p, slim))
         rows.append({
             "file": str(p.relative_to(root)), "meeting_id": slim["meeting_id"], "video_id": slim["video_id"],
             "board": slim["board"], "date": slim["date"], "duration_s": slim["duration_s"],
             "speakers": len(spk), "named": len(named), "unnamed_s": round(unnamed_s),
-            "state": _state(conn, town_slug, slim), "modified": p.stat().st_mtime,
+            "state": state, "modified": p.stat().st_mtime, "cleanable_bytes": cleanable,
         })
     return rows
 
@@ -176,10 +260,41 @@ def people_for(conn, town_slug: str, meeting_id: int | None) -> dict:
     return {"town_meeting": False, "people": people}
 
 
+def match_voices(conn, town_slug: str, slim: dict) -> dict[str, dict]:
+    """Voice matches against the library as it is NOW (the Mac run only had the library from when it pulled the job,
+    so names given to the meetings imported since are missed there)."""
+    out = {"speakers": slim["speakers"], "speaker_embeddings": slim["emb"]}
+    return speaker_voices.match_speakers(out, speaker_voices.library(conn, town_slug, exclude_video=slim["video_id"]))
+
+
+def apply_voice_matches(p: Path, slim: dict, matches: dict[str, dict]) -> list[str]:
+    """Write strong matches into the names file for voices nobody has named yet; names already there stay."""
+    names = read_names(p)
+    filled = [spk for spk, r in matches.items()
+              if r["verdict"] == "strong" and not speaker_roles.entry_name(names.get(spk))]
+    if filled:
+        speaker_voices.prefill_names(names_path(p), {"speakers": slim["speakers"], "meeting_id": slim["meeting_id"],
+                                                     "video_id": slim["video_id"]}, {k: matches[k] for k in filled})
+    return filled
+
+
+def _fresh_hints(hints: dict | None, m: dict | None) -> dict | None:
+    """The run's hints with the voice list replaced by a match against today's library."""
+    if not m or m["verdict"] == "short":
+        return hints
+    voice = [{"name": n, "score": sc} for n, sc in m["best"] if sc >= speaker_voices.POSSIBLE]
+    out = {**(hints or {}), "voice": voice}
+    if m.get("note"):
+        out["conflict"] = m["note"]
+    return out
+
+
 def review(conn, town_slug: str, data_dir: Path, rel: str) -> dict:
     """Everything the review page needs: each speaker (talk time, turns, hints, name now) and every turn."""
     p = resolve(data_dir, rel)
     slim = _load(p)
+    matches = match_voices(conn, town_slug, slim)
+    voice_filled = apply_voice_matches(p, slim, matches) if _state(conn, town_slug, slim) != "imported" else []
     names = read_names(p)
     order = sorted(slim["speakers"].items(), key=lambda kv: -(kv[1].get("seconds") or 0))
     speakers = []
@@ -190,7 +305,8 @@ def review(conn, town_slug: str, data_dir: Path, rel: str) -> dict:
             "name": speaker_roles.entry_name(v) or None,
             "role": v.get("role") if isinstance(v, dict) else None,
             "role_kind": v.get("role_kind") if isinstance(v, dict) else None,
-            "hints": slim["hints"].get(spk),
+            "hints": _fresh_hints(slim["hints"].get(spk), matches.get(spk)),
+            "voice_filled": spk in voice_filled,
         })
     return {"file": rel, "meeting_id": slim["meeting_id"], "video_id": slim["video_id"], "board": slim["board"],
             "date": slim["date"], "duration_s": slim["duration_s"], "diarized": slim["diarized"],
@@ -235,6 +351,8 @@ def save_name(data_dir: Path, body: dict) -> dict:
 def import_file(conn, town_slug: str, data_dir: Path, body: dict) -> dict:
     """Import the output with its names file (blank entries are left out so they never wipe a name set elsewhere)."""
     p = resolve(data_dir, str(body.get("file") or ""))
+    slim = _load(p)
+    apply_voice_matches(p, slim, match_voices(conn, town_slug, slim))      # voices learned since the Mac run
     names = {k: v for k, v in read_names(p).items() if speaker_roles.entry_name(v)}
     res = et.import_outputs(conn, town_slug, data_dir, [p], names=names or None)
     if res["rejected"]:

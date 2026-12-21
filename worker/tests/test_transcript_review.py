@@ -75,3 +75,51 @@ def test_flag_queue_db(settings):  # noqa: F811
         assert [(r["meeting_id"], r["flagged"]) for r in got] == [(m, True)]
         et.unflag(conn, town.slug, m)
         assert et.candidates(conn, town.slug, flagged_only=True) == []
+
+
+def test_cleanup_only_after_import_and_voices_reused(settings):  # noqa: F811
+    from towndigest import speaker_voices as sv
+    town = load_town(ROOT / "towns" / "southborough-ma.yaml")
+    with db.connect(settings.database_url) as conn:
+        m, _, _ = _setup(conn, town)
+        root = settings.data_dir / "enhanced-transcripts"
+        batch = root / "batch"
+        (batch / "work" / "vidR1234567").mkdir(parents=True)
+        (batch / "work" / "vidR1234567" / "audio16k.f32").write_bytes(b"x" * 1000)
+        out = _out(m)
+        vec = [1.0] + [0.0] * 255
+        out["speaker_embeddings"] = {"SPEAKER_00": vec, "SPEAKER_01": [0.0, 1.0] + [0.0] * 254}
+        f = batch / f"transcribe-out-{m}-vidR1234567.json"
+        f.write_text(json.dumps(out))
+        for k in ("transcribe-job", "names", "compare"):
+            (batch / f"{k}-{m}-vidR1234567.json").write_text("{}")
+        rel = f"batch/{f.name}"
+
+        # a voice learned from an earlier meeting: the review matches it and fills the name in
+        conn.execute("""INSERT INTO speaker_voices (town_slug, name, video_id, speaker, seconds, embedding)
+                        VALUES (%s,'Lisa Braccio','otherVideo01','SPEAKER_03',300,%s)""",
+                     (town.slug, json.dumps(vec)))
+        conn.commit()
+        r = tr.review(conn, town.slug, settings.data_dir, rel)
+        s0 = next(s for s in r["speakers"] if s["id"] == "SPEAKER_00")
+        assert s0["name"] == "Lisa Braccio" and s0["voice_filled"]
+
+        # not imported: nothing is deleted
+        res = tr.cleanup(conn, town.slug, settings.data_dir, {"file": rel})
+        assert res["removed"] == 0 and res["kept"] and f.exists()
+
+        tr.import_file(conn, town.slug, settings.data_dir, {"file": rel})
+        listed = tr.list_outputs(conn, town.slug, settings.data_dir)
+        assert listed[0]["state"] == "imported" and listed[0]["cleanable_bytes"] >= 1000
+
+        # the stored copy goes missing: still refuses
+        stored = root / "vidR1234567.json"
+        keep = stored.read_text()
+        stored.unlink()
+        assert tr.cleanup(conn, town.slug, settings.data_dir, {"all": True})["removed"] == 0 and f.exists()
+        stored.write_text(keep)
+
+        res = tr.cleanup(conn, town.slug, settings.data_dir, {"all": True})
+        assert res["freed_bytes"] >= 1000 and not f.exists() and not (batch / "work" / "vidR1234567").exists()
+        assert not list(batch.glob("names-*")) and stored.exists()
+        assert sv.library(conn, town.slug)["Lisa Braccio"]          # voices stay in the library

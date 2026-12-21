@@ -357,6 +357,17 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
                         out = (speaker_edits.save(conn, town.slug, settings.data_dir, body, author=who)
                                if action == "speaker_save"
                                else speaker_edits.undo(conn, town.slug, settings.data_dir, int(body.get("id", 0)), by=who))
+                    elif action in ("range_save", "range_detect"):
+                        from . import meeting_range
+
+                        mid = int(body.get("meeting_id", 0))
+                        if action == "range_save":
+                            out = meeting_range.set_range(conn, town.slug, settings.data_dir, mid, body.get("start_s"),
+                                                          body.get("end_s"), author=str(body.get("author") or ""),
+                                                          reason=body.get("reason"))
+                        else:       # propose from the captions; a person's range is never replaced
+                            got = meeting_range.detect_all(conn, town.slug, meeting_ids=[mid], force=True)
+                            out = {"meeting_id": mid, "proposed": got[0] if got else None}
                     elif action in ("transcribe_flag", "transcribe_unflag"):
                         from . import enhanced_transcripts as et
 
@@ -367,6 +378,10 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
                         from . import transcript_review
 
                         out = transcript_review.save_name(settings.data_dir, body)
+                    elif action == "transcribe_cleanup":
+                        from . import transcript_review
+
+                        out = transcript_review.cleanup(conn, town.slug, settings.data_dir, body)
                     elif action == "transcribe_import":
                         from . import transcript_review
                         from .enrich import EnrichRunning, start_in_background
@@ -397,7 +412,7 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
 
                         out = curation.revoke(conn, town.slug, int(body.get("id", 0)), by=str(body.get("author") or ""))
                     else:
-                        return self._json(400, {"error": "action must be create, update, merge, decide, area, area_delete, confirm_grouping, sync, match, curate, uncurate, content_save, content_archive, correction_save, correction_revoke, speaker_save, speaker_undo, transcribe_flag, transcribe_unflag, transcribe_names_save, transcribe_import or radar"})
+                        return self._json(400, {"error": "action must be create, update, merge, decide, area, area_delete, confirm_grouping, sync, match, curate, uncurate, content_save, content_archive, correction_save, correction_revoke, speaker_save, speaker_undo, range_save, range_detect, transcribe_flag, transcribe_unflag, transcribe_names_save, transcribe_import, transcribe_cleanup or radar"})
             except (ValueError, json.JSONDecodeError) as e:   # TopicError is a ValueError
                 return self._json(400, {"error": str(e)})
             except Exception as e:  # noqa: BLE001

@@ -265,6 +265,26 @@ every turn (click a time to play it), its voice-match / AI hints, and save a nam
 (`transcribe_names_save`, same format as `names-<meeting>-<video>.json`). "Import transcript" (`transcribe_import`) is
 `transcribe --import FILE --names NAMES` (blank names left out, so they never wipe a name set on the meeting page) and can start
 the summaries step. After import, fix speakers on the meeting page (`?edit=1`) as before. Rebuild the worker and web images.
+**One list, then clean up.** `/admin/transcripts` is one table with a stage per meeting: Waiting for the Mac (flagged), Ready to review
+(output on disk, not imported or a newer run), Imported. After an import the site holds everything it needs: the full Whisper
+output in `DATA_DIR/enhanced-transcripts/<video_id>.json` (words, voice fingerprints) and the text, names and roles in the
+database. "Delete working files" / "Clean up all" (`transcribe_cleanup`, `transcript_review.cleanup`) removes the run's
+`transcribe-out/-job`, `names`, `compare`, `review`, `speakers-in/-out` files and `work/<video_id>/` (audio, 16 kHz PCM, word
+chunks; the 21 GB), only after `check_imported` proves the stored copy is the same run. Unimported runs are never touched.
+Voices: import and meeting-page corrections enroll every named speaker with 60 s+ of talk (`speaker_voices.enroll`); opening a
+review and importing re-match unnamed voices against the library as it is now (the Mac only has the library from when it pulled
+the job), filling strong matches into the names file.
+**Meeting range (dead air and music before/after a meeting).** `meetings.content_start_s` / `content_end_s` (migration 0049,
+`range_by` auto|human, `worker/towndigest/meeting_range.py`) say where the meeting really runs inside its video. The
+transcribe job carries `content_range`; `tools/mac-transcribe` crops the audio to it (nothing outside is transcribed or
+diarized; times stay absolute to the video, cache in `work/<video>/range.txt`). Import also trims any output to the range
+(`apply_to_out`: a voice that only spoke in the dead part is not a speaker), and the summary input drops caption lines
+outside it (`trim_body`). `towndigest transcribe --town X --range [--dry-run|--force]` proposes ranges for Town Meetings from
+the YouTube captions (a call to order / welcome after little real speech; cautious, leaves it empty if unclear);
+`--range --meeting ID --start 37:56 --end -` sets one. Editors set or fix it on the meeting page ("Meeting runs ...",
+worker actions `range_save` / `range_detect`); a human range is never overwritten, and saving one redoes the stored enhanced
+transcript from its Whisper output. Changing a range does not by itself redo summaries or already-imported transcripts
+(auto ranges don't touch them either); re-import to apply.
 Whole runbook: [docs/manual-processes.md](docs/manual-processes.md). Runbook: [tools/mac-transcribe/README.md](tools/mac-transcribe/README.md).
 
 ## Asking questions (MCP server)

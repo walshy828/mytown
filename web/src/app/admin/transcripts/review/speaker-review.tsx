@@ -200,7 +200,7 @@ function NameForm({ file, video, s, people, taken, allNamed, townMeeting, onSave
           {h.note && <p className="text-stone-600">{h.note}</p>}
           {h.voice && h.voice.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-stone-500">Voice matches:</span>
+              <span className="text-stone-500">Voice matches{s.voice_filled ? " (strong one filled in below)" : ""}:</span>
               {h.voice.map((v) => (
                 <button key={v.name} type="button" onClick={() => fill(v.name)} className={btn}>{v.name} ({v.score.toFixed(2)})</button>
               ))}

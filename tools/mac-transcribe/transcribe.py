@@ -287,17 +287,43 @@ def run(job_path: Path, out_dir: Path, *, model: str, diarize_on: bool, audio_di
     t0 = time.time()
     audio = get_audio(job, work, audio_dir)
     timing["audio_s"] = round(time.time() - t0, 1)
-    dur = len(audio) / SR
+    dur = full_dur = len(audio) / SR
     log(f"{job['board']} {job['date']}: {dur / 3600:.2f} h of audio")
+
+    # The meeting's real start/end inside the video (music and room noise before a Town Meeting). Audio outside it is
+    # never transcribed or diarized; times stay absolute to the video by adding `off` back.
+    rng = job.get("content_range") or {}
+    r0 = int(rng.get("start") or 0)
+    r1 = min(int(rng["end"]), int(dur)) if rng.get("end") else None
+    off = float(r0)
+    if r0 or r1:
+        key = f"{r0}-{r1 or ''}"
+        rpath = work / "range.txt"
+        if rpath.exists() and rpath.read_text() != key:      # cached words / speakers belong to another range
+            for f in [*work.glob("words*.json"), work / "retries.json", work / "speakers.json"]:
+                f.unlink(missing_ok=True)
+        rpath.write_text(key)
+        full = full_dur
+        audio = audio[r0 * SR:(r1 * SR if r1 else None)]
+        dur = len(audio) / SR
+        log(f"meeting range {r0 // 60}:{r0 % 60:02d} to {(r1 or full) / 60:.1f} min ({rng.get('by') or 'set'}): "
+            f"{dur / 60:.0f} of {full / 60:.0f} min kept")
+    else:
+        (work / "range.txt").unlink(missing_ok=True)
 
     t0 = time.time()
     words, retries = transcribe_words(audio, job, work, model)
     timing["words_s"] = round(time.time() - t0, 1)
 
     turns, emb = [], {}
+    if off:
+        retries = [{**n, "at_s": n.get("at_s", 0) + int(off)} for n in retries]
+        words = [{**w, "s": round(w["s"] + off, 2), "e": round(w["e"] + off, 2)} for w in words]
     if diarize_on:
         t0 = time.time()
         turns, emb = diarize(audio, job, work)
+        if off:
+            turns = [{**t, "s": round(t["s"] + off, 2), "e": round(t["e"] + off, 2)} for t in turns]
         timing["speakers_s"] = round(time.time() - t0, 1)
         assign(words, turns)
         # words where the diarizer heard no voice are Whisper filling silence ("Thank you." every 30 s before the
@@ -328,7 +354,8 @@ def run(job_path: Path, out_dir: Path, *, model: str, diarize_on: bool, audio_di
         "kind": "transcribe-out", "version": 1,
         "meeting_id": job["meeting_id"], "video_id": job["video_id"], "url": job["url"],
         "board": job["board"], "date": job["date"], "replaces_doc_id": job.get("youtube_doc_id"),
-        "duration_s": round(dur, 1),
+        "duration_s": round(full_dur, 1),
+        "content_range": {"start": r0 or None, "end": r1} if (r0 or r1) else None,
         "engine": {"asr": "mlx-whisper", "asr_version": md.version("mlx-whisper"), "model": model,
                    "diarizer": DIARIZER if diarize_on else None,
                    "diarizer_version": md.version("pyannote.audio") if diarize_on else None,

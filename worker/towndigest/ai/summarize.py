@@ -12,6 +12,7 @@ from ..textutil import sha256
 from .clean import clean_for_ai, trim_packet
 from .prompts import BRIEF_NOTE, MEETING_SYSTEM
 from .providers import AIError, AIRateLimited, Provider
+from .. import meeting_range
 from ..goals import goal_lines
 from ..topics import sync_meeting, topic_lines
 from .schemas import PROMPT_VERSION, MeetingSummary
@@ -87,7 +88,9 @@ def build_meeting_prompt(conn, meeting_id: int, town_name: str, topics: list[dic
         parts.append(BRIEF_NOTE)
     if "multiple-videos" in (m["flags"] or []):
         parts.append("NOTE: this meeting was uploaded as more than one video; transcripts may overlap or be parts of one meeting.")
-    bodies = {d["id"]: clean_for_ai(d["body"] or "", d["kind"]) for d in docs}
+    rng = meeting_range.get(conn, meeting_id)    # music / dead air before and after the meeting is not summarized
+    bodies = {d["id"]: clean_for_ai(meeting_range.trim_body(d["body"] or "", rng) if d["kind"] == "transcript"
+                                    else d["body"] or "", d["kind"]) for d in docs}
     parts.append("KNOWN TOPICS: " + topic_lines(topics, "\n".join(bodies.values())))
     if goals_in:
         parts.append(f"TOWN GOALS: listed in {goals_in} in this folder (use those ids in goal_ids).")
