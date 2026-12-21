@@ -193,8 +193,9 @@ def doc_order(conn, town_slug: str) -> dict[int, tuple[str, int]]:
 
 def dossier_gate(conn, town_slug: str, topic_ids: list[str] | None = None) -> dict[str, dict]:
     """Topics whose page is older than its evidence, each with tier and whether a rewrite is due now.
-    Due: top topics on any new evidence; others once new evidence is material (3+ new items, or a new meeting item,
-    or anything an editor added). Not due = wait: the next material evidence brings the page up to date in one pass."""
+    Only material evidence counts (topic_mentions.material, migration 0052: votes, scheduled decisions, dollar figures,
+    decide-by dates, must-know / money / attention items; passages judged "about"). Due: top topics on any material
+    evidence; others once there is enough of it (3+ about passages, or a meeting item, or anything an editor added). Not due = wait: the next material evidence brings the page up to date in one pass."""
     from .topic_passes import topics_needing_dossier
 
     ranks = topic_ranks(conn, town_slug)
@@ -204,7 +205,7 @@ def dossier_gate(conn, town_slug: str, topic_ids: list[str] | None = None) -> di
         new = conn.execute(
             """SELECT count(*)::int AS n, count(*) FILTER (WHERE relevance='about')::int AS about,
                       count(*) FILTER (WHERE source='meeting_item')::int AS items
-                 FROM topic_mentions WHERE town_slug=%s AND topic_id=%s AND status='accepted'
+                 FROM topic_mentions WHERE town_slug=%s AND topic_id=%s AND status='accepted' AND material
                   AND created_at > coalesce(%s, '-infinity'::timestamptz)""", (town_slug, tid, t["dossier_at"])).fetchone()
         editor = conn.execute(
             """SELECT count(*)::int AS n FROM editor_content WHERE town_slug=%s AND topic_id=%s AND feeds_ai

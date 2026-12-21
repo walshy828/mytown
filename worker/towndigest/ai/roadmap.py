@@ -126,13 +126,15 @@ def topics_for_roadmap(conn, town_slug: str, topic_ids: list[str] | None, redo: 
 
 
 def export_roadmaps(conn, town_slug: str, out_dir: Path, *, topic_ids: list[str] | None = None, redo: bool = False,
-                    limit: int | None = None) -> list[dict]:
+                    limit: int | None = None, only_behind: bool = False) -> list[dict]:
+    """roadmap-in-<topic>.md tasks. Named topics are redone unless only_behind (tonight's slice: a roadmap follows its
+    page, so it is due once the page imported tonight is newer than it)."""
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "roadmap.schema.json").write_text(json.dumps(strict_schema(Roadmap), indent=1))
     mpath = out_dir / "roadmaps-manifest.json"
     manifest = json.loads(mpath.read_text()) if mpath.exists() else {}
     written = []
-    for t in topics_for_roadmap(conn, town_slug, topic_ids, redo or bool(topic_ids))[:limit]:
+    for t in topics_for_roadmap(conn, town_slug, topic_ids, redo or (bool(topic_ids) and not only_behind))[:limit]:
         items = decision_items(conn, town_slug, t["topic_id"])
         if len(items) < 2:
             continue

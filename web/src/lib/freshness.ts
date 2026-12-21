@@ -52,3 +52,18 @@ export async function getBehind(): Promise<Behind[]> {
     return { ...r, urgent, why: urgent ? (five ? `in the Five (#${r.rank})` : `decision due ${r.next_date!.slice(0, 10)}`) : null };
   });
 }
+
+export type SliceTopic = {
+  topic_id: string; title: string; rank: number | null; tier: string; layers: string[]; jump: string[];
+  tokens: number; why: string[]; wait?: string;
+};
+export type Tonight = {
+  date: string; allowance: { daily_tokens: number; auto_tiers: string[] }; tokens: number; queue: number;
+  topics: SliceTopic[]; ask: SliceTopic[]; waiting: SliceTopic[];
+};
+
+/** Tonight's slice of topic rewrites, as the nightly `freshness` step stored it (worker freshness.tonight). */
+export async function getTonight(): Promise<Tonight | null> {
+  const [r] = await q<{ value: Tonight }>(`SELECT value FROM app_settings WHERE town_slug=$1 AND key='freshness_tonight'`, [TOWN]);
+  return r?.value ?? null;
+}

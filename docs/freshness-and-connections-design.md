@@ -176,5 +176,17 @@ the nightly step `agenda-links` (learned wording from earlier previews of the sa
 `lib/freshness.ts`, Admin → Pipeline "What's behind" and the nightly step `freshness` (ntfy to the logs topic when the
 urgent list changes). Mentions re-dated before this fix still count as new until their pages are rewritten once.
 
+**Built 2026-12-21 (steps 5-7):** `topic_mentions.material` (migration 0052, a generated column: votes, scheduled or
+deferred decisions, decide-by dates, dollar figures, must-know / money / attention items; passages judged "about";
+admin evidence) with `decision` / `decide_by` stored per item, so discussed -> voted counts as new. `dossier_gate`, the
+story pick, Admin's "pages older than their evidence" and `ai_freshness` count only material evidence. The allowance
+queue is `freshness.queue` / `tonight` (app_settings `ai_allowance`: daily_tokens 120K, auto tiers high; slice stored
+as `freshness_tonight` by the nightly `freshness` step; `towndigest freshness --town X [--queue|--list]
+[--allowance N --auto-tiers high]`; `topics export ... --tonight`; shown on Admin → Pipeline). Votes don't jump the
+queue (too common); a decision within 7 days or editor additions do. `item_refs.py` moves `mi:` refs, key-number
+and sentence sources, curations, hand-moved evidence, corrections and discussion notes when `store_summary` sees
+renumbered items (title match, then closest title with the same topic); refs to a gone item are dropped (sources keep
+the meeting link). Not covered: board-profile outcomes in the board files.
+
 Steps 1-4 need no AI and remove most of the "is this stale?" worry: pages always show what's new, and the admin page
 says what's behind and why. Steps 5-6 are what keep weekly topic work from spiking.

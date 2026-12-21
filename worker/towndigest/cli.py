@@ -223,6 +223,8 @@ def main(argv: list[str] | None = None) -> int:
     tp.add_argument("--roadmap", metavar="DIR", help="export: roadmap tasks (stages to each topic's decision)")
     tp.add_argument("--story", metavar="DIR", help="export: story tasks (latest, issues, stances, chapters; ai/story.py)")
     tp.add_argument("--redo", action="store_true", help="roadmap / story export: also topics whose roadmap or story is current")
+    tp.add_argument("--tonight", action="store_true",
+                    help="export: only tonight's slice (freshness.tonight: daily token allowance, cool-down, best first)")
     tp.add_argument("--limit", type=int)
     tp.add_argument("--model", default=None, help="model label for imported files")
     tp.add_argument("--id")
@@ -282,6 +284,12 @@ def main(argv: list[str] | None = None) -> int:
     bp = sub.add_parser("budget", help="AI work budget: what each AI pass has waiting, its tokens and impact tier (no AI)")
     bp.add_argument("--town", required=True)
     bp.add_argument("--json", action="store_true", help="print the whole snapshot")
+    fp = sub.add_parser("freshness", help="what AI-written text is behind, the queue and tonight's slice (no AI)")
+    fp.add_argument("--town", required=True)
+    fp.add_argument("--list", action="store_true", help="every written section that is behind")
+    fp.add_argument("--queue", action="store_true", help="every topic waiting for a rewrite, best first")
+    fp.add_argument("--allowance", type=int, metavar="TOKENS", help="set the daily token allowance")
+    fp.add_argument("--auto-tiers", metavar="high,medium", help="tiers spent without asking (default: high)")
     rp = sub.add_parser("radar", help="Under the radar: score candidates and pick this week's cards")
     rp.add_argument("--town", required=True)
     rp.add_argument("--force", action="store_true", help="rebuild this week's picks")
@@ -781,6 +789,22 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(snap, indent=1, default=str) if a.json else budget.report(snap))
         return 0
 
+    if a.cmd == "freshness":
+        from . import freshness
+
+        with db.connect(settings.database_url) as conn:
+            if a.allowance is not None or a.auto_tiers:
+                freshness.set_allowance(conn, a.town, daily_tokens=a.allowance,
+                                        auto_tiers=a.auto_tiers.split(",") if a.auto_tiers else None)
+            if a.list:
+                out = freshness.ledger(conn, a.town, settings.towns_dir)
+            elif a.queue:
+                out = freshness.queue(conn, a.town)
+            else:
+                out = freshness.tonight(conn, a.town)
+        print(json.dumps(out, indent=2, default=str))
+        return 0
+
     if a.cmd == "radar":
         from . import radar
 
@@ -1032,19 +1056,27 @@ def _topics_cmd(settings: Settings, a) -> int:
                     out["judge"] = sweep.export_judge(conn, a.town, Path(a.judge), topic_ids=a.topic or None, limit=a.limit)
                 if a.reconcile:
                     out["reconcile"] = tpass.export_reconcile(conn, a.town, Path(a.reconcile), limit=a.limit)
+                from . import freshness
+
+                def ids(layer: str) -> list[str] | None:
+                    """--topic as given; with --tonight, the slice's topics that need this layer."""
+                    if not a.tonight:
+                        return a.topic or None
+                    return freshness.tonight_topics(conn, a.town, layer) or ["-none-"]
+
                 if a.dossier:
-                    out["dossier"] = tpass.export_dossiers(conn, a.town, Path(a.dossier), topic_ids=a.topic or None,
+                    out["dossier"] = tpass.export_dossiers(conn, a.town, Path(a.dossier), topic_ids=ids("dossier"),
                                                            limit=a.limit)
                 if a.roadmap:
                     from .ai import roadmap
 
-                    out["roadmap"] = roadmap.export_roadmaps(conn, a.town, Path(a.roadmap), topic_ids=a.topic or None,
-                                                             redo=a.redo, limit=a.limit)
+                    out["roadmap"] = roadmap.export_roadmaps(conn, a.town, Path(a.roadmap), topic_ids=ids("roadmap"),
+                                                             redo=a.redo, limit=a.limit, only_behind=a.tonight)
                 if a.story:
                     from .ai import story
 
-                    out["story"] = story.export_stories(conn, a.town, Path(a.story), topic_ids=a.topic or None,
-                                                        redo=a.redo, limit=a.limit)
+                    out["story"] = story.export_stories(conn, a.town, Path(a.story), topic_ids=ids("story"),
+                                                        redo=a.redo, limit=a.limit, only_behind=a.tonight)
                 if not out:
                     raise topics.TopicError("export needs --judge DIR, --reconcile DIR, --dossier DIR, --roadmap DIR or --story DIR")
             elif a.action == "import":

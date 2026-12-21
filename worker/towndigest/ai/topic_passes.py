@@ -173,7 +173,7 @@ def topics_needing_dossier(conn, town_slug: str, topic_ids: list[str] | None = N
         args.append(topic_ids)
     else:
         where.append("""(EXISTS (SELECT 1 FROM topic_mentions m WHERE m.town_slug=t.town_slug AND m.topic_id=t.topic_id
-                          AND m.status='accepted' AND m.created_at > coalesce(t.dossier_at, '-infinity'::timestamptz))
+                          AND m.status='accepted' AND m.material AND m.created_at > coalesce(t.dossier_at, '-infinity'::timestamptz))
                       OR EXISTS (SELECT 1 FROM editor_content x WHERE x.town_slug=t.town_slug AND x.topic_id=t.topic_id
                           AND x.feeds_ai AND greatest(x.updated_at, x.archived_at) > coalesce(t.dossier_at, '-infinity'::timestamptz)))""")
     return conn.execute(f"SELECT t.* FROM topics t WHERE {' AND '.join(where)} ORDER BY t.topic_id", args).fetchall()

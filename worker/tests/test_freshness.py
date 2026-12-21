@@ -51,3 +51,32 @@ def test_view_counts_material_evidence_and_alert_repeats_only_on_change(settings
         first = freshness.alert(settings, town, conn)
         assert first == {"urgent": 1, "sent": True}
         assert freshness.alert(settings, town, conn)["sent"] is False     # same list: no repeat
+
+
+def test_queue_cooldown_allowance_and_tonight_export(settings, tmp_path):  # noqa: F811
+    from towndigest.ai import topic_passes
+
+    town = load_town(ROOT / "towns" / "southborough-ma.yaml")
+    with db.connect(settings.database_url) as conn:
+        db.sync_town(conn, town)
+        mid = _seed(conn, town.slug)
+        store_summary(conn, mid, town.slug, MeetingSummary.model_validate(meeting_summary()),
+                      source="test", provider="fake", model=None, input_hash="h")
+        tid = "fy28-budget-override"
+        conn.execute("""INSERT INTO topic_score_history (town_slug, day, topic_id, rank, score, base_score, raw)
+                        VALUES (%s, %s, %s, 1, 90, 90, 1)""", (town.slug, date.today(), tid))
+        conn.execute("UPDATE topics SET dossier_at = now() - interval '1 day' WHERE topic_id=%s", (tid,))
+        conn.execute("UPDATE topic_mentions SET created_at = now() WHERE topic_id=%s", (tid,))
+        conn.commit()
+        q = freshness.queue(conn, town.slug)
+        assert [(x["topic_id"], x["layers"], x["cooling"]) for x in q] == [(tid, ["dossier"], True)]   # Five: 3 days
+
+        conn.execute("UPDATE topics SET dossier_at = now() - interval '5 days' WHERE topic_id=%s", (tid,))
+        conn.commit()
+        freshness.set_allowance(conn, town.slug, daily_tokens=10)          # smaller than one topic: still goes
+        t = freshness.tonight(conn, town.slug)
+        assert [x["topic_id"] for x in t["topics"]] == [tid] and t["tokens"] > 10
+        assert freshness.tonight_topics(conn, town.slug, "dossier") == [tid]
+        assert freshness.tonight_topics(conn, town.slug, "story") == []
+        out = topic_passes.export_dossiers(conn, town.slug, tmp_path, topic_ids=freshness.tonight_topics(conn, town.slug, "dossier"))
+        assert [w["topic_id"] for w in out] == [tid]

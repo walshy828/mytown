@@ -63,7 +63,7 @@ export async function getPipeline(): Promise<Pipeline> {
     one(`SELECT count(*) AS n FROM topic_candidates WHERE town_slug=$1 AND status='pending'`),
     one(`SELECT count(*) AS n FROM topics t WHERE t.town_slug=$1 AND NOT t.hidden AND EXISTS (
            SELECT 1 FROM topic_mentions m WHERE m.town_slug=t.town_slug AND m.topic_id=t.topic_id AND m.status='accepted'
-             AND m.created_at > coalesce(t.dossier_at, '-infinity'::timestamptz))`),
+             AND m.material AND m.created_at > coalesce(t.dossier_at, '-infinity'::timestamptz))`),
     one(`SELECT count(*) AS n FROM documents WHERE town_slug=$1 AND length(coalesce(body,'')) < 40`),
     one(`SELECT count(*) AS n FROM meetings m WHERE m.town_slug=$1 AND m.status='held'
            AND EXISTS (SELECT 1 FROM documents d WHERE d.meeting_id=m.id AND d.kind IN ('transcript','minutes'))

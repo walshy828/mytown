@@ -176,6 +176,10 @@ def summarize_meeting(conn, provider: Provider, meeting: dict, town_slug: str, t
 
 def store_summary(conn, meeting_id: int, town_slug: str, summary: MeetingSummary, *, source: str, provider: str,
                   model: str | None, input_hash: str, usage: dict | None = None) -> None:
+    from .. import item_refs
+
+    prev = conn.execute("SELECT coalesce(summary_ai, summary) AS s FROM meeting_summaries WHERE meeting_id=%s",
+                        (meeting_id,)).fetchone()
     conn.execute(
         """INSERT INTO meeting_summaries (meeting_id, town_slug, source, provider, model, prompt_version, input_hash, summary, usage)
            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)
@@ -187,6 +191,11 @@ def store_summary(conn, meeting_id: int, town_slug: str, summary: MeetingSummary
     )
     from ..corrections import reapply_meeting
 
+    if prev:   # a re-summary can renumber items: move every stored reference with its item first
+        moved = item_refs.remap(conn, town_slug, meeting_id,
+                                item_refs.match_items((prev["s"] or {}).get("items") or [], summary.model_dump(mode="json")["items"]))
+        if moved.get("changed"):
+            log.info("meeting %s re-summarized: item refs %s", meeting_id, moved)
     reapply_meeting(conn, meeting_id)   # an editor's corrections outlive the AI's rewrite
     sync_meeting(conn, town_slug, meeting_id)
 

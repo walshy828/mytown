@@ -83,7 +83,8 @@ def _parse_doc_date(*candidates) -> date | None:
 # What a mention says, for deciding whether a re-sync changed it (docs/freshness-and-connections-design.md §5).
 # Item numbers can shift when a meeting is re-summarized, so the ref is not part of it.
 _SAME_SQL = """lower(regexp_replace(coalesce(title, ''), '\\s+', ' ', 'g')) || '|' || coalesce(category, '') || '|'
-               || coalesce(tax_level, '') || '|' || coalesce(max_usd::text, '') || '|' || coalesce(page::text, '')"""
+               || coalesce(tax_level, '') || '|' || coalesce(max_usd::text, '') || '|' || coalesce(page::text, '')
+               || '|' || coalesce(decision, '') || '|' || coalesce(decide_by, '')"""
 
 
 def _old_dates(conn, town_slug: str, where: str, params: tuple) -> dict[tuple[str, str], object]:
@@ -133,11 +134,14 @@ def sync_meeting(conn, town_slug: str, meeting_id: int, aliases: dict[str, str] 
         amounts = [a.get("amount_usd") for a in it.get("amounts") or [] if a.get("amount_usd") is not None]
         conn.execute(
             """INSERT INTO topic_mentions (town_slug, ref, topic_id, raw_topic_id, source, meeting_id, event_date, title,
-                                           board, board_priority, category, tax_level, max_usd, goal_ids, found_by)
-               VALUES (%s,%s,%s,%s,'meeting_item',%s,%s,%s,%s,%s,%s,%s,%s,%s,'summary') ON CONFLICT (town_slug, ref) DO NOTHING""",
+                                           board, board_priority, category, tax_level, max_usd, goal_ids, found_by,
+                                           decision, decide_by)
+               VALUES (%s,%s,%s,%s,'meeting_item',%s,%s,%s,%s,%s,%s,%s,%s,%s,'summary',%s,%s)
+               ON CONFLICT (town_slug, ref) DO NOTHING""",
             (town_slug, f"mi:{meeting_id}:{i}", tid, raw, meeting_id, row["meeting_date"], it.get("title"),
              row["board"], row["priority"], it.get("category") or "nice", (it.get("tax_impact") or {}).get("level"),
-             max(amounts) if amounts else None, list(it.get("goal_ids") or [])))
+             max(amounts) if amounts else None, list(it.get("goal_ids") or []),
+             (it.get("decision") or {}).get("status") or None, (it.get("decision") or {}).get("decide_by") or None))
         n += 1
     if old and row is not None:
         _keep_dates(conn, town_slug, mine, (meeting_id,), old)

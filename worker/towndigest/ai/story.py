@@ -202,27 +202,27 @@ def topic_record(conn, town_slug: str, topic_id: str) -> tuple[list[dict], list[
     return items, [{k: v for k, v in p.items() if v} for p in passages]
 
 
-def topics_for_story(conn, town_slug: str, topic_ids: list[str] | None, redo: bool) -> list[dict]:
+def topics_for_story(conn, town_slug: str, topic_ids: list[str] | None, redo: bool, *, only_behind: bool = False) -> list[dict]:
     where, args = ["town_slug=%s", "NOT hidden", "status <> 'closed'", "coalesce(data->'story'->>'by', '') <> 'human'"], [town_slug]
     if topic_ids:
         where.append("topic_id = ANY(%s)")
         args.append(topic_ids)
-    elif not redo:  # no story yet, or new evidence since it was written
+    if (not topic_ids or only_behind) and not redo:  # no story yet, or new material evidence since it was written
         where.append("""(data->'story' IS NULL OR (data->'story'->>'written_at')::timestamptz <
                          (SELECT max(created_at) FROM topic_mentions tm WHERE tm.town_slug=topics.town_slug
-                            AND tm.topic_id=topics.topic_id AND tm.status='accepted'))""")
+                            AND tm.topic_id=topics.topic_id AND tm.status='accepted' AND tm.material))""")
     return conn.execute(f"SELECT topic_id, title, brief, data FROM topics WHERE {' AND '.join(where)} ORDER BY topic_id",
                         args).fetchall()
 
 
 def export_stories(conn, town_slug: str, out_dir: Path, *, topic_ids: list[str] | None = None, redo: bool = False,
-                   limit: int | None = None) -> list[dict]:
+                   limit: int | None = None, only_behind: bool = False) -> list[dict]:
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "story.schema.json").write_text(json.dumps(strict_schema(Story), indent=1))
     mpath = out_dir / "stories-manifest.json"
     manifest = json.loads(mpath.read_text()) if mpath.exists() else {}
     written = []
-    for t in topics_for_story(conn, town_slug, topic_ids, redo)[:limit]:
+    for t in topics_for_story(conn, town_slug, topic_ids, redo, only_behind=only_behind)[:limit]:
         items, passages = topic_record(conn, town_slug, t["topic_id"])
         if len(items) < 3:
             continue

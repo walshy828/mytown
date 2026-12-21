@@ -174,6 +174,10 @@ mention's `created_at` when it says the same thing, so a re-summary isn't new ev
 before any preview (`agenda_links.py`, table `agenda_links`, enrich step `agenda-links`). What's behind: view `ai_freshness`
 (migration 0051) + board profiles from the board files (`freshness.py`, web twin `lib/freshness.ts`, keep in step), shown on
 Admin → Pipeline; enrich step `freshness` alerts when a Five topic (or a decision within 7 days) is a week behind.
+Only material evidence makes a topic page due (`topic_mentions.material`, migration 0052). Topic rewrites go in daily
+slices, not all at once: `freshness.tonight` (daily token allowance, weekly cool-down per topic, 3 days for the Five)
+→ `topics export --dossier/--roadmap/--story DIR --tonight` (dossiers, import, then roadmaps, then stories).
+A re-summary moves every stored `mi:` ref, source, curation, correction and note with its item (`item_refs.py`).
 
 ## Topic areas (grouping)
 

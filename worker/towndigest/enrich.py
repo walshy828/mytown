@@ -271,9 +271,12 @@ def _run(settings, town, steps, trigger, label, topic_ids, provider) -> dict:
                     from . import freshness
                     rows = freshness.ledger(conn, town.slug, settings.towns_dir)
                     res = freshness.alert(settings, town, conn)
+                    slice_ = freshness.tonight(conn, town.slug)
                     counts["behind"] = len(rows)
+                    counts["tonight_topics"] = len(slice_["topics"])
                     progress.finish(step, "ok", note=f"{len(rows)} written sections behind the record, "
-                                    f"{res['urgent']} urgent" + (" (alert sent)" if res["sent"] else ""))
+                                    f"{res['urgent']} urgent" + (" (alert sent)" if res["sent"] else "")
+                                    + f"; tonight's slice: {len(slice_['topics'])} topics, ~{slice_['tokens'] / 1e3:,.0f}K tokens")
                 elif step == "roles":   # no AI: speakers' roles from the rosters and minutes in effect that day
                     from . import speaker_roles
                     res = speaker_roles.recompute(conn, town.slug)
