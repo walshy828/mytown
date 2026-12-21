@@ -200,6 +200,12 @@ sources:
     recheck_per_run: 50
     archive: true
 
+  - id: police-logs
+    label: "Police daily logs"
+    type: police_logs
+    # Reads the log PDFs the catalog above lists into police_calls (shown on /police). Names and home addresses are not stored.
+    url: https://southboroughma.gov/DocumentCenter
+
   - id: annual-reports
     label: "Annual Town Reports"
     type: page_watch

@@ -717,6 +717,8 @@ def confirm_grouping(conn, town_slug: str, topic_ids: list[str] | None = None, a
 
 def status(conn, town_slug: str) -> dict:
     """What's waiting for the refresh process (step 0)."""
+    from .sweep import INDEXABLE, STALE     # sweep imports this module
+
     one = lambda sql, *a: conn.execute(sql, (town_slug, *a)).fetchone()["n"]  # noqa: E731
     return {
         "topics": one("SELECT count(*) AS n FROM topics WHERE town_slug=%s AND NOT hidden"),
@@ -731,8 +733,8 @@ def status(conn, town_slug: str) -> dict:
                   AND NOT EXISTS (SELECT 1 FROM document_cards k WHERE k.document_id=d.id)"""),
         "passages_to_judge": one("SELECT count(*) AS n FROM topic_candidates WHERE town_slug=%s AND status='pending'"),
         "documents_not_chunked": one(
-            """SELECT count(*) AS n FROM documents d LEFT JOIN doc_chunk_state s ON s.document_id=d.id
-                WHERE d.town_slug=%s AND length(coalesce(d.body,'')) >= 40 AND (s.document_id IS NULL OR s.body_md5 <> md5(d.body))"""),
+            f"""SELECT count(*) AS n FROM documents d LEFT JOIN doc_chunk_state s ON s.document_id=d.id
+                WHERE d.town_slug=%s AND {INDEXABLE} AND {STALE}"""),
         "topics_needing_page": one(
             """SELECT count(*) AS n FROM topics t WHERE t.town_slug=%s AND NOT t.hidden AND EXISTS (
                  SELECT 1 FROM topic_mentions m WHERE m.town_slug=t.town_slug AND m.topic_id=t.topic_id AND m.status='accepted'

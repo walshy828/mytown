@@ -150,7 +150,7 @@ as that first name; rename them to the full name and re-import so later meetings
 `--enroll-all` fills the library from every transcript already imported with names (run once after upgrading).
 
 **4. Rebuild what depends on the transcript.** The summary is re-made from the better text, and search passages are
-rebuilt.
+rebuilt and matched to topics.
 
 ```bash
 worker/.venv/bin/towndigest summarize --town southborough-ma --since-days 7

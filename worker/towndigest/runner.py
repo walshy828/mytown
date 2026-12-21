@@ -174,7 +174,7 @@ def _topic_search(settings: Settings, town: Town) -> dict:
 
     try:
         with db.connect(settings.database_url) as conn:
-            return sweep.after_collection(conn, town.slug)
+            return sweep.index_new(conn, town.slug)
     except Exception as e:  # noqa: BLE001
         log.exception("topic search after collection failed")
         return {"error": str(e)[:300]}

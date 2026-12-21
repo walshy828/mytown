@@ -1,0 +1,109 @@
+{
+ "note": "Police Department figures as printed in each town annual report (the report's year). Hand-kept; each figure is on the cited page.",
+ "years": [
+  {
+   "year": 2018,
+   "doc": 278,
+   "page": 60,
+   "trafficPage": 60,
+   "dispatch": 13884,
+   "arrests": 88,
+   "applications": 186,
+   "incidents": null,
+   "crashes": 358,
+   "citations": 3753,
+   "radar": null
+  },
+  {
+   "year": 2019,
+   "doc": 275,
+   "page": 59,
+   "trafficPage": 60,
+   "dispatch": 14462,
+   "arrests": 102,
+   "applications": 228,
+   "incidents": 938,
+   "crashes": 349,
+   "citations": 4580,
+   "radar": null
+  },
+  {
+   "year": 2020,
+   "doc": 266,
+   "page": 59,
+   "trafficPage": 60,
+   "dispatch": 17645,
+   "arrests": 85,
+   "applications": 189,
+   "incidents": 1124,
+   "crashes": 207,
+   "citations": 2324,
+   "radar": null
+  },
+  {
+   "year": 2021,
+   "doc": 258,
+   "page": 65,
+   "trafficPage": 66,
+   "dispatch": 14072,
+   "arrests": 72,
+   "applications": 196,
+   "incidents": 1163,
+   "crashes": 269,
+   "citations": 3199,
+   "radar": null
+  },
+  {
+   "year": 2022,
+   "doc": 262,
+   "page": 70,
+   "trafficPage": 71,
+   "dispatch": 13976,
+   "arrests": 89,
+   "applications": 223,
+   "incidents": 882,
+   "crashes": 278,
+   "citations": 3210,
+   "radar": null
+  },
+  {
+   "year": 2023,
+   "doc": 155,
+   "page": 67,
+   "trafficPage": 68,
+   "dispatch": 19916,
+   "arrests": 121,
+   "applications": 332,
+   "incidents": 1041,
+   "crashes": 317,
+   "citations": 4884,
+   "radar": 4250
+  },
+  {
+   "year": 2024,
+   "doc": 154,
+   "page": 70,
+   "trafficPage": 71,
+   "dispatch": 19887,
+   "arrests": 198,
+   "applications": 368,
+   "incidents": 1001,
+   "crashes": 417,
+   "citations": 4769,
+   "radar": 4568
+  },
+  {
+   "year": 2025,
+   "doc": 160,
+   "page": 72,
+   "trafficPage": 73,
+   "dispatch": 22303,
+   "arrests": 297,
+   "applications": 592,
+   "incidents": 1274,
+   "crashes": 337,
+   "citations": 5591,
+   "radar": 2546
+  }
+ ]
+}

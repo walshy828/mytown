@@ -234,22 +234,17 @@ def _run(settings, town, steps, trigger, label, topic_ids, provider) -> dict:
                                          f"{len(res['covered'])} already have a topic")
                 elif step == "match":
                     progress.detail("indexing new or changed documents")
-                    chunked = sweep.chunk_documents(conn, town.slug)
-                    changed = chunked.pop("document_ids")
+                    indexed = sweep.index_new(conn, town.slug)     # always every topic, whatever topic_ids says
                     progress.detail("matching topics' search terms")
-                    never = [r["topic_id"] for r in conn.execute(
+                    # then every document for the chosen topics, or for topics given terms since the last run
+                    full = topic_ids or [r["topic_id"] for r in conn.execute(
                         """SELECT topic_id FROM topics WHERE town_slug=%s AND swept_at IS NULL AND NOT hidden
                              AND cardinality(search_terms) > 0""", (town.slug,)).fetchall()]
-                    m = sweep.match_topics(conn, town.slug, topic_ids=topic_ids) if topic_ids else {"new_candidates": 0}
-                    if not topic_ids:
-                        if never:          # topics given terms since the last run: search everything for them
-                            m = sweep.match_topics(conn, town.slug, topic_ids=never)
-                        if changed:
-                            m2 = sweep.match_topics(conn, town.slug, doc_ids=changed)
-                            m = {"new_candidates": m.get("new_candidates", 0) + m2.get("new_candidates", 0)}
-                    counts.update(documents_indexed=chunked["documents"], new_matches=m.get("new_candidates", 0))
+                    more = sweep.match_topics(conn, town.slug, topic_ids=full) if full else {"new_candidates": 0}
+                    m = {"new_candidates": indexed["match"]["new_candidates"] + more["new_candidates"]}
+                    counts.update(documents_indexed=indexed["documents"], new_matches=m["new_candidates"])
                     progress.finish(step, "ok", new=m.get("new_candidates", 0),
-                                    note=f"{chunked['documents']} documents indexed, {m.get('new_candidates', 0)} new matches")
+                                    note=f"{indexed['documents']} documents indexed, {m.get('new_candidates', 0)} new matches")
                 elif step == "judge":
                     prov = provider or get_provider("meeting")
                     if prov is None:

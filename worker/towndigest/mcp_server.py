@@ -587,12 +587,12 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
             if not (c.execute("SELECT search_terms FROM topics WHERE town_slug=%s AND topic_id=%s", (slug, tid)).fetchone()
                     or {}).get("search_terms"):
                 raise ToolError(f"{tid} has no search terms: set them with update_topic first")
-            chunked = sweep.chunk_documents(c, slug)
-            chunked.pop("document_ids")
+            chunked = sweep.index_new(c, slug)
+            new = chunked.pop("match").get("by_topic", {}).get(tid, 0)
             res = sweep.match_topics(c, slug, topic_ids=[tid])
             waiting = c.execute("SELECT count(*) AS n FROM topic_candidates WHERE topic_id=%s AND status='pending'",
                                 (tid,)).fetchone()["n"]
-        return _clean({"topic_id": tid, "passages_indexed": chunked, "new_matches": res.get("new_candidates", 0),
+        return _clean({"topic_id": tid, "passages_indexed": chunked, "new_matches": new + res.get("new_candidates", 0),
                        "waiting_to_judge": waiting})
 
     # ---------------- admin: server-mode runs ----------------

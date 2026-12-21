@@ -14,6 +14,7 @@ from towndigest.ai import cards, handoff
 from towndigest.ai.schemas import MeetingSummary
 from towndigest.ai.summarize import build_meeting_prompt, input_hash, store_summary
 from towndigest.config import load_town
+from towndigest.enrich import run_enrich
 
 
 def _town(conn):
@@ -303,9 +304,47 @@ def test_match_judge_import(settings, tmp_path):  # noqa: F811
         # The text changes: passages are rebuilt, the evidence stays; nothing new to judge for an already-relevant document.
         conn.execute("UPDATE documents SET body=body || %s WHERE id=%s", ("--- page 4 ---\nCostco parking count.\n", doc_id))
         conn.commit()
-        out2 = sweep.after_collection(conn, town.slug)
+        out2 = sweep.index_new(conn, town.slug)
         assert out2["documents"] == 1 and out2["match"]["new_candidates"] == 0
         assert conn.execute("SELECT count(*) AS n FROM topic_mentions WHERE source='sweep'").fetchone()["n"] == 1
+
+
+def test_index_new_leaves_documents_unindexed_when_matching_fails(settings, monkeypatch):  # noqa: F811
+    with db.connect(settings.database_url) as conn:
+        town = _town(conn)
+        doc_id = _costco(conn, town)
+        monkeypatch.setattr(sweep, "match_topics", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom")))
+        with pytest.raises(RuntimeError):
+            sweep.index_new(conn, town.slug)
+        monkeypatch.undo()
+        assert topics.status(conn, town.slug)["documents_not_chunked"] == 1
+        out = sweep.index_new(conn, town.slug)
+        assert out["documents"] == 1
+        assert out["match"]["by_topic"] == {"costco": 1}
+        assert conn.execute("SELECT count(*) AS n FROM topic_candidates WHERE document_id=%s", (doc_id,)).fetchone()["n"] == 1
+
+
+def test_match_step_for_one_topic_still_matches_the_others(settings):  # noqa: F811
+    with db.connect(settings.database_url) as conn:
+        town = _town(conn)
+        _costco(conn, town)
+        topics.create_topic(conn, town.slug, {"title": "Water tank", "topic_id": "tank", "search_terms": ["Atwood tank"]})
+        conn.execute("UPDATE topics SET swept_at=now()")     # both already searched once
+        conn.commit()
+    run_enrich(settings, town, steps=["match"], trigger="cli", topic_ids=["tank"])
+    with db.connect(settings.database_url) as conn:
+        assert conn.execute("SELECT count(*) AS n FROM topic_candidates WHERE topic_id='costco'").fetchone()["n"] == 1
+
+
+def test_status_ignores_documents_that_are_never_indexed(settings):  # noqa: F811
+    with db.connect(settings.database_url) as conn:
+        town = _town(conn)
+        db.upsert_document(conn, town.slug, source_id="school", kind="school_post", external_key="post:1",
+                           url="https://x/p1", content_hash="s1", body=PAGES, meta={})
+        db.upsert_document(conn, town.slug, source_id="youtube", kind="transcript", external_key="yt:1",
+                           url="https://x/y1", content_hash="y1", body=PAGES, meta={"superseded_by": 1})
+        conn.commit()
+        assert topics.status(conn, town.slug)["documents_not_chunked"] == 0
 
 
 def test_sweep_skips_meetings_already_tagged(settings):  # noqa: F811

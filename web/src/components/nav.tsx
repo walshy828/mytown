@@ -33,6 +33,7 @@ const REFERENCE_GROUPS = [
   { heading: "Records", items: [
     { href: "/meetings", label: "Meeting archive", note: "Every meeting with its agenda, packet, minutes and video" },
     { href: "/documents", label: "Documents", note: "Everything the town has posted" },
+    { href: "/police", label: "Police activity", note: "Calls, stops and arrests from the daily logs, on a map" },
     { href: "/development", label: "Development projects", note: "Housing and building proposals before the land-use boards" },
     { href: "/search", label: "Search everything", note: "Meetings, documents and topics" },
   ] },

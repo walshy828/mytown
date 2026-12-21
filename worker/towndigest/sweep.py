@@ -70,16 +70,19 @@ def chunks_of(body: str) -> list[tuple[int | None, str | None, str]]:
     return out
 
 
-def chunk_documents(conn, town_slug: str, *, doc_ids: list[int] | None = None, limit: int | None = None) -> dict:
-    """(Re)build doc_chunks for documents whose text is new or changed. Returns counts."""
-    # school newsletters are not indexed: search snippets would show their text (and students' names); their
-    # summaries are what the site shows (docs/school-updates-design.md §5)
-    where, args = ["d.town_slug=%s", "length(coalesce(d.body,'')) >= 40", "d.kind <> 'school_post'",
-                   "NOT (d.meta ? 'superseded_by')",   # YouTube captions replaced by an enhanced transcript
-                   "(s.document_id IS NULL OR s.body_md5 <> md5(d.body))"], [town_slug]
-    if doc_ids:
-        where.append("d.id = ANY(%s)")
-        args.append(doc_ids)
+# Which documents get search passages (the Pipeline page repeats this in web/src/lib/pipeline.ts). School newsletters are
+# not indexed: search snippets would show their text (and students' names); their summaries are what the site shows
+# (docs/school-updates-design.md §5). Superseded: YouTube captions replaced by an enhanced transcript.
+INDEXABLE = "length(coalesce(d.body,'')) >= 40 AND d.kind <> 'school_post' AND NOT (d.meta ? 'superseded_by')"
+# new text, or text changed since it was indexed (needs doc_chunk_state joined as s)
+STALE = "(s.document_id IS NULL OR s.body_md5 <> md5(d.body))"
+
+
+def chunk_documents(conn, town_slug: str, *, limit: int | None = None, commit: bool = True) -> dict:
+    """(Re)build doc_chunks for documents whose text is new or changed. Returns counts.
+
+    Call index_new instead: a document indexed here but never matched is not looked at again."""
+    where, args = ["d.town_slug=%s", INDEXABLE, STALE], [town_slug]
     rows = conn.execute(
         f"""SELECT d.id, md5(d.body) AS h FROM documents d LEFT JOIN doc_chunk_state s ON s.document_id=d.id
              WHERE {' AND '.join(where)} ORDER BY d.id""" + (" LIMIT %s" % int(limit) if limit else ""), args).fetchall()
@@ -95,7 +98,8 @@ def chunk_documents(conn, town_slug: str, *, doc_ids: list[int] | None = None, l
         conn.execute("""INSERT INTO doc_chunk_state (document_id, body_md5, chunks) VALUES (%s,%s,%s)
                         ON CONFLICT (document_id) DO UPDATE SET body_md5=EXCLUDED.body_md5, chunks=EXCLUDED.chunks,
                           chunked_at=now()""", (r["id"], r["h"], len(parts)))
-        conn.commit()
+        if commit:
+            conn.commit()
         n_chunks += len(parts)
     return {"documents": len(rows), "chunks": n_chunks, "document_ids": [r["id"] for r in rows]}
 
@@ -227,11 +231,18 @@ def term_report(conn, town_slug: str, *, topic_ids: list[str] | None = None) -> 
     return sorted(out, key=lambda r: (not r["noisy"], -r["not_share"], -r["judged"]))
 
 
-def after_collection(conn, town_slug: str) -> dict:
-    """The nightly step: chunk new or changed documents, then match every topic's terms against just those."""
-    out = chunk_documents(conn, town_slug)
-    changed = out.pop("document_ids")
-    out["match"] = match_topics(conn, town_slug, doc_ids=changed) if changed else {"new_candidates": 0}
+def index_new(conn, town_slug: str, *, limit: int | None = None) -> dict:
+    """Index new or changed documents and match every topic's terms against just those.
+
+    One transaction: if matching fails, the documents stay unindexed and the next run takes them again."""
+    try:
+        out = chunk_documents(conn, town_slug, limit=limit, commit=False)
+        changed = out.pop("document_ids")
+        out["match"] = match_topics(conn, town_slug, doc_ids=changed) if changed else {"new_candidates": 0}
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
     return out
 
 

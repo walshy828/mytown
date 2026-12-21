@@ -56,6 +56,9 @@ async function Body({ params }: { params: PageProps<"/government/[body]">["param
           {h.years.length} annual reports, {first}–{last}{lead ? ` · ${lead.name}, ${lead.role}` : ""}
         </p>
         <p className="mt-4 max-w-3xl leading-relaxed text-stone-800">{latest.summary}</p>
+        {h.body === "police" && (
+          <p className="mt-3"><Link href="/police" className="font-medium text-[var(--brand)] hover:underline">Police activity: calls, stops, arrests and a map →</Link></p>
+        )}
       </header>
 
       {gaps.length > 0 && (

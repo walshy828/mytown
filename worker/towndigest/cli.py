@@ -19,7 +19,7 @@
                                        [--featured | --not-featured] [--hide | --unhide] [--status open|watching|closed]
   towndigest topics merge --town X ALIAS INTO   make ALIAS another name for INTO
   towndigest topics decide --town X PROPOSAL merge|create|reject [--into ID] [--title T]
-  towndigest topics chunk --town X [--limit N]   split new/changed document text into searchable passages
+  towndigest topics chunk --town X [--limit N]   index new/changed document text and match it to topics
   towndigest topics match --town X [--topic ID ...]   passages matching topics' search terms -> candidates (no AI)
   towndigest topics export --town X --judge DIR | --reconcile DIR | --dossier DIR | --roadmap DIR | --story DIR | --latest DIR [--topic ID ...] [--limit N] [--redo] [--tonight]
   towndigest topics validate FILE...       judge-out / reconcile-out / dossier-out / roadmap-out / story-out / latest-out files (no database needed)
@@ -1036,8 +1036,7 @@ def _topics_cmd(settings: Settings, a) -> int:
             elif a.action == "chunk":
                 from . import sweep
 
-                out = sweep.chunk_documents(conn, a.town, limit=a.limit)
-                out.pop("document_ids")
+                out = sweep.index_new(conn, a.town, limit=a.limit)
             elif a.action == "match":
                 from . import sweep
 
