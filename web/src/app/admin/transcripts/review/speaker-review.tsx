@@ -308,7 +308,7 @@ function ImportBar({ review, named, next, left }: { review: Review; named: numbe
   const open = review.speakers.filter((s) => !s.name);
   const openSecs = open.reduce((a, s) => a + s.seconds, 0);
   const nextHref = next ? `/admin/transcripts/review?file=${encodeURIComponent(next.file)}` : "/admin/transcripts?stage=review";
-  useEffect(() => { if (state?.ok && goNext.current) router.push(nextHref); }, [state, nextHref, router]);
+  useEffect(() => { if (state?.ok && goNext.current) { goNext.current = false; router.push(nextHref); } }, [state, nextHref, router]);
   const primary = "inline-flex items-center gap-1.5 rounded-md bg-[var(--brand)] px-3 py-1.5 font-medium text-white hover:brightness-110 disabled:opacity-50";
   return (
     <form action={action} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-stone-300 bg-stone-50 p-3 text-sm">

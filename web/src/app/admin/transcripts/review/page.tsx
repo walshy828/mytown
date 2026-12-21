@@ -36,7 +36,7 @@ async function Review({ searchParams }: { searchParams: Promise<Record<string, s
   return (
     <div className="space-y-4">
       {back}
-      <SpeakerReview review={r.data} next={next} left={queue.filter((o) => o.file !== file).length} />
+      <SpeakerReview key={file} review={r.data} next={next} left={queue.filter((o) => o.file !== file).length} />
     </div>
   );
 }
