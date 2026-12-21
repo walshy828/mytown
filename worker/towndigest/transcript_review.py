@@ -127,6 +127,55 @@ def list_outputs(conn, town_slug: str, data_dir: Path) -> list[dict]:
     return rows
 
 
+def people_for(conn, town_slug: str, meeting_id: int | None) -> dict:
+    """Who usually sits at this board's table, to check spellings while naming voices: the board's members (board page,
+    Town Clerk roster, minutes), then staff and regulars its minutes list as "also present" (and hand-kept school
+    staff). Not for Town Meeting: it is mostly residents, so there is no usual cast."""
+    m = speaker_roles.meeting_of(conn, meeting_id)
+    if not m or not m["board_id"]:
+        return {"town_meeting": False, "people": []}
+    slug = (conn.execute("SELECT slug FROM boards WHERE id=%s", (m["board_id"],)).fetchone() or {}).get("slug") or ""
+    if "town-meeting" in slug:
+        return {"town_meeting": True, "people": []}
+    seats = speaker_roles.seats_on(conn, town_slug, m["meeting_date"], m["board_id"])
+    out: dict[tuple[str, str], dict] = {}
+
+    def add(seat: dict, group: str, role: str | None, order: int) -> None:
+        key = (seat["first"].lower(), seat["last"].lower())
+        name = f"{seat['first']} {seat['last']}".strip()
+        cur = out.get(key)
+        if cur is None:
+            out[key] = {"name": name, "role": role, "group": group, "sources": [seat["source"]], "absent": bool(seat.get("absent")),
+                             "_o": order}
+            return
+        if seat["source"] not in cur["sources"]:
+            cur["sources"].append(seat["source"])
+        if not cur["role"] and role:
+            cur["role"] = role
+        if group == "member":
+            cur["group"] = "member"
+        cur["absent"] = cur["absent"] or bool(seat.get("absent"))
+
+    for s in seats:
+        if not s["first"] or not s["last"]:
+            continue
+        staff = speaker_roles._staff_title(s)
+        if s.get("staff"):
+            if "school" not in slug:                 # hand-kept school leaders only matter at school boards
+                continue
+            add(s, "staff", staff, 100 + (s["position"] or 0))
+        elif s["board_id"] == m["board_id"] and s.get("also"):
+            add(s, "staff", s.get("title"), 100 + (s["position"] or 0))
+        elif s["board_id"] == m["board_id"] and staff:
+            add(s, "staff", staff, 100 + (s["position"] or 0))
+        elif s["board_id"] == m["board_id"]:
+            add(s, "member", speaker_roles._norm_role(s["role"]), s["position"] or 0)
+    people = sorted(out.values(), key=lambda x: (x["group"] != "member", (x["role"] or "") != "Chair", x["_o"], x["name"]))
+    for x in people:
+        x.pop("_o")
+    return {"town_meeting": False, "people": people}
+
+
 def review(conn, town_slug: str, data_dir: Path, rel: str) -> dict:
     """Everything the review page needs: each speaker (talk time, turns, hints, name now) and every turn."""
     p = resolve(data_dir, rel)
@@ -146,7 +195,7 @@ def review(conn, town_slug: str, data_dir: Path, rel: str) -> dict:
     return {"file": rel, "meeting_id": slim["meeting_id"], "video_id": slim["video_id"], "board": slim["board"],
             "date": slim["date"], "duration_s": slim["duration_s"], "diarized": slim["diarized"],
             "state": _state(conn, town_slug, slim), "names_file": names_path(p).name, "speakers": speakers,
-            "turns": slim["turns"]}
+            "turns": slim["turns"], **people_for(conn, town_slug, slim["meeting_id"])}
 
 
 def save_name(data_dir: Path, body: dict) -> dict:

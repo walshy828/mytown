@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useActionState, useMemo, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { MeetingVideo } from "@/components/meeting-video";
 import { Icon, StatusPill } from "@/components/visual";
 import { importOutput, saveName } from "@/lib/transcript-actions";
-import type { Review, ReviewSpeaker } from "@/lib/transcripts-admin";
+import type { Person, Review, ReviewSpeaker } from "@/lib/transcripts-admin";
 import { clockOf, seekLink } from "@/lib/video";
 
 const KINDS: [string, string][] = [
@@ -26,9 +26,9 @@ const SHOW = 120;
  */
 export function SpeakerReview({ review }: { review: Review }) {
   const { speakers, turns, video_id: video } = review;
-  const firstUnnamed = speakers.find((s) => !s.name && s.seconds >= 20) ?? speakers[0];
+  const firstUnnamed = speakers.find((s) => !s.name && s.seconds >= 20) ?? speakers.find((s) => !s.name) ?? speakers[0];
   const [sel, setSel] = useState(firstUnnamed?.id ?? "");
-  const [onlyOpen, setOnlyOpen] = useState(false);
+  const [onlyOpen, setOnlyOpen] = useState(true);
   const current = speakers.find((s) => s.id === sel) ?? speakers[0];
   // "Speaker 3" for voices with no name, numbered by first appearance like the imported transcript does
   const labels = useMemo(() => {
@@ -37,12 +37,16 @@ export function SpeakerReview({ review }: { review: Review }) {
     return m;
   }, [speakers]);
   const named = speakers.filter((s) => s.name).length;
-  const shown = onlyOpen ? speakers.filter((s) => !s.name) : speakers;
+  const open = speakers.filter((s) => !s.name);
+  const shown = onlyOpen ? open : speakers;
+  // the next voice with no name after this one in the list (most talk first), wrapping round
   const nextOpen = (from: string) => {
     const i = speakers.findIndex((s) => s.id === from);
-    const rest = [...speakers.slice(i + 1), ...speakers.slice(0, i)];
-    return rest.find((s) => !s.name)?.id;
+    return [...speakers.slice(i + 1), ...speakers.slice(0, i)].find((s) => !s.name)?.id;
   };
+  const [done, setDone] = useState(false);
+  const advance = () => { const n = current ? nextOpen(current.id) : undefined; if (n) { setSel(n); setDone(false); } else setDone(true); };
+  const people = review.people ?? [];
 
   return (
     <div className="space-y-4">
@@ -51,7 +55,7 @@ export function SpeakerReview({ review }: { review: Review }) {
           <Link href={`/meetings/${review.meeting_id}`} className="text-[var(--brand)] hover:underline">{review.board}</Link>
           <span className="font-normal text-stone-600"> · {review.date}</span>
         </h2>
-        <span className="text-sm text-stone-600">{named} of {speakers.length} speakers named</span>
+        <span className="text-sm text-stone-600">{named} of {speakers.length} voices named</span>
         <span className="font-mono text-[11px] text-stone-400">{review.names_file}</span>
       </div>
 
@@ -61,109 +65,133 @@ export function SpeakerReview({ review }: { review: Review }) {
         </p>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <MeetingVideo videos={[{ id: video, label: "Meeting" }]} chapters={[]} />
-        <div className="flex max-h-[28rem] flex-col rounded-lg border border-stone-200 bg-white lg:max-h-none">
-          <div className="flex items-center justify-between gap-2 border-b border-stone-100 px-3 py-2 text-xs text-stone-500">
-            <span className="flex items-center gap-1.5"><Icon name="Users" size={13} />Voices, most talk first</span>
-            <label className="flex cursor-pointer items-center gap-1.5">
-              <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} />Not named yet
-            </label>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
+        {/* Left stays in view while the right scrolls: play a clip, type the name, save, and the next voice loads. */}
+        <div className="space-y-3 lg:sticky lg:top-2 lg:max-h-[calc(100vh-1rem)] lg:overflow-y-auto">
+          <MeetingVideo videos={[{ id: video, label: "Meeting" }]} chapters={[]} />
+          {current && (
+            <section className="space-y-3 rounded-lg border border-stone-200 bg-white p-3">
+              <h3 className="flex flex-wrap items-center gap-1.5 text-base font-semibold text-stone-900">
+                <Icon name={current.name ? "UserCheck" : "CircleHelp"} size={16} />{labels.get(current.id)}
+                <span className="text-xs font-normal text-stone-500">{mins(current.seconds)} · {current.turns} turns</span>
+                <span className="font-mono text-xs font-normal text-stone-400">{current.id}</span>
+              </h3>
+              <NameForm key={current.id} file={review.file} video={video} s={current} people={people}
+                taken={speakers.filter((x) => x.name && x.id !== current.id).map((x) => x.name as string)}
+                allNamed={speakers.filter((x) => x.name).map((x) => x.name as string)}
+                townMeeting={!!review.town_meeting} onSaved={advance} onSkip={advance} />
+              {done && <p role="status" className="text-xs text-stone-600">That was the last voice with no name. Import below when you are ready.</p>}
+            </section>
+          )}
+        </div>
+
+        <div className="min-w-0 space-y-4">
+          <div className="flex max-h-60 flex-col rounded-lg border border-stone-200 bg-white">
+            <div className="flex items-center justify-between gap-2 border-b border-stone-100 px-3 py-2 text-xs text-stone-500">
+              <span className="flex items-center gap-1.5"><Icon name="Users" size={13} />Voices, most talk first</span>
+              <label className="flex cursor-pointer items-center gap-1.5">
+                <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} />Not named yet ({open.length})
+              </label>
+            </div>
+            <ul className="flex-1 divide-y divide-stone-100 overflow-y-auto">
+              {shown.length === 0 && <li className="px-3 py-3 text-sm text-stone-600">Everyone has a name.</li>}
+              {shown.map((s) => (
+                <li key={s.id}>
+                  <button type="button" onClick={() => { setSel(s.id); setDone(false); }} aria-current={s.id === current?.id ? "true" : undefined}
+                    className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-stone-50 ${s.id === current?.id ? "bg-[var(--brand)]/10" : ""}`}>
+                    <Icon name={s.name ? "UserCheck" : "CircleHelp"} size={14} className={s.name ? "text-[var(--brand)]" : "text-stone-400"} />
+                    <span className="min-w-0 flex-1 truncate">
+                      <span className={s.name ? "font-medium text-stone-900" : "italic text-stone-600"}>{labels.get(s.id)}</span>
+                      {s.role && <span className="text-stone-500"> · {s.role}</span>}
+                      {s.hints?.conflict && <span className="ml-1.5 inline-flex align-middle"><StatusPill kind="attention" icon="TriangleAlert">Conflict</StatusPill></span>}
+                    </span>
+                    <span className="shrink-0 text-xs tabular-nums text-stone-500">{mins(s.seconds)} · {s.turns}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
           </div>
-          <ul className="flex-1 divide-y divide-stone-100 overflow-y-auto">
-            {shown.length === 0 && <li className="px-3 py-3 text-sm text-stone-600">Everyone has a name.</li>}
-            {shown.map((s) => (
-              <li key={s.id}>
-                <button type="button" onClick={() => setSel(s.id)} aria-current={s.id === current?.id ? "true" : undefined}
-                  className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-stone-50 ${s.id === current?.id ? "bg-[var(--brand)]/10" : ""}`}>
-                  <Icon name={s.name ? "UserCheck" : "CircleHelp"} size={14} className={s.name ? "text-[var(--brand)]" : "text-stone-400"} />
-                  <span className="min-w-0 flex-1">
-                    <span className={s.name ? "font-medium text-stone-900" : "italic text-stone-600"}>{labels.get(s.id)}</span>
-                    {s.role && <span className="text-stone-500"> · {s.role}</span>}
-                    {s.hints?.conflict && <span className="ml-1.5 inline-flex align-middle"><StatusPill kind="attention" icon="TriangleAlert">Conflict</StatusPill></span>}
-                  </span>
-                  <span className="shrink-0 text-xs tabular-nums text-stone-500">{mins(s.seconds)} · {s.turns} turns</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+
+          {current && <Turns key={current.id} video={video} s={current} turns={turns} labels={labels}
+            duration={review.duration_s ?? turns.at(-1)?.[2] ?? 0} />}
         </div>
       </div>
-
-      {current && (
-        <SpeakerPanel key={current.id} file={review.file} video={video} s={current} label={labels.get(current.id) ?? current.id}
-          turns={turns} labels={labels} duration={review.duration_s ?? turns.at(-1)?.[2] ?? 0}
-          onNext={() => { const n = nextOpen(current.id); if (n) setSel(n); }} />
-      )}
 
       <ImportBar review={review} named={named} />
     </div>
   );
 }
 
-function SpeakerPanel({ file, video, s, label, turns, labels, duration, onNext }: {
-  file: string; video: string; s: ReviewSpeaker; label: string; turns: Review["turns"]; labels: Map<string, string>;
-  duration: number; onNext: () => void;
+function Turns({ video, s, turns, labels, duration }: {
+  video: string; s: ReviewSpeaker; turns: Review["turns"]; labels: Map<string, string>; duration: number;
 }) {
   const [all, setAll] = useState(false);
   const mine = useMemo(() => turns.map((t, i) => ({ t, i })).filter(({ t }) => t[0] === s.id), [turns, s.id]);
   const list = all ? mine : mine.slice(0, SHOW);
   return (
-    <section className="grid gap-4 rounded-lg border border-stone-200 bg-white p-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-      <div className="space-y-3">
-        <h3 className="flex items-center gap-1.5 text-base font-semibold text-stone-900">
-          <Icon name="UserCheck" size={16} />{label}
-          <span className="font-mono text-xs font-normal text-stone-400">{s.id}</span>
-        </h3>
-        <NameForm file={file} video={video} s={s} onSaved={onNext} />
+    <section className="min-w-0 rounded-lg border border-stone-200 bg-white p-3">
+      <p className="flex items-center gap-1.5 text-sm font-medium text-stone-800">
+        <Icon name="ListChecks" size={14} />Every time they spoke ({mine.length})
+        <span className="text-xs font-normal text-stone-500">· click a time to play it</span>
+      </p>
+      {/* where in the meeting: one tick per turn */}
+      <div className="relative mt-2 h-3 rounded bg-stone-100" aria-hidden>
+        {mine.map(({ t }, k) => (
+          <a key={k} {...seekLink(video, Math.max(0, t[1] - 2))} tabIndex={-1}
+            className="absolute top-0 h-3 w-[3px] bg-[var(--brand)]/70 hover:bg-[var(--brand)]"
+            style={{ left: `${Math.min(99.5, (t[1] / Math.max(duration, 1)) * 100)}%` }} />
+        ))}
       </div>
-
-      <div className="min-w-0">
-        <p className="flex items-center gap-1.5 text-sm font-medium text-stone-800">
-          <Icon name="ListChecks" size={14} />Every time they spoke ({mine.length})
-          <span className="text-xs font-normal text-stone-500">· click a time to play it</span>
-        </p>
-        {/* where in the meeting: one tick per turn */}
-        <div className="relative mt-2 h-3 rounded bg-stone-100" aria-hidden>
-          {mine.map(({ t }, k) => (
-            <a key={k} {...seekLink(video, Math.max(0, t[1] - 2))} tabIndex={-1}
-              className="absolute top-0 h-3 w-[3px] bg-[var(--brand)]/70 hover:bg-[var(--brand)]"
-              style={{ left: `${Math.min(99.5, (t[1] / Math.max(duration, 1)) * 100)}%` }} />
-          ))}
-        </div>
-        <ul className="mt-2 max-h-96 space-y-1.5 overflow-y-auto pr-1 text-sm">
-          {list.map(({ t, i }) => {
-            const prev = i > 0 ? turns[i - 1][0] : null;
-            return (
-              <li key={i} className="flex gap-3">
-                <a {...seekLink(video, Math.max(0, t[1] - 2))} className="shrink-0 font-mono text-xs leading-6 text-[var(--brand)] hover:underline">{clockOf(t[1])}</a>
-                <span className="min-w-0 text-stone-700">
-                  {prev && prev !== s.id && <span className="mr-1 text-xs text-stone-400">after {labels.get(prev) ?? prev}:</span>}
-                  {t[3]}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-        {!all && mine.length > SHOW && (
-          <button type="button" onClick={() => setAll(true)} className={`${btn} mt-2`}>Show all {mine.length}</button>
-        )}
-      </div>
+      <ul className="mt-2 max-h-[32rem] space-y-1.5 overflow-y-auto pr-1 text-sm">
+        {list.map(({ t, i }) => {
+          const prev = i > 0 ? turns[i - 1][0] : null;
+          return (
+            <li key={i} className="flex gap-3">
+              <a {...seekLink(video, Math.max(0, t[1] - 2))} className="shrink-0 font-mono text-xs leading-6 text-[var(--brand)] hover:underline">{clockOf(t[1])}</a>
+              <span className="min-w-0 text-stone-700">
+                {prev && prev !== s.id && <span className="mr-1 text-xs text-stone-400">after {labels.get(prev) ?? prev}:</span>}
+                {t[3]}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {!all && mine.length > SHOW && (
+        <button type="button" onClick={() => setAll(true)} className={`${btn} mt-2`}>Show all {mine.length}</button>
+      )}
     </section>
   );
 }
 
-function NameForm({ file, video, s, onSaved }: { file: string; video: string; s: ReviewSpeaker; onSaved: () => void }) {
+function NameForm({ file, video, s, people, taken, allNamed, townMeeting, onSaved, onSkip }: {
+  file: string; video: string; s: ReviewSpeaker; people: Person[]; taken: string[]; allNamed: string[]; townMeeting: boolean;
+  onSaved: () => void; onSkip: () => void;
+}) {
   const [state, action, pending] = useActionState(saveName, null);
+  // saved: go straight to the next voice with no name
+  const advanced = useRef(false);
+  useEffect(() => {
+    if (state?.ok && !advanced.current) { advanced.current = true; onSaved(); }
+  }, [state, onSaved]);
+  const nameLow = (n: string) => n.toLowerCase();
+  const takenSet = new Set(taken.map(nameLow));
+  // same person: same full name, or same last name and first initial (Bob / Robert is left for a person to judge)
+  const key = (n: string) => { const w = n.toLowerCase().split(/\s+/).filter(Boolean); return `${w.at(-1) ?? ""}|${w[0]?.[0] ?? ""}`; };
+  const namedKeys = new Set(allNamed.map(key));
+  const heard = (p: Person) => namedKeys.has(key(p.name));
+  const away = people.filter((p) => p.group === "member" && p.absent && !heard(p));
+  const quiet = people.filter((p) => p.group === "member" && !p.absent && !heard(p));
+  const pick = (p: Person) => fill(p.name, p.group === "member" ? "" : (p.role ?? ""), p.group === "member" ? "member" : "staff");
   const nameRef = useRef<HTMLInputElement>(null);
   const roleRef = useRef<HTMLInputElement>(null);
   const kindRef = useRef<HTMLSelectElement>(null);
   const h = s.hints;
-  const fill = (name: string, role?: string, kind?: string) => {
+  function fill(name: string, role?: string, kind?: string) {
     if (nameRef.current && name) nameRef.current.value = name;
     if (roleRef.current && role !== undefined) roleRef.current.value = role;
     if (kindRef.current && kind) kindRef.current.value = kind;
-  };
+    nameRef.current?.focus();
+  }
   return (
     <>
       {h && (h.conflict || h.voice?.length || h.ai || h.clips?.length) && (
@@ -209,7 +237,9 @@ function NameForm({ file, video, s, onSaved }: { file: string; video: string; s:
         <input type="hidden" name="file" value={file} />
         <input type="hidden" name="speaker" value={s.id} />
         <label className={lab}>Name
-          <input ref={nameRef} name="name" defaultValue={s.name ?? ""} maxLength={80} className={input} placeholder="First and last name" />
+          <input ref={nameRef} name="name" defaultValue={s.name ?? ""} maxLength={80} className={input} placeholder="First and last name"
+            list="usual-people" autoFocus autoComplete="off" />
+          <datalist id="usual-people">{people.map((p) => <option key={p.name} value={p.name}>{p.role ?? ""}</option>)}</datalist>
         </label>
         <label className={lab}>Role at this meeting (optional)
           <input ref={roleRef} name="role" defaultValue={s.role ?? ""} maxLength={80} className={input} placeholder="e.g. Engineer for the applicant" />
@@ -221,12 +251,49 @@ function NameForm({ file, video, s, onSaved }: { file: string; video: string; s:
         </label>
         <p className="text-[11px] text-stone-500">Leave the role empty for board members and staff: it comes from the rosters and minutes.</p>
         <div className="flex flex-wrap gap-2">
-          <button name="op" value="save" disabled={pending} className={btn}><Icon name="Check" size={12} />{pending ? "Saving…" : "Save to names file"}</button>
+          <button name="op" value="save" disabled={pending} className={`${btn} border-[var(--brand)] bg-[var(--brand)] text-white hover:bg-[var(--brand)] hover:brightness-110`}><Icon name="Check" size={12} />{pending ? "Saving…" : "Save and next voice"}</button>
           {s.name && <button name="op" value="unknown" disabled={pending} className={btn}><Icon name="CircleHelp" size={12} />Not identified</button>}
-          <button type="button" onClick={onSaved} className={btn}>Next unnamed voice</button>
+          <button type="button" onClick={onSkip} className={btn}>Skip for now</button>
         </div>
         {state && <p role="status" className={`text-xs ${state.ok ? "text-green-700" : "text-red-700"}`}>{state.message}</p>}
       </form>
+      <details open className="rounded border border-stone-200 bg-stone-50 text-xs">
+        <summary className="flex cursor-pointer items-center gap-1.5 px-2.5 py-1.5 font-medium text-stone-700">
+          <Icon name="Users" size={13} />Who usually attends
+        </summary>
+        <div className="space-y-2 px-2.5 pb-2.5">
+          {townMeeting && <p className="text-stone-600">Town Meeting is mostly residents, so there is no usual list. Name the moderator, board members and town staff you recognize; leave the rest as “Resident”.</p>}
+          {!townMeeting && people.length === 0 && <p className="text-stone-600">No members or attendees found for this board on this date.</p>}
+          {people.length > 0 && !townMeeting && (
+            quiet.length === 0
+              ? <p className="flex items-center gap-1.5 text-stone-700"><Icon name="Check" size={13} />Every board member has a voice.</p>
+              : <p className="flex items-start gap-1.5 text-amber-900"><Icon name="TriangleAlert" size={13} className="mt-0.5 shrink-0" />
+                  <span>No voice matched yet for {quiet.map((p) => p.name).join(", ")}. They may have been absent, spoken little, or be one of the unnamed voices.</span></p>
+          )}
+          {away.length > 0 && <p className="flex items-start gap-1.5 text-stone-700"><Icon name="CircleHelp" size={13} className="mt-0.5 shrink-0" />
+            <span>Absent according to the minutes: {away.map((p) => p.name).join(", ")}.</span></p>}
+          {(["member", "staff"] as const).map((g) => {
+            const list = people.filter((p) => p.group === g);
+            if (!list.length) return null;
+            return (
+              <div key={g}>
+                <p className="mb-1 text-stone-500">{g === "member" ? "Board members" : "Staff and others listed in the minutes"} · click to fill the name{g === "staff" ? " and role" : ""}</p>
+                <div className="flex flex-wrap gap-1">
+                  {list.map((p) => (
+                    <button key={p.name} type="button" onClick={() => pick(p)} title={p.sources.join(", ")}
+                      className={`${btn} ${takenSet.has(nameLow(p.name)) ? "bg-stone-100 text-stone-400" : g === "member" && !heard(p) && !p.absent ? "border-amber-400" : ""}`}>
+                      {takenSet.has(nameLow(p.name)) && <Icon name="Check" size={11} />}{p.name}
+                      {p.role && <span className="font-normal text-stone-500">· {p.role}</span>}
+                      {p.absent && <span className="font-normal text-stone-500">· absent</span>}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+          {people.length > 0 && <p className="text-stone-500">Greyed with a check: already given to another voice here (the same person can be split in two; use the same spelling).</p>}
+        </div>
+      </details>
     </>
   );
 }

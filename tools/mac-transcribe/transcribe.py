@@ -53,7 +53,12 @@ def load_env(repo_root: Path) -> None:
         if not ln or ln.startswith("#") or "=" not in ln:
             continue
         k, v = ln.split("=", 1)
-        os.environ.setdefault(k.strip(), v.strip().strip('"\''))
+        v = v.strip()
+        if v[:1] in "\"'" and v[:1] and v.find(v[0], 1) > 0:
+            v = v[1:v.find(v[0], 1)]  # quoted: keep what's inside the quotes
+        else:
+            v = v.split(" #", 1)[0].strip()  # unquoted: drop an inline "# comment"
+        os.environ.setdefault(k.strip(), v)
 
 
 # ---------- 1. audio ----------
@@ -389,6 +394,8 @@ def main() -> int:
     ap.add_argument("--min-confidence", default="high", choices=["high", "medium"],
                     help="minimum AI confidence to auto-apply into blank slots (default: high)")
     ap.add_argument("--no-match", action="store_true", help="skip interactive speaker matching prompt")
+    ap.add_argument("--skip-done", action="store_true",
+                    help="skip jobs whose transcribe-out-<meeting>-<video>.json already exists (use with --no-match for an unattended batch)")
     ap.add_argument("--match-only", action="store_true", help="skip transcription; run matching/review on existing transcribe-out")
     ap.add_argument("--server", help="remote Worker API base URL (or MYTOWN_SERVER), e.g. http://homelab:8077")
     ap.add_argument("--token", help="Worker API token (default: WORKER_API_TOKEN from env/.env)")
@@ -455,11 +462,36 @@ def main() -> int:
         ap.error("pass one or more JOB.json files, or use --server")
 
     results = []
+    failed = []
+    if a.skip_done and not a.match_only:
+        todo = []
+        for jp in job_paths:
+            try:
+                j = json.loads(jp.read_text())
+            except Exception:
+                todo.append(jp)
+                continue
+            if j.get("kind") != "transcribe-out" and (
+                    (a.out or jp.parent) / f"transcribe-out-{j.get('meeting_id')}-{j.get('video_id')}.json").exists():
+                log(f"skip (already done): {jp.name}")
+                continue
+            todo.append(jp)
+        job_paths = todo
+        if not job_paths:
+            print("Nothing new to transcribe.")
+            return 0
     # Run all GPU transcription jobs first so multi-meeting batches don't block waiting on interactive input.
     for jp in job_paths:
-        job, out_path, out, work = _job_and_out(
-            jp, a.out, model=a.model, diarize_on=not a.no_diarize, audio_dir=a.audio_dir, match_only=a.match_only,
-        )
+        try:
+            job, out_path, out, work = _job_and_out(
+                jp, a.out, model=a.model, diarize_on=not a.no_diarize, audio_dir=a.audio_dir, match_only=a.match_only,
+            )
+        except Exception as e:  # keep an unattended batch going
+            if not a.skip_done:
+                raise
+            log(f"FAILED {jp.name}: {e}")
+            failed.append(jp.name)
+            continue
         cmp_path = spk_mod.write_compare(job, out, out_path)
         log(f"wrote {cmp_path.name}")
         if out.get("speakers"):
@@ -490,6 +522,8 @@ def main() -> int:
                 log(f"pushed {out_path.name} -> {resp}")
             return 0
 
+    if failed:
+        print(f"\n{len(failed)} job(s) failed (rerun with --skip-done to retry only those): " + ", ".join(failed))
     print("\nNext step (on the server / Docker host or local worker):")
     for _job, out_path, _out, _work, info in results:
         names_flag = " --names auto" if info else ""

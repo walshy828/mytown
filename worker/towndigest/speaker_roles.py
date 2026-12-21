@@ -208,6 +208,7 @@ def minutes_seats(conn, town_slug: str, board_id: int, when: date) -> list[dict]
                           "board_name": None, "elected": None, "role": p["role"], "title": p["title"],
                           "position": i, "source": "minutes", "as_of": d["meeting_date"],
                           "exact": d["meeting_date"] == when, "also": p["status"] == "also",
+                          "absent": p["status"] == "absent" and d["meeting_date"] == when,
                           "generic": p.get("generic", False)})
     return seats
 

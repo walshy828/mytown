@@ -11,6 +11,9 @@ import { getBoards, getMeetingList, type MeetingListRow } from "@/lib/dashboard"
 import { groupBoards, orderBoards, shortBoardName } from "@/lib/board-order";
 import { type SearchParams, type SearchSort, sectionQuery } from "@/lib/search";
 import { getView } from "@/lib/view";
+import { getEditor } from "@/lib/auth";
+import { EnhanceMark } from "@/components/enhance-mark";
+import { type EnhanceState, getEnhanceStates } from "@/lib/transcripts-admin";
 
 function attachments(m: MeetingListRow): Set<AttachmentKey> {
   const has = new Set<AttachmentKey>();
@@ -89,6 +92,9 @@ async function Archive({ searchParams }: { searchParams: Promise<Record<string, 
   ]);
   const more = !byBoard && rows.length > PAGE;
   const shown = byBoard ? rows : rows.slice(0, PAGE);
+  // Editors also see which meetings have an enhanced transcript, and can flag the rest for one.
+  const editor = await getEditor();
+  const enhance = editor ? await getEnhanceStates(shown.map((r) => r.id)) : null;
 
   const link = (o: { board?: string | null; page?: number; sort?: SearchSort; when?: When; group?: "board" | null; order?: "newest" | "oldest" }) => {
     const b = o.board === undefined ? board : o.board;
@@ -185,9 +191,9 @@ async function Archive({ searchParams }: { searchParams: Promise<Record<string, 
                 {" "}<Link href={link({ when: "past", page: 0 })} className="text-[var(--brand)] hover:underline">See all past meetings</Link>
               </Empty>
             ) : byBoard ? (
-              <ByBoard upcoming={when === "upcoming"} rows={shown} boards={boards} more={(slug) => link({ board: slug, group: null, page: 0 })} />
+              <ByBoard enhance={enhance} upcoming={when === "upcoming"} rows={shown} boards={boards} more={(slug) => link({ board: slug, group: null, page: 0 })} />
             ) : (
-              <MeetingRows rows={shown} showBoard={!board} markUpcoming={when !== "upcoming"} />
+              <MeetingRows enhance={enhance} rows={shown} showBoard={!board} markUpcoming={when !== "upcoming"} />
             )}
 
             {!byBoard && (page > 0 || more) && (
@@ -203,15 +209,17 @@ async function Archive({ searchParams }: { searchParams: Promise<Record<string, 
   );
 }
 
-function MeetingRows({ rows, showBoard, markUpcoming = true }: { rows: MeetingListRow[]; showBoard: boolean; markUpcoming?: boolean }) {
+type Enhance = Map<number, EnhanceState> | null;
+
+function MeetingRows({ rows, showBoard, markUpcoming = true, enhance = null }: { rows: MeetingListRow[]; showBoard: boolean; markUpcoming?: boolean; enhance?: Enhance }) {
   return (
     <ul className="divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white">
-      {rows.map((m) => <MeetingRow key={m.id} m={m} showBoard={showBoard} markUpcoming={markUpcoming} />)}
+      {rows.map((m) => <MeetingRow key={m.id} m={m} showBoard={showBoard} markUpcoming={markUpcoming} enhance={enhance?.get(m.id) ?? null} />)}
     </ul>
   );
 }
 
-function MeetingRow({ m, showBoard, markUpcoming }: { m: MeetingListRow; showBoard: boolean; markUpcoming: boolean }) {
+function MeetingRow({ m, showBoard, markUpcoming, enhance }: { m: MeetingListRow; showBoard: boolean; markUpcoming: boolean; enhance: EnhanceState | null }) {
   const canceled = m.status === "canceled";
   const title = m.news_headline ?? (showBoard ? m.board : fmtDate(m.meeting_date, { weekday: "long" }) + " meeting");
   const upcoming = markUpcoming && m.status === "scheduled" && m.meeting_date > today();
@@ -236,6 +244,7 @@ function MeetingRow({ m, showBoard, markUpcoming }: { m: MeetingListRow; showBoa
           </div>
         )}
         {m.headline && <p className="text-sm text-stone-600">{m.headline}</p>}
+        {enhance && !canceled && !upcoming && <div><EnhanceMark meetingId={m.id} state={enhance} /></div>}
       </div>
       {!canceled && <AttachmentIcons className="sm:pt-0.5" has={attachments(m)} links={attachmentLinks(m)} />}
     </li>
@@ -243,8 +252,8 @@ function MeetingRow({ m, showBoard, markUpcoming }: { m: MeetingListRow; showBoa
 }
 
 /** The by-board view: each board's latest few meetings under its name, boards in the site's board order. */
-function ByBoard({ rows, boards, more, upcoming }: {
-  upcoming: boolean; rows: MeetingListRow[]; boards: Awaited<ReturnType<typeof getBoards>>; more: (slug: string) => string;
+function ByBoard({ rows, boards, more, upcoming, enhance }: {
+  enhance: Enhance; upcoming: boolean; rows: MeetingListRow[]; boards: Awaited<ReturnType<typeof getBoards>>; more: (slug: string) => string;
 }) {
   const bySlug = new Map<string, MeetingListRow[]>();
   for (const r of rows) bySlug.set(r.board_slug, [...(bySlug.get(r.board_slug) ?? []), r]);
@@ -259,7 +268,7 @@ function ByBoard({ rows, boards, more, upcoming }: {
             </h2>
             <Link href={more(b.slug)} className="shrink-0 text-sm text-[var(--brand)] hover:underline">All {b.meetings} →</Link>
           </div>
-          <MeetingRows rows={bySlug.get(b.slug)!} showBoard={false} markUpcoming={!upcoming} />
+          <MeetingRows enhance={enhance} rows={bySlug.get(b.slug)!} showBoard={false} markUpcoming={!upcoming} />
         </section>
       ))}
     </div>

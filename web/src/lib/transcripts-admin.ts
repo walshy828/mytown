@@ -21,7 +21,11 @@ export type Review = {
   file: string; meeting_id: number; video_id: string; board: string | null; date: string | null; duration_s: number | null;
   diarized: boolean; state: "new" | "imported" | "newer"; names_file: string; speakers: ReviewSpeaker[];
   turns: [string, number, number, string][];
+  /** Who usually sits at this board's table (empty for Town Meeting, where `town_meeting` is true). */
+  town_meeting?: boolean;
+  people?: Person[];
 };
+export type Person = { name: string; role: string | null; group: "member" | "staff"; sources: string[]; absent?: boolean };
 
 async function worker<T>(path: string, params: Record<string, string>): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
   const base = process.env.WORKER_URL ?? "http://localhost:8077";
@@ -60,4 +64,25 @@ export async function getFlagged(): Promise<FlagRow[]> {
 export async function isFlagged(meetingId: number): Promise<boolean> {
   const r = await q<{ n: number }>("SELECT 1 AS n FROM transcription_flags WHERE meeting_id=$1 AND done_at IS NULL", [meetingId]);
   return r.length > 0;
+}
+
+/** Where a meeting stands for an enhanced transcript. `none` = no video captions to improve on. */
+export type EnhanceState = "enhanced" | "flagged" | "captions" | "none";
+
+/** For the /meetings list (editors only): the enhanced-transcript state of each meeting id. */
+export async function getEnhanceStates(ids: number[]): Promise<Map<number, EnhanceState>> {
+  const out = new Map<number, EnhanceState>();
+  if (!ids.length) return out;
+  const rows = await q<{ id: number; whisper: boolean; captions: boolean; flagged: boolean }>(
+    `SELECT m.id,
+            EXISTS (SELECT 1 FROM documents d WHERE d.meeting_id=m.id AND d.kind='transcript'
+                      AND d.meta->>'caption_kind'='whisper') AS whisper,
+            EXISTS (SELECT 1 FROM documents d WHERE d.meeting_id=m.id AND d.kind='transcript'
+                      AND d.meta ? 'video_id' AND coalesce(d.meta->>'caption_kind','')<>'whisper') AS captions,
+            EXISTS (SELECT 1 FROM transcription_flags f WHERE f.meeting_id=m.id AND f.done_at IS NULL) AS flagged
+       FROM meetings m WHERE m.id = ANY($1::int[])`, [ids]);
+  for (const r of rows) {
+    out.set(r.id, r.whisper ? "enhanced" : r.flagged ? "flagged" : r.captions ? "captions" : "none");
+  }
+  return out;
 }
