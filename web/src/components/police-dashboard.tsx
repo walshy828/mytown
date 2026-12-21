@@ -89,6 +89,11 @@ export function PoliceDashboard({ data, map }: { data: PoliceData; map: MapData 
     return data.calls.filter((c) => m(c[0], c[1], c[2]));
   }, [data, f]);
   const days = useMemo(() => coveredDays(data, f), [data, f]);
+  // The map picks its own types, so it gets every type in the chosen period, day and time.
+  const mapCalls = useMemo(() => {
+    const m = matcher(data, { ...f, type: "all" });
+    return data.calls.filter((c) => m(c[0], c[1], c[2]));
+  }, [data, f]);
   const now = summarize(data, calls);
   const perDay = (n: number, d = days.length) => (d ? n / d : 0);
 
@@ -183,10 +188,8 @@ export function PoliceDashboard({ data, map }: { data: PoliceData; map: MapData 
   const allStops = [...roads.values()].reduce((a, r) => a + r.stops, 0), allCrashes = [...roads.values()].reduce((a, r) => a + r.crashes, 0);
   const streetName = (i: number) => map.streets[data.streets[i]]?.name ?? data.streets[i];
 
-  // Charges (no street attached)
-  const m = matcher(data, f);
   const chargeCounts = new Map<string, number>();
-  for (const [d, h, cat, g] of data.chargeRows) if (m(d, h, cat)) chargeCounts.set(data.charges[g], (chargeCounts.get(data.charges[g]) ?? 0) + 1);
+  for (const c of calls) for (const g of c[12]) chargeCounts.set(data.charges[g], (chargeCounts.get(data.charges[g]) ?? 0) + 1);
 
   // Plain-language findings, worked out from the chosen calls.
   const findings: React.ReactNode[] = [];
@@ -312,7 +315,7 @@ export function PoliceDashboard({ data, map }: { data: PoliceData; map: MapData 
                 <tbody>{grid.map((row, d) => (
                   <tr key={d}>
                     <th className="text-left font-normal"><button type="button" className="text-xs text-stone-700 hover:underline" aria-pressed={f.dow === String(d)} onClick={() => set({ dow: f.dow === String(d) ? "all" : String(d) })}>{DAY_NAMES[d]}</button></th>
-                    {row.map((n, h) => <td key={h} className="h-6 rounded-sm" title={`${DAY_NAMES[d]} ${hourLabel(h)}: ${num(n)} calls`} style={{ background: SEQ[n ? 1 + Math.min(SEQ.length - 2, Math.floor((n / maxCell) * (SEQ.length - 1))) : 0] }}><span className="sr-only">{n}</span></td>)}
+                    {row.map((n, h) => <td key={h} className="relative h-6 rounded-sm" title={`${DAY_NAMES[d]} ${hourLabel(h)}: ${num(n)} calls`} style={{ background: SEQ[n ? 1 + Math.min(SEQ.length - 2, Math.floor((n / maxCell) * (SEQ.length - 1))) : 0] }}><span className="sr-only">{n}</span></td>)}
                   </tr>
                 ))}</tbody>
               </table>
@@ -376,8 +379,8 @@ export function PoliceDashboard({ data, map }: { data: PoliceData; map: MapData 
         </>
       )}
 
-      <H id="map" title="Where it happens" sub="Choose a type of activity above to see its hot spots.">
-        <PoliceMap data={data} map={map} calls={calls} />
+      <H id="map" title="Where it happens" sub="Pick one or more types of call. The dates, day and time chosen at the top apply here too.">
+        <PoliceMap data={data} map={map} calls={mapCalls} type={f.type} />
       </H>
 
       {chargeCounts.size > 0 && (

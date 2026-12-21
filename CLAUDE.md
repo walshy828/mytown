@@ -382,6 +382,19 @@ never written and profiles 3+ summarized meetings behind. Seats, meetings, vote 
 else" and members over time (annual-report names by year + roster) are live/rules in `web/src/lib/boards.ts`.
 /government tiles and /who-serves link to the board pages.
 
+## Police activity page (/police, Reference → Records)
+
+- Source `police-logs` (`adapters/police_logs.py`, runs after `documents`) downloads the log PDFs the document catalog lists
+  into `DATA_DIR/police-logs/` and parses them by rules (`worker/towndigest/police.py`, no AI) into `police_calls` /
+  `police_log_files` (migration 0056). **Never store names, home addresses or the log's location codes**, and don't turn
+  the logs into `documents` rows (search and AI steps would read the names). Bump `PARSER_VERSION` to re-read every file.
+- The public log is only part of dispatch (about 12,500 of 22,303 entries for 2025), and records written citations and
+  written warnings as one action, so don't present a "ticket rate". Locations are a corner or a street name only.
+- Web: `web/src/app/police/page.tsx`, `components/police-dashboard.tsx` / `police-map.tsx` (client; filtering in
+  `lib/police-shared.ts`), `lib/police.ts`. Street map: `python -m towndigest.police --streets` (OpenStreetMap, one
+  request) writes `web/content/police/streets.json`. Yearly department totals are hand-kept and cited in
+  `web/content/police/annual.json`; add a year with each annual report.
+
 ## Town assets page (/assets, Reference menu)
 
 - Vehicles, equipment, buildings and land by department, one cited row each: `towns/southborough-ma/assets.yaml` ->

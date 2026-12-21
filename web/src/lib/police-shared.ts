@@ -1,6 +1,6 @@
 /**
  * Police log data as the browser gets it, and the counting on it. No server code here (the dashboard is a client
- * component). Calls carry no names, addresses or minutes; charges are sent apart from places so the two can't be joined.
+ * component). Calls carry no names or home addresses.
  * Category and outcome keys come from worker/towndigest/police.py.
  */
 export type Group = "traffic" | "road" | "safety" | "community";
@@ -46,10 +46,21 @@ export const CHARGE_LABEL: Record<string, string> = {
   other: "Other charges",
 };
 
-/** A call: day (from `start`), hour, category, outcome, street, cross street (-1 none), people arrested. */
-export type CallRow = [number, number, number, number, number, number, number];
-/** A charge: day, hour, category, charge group. */
-export type ChargeRow = [number, number, number, number];
+/**
+ * A call: day (from `start`), hour, category, outcome, street, cross street (-1 none), people arrested, minute,
+ * call number, reason as printed, log file, page of that file, charge groups.
+ */
+export type CallRow = [number, number, number, number, number, number, number, number, string, number, number, number, number[]];
+
+/** One key for a corner, whichever street the log names first. */
+export const cornerKey = (a: number, b: number) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+
+export const OUTCOME_LABEL: Record<string, string> = {
+  citation_warning: "Written citation or warning", verbal: "Verbal", services: "Services rendered", no_action: "No action needed",
+  report: "Report taken", criminal_application: "Criminal complaint", arrest: "Arrest", false_alarm: "False alarm",
+  unfounded: "Unfounded", not_located: "Could not locate", building_checked: "Building checked", hazard_removed: "Hazard removed",
+  towed: "Vehicle towed", referred: "Referred to another agency", hospital: "Taken to hospital", none: "Not stated", other: "Other",
+};
 
 export type PoliceData = {
   start: string; // first day, YYYY-MM-DD
@@ -59,14 +70,15 @@ export type PoliceData = {
   outcomes: string[];
   charges: string[];
   streets: string[];
+  reasons: string[];
+  files: string[]; // addresses of the log PDFs
   calls: CallRow[];
-  chargeRows: ChargeRow[];
 };
 
 export type MapData = {
   boundary: [number, number][][];
   streets: Record<string, { name: string; lines: [number, number][][] }>;
-  /** "street|cross" (indexes) → [lon, lat] where the two meet. */
+  /** cornerKey (street indexes) → [lon, lat] where the two meet. */
   corners: Record<string, [number, number]>;
   source: string;
 };

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CATEGORY, type CallRow, type MapData, num, type PoliceData } from "@/lib/police-shared";
+import { PoliceEvents } from "@/components/police-events";
+import { CATEGORY, type CallRow, cornerKey, GROUPS, type MapData, num, type PoliceData } from "@/lib/police-shared";
 
 type Mode = "heat" | "streets";
 type Pick = { title: string; note: string; total: number; byType: [string, number][] };
@@ -41,7 +42,29 @@ function inTown(p: [number, number], boundary: MapData["boundary"]) {
   return inside;
 }
 
-export function PoliceMap({ data, map, calls }: { data: PoliceData; map: MapData; calls: CallRow[] }) {
+/**
+ * `calls` are the ones in the chosen period, day and time, of every type: the map has its own type buttons. They start
+ * from the page's type filter (`type`: "all", a category, or "group:<key>") and follow it again whenever that changes.
+ */
+export function PoliceMap({ data, map, calls: inPeriod, type }: { data: PoliceData; map: MapData; calls: CallRow[]; type: string }) {
+  const [own, setOwn] = useState<{ type: string; set: string[] } | null>(null);
+  const mappable = Object.keys(CATEGORY).filter((c) => !NOT_MAPPED.has(c) && data.categories.includes(c));
+  const fromPage = mappable.filter((c) => type === "all" || type === c || type === `group:${CATEGORY[c].group}`);
+  const chosen = own?.type === type ? own.set : fromPage;
+  const everything = chosen.length === mappable.length;
+  const chosenKey = chosen.join(",");
+  const calls = useMemo(() => {
+    const keys = new Set(chosenKey.split(","));
+    return inPeriod.filter((c) => keys.has(data.categories[c[2]]));
+  }, [inPeriod, data, chosenKey]);
+  const counts = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const c of inPeriod) n.set(data.categories[c[2]], (n.get(data.categories[c[2]]) ?? 0) + 1);
+    return n;
+  }, [inPeriod, data]);
+  const choose = (set: string[]) => setOwn({ type, set: set.length ? set : mappable });
+  // From "everything", a tap shows just that type; after that, taps add and remove types.
+  const toggle = (c: string) => choose(everything ? [c] : chosen.includes(c) ? chosen.filter((x) => x !== c) : mappable.filter((x) => x === c || chosen.includes(x)));
   const [mode, setMode] = useState<Mode>("heat");
   const [spread, setSpread] = useState(true);
   const [width, setWidth] = useState(800);
@@ -82,7 +105,7 @@ export function PoliceMap({ data, map, calls }: { data: PoliceData; map: MapData
       if (s < 0 || !map.streets[data.streets[s]]) { unplaced++; continue; }
       mapped++;
       streets.set(s, (streets.get(s) ?? 0) + 1);
-      const key = `${s}|${x}`;
+      const key = x >= 0 ? cornerKey(s, x) : "";
       if (x >= 0 && map.corners[key]) { corners.set(key, (corners.get(key) ?? 0) + 1); exact++; }
       else streetOnly.set(s, (streetOnly.get(s) ?? 0) + 1);
     }
@@ -182,10 +205,13 @@ export function PoliceMap({ data, map, calls }: { data: PoliceData; map: MapData
     }
   });
 
+  const atPlace = (c: CallRow, key: string) => (key.includes("|") ? c[5] >= 0 && cornerKey(c[4], c[5]) === key : c[4] === Number(key));
+  const selected = useMemo(() => (sel ? calls.filter((c) => atPlace(c, sel)) : calls), [sel, calls]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const picked: Pick | null = useMemo(() => {
     if (!sel) return null;
     const at = sel.includes("|");
-    const here = calls.filter((c) => !NOT_MAPPED.has(data.categories[c[2]]) && (at ? `${c[4]}|${c[5]}` === sel : c[4] === Number(sel)));
+    const here = calls.filter((c) => !NOT_MAPPED.has(data.categories[c[2]]) && atPlace(c, sel));
     const byType = new Map<string, number>();
     for (const c of here) byType.set(data.categories[c[2]], (byType.get(data.categories[c[2]]) ?? 0) + 1);
     return { title: at ? cornerName(sel) : streetName(Number(sel)), note: at ? "At this corner" : "Anywhere on this street",
@@ -220,11 +246,36 @@ export function PoliceMap({ data, map, calls }: { data: PoliceData; map: MapData
   const zoom = (by: number) => setView((v) => ({ ...v, zoom: Math.min(12, Math.max(1, v.zoom * by)), ...(v.zoom * by <= 1 ? { cx: 0, cy: 0 } : {}) }));
 
   const btn = "min-h-9 rounded-md border px-3 py-1 text-sm";
+  const chip = "min-h-8 rounded-full border px-2.5 py-0.5 text-xs";
   const on = "border-[var(--brand)] bg-[var(--brand)] text-white";
   const off = "border-stone-300 bg-white text-stone-700 hover:bg-stone-50";
 
   return (
     <div>
+      <fieldset className="mb-3 space-y-1.5">
+        <legend className="sr-only">Types of call shown on the map</legend>
+        <button type="button" aria-pressed={everything} className={`${chip} ${everything ? on : off}`} onClick={() => choose(mappable)}>All types</button>
+        {GROUPS.map((g) => {
+          const types = mappable.filter((c) => CATEGORY[c].group === g.key);
+          const whole = !everything && chosen.length === types.length && types.every((c) => chosen.includes(c));
+          return (
+            <div key={g.key} className="flex flex-wrap items-center gap-1.5">
+              <button type="button" aria-pressed={whole} title={`Show only ${g.label.toLowerCase()}`} onClick={() => choose(types)}
+                className={`flex w-full items-center gap-1.5 text-left text-xs font-semibold text-stone-700 hover:underline sm:w-52 ${whole ? "underline" : ""}`}>
+                <span aria-hidden className="size-2.5 rounded-sm" style={{ background: g.color }} />{g.label}
+              </button>
+              {types.map((c) => {
+                const active = !everything && chosen.includes(c);
+                return (
+                  <button key={c} type="button" aria-pressed={active} className={`${chip} ${active ? on : off}`} onClick={() => toggle(c)}>
+                    {CATEGORY[c].label} <span className={active ? "text-white/80" : "text-stone-500"}>{num(counts.get(c) ?? 0)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })}
+      </fieldset>
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <div role="group" aria-label="Map style" className="flex gap-1">
           <button type="button" aria-pressed={mode === "heat"} className={`${btn} ${mode === "heat" ? on : off}`} onClick={() => setMode("heat")}>Hot spots</button>
@@ -278,6 +329,7 @@ export function PoliceMap({ data, map, calls }: { data: PoliceData; map: MapData
                   <li key={t} className="flex justify-between gap-3"><span>{CATEGORY[t]?.label ?? t}</span><span className="tabular-nums">{num(n)}</span></li>
                 ))}
               </ul>
+              <a href="#calls" className="mt-2 inline-block text-[var(--brand)] underline">See these calls in the table ↓</a>
             </div>
           )}
           {[{ title: "Busiest corners", items: topCorners.map(([k, n]) => [k, cornerName(k), n] as const) },
@@ -304,6 +356,7 @@ export function PoliceMap({ data, map, calls }: { data: PoliceData; map: MapData
         Turnpike Road (Route 9) shows as a band. {num(places.unplaced)} have no street the map knows.
         Well-being and missing-person calls are left off the map.
       </p>
+      <PoliceEvents key={sel ?? "all"} data={data} map={map} calls={selected} place={picked?.title ?? null} onClear={() => setSel(null)} />
     </div>
   );
 }
