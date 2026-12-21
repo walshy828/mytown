@@ -123,3 +123,17 @@ def test_cleanup_only_after_import_and_voices_reused(settings):  # noqa: F811
         assert res["freed_bytes"] >= 1000 and not f.exists() and not (batch / "work" / "vidR1234567").exists()
         assert not list(batch.glob("names-*")) and stored.exists()
         assert sv.library(conn, town.slug)["Lisa Braccio"]          # voices stay in the library
+
+
+def test_import_with_cleanup_in_one_step(settings):  # noqa: F811
+    town = load_town(ROOT / "towns" / "southborough-ma.yaml")
+    with db.connect(settings.database_url) as conn:
+        m, _, _ = _setup(conn, town)
+        batch = settings.data_dir / "enhanced-transcripts" / "batch"
+        (batch / "work" / "vidR1234567").mkdir(parents=True)
+        (batch / "work" / "vidR1234567" / "audio16k.f32").write_bytes(b"x" * 500)
+        f = batch / f"transcribe-out-{m}-vidR1234567.json"
+        f.write_text(json.dumps(_out(m)))
+        done = tr.import_file(conn, town.slug, settings.data_dir, {"file": f"batch/{f.name}", "cleanup": True})
+        assert done["cleanup"]["freed_bytes"] >= 500 and not done["cleanup"]["kept"]
+        assert not f.exists() and (settings.data_dir / "enhanced-transcripts" / "vidR1234567.json").exists()

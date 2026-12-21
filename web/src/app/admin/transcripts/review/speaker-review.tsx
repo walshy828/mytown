@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { MeetingVideo } from "@/components/meeting-video";
 import { Icon, StatusPill } from "@/components/visual";
@@ -24,7 +25,9 @@ const SHOW = 120;
  * each time they spoke (click a time to play it), name them, and the name goes into the names file beside the
  * transcribe-out file. Import then stores the transcript with those names (worker/towndigest/transcript_review.py).
  */
-export function SpeakerReview({ review }: { review: Review }) {
+export type NextFile = { file: string; label: string } | null;
+
+export function SpeakerReview({ review, next, left }: { review: Review; next: NextFile; left: number }) {
   const { speakers, turns, video_id: video } = review;
   const firstUnnamed = speakers.find((s) => !s.name && s.seconds >= 20) ?? speakers.find((s) => !s.name) ?? speakers[0];
   const [sel, setSel] = useState(firstUnnamed?.id ?? "");
@@ -117,7 +120,7 @@ export function SpeakerReview({ review }: { review: Review }) {
         </div>
       </div>
 
-      <ImportBar review={review} named={named} />
+      <ImportBar review={review} named={named} next={next} left={left} />
     </div>
   );
 }
@@ -298,10 +301,15 @@ function NameForm({ file, video, s, people, taken, allNamed, townMeeting, onSave
   );
 }
 
-function ImportBar({ review, named }: { review: Review; named: number }) {
+function ImportBar({ review, named, next, left }: { review: Review; named: number; next: NextFile; left: number }) {
+  const router = useRouter();
   const [state, action, pending] = useActionState(importOutput, null);
+  const goNext = useRef(false);
   const open = review.speakers.filter((s) => !s.name);
   const openSecs = open.reduce((a, s) => a + s.seconds, 0);
+  const nextHref = next ? `/admin/transcripts/review?file=${encodeURIComponent(next.file)}` : "/admin/transcripts?stage=review";
+  useEffect(() => { if (state?.ok && goNext.current) router.push(nextHref); }, [state, nextHref, router]);
+  const primary = "inline-flex items-center gap-1.5 rounded-md bg-[var(--brand)] px-3 py-1.5 font-medium text-white hover:brightness-110 disabled:opacity-50";
   return (
     <form action={action} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-stone-300 bg-stone-50 p-3 text-sm">
       <input type="hidden" name="file" value={review.file} />
@@ -314,11 +322,23 @@ function ImportBar({ review, named }: { review: Review; named: number }) {
       <label className="flex cursor-pointer items-center gap-1.5 text-stone-700">
         <input type="checkbox" name="summarize" defaultChecked />Write the meeting summary again now
       </label>
-      <button disabled={pending} className="inline-flex items-center gap-1.5 rounded-md bg-[var(--brand)] px-3 py-1.5 font-medium text-white hover:brightness-110 disabled:opacity-50">
-        <Icon name="Check" size={14} />{pending ? "Importing…" : "Import transcript"}
-      </button>
+      <label className="flex cursor-pointer items-center gap-1.5 text-stone-700" title="Audio, word chunks, names and digests of this run. The site keeps the full output.">
+        <input type="checkbox" name="cleanup" defaultChecked />Delete working files after import
+      </label>
+      <span className="flex flex-wrap items-center gap-2">
+        <button disabled={pending} onClick={() => { goNext.current = false; }} className={next ? "inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-3 py-1.5 font-medium hover:bg-stone-50 disabled:opacity-50" : primary}>
+          <Icon name="Check" size={14} />{pending && !goNext.current ? "Importing…" : "Import transcript"}
+        </button>
+        {next && (
+          <button disabled={pending} onClick={() => { goNext.current = true; }} className={primary} title={`Next: ${next.label}`}>
+            <Icon name="Check" size={14} />{pending && goNext.current ? "Importing…" : `Import and next (${left} left)`}
+          </button>
+        )}
+      </span>
+      {next && <p className="w-full text-xs text-stone-500">Next in the list: {next.label}.</p>}
       {state && <p role="status" className={`w-full text-xs ${state.ok ? "text-green-700" : "text-red-700"}`}>
-        {state.message}{state.ok && <> <Link href={`/meetings/${review.meeting_id}`} className="underline">Open the meeting</Link>.</>}
+        {state.message}{state.ok && !goNext.current && <> <Link href={`/meetings/${review.meeting_id}`} className="underline">Open the meeting</Link>
+          {" · "}<Link href={nextHref} className="underline">{next ? "Review the next one" : "Back to the list"}</Link>.</>}
       </p>}
     </form>
   );

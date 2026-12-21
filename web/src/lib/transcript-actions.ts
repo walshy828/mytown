@@ -22,12 +22,17 @@ export async function saveName(_prev: unknown, f: FormData) {
   }, unknown ? "Marked not identified in the names file." : "Saved to the names file.");
 }
 
-/** Import the transcribe-out file with its names file; optionally summarize the meeting again at once. */
+/** Import the transcribe-out file with its names file; optionally summarize the meeting again at once and delete the run's working files. */
 export async function importOutput(_prev: unknown, f: FormData) {
   const summarize = f.get("summarize") === "on";
-  return send({ action: "transcribe_import", file: String(f.get("file") ?? ""), summarize },
-    summarize ? "Imported. The transcript replaced the YouTube captions, and the summary is being written again."
-      : "Imported. The transcript replaced the YouTube captions; the summary is redone on the next run.");
+  const cleanup = f.get("cleanup") === "on";
+  return send({ action: "transcribe_import", file: String(f.get("file") ?? ""), summarize, cleanup }, (r) => {
+    const c = r.cleanup as { removed: number; freed_bytes: number; kept: { why: string }[] } | undefined;
+    const tail = !cleanup ? "" : c?.kept?.length ? ` Working files kept: ${c.kept[0].why}.`
+      : ` Working files deleted (${((c?.freed_bytes ?? 0) / 1e9).toFixed(2)} GB freed).`;
+    return (summarize ? "Imported. The transcript replaced the YouTube captions, and the summary is being written again."
+      : "Imported. The transcript replaced the YouTube captions; the summary is redone on the next run.") + tail;
+  }, { refresh: false });   // the review page must stay mounted (its file may be gone after cleanup) until you move on
 }
 
 /** Where the meeting starts and ends inside its video (blank = no limit on that side). */

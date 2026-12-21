@@ -358,4 +358,7 @@ def import_file(conn, town_slug: str, data_dir: Path, body: dict) -> dict:
     if res["rejected"]:
         raise ValueError("; ".join(res["rejected"]))
     done = res["imported"][0]
-    return {**done, "named": len(names)}
+    out = {**done, "named": len(names)}
+    if body.get("cleanup"):          # one step: import, then delete this run's working files (checked first)
+        out["cleanup"] = cleanup(conn, town_slug, data_dir, {"file": body["file"]})
+    return out
