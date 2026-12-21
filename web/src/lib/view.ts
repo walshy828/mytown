@@ -26,3 +26,12 @@ export async function getMySchools(): Promise<string[]> {
   const ids = decodeURIComponent(raw).split(",").map((s) => s.trim());
   return FOLLOWABLE_SCHOOLS.filter((s) => ids.includes(s));
 }
+
+/**
+ * The boards this reader follows ("My boards", cookie `myboards`, comma-separated board file slugs). No account.
+ * Pages check each slug against the board files; docs/board-mentions-design.md.
+ */
+export async function getMyBoards(): Promise<string[]> {
+  const raw = (await cookies()).get("myboards")?.value ?? "";
+  return [...new Set(decodeURIComponent(raw).split(",").map((s) => s.trim()).filter((s) => /^[a-z0-9-]{2,60}$/.test(s)))].slice(0, 20);
+}

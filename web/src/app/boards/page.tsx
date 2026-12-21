@@ -8,6 +8,10 @@ import {
   AREAS, getBoardDefsLive, getMeetingDates, getRosterSeats, KIND_LABEL, POWERS_LABEL, selectionOf, type BoardDef, type RosterSeat, type Selection,
 } from "@/lib/boards";
 import { SelectionTag } from "@/components/boards";
+import { MentionRow } from "@/components/board-mentions";
+import { FollowBoard } from "@/components/my-boards";
+import { countMentions, getBoardMentions, noSignYet } from "@/lib/mentions";
+import { getMyBoards } from "@/lib/view";
 
 export const metadata = { title: "Boards and committees" };
 
@@ -39,7 +43,7 @@ async function List({ searchParams }: { searchParams: PageProps<"/boards">["sear
   const filter = (FILTERS.find((f) => f.id === sp.show)?.id ?? "all") as Filter;
   const defs = await getBoardDefsLive();
   if (!defs.length) return <Empty>The board list appears once it has been built (towndigest.board_profiles --build).</Empty>;
-  const [{ as_of, seats }, dates] = await Promise.all([getRosterSeats(), getMeetingDates()]);
+  const [{ as_of, seats }, dates, mine] = await Promise.all([getRosterSeats(), getMeetingDates(), getMyBoards()]);
   const today = new Date().toISOString().slice(0, 10);
   const rows = defs.map((d) => {
     const s = seats.filter((x) => d.roster_names.includes(x.board_name));
@@ -60,6 +64,7 @@ async function List({ searchParams }: { searchParams: PageProps<"/boards">["sear
 
   return (
     <>
+      <MyBoards defs={defs.filter((d) => mine.includes(d.slug))} mine={mine} dates={dates} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav aria-label="Show" className="flex flex-wrap gap-1.5">
           {FILTERS.map((f) => (
@@ -131,5 +136,65 @@ function Row({ d, s, sel, last, next, today }: { d: BoardDef; s: RosterSeat[]; s
         {open > 0 && <StatusPill kind="open">{open} open</StatusPill>}
       </div>
     </li>
+  );
+}
+
+/**
+ * "My boards": the boards this reader follows (cookie, no account), each with what other boards' meetings said about it
+ * lately: coming up on their agendas, asks with no sign yet that this board took them up, the rest of the last 30 days.
+ */
+async function MyBoards({ defs, mine, dates }: { defs: BoardDef[]; mine: string[]; dates: Awaited<ReturnType<typeof getMeetingDates>> }) {
+  if (!defs.length) {
+    return (
+      <section aria-label="My boards" className="rounded-2xl border border-dashed border-stone-300 bg-white px-5 py-4">
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--brand)]"><Icon name="Pin" size={18} />My boards</h2>
+        <p className="mt-1 max-w-3xl text-sm text-stone-600">
+          Serve on a board or follow one? Open its page and press <b>Add to My boards</b>. It will show here with every time another
+          board&rsquo;s meeting named it: questions, requests, things waiting on it. Kept in this browser only, no account.
+        </p>
+      </section>
+    );
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  const month = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+  const all = await Promise.all(defs.map((d) => getBoardMentions(d.slug)));
+  return (
+    <section aria-label="My boards" className="rounded-2xl border border-stone-200 bg-white px-5 py-4">
+      <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--brand)]"><Icon name="Pin" size={18} />My boards</h2>
+      <p className="mt-0.5 text-sm text-stone-500">What other boards&rsquo; meetings said about the boards you follow. Kept in this browser only.</p>
+      <div className="mt-3 grid gap-5 lg:grid-cols-2">
+        {defs.map((d, i) => {
+          const list = all[i];
+          const coming = list.filter((m) => m.date >= today);
+          const waiting = list.filter((m) => noSignYet(m, today, 90));
+          const recent = list.filter((m) => m.date < today && m.date >= month && !waiting.includes(m));
+          const rows = [...coming, ...waiting, ...recent].slice(0, 4);
+          const c = countMentions(list, today, 30);
+          const next = d.meeting_boards.map((b) => dates.get(b)?.next).filter(Boolean).sort()[0];
+          return (
+            <div key={d.slug} className="rounded-xl border border-stone-100 bg-stone-50/50 px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Link href={`/boards/${d.slug}#mentioned`} className="inline-flex items-center gap-2 font-semibold text-stone-900 hover:underline">
+                  <BodyIcon slug={d.slug} name={d.name} size={18} />{d.name}
+                </Link>
+                <FollowBoard slug={d.slug} picked={mine} small />
+              </div>
+              <p className="mt-1 flex flex-wrap gap-x-4 text-xs text-stone-600">
+                <span>Last 30 days: <b className="tabular-nums">{c.total}</b> {c.total === 1 ? "mention" : "mentions"}</span>
+                {waiting.length > 0 && <StatusPill kind="attention">{waiting.length} asked in the last 90 days, no sign yet</StatusPill>}
+                {coming.length > 0 && <span>{coming.length} on other boards&rsquo; coming agendas</span>}
+                <span>{next ? <>Next meeting {fmtDate(next, { month: "short", day: "numeric" })}</> : "No meeting posted"}</span>
+              </p>
+              {rows.length > 0 ? (
+                <ul className="mt-1 divide-y divide-stone-100">{rows.map((m) => <MentionRow key={m.id} m={m} today={today} compact />)}</ul>
+              ) : <p className="mt-2 text-sm text-stone-500">No other board has named it in the last 30 days.</p>}
+              {list.length > rows.length && (
+                <Link href={`/boards/${d.slug}#mentioned`} className="mt-1 inline-block text-xs text-[var(--brand)] hover:underline">All {list.length} mentions →</Link>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }

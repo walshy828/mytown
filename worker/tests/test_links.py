@@ -47,3 +47,36 @@ def test_build_from_summaries(settings, tmp_path):  # noqa: F811
         via = {r["via"] for r in conn.execute("SELECT via FROM links WHERE meeting_id=%s", (mid,))}
         assert {"schedule", "referral", "address", "article"} <= via
         assert Path  # keep import for type checkers
+
+
+def test_board_mentions_kinds():
+    from towndigest import board_mentions as bm
+    names = sorted(NAMES + [("conservation commission", "conservation-commission")], key=lambda x: -len(x[0]))
+    it = {"title": "Atwood tower cleanup still waiting on the Select Board",
+          "summary": "Cleanup is estimated at $823,000. The Planning Board asked whether the site plan is complete. "
+                     "A Select Board member said the board needs a clear proposal. Members met at the Town Hall.",
+          "decision": {"outcome": "Sent to Town Meeting", "next_step": "Staff will refer the plan to the Conservation Commission.",
+                       "decided_by_body": None}}
+    got = bm.item_mentions(it, "cipc", names)
+    assert got["select-board"][0] == "waiting" and got["select-board"][1] == ["A Select Board member said the board needs a clear proposal."]
+    assert got["planning-board"][0] == "question"
+    assert got["conservation-commission"][0] == "handed"
+    assert "town-meeting" not in got
+    assert bm.item_mentions(it, "select-board", names).get("select-board") is None     # naming itself is no mention
+    assert bm.kind_of("A Select Board member said so.", "member said so", False) == "member"
+    assert bm.kind_of("The School Committee reported enrollment.", "reported enrollment", False) == "info"
+
+
+def test_build_board_mentions(settings, tmp_path):  # noqa: F811
+    town = load_town(ROOT / "towns" / "southborough-ma.yaml")
+    with db.connect(settings.database_url) as conn:
+        db.sync_town(conn, town)
+        mid = _seed(conn, town.slug)
+        s = copy.deepcopy(meeting_summary())
+        s["items"][0]["summary"] += " The project is waiting on the Planning Board's review."
+        store_summary(conn, mid, town.slug, MeetingSummary.model_validate(s), source="test", provider="fake", model=None, input_hash="h")
+        conn.commit()
+        res = links.build(conn, town.slug, ROOT / "towns")
+        assert res["board mention"] >= 1
+        rows = conn.execute("SELECT board_slug, kind, source, by FROM board_mentions WHERE meeting_id=%s", (mid,)).fetchall()
+        assert {"board_slug": "planning-board", "kind": "waiting", "source": "summary", "by": "rule"} in [dict(r) for r in rows]

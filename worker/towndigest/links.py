@@ -14,6 +14,8 @@ From every meeting-summary item (title, summary, decision) and every upcoming ag
 Rows go to `entity_links` (migration 0054), rebuilt in full each night (enrich step `links`); pages read the `links`
 view: board pages ("Sent here by" / "Sends on to"), topic pages (other meetings that share an address, article or case
 number with the topic's items but aren't tagged to it).
+
+The same run rebuilds `board_mentions` (board_mentions.py): every sentence where one board's meeting names another.
 """
 from __future__ import annotations
 
@@ -179,8 +181,11 @@ def build(conn, town_slug: str, towns_dir: Path) -> dict:
         cur.executemany(
             """INSERT INTO entity_links (town_slug, kind, key, label, meeting_id, item_idx, line_no, board_slug, topic_id,
                                          event_date, quote) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""", uniq)
+    from . import board_mentions
+    mentions = board_mentions.build(conn, town_slug, names, file_slug)
     conn.commit()
     counts: dict[str, int] = {}
     for row in uniq:
         counts[row[1]] = counts.get(row[1], 0) + 1
+    counts["board mention"] = sum(mentions.values())
     return counts

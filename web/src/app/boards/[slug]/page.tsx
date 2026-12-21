@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SelectionTag } from "@/components/boards";
+import { MentionsSection } from "@/components/board-mentions";
+import { FollowBoard } from "@/components/my-boards";
 import { Help } from "@/components/help";
 import { OpenGaps } from "@/components/open-gaps";
 import { NewTag, WrittenNote } from "@/components/written-note";
@@ -19,7 +21,8 @@ import { getReferrals, type BodyCount, type Referrals } from "@/lib/links";
 import { getRosters, plainName } from "@/lib/government";
 import { displayName, getBodyHistory } from "@/lib/history";
 import { seatName } from "@/lib/roster";
-import { getView } from "@/lib/view";
+import { getBoardMentions } from "@/lib/mentions";
+import { getMyBoards, getView } from "@/lib/view";
 import type { IconName } from "@/lib/visual";
 
 export async function generateMetadata({ params }: PageProps<"/boards/[slug]">): Promise<Metadata> {
@@ -52,8 +55,9 @@ async function Board({ params }: { params: PageProps<"/boards/[slug]">["params"]
   const { slug } = await params;
   const d = await getBoardDefLive(slug);
   if (!d) notFound();
-  const [view, { as_of, seats: all }, act, rosters, gaps, refs] = await Promise.all([
+  const [view, { as_of, seats: all }, act, rosters, gaps, refs, mentions, mine] = await Promise.all([
     getView(), getRosterSeats(), getBoardActivity(slug), getRosters(), getGaps({ who: slug }), getReferrals(slug),
+    getBoardMentions(slug), getMyBoards(),
   ]);
   const research = view === "research";
   const seats = all.filter((s) => d.roster_names.includes(s.board_name));
@@ -71,6 +75,7 @@ async function Board({ params }: { params: PageProps<"/boards/[slug]">["params"]
   const nav = [
     { id: "why", label: "Why it exists" }, { id: "practice", label: "What it does" },
     ...(p?.outcomes.length ? [{ id: "outcomes", label: "Major outcomes" }] : []),
+    ...(mentions.length ? [{ id: "mentioned", label: "Mentioned elsewhere" }] : []),
     ...(refs.incoming.length || refs.outgoing.length ? [{ id: "works-with", label: "Works with" }] : []),
     { id: "meetings", label: "Meetings" }, { id: "members", label: "Who serves" },
   ];
@@ -83,9 +88,12 @@ async function Board({ params }: { params: PageProps<"/boards/[slug]">["params"]
           {area && <span className="inline-flex items-center gap-1.5 text-stone-500"><AreaMark area={{ area_id: area.id, title: area.title }} size={18} />{area.title}</span>}
           {parent && <span className="text-stone-500">· Part of <Link href={`/boards/${parent.slug}`} className="text-[var(--brand)] hover:underline">{parent.name}</Link></span>}
         </p>
-        <h1 className="mt-2 flex items-center gap-3 font-display text-3xl font-semibold tracking-tight text-stone-900 md:text-4xl">
-          <BodyIcon slug={d.slug} name={d.name} size={30} />{d.name}
-        </h1>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="flex items-center gap-3 font-display text-3xl font-semibold tracking-tight text-stone-900 md:text-4xl">
+            <BodyIcon slug={d.slug} name={d.name} size={30} />{d.name}
+          </h1>
+          <FollowBoard slug={d.slug} picked={mine} />
+        </div>
         <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
           <SelectionTag s={sel} size={15} />
           {c?.kind && <span className="inline-flex items-center gap-1 text-xs text-stone-600"><Icon name="Milestone" size={15} className="text-[var(--brand)]" />{KIND_LABEL[c.kind]}</span>}
@@ -110,6 +118,11 @@ async function Board({ params }: { params: PageProps<"/boards/[slug]">["params"]
       <Why d={d} c={c} sel={sel.label} seats={seats.length} subs={subs} />
       <Practice d={d} act={act} research={research} />
       {p && p.outcomes.length > 0 && <Outcomes outcomes={p.outcomes} />}
+      {mentions.length > 0 && (
+        <Section id="mentioned" title="Mentioned elsewhere">
+          <MentionsSection mentions={mentions} today={today} research={research} />
+        </Section>
+      )}
       <WorksWith refs={refs} />
       <Meetings d={d} act={act} since={d.profile?.by !== "human" ? d.profile?.as_of : undefined} />
 
