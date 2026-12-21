@@ -270,7 +270,7 @@ def _run(settings, town, steps, trigger, label, topic_ids, provider) -> dict:
                                     ", ".join(f"{k} {v}" for k, v in res["items"].items()))
                 elif step == "budget":   # no AI: what each pass has waiting, its tokens and impact (ai/budget.py)
                     from .ai import budget
-                    snap = budget.snapshot(conn, town.slug, town.name, today=today)
+                    snap = budget.snapshot(conn, town.slug, town.name, towns_dir=settings.towns_dir, today=today)
                     hi = sum((p["tiers"].get("high") or {}).get("in_tokens", 0) for p in snap["passes"])
                     progress.finish(step, "ok", note=f"High-impact work waiting: ~{hi / 1e3:,.0f}K tokens in")
                 elif step == "freshness":   # no AI: what's behind, and the alert when it matters (freshness.py)

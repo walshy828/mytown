@@ -786,7 +786,7 @@ def main(argv: list[str] | None = None) -> int:
 
         town = towns.get(a.town)
         with db.connect(settings.database_url) as conn:
-            snap = budget.snapshot(conn, town.slug, town.name)
+            snap = budget.snapshot(conn, town.slug, town.name, towns_dir=settings.towns_dir)
         print(json.dumps(snap, indent=1, default=str) if a.json else budget.report(snap))
         return 0
 

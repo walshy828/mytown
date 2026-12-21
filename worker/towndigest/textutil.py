@@ -16,9 +16,15 @@ from pathlib import Path
 log = logging.getLogger(__name__)
 
 
+def clean_text(text: str) -> str:
+    """Text that can be encoded as UTF-8. Some PDFs' text layers carry surrogate code points, which raise on encode:
+    a high + low pair becomes its character, a lone one becomes U+FFFD."""
+    return text.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
+
+
 def sha256(data: bytes | str) -> str:
     if isinstance(data, str):
-        data = data.encode()
+        data = clean_text(data).encode()
     return hashlib.sha256(data).hexdigest()
 
 
@@ -269,7 +275,7 @@ def _tsv_confidence(tsv: str) -> float | None:
 
 def _tidy(t: str) -> str:
     # Some PDFs' text layers carry NUL characters, which Postgres text columns refuse.
-    t = t.replace("\x00", "")
+    t = clean_text(t.replace("\x00", ""))
     lines = [ln.rstrip() for ln in t.splitlines()]
     out = "\n".join(lines)
     return re.sub(r"\n{3,}", "\n\n", out).strip()
@@ -291,7 +297,7 @@ def write_raw(data_dir: Path, town_slug: str, rel: str, text: str, frontmatter: 
     head = ""
     if frontmatter:
         head = "---\n" + "".join(f"{k}: {_yaml_scalar(v)}\n" for k, v in frontmatter.items() if v is not None) + "---\n\n"
-    path.write_text(head + text)
+    path.write_text(clean_text(head + text), encoding="utf-8")
     return str(path.relative_to(data_dir))
 
 

@@ -51,16 +51,23 @@ TYPE_WEIGHT = {"budget": 3, "warrant": 3, "audit": 3, "plan": 3, "report": 3,
 # Fixed cost of one agent task besides its text: the task header, KNOWN TOPICS lines, the validator run and its
 # reply. The shared instructions are read once per agent (~5 tasks), so a share of them is included.
 TASK_OVERHEAD = {"cards": 1500, "summaries": 2000, "previews": 1500, "judge": 600, "dossiers": 2500,
-                 "roadmaps": 1500, "triage": 0}
+                 "roadmaps": 1500, "triage": 0, "headlines": 100, "discussion": 1500, "stories": 2500, "latest": 1000,
+                 "school_posts": 1500, "boards": 1500}
 # Output tokens per item when there is no history to go by.
 OUT_DEFAULT = {"cards": 2500, "summaries": 2500, "previews": 2000, "judge": 70, "dossiers": 3500,
-               "roadmaps": 900, "triage": 25}
+               "roadmaps": 900, "triage": 25, "headlines": 40, "discussion": 1200, "stories": 3000, "latest": 800,
+               "school_posts": 1200, "boards": 1800}
 MODEL = {"cards": "Haiku (Claude Code)", "summaries": "API nightly (last 3 weeks); Haiku for older",
          "previews": "API nightly", "judge": "Haiku (Claude Code) or API", "dossiers": "Sonnet (Claude Code)",
-         "roadmaps": "Sonnet (Claude Code)", "triage": "Haiku (Claude Code)"}
-LABEL = {"cards": "Document cards", "summaries": "Meeting summaries", "previews": "Meeting previews",
-         "judge": "Judge topic matches", "dossiers": "Topic pages", "roadmaps": "Topic roadmaps",
-         "triage": "Sort titles"}
+         "roadmaps": "Sonnet (Claude Code)", "triage": "Haiku (Claude Code)", "headlines": "API nightly",
+         "discussion": "Haiku (Claude Code)", "stories": "Sonnet (Claude Code)", "latest": "Haiku (Claude Code)",
+         "school_posts": "Haiku (Claude Code)", "boards": "Sonnet and Haiku (Claude Code)"}
+# in running order, which is the order Admin → Pipeline lists them
+LABEL = {"triage": "Sort titles", "summaries": "Meeting summaries", "headlines": "Meeting headlines",
+         "previews": "Meeting previews", "judge": "Judge topic matches", "cards": "Document cards",
+         "school_posts": "School newsletters", "discussion": "Discussion notes", "dossiers": "Topic pages",
+         "roadmaps": "Decision paths", "stories": "Topic stories", "latest": "Latest-only updates",
+         "boards": "Board profiles and charters"}
 
 
 def tok(chars: int) -> int:
@@ -248,7 +255,52 @@ def _add(acc: dict, tier: str, n: int, inp: int, out: int) -> None:
     b["out_tokens"] += out
 
 
-def snapshot(conn, town_slug: str, town_name: str, *, today: date | None = None) -> dict:
+def _age_tier(day: date, today: date) -> str:
+    age = (today - day).days
+    return "high" if age <= 60 else "medium" if age <= 365 else "low"
+
+
+def _more_passes(conn, town_slug: str, ranks: dict[str, int], towns_dir: Path | None, today: date, avg) -> dict:
+    """The smaller passes, sized the same way: what each would export now (nothing is kept)."""
+    from .. import board_profiles, school_posts
+    from . import discussion, headlines, latest, story
+
+    out: dict[str, dict] = {p: {} for p in ("headlines", "school_posts", "discussion", "stories", "latest", "boards")}
+
+    def add(pass_: str, tier: str, chars: int) -> None:
+        _add(out[pass_], tier, 1, tok(chars) + TASK_OVERHEAD[pass_], avg(pass_))
+
+    for h in headlines.pending(conn, town_slug):
+        add("headlines", _age_tier(date.fromisoformat(h["date"]), today), len(json.dumps(h, default=str)))
+    for mid, only in discussion.select_meetings(conn, town_slug):
+        task = discussion.meeting_task(conn, mid, item_filter=only)
+        if not task:
+            continue
+        have = discussion._stored(conn, mid)
+        chars = sum(len(it["slice"]) for it in task["items"] if have.get(it["item"]) != it["input_hash"])
+        if chars:
+            add("discussion", _age_tier(date.fromisoformat(task["date"]), today), chars)
+
+    def topic_tier(tid: str) -> str:
+        r = ranks.get(tid, 999)
+        return "high" if r <= FIVE else "medium" if r <= TOP_TOPICS else "low"
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        for w in story.export_stories(conn, town_slug, root / "story"):
+            add("stories", topic_tier(w["topic_id"]), w["chars"])
+        for w in latest.export_latest(conn, town_slug, root / "latest"):
+            add("latest", topic_tier(w["topic_id"]), w["chars"])
+        school_posts.export_posts(conn, town_slug, root / "posts")
+        for f in (root / "posts").glob("post-in-*.md"):
+            add("school_posts", "high", len(f.read_text()))
+        if towns_dir is not None:
+            for name in board_profiles.export(conn, town_slug, towns_dir, root / "boards", None, "both", only_due=True):
+                add("boards", "medium", len((root / "boards" / name).read_text()))
+    return out
+
+
+def snapshot(conn, town_slug: str, town_name: str, *, towns_dir: Path | None = None, today: date | None = None) -> dict:
     from . import preview, roadmap, topic_passes
     from .. import sweep
     from .summarize import build_meeting_prompt, meetings_needing_summary
@@ -282,7 +334,7 @@ def snapshot(conn, town_slug: str, town_name: str, *, today: date | None = None)
     acc = {}
     o = avg("summaries")
     todo = meetings_needing_summary(conn, town_slug, date(2000, 1, 1), today, "")
-    for m in todo[:150]:
+    for m in todo:
         prompt, _ = build_meeting_prompt(conn, m["id"], town_name, [], goals_in="x")
         age = (today - m["meeting_date"]).days
         tier = "high" if age <= 60 and m["priority"] <= 2 else "medium" if age <= 365 else "low"
@@ -336,6 +388,8 @@ def snapshot(conn, town_slug: str, town_name: str, *, today: date | None = None)
     n = conn.execute("SELECT count(*)::int AS n FROM doc_catalog WHERE town_slug=%s AND doc_type IS NULL AND gone_since IS NULL",
                      (town_slug,)).fetchone()["n"]
     passes["triage"] = {"medium": {"items": n, "in_tokens": n * 40, "out_tokens": n * OUT_DEFAULT["triage"]}} if n else {}
+
+    passes.update(_more_passes(conn, town_slug, ranks, towns_dir, today, avg))
 
     # What new arrivals cost per week (last 28 days / 4): the running cost once the backlog is clear
     weekly: dict[str, dict] = {}

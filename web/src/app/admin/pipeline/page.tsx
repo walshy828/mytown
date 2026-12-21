@@ -34,7 +34,8 @@ async function Pipeline() {
     <div className="space-y-6">
       <p className="max-w-3xl text-sm text-stone-600">
         Every stage a document or meeting goes through, what is waiting at each, and who moves it on: the nightly run, a button
-        in the app, or Claude Code. Stages run top to bottom.
+        in the app, or Claude Code. Work down the numbers: each stage says which ones it builds on. The nightly run does its
+        own stages in this order; for the Claude Code stages, start at the lowest number that has something waiting.
       </p>
 
       <section className="grid gap-4 md:grid-cols-4">
@@ -45,10 +46,13 @@ async function Pipeline() {
         <Box title="Last collection" href="/admin/runs">
           <p className="text-sm">{run(p.lastCollect)}</p>
           <p className="mt-1 text-xs text-stone-500">{p.schedule.collect ? "Scheduled" : "Schedule is off"}</p>
+          {p.otherRuns.n > 0 && <p className="mt-1 text-xs text-stone-500">Since then: {p.otherRuns.n} other run{p.otherRuns.n > 1 ? "s" : ""}
+            {p.otherRuns.bad > 0 && `, ${p.otherRuns.bad} not clean`}</p>}
         </Box>
         <Box title="Last enrichment" href="/admin/runs">
           <p className="text-sm">{run(p.lastEnrich)}</p>
-          <p className="mt-1 text-xs text-stone-500">Steps: {p.scheduleSteps.join(", ")}</p>
+          {p.laterEnrich && <p className="mt-1 text-xs text-stone-500">Since then, a short run {fmtAgo(p.laterEnrich.started_at)}: {p.laterEnrich.sources.join(", ")}</p>}
+          <p className="mt-1 text-xs text-stone-500">Nightly list: {p.scheduleSteps.join(", ")}</p>
         </Box>
         <Box title="Weekly digest" href="/admin/schedule">
           <p className="text-sm">{p.digest.enabled ? "On" : "Off"} · last {fmtAgo(p.digest.last)}</p>
@@ -70,7 +74,8 @@ async function Pipeline() {
             <tr><th className="p-3">Stage</th><th className="p-3">Done</th><th className="p-3">Last ran</th><th className="p-3">Waiting</th><th className="p-3">Who moves it</th></tr>
           </thead>
           <tbody className="divide-y divide-stone-100">
-            {p.stages.map((s) => <Row key={s.id} s={s} />)}
+            {p.stages.map((s, i) => <Row key={s.id} s={s} n={i + 1}
+              after={s.needs.map((id) => p.stages.findIndex((x) => x.id === id) + 1)} />)}
           </tbody>
         </table>
       </div>
@@ -86,11 +91,12 @@ async function Pipeline() {
   );
 }
 
-function Row({ s }: { s: Stage }) {
+function Row({ s, n, after }: { s: Stage; n: number; after: number[] }) {
   const w = WHO[s.who];
   return (
     <tr className="align-top">
-      <td className="p-3 font-medium">{s.href ? <Link href={s.href} className="hover:underline">{s.label}</Link> : s.label}</td>
+      <td className="p-3 font-medium">{n}. {s.href ? <Link href={s.href} className="hover:underline">{s.label}</Link> : s.label}
+        <div className="mt-1 max-w-52 text-xs font-normal text-stone-500">{after.length > 0 && `After ${after.join(", ")}. `}{s.note}</div></td>
       <td className="p-3 text-stone-700">{s.done}
         {s.problem && <div className="mt-1"><StatusPill kind="attention">{s.problem}</StatusPill></div>}</td>
       <td className="p-3 whitespace-nowrap text-stone-600">{s.last ? fmtAgo(s.last) : "—"}</td>

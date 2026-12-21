@@ -12,6 +12,7 @@ from psycopg.types.json import Jsonb
 
 from .boards import slugify
 from .config import Town
+from .textutil import clean_text
 
 log = logging.getLogger(__name__)
 
@@ -104,6 +105,8 @@ def upsert_document(conn, town_slug: str, *, source_id: str, kind: str, external
                     published_at=None, content_type: str | None = None, bytes_: int | None = None,
                     text_path: str | None = None, meta: dict | None = None) -> tuple[int, str]:
     """Insert or update a document. Returns (id, status) where status is new | changed | unchanged."""
+    body = clean_text(body)
+    title = clean_text(title) if title else title
     prev = get_document(conn, town_slug, external_key)
     if prev and prev["content_hash"] == content_hash:
         if meeting_id:

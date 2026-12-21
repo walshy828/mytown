@@ -69,7 +69,7 @@ function TonightBox({ t }: { t: Tonight }) {
     <div className="rounded-lg border border-stone-200 bg-white p-4 text-sm">
       <p className="flex flex-wrap items-baseline gap-x-2 font-medium text-stone-900">
         <Icon name="CalendarDays" size={15} className="self-center text-[var(--brand)]" />
-        Today&apos;s topic rewrites ({t.date}): {t.topics.length} topic{t.topics.length === 1 ? "" : "s"}, about {k(t.tokens)} of {k(t.allowance.daily_tokens)} tokens
+        {t.date === new Date().toISOString().slice(0, 10) ? "Today's topic rewrites" : "Topic rewrites, last picked"} ({t.date}): {t.topics.length} topic{t.topics.length === 1 ? "" : "s"}, about {k(t.tokens)} of {k(t.allowance.daily_tokens)} tokens
         <span className="text-xs font-normal text-stone-500">{t.queue} waiting in all · spent without asking: {t.allowance.auto_tiers.join(", ")} impact</span>
       </p>
       {t.topics.length > 0 ? (

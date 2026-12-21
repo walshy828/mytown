@@ -154,3 +154,11 @@ def test_pages_are_read_in_parallel_with_the_same_result(monkeypatch, tmp_path):
 
 def test_nul_characters_are_dropped():
     assert textutil._tidy("Annual\x00 Report\x00") == "Annual Report"
+
+
+def test_surrogates_never_reach_utf8(tmp_path):
+    bad = "Agenda \ud800 item \ud83d\ude00"
+    assert textutil.clean_text(bad) == "Agenda \ufffd item \U0001f600"
+    textutil.sha256(bad)
+    rel = textutil.write_raw(tmp_path, "t", "agendas/a.txt", bad, {"title": bad})
+    assert "\ufffd" in (tmp_path / rel).read_text(encoding="utf-8")
