@@ -251,7 +251,7 @@ function NameForm({ file, video, s, people, taken, allNamed, townMeeting, onSave
         </label>
         <p className="text-[11px] text-stone-500">Leave the role empty for board members and staff: it comes from the rosters and minutes.</p>
         <div className="flex flex-wrap gap-2">
-          <button name="op" value="save" disabled={pending} className={`${btn} border-[var(--brand)] bg-[var(--brand)] text-white hover:bg-[var(--brand)] hover:brightness-110`}><Icon name="Check" size={12} />{pending ? "Saving…" : "Save and next voice"}</button>
+          <button name="op" value="save" disabled={pending} className="inline-flex items-center gap-1.5 rounded-md bg-[var(--brand)] px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:brightness-110 disabled:opacity-50"><Icon name="Check" size={14} />{pending ? "Saving…" : "Save and next voice"}</button>
           {s.name && <button name="op" value="unknown" disabled={pending} className={btn}><Icon name="CircleHelp" size={12} />Not identified</button>}
           <button type="button" onClick={onSkip} className={btn}>Skip for now</button>
         </div>
