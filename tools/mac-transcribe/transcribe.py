@@ -65,8 +65,9 @@ def load_env(repo_root: Path) -> None:
 
 def get_audio(job: dict, work: Path, audio_dir: Path | None) -> np.ndarray:
     pcm = work / "audio16k.f32"
-    if pcm.exists():
+    if pcm.exists() and pcm.stat().st_size > 0:
         return np.fromfile(pcm, dtype=np.float32)
+    pcm.unlink(missing_ok=True)       # an empty cache is left by an interrupted run
     src = None
     for d in [audio_dir, work] if audio_dir else [work]:
         hits = sorted(d.glob(f"{job['video_id']}.*")) if d and d.exists() else []
@@ -80,10 +81,17 @@ def get_audio(job: dict, work: Path, audio_dir: Path | None) -> np.ndarray:
                         "-o", str(work / "%(id)s.%(ext)s"), job["url"]], check=True)
         src = next(work.glob(f"{job['video_id']}.m4a"))
     log(f"decoding {src.name} to 16 kHz mono")
-    raw = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-i", str(src), "-ac", "1", "-ar", str(SR),
-                          "-f", "f32le", "-"], check=True, capture_output=True).stdout
-    audio = np.frombuffer(raw, dtype=np.float32).copy()
-    audio.tofile(pcm)
+    cmd = ["ffmpeg", "-nostdin", "-loglevel", "error", "-i", str(src), "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"]
+    res = subprocess.run(cmd, capture_output=True)
+    if res.returncode != 0 or not res.stdout:
+        # a cut-off download is unreadable (ffmpeg: "moov atom not found"); drop it so the next run fetches it again
+        src.unlink(missing_ok=True)
+        raise RuntimeError(f"could not decode {src.name} ({res.stderr.decode(errors='replace').strip()[:200]}); "
+                           "removed it, rerun with --skip-done to download it again")
+    audio = np.frombuffer(res.stdout, dtype=np.float32).copy()
+    tmp = pcm.with_suffix(".part")
+    audio.tofile(tmp)
+    tmp.replace(pcm)
     return audio
 
 
