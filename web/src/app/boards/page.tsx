@@ -1,0 +1,135 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { SeatGrid, SeatLegend } from "@/components/seats";
+import { Empty, fmtDate, Loading } from "@/components/ui";
+import { AreaMark, BodyIcon, Icon, StatusPill } from "@/components/visual";
+import { Help } from "@/components/help";
+import {
+  AREAS, getBoardDefs, getMeetingDates, getRosterSeats, KIND_LABEL, POWERS_LABEL, selectionOf, type BoardDef, type RosterSeat, type Selection,
+} from "@/lib/boards";
+import { SelectionTag } from "@/components/boards";
+
+export const metadata = { title: "Boards and committees" };
+
+type Filter = "all" | "elected" | "appointed" | "ad_hoc";
+const FILTERS: { id: Filter; label: string }[] = [
+  { id: "all", label: "All" }, { id: "elected", label: "Elected" }, { id: "appointed", label: "Appointed" }, { id: "ad_hoc", label: "Ad hoc" },
+];
+
+export default function BoardsPage({ searchParams }: PageProps<"/boards">) {
+  return (
+    <div className="space-y-10">
+      <header className="max-w-3xl">
+        <p className="text-sm font-medium uppercase tracking-[0.16em] text-[var(--accent)]">Your government</p>
+        <h1 className="mt-1 font-display text-4xl font-semibold tracking-tight text-[var(--brand-ink)]">Boards and committees</h1>
+        <p className="mt-3 text-lg leading-relaxed text-stone-600">
+          Every board, committee, commission and elected office: how its members get their seats, why it exists, whether it decides
+          things or recommends them, and when it meets. Open one for its charge, its members over time and what it has done.
+        </p>
+      </header>
+      <Suspense fallback={<Loading />}>
+        <List searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function List({ searchParams }: { searchParams: PageProps<"/boards">["searchParams"] }) {
+  const sp = await searchParams;
+  const filter = (FILTERS.find((f) => f.id === sp.show)?.id ?? "all") as Filter;
+  const defs = getBoardDefs();
+  if (!defs.length) return <Empty>The board list appears once it has been built (towndigest.board_profiles --build).</Empty>;
+  const [{ as_of, seats }, dates] = await Promise.all([getRosterSeats(), getMeetingDates()]);
+  const today = new Date().toISOString().slice(0, 10);
+  const rows = defs.map((d) => {
+    const s = seats.filter((x) => d.roster_names.includes(x.board_name));
+    const sel = selectionOf(d, s);
+    const m = d.meeting_boards.map((b) => dates.get(b)).filter(Boolean);
+    const last = m.map((x) => x!.last).filter(Boolean).sort().at(-1) ?? null;
+    const next = m.map((x) => x!.next).filter(Boolean).sort()[0] ?? null;
+    return { d, s, sel, last, next, perYear: m.reduce((a, x) => a + x!.n, 0) };
+  });
+  const keep = rows.filter(({ d, sel }) =>
+    filter === "all" || (filter === "elected" && sel.key === "elected")
+    || (filter === "appointed" && ["appointed", "mixed"].includes(sel.key))
+    || (filter === "ad_hoc" && d.charter?.kind === "ad_hoc"));
+  const count = (f: Filter) => f === "all" ? rows.length : f === "elected" ? rows.filter((r) => r.sel.key === "elected").length
+    : f === "appointed" ? rows.filter((r) => ["appointed", "mixed"].includes(r.sel.key)).length : rows.filter((r) => r.d.charter?.kind === "ad_hoc").length;
+  const elected = rows.filter((r) => r.sel.key === "elected").length;
+  const open = seats.filter((s) => s.vacant).length;
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <nav aria-label="Show" className="flex flex-wrap gap-1.5">
+          {FILTERS.map((f) => (
+            <Link key={f.id} href={f.id === "all" ? "/boards" : `/boards?show=${f.id}`} scroll={false}
+              className={`rounded-full border px-3 py-1 text-sm ${filter === f.id ? "border-[var(--brand)] bg-[var(--brand)] text-white" : "border-stone-200 bg-white text-stone-700 hover:border-stone-300"}`}>
+              {f.label} <span className="tabular-nums opacity-70">{count(f.id)}</span>
+            </Link>
+          ))}
+        </nav>
+        <p className="text-sm text-stone-500">
+          {elected} elected · {rows.length - elected} appointed or other · {open} open seats on the Town Clerk&rsquo;s list{as_of ? ` of ${fmtDate(as_of, { month: "short", day: "numeric", year: "numeric" })}` : ""}
+          {" · "}<Link href="/who-serves" className="text-[var(--brand)] hover:underline">Every seat and term</Link>
+        </p>
+      </div>
+      {AREAS.map((a) => {
+        // Busiest boards first (meetings in the last year, elected ones ahead on a tie); subcommittees right under their parent.
+        const inArea = keep.filter((r) => r.d.area === a.id);
+        const rank = (r: (typeof rows)[number]) => r.perYear * 10 + (r.sel.key === "elected" ? 5 : 0);
+        const tops = inArea.filter((r) => !r.d.parent || !inArea.some((x) => x.d.slug === r.d.parent)).sort((x, y) => rank(y) - rank(x) || x.d.name.localeCompare(y.d.name));
+        const group = tops.flatMap((t) => [t, ...inArea.filter((r) => r.d.parent === t.d.slug)]);
+        if (!group.length) return null;
+        return (
+          <section key={a.id} aria-labelledby={`area-${a.id}`}>
+            <h2 id={`area-${a.id}`} className="flex items-center gap-2 font-display text-2xl font-semibold text-stone-900">
+              <AreaMark area={{ area_id: a.id, title: a.title }} size={26} />{a.title}
+            </h2>
+            <p className="mt-0.5 mb-3 text-sm text-stone-500">{a.sub}</p>
+            <ul className="divide-y divide-stone-100 overflow-hidden rounded-2xl border border-stone-200 bg-white">
+              {group.map((r) => <Row key={r.d.slug} {...r} today={today} />)}
+            </ul>
+          </section>
+        );
+      })}
+      <SeatLegend />
+    </>
+  );
+}
+
+function Row({ d, s, sel, last, next, today }: { d: BoardDef; s: RosterSeat[]; sel: Selection; last: string | null; next: string | null; today: string; perYear?: number }) {
+  const c = d.charter;
+  const open = s.filter((x) => x.vacant).length;
+  const short = (x: string) => fmtDate(x, { month: "short", day: "numeric", year: "numeric" });
+  return (
+    <li className={`grid gap-x-6 gap-y-2 px-4 py-3 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_auto] ${d.parent ? "md:pl-10" : ""}`}>
+      <div className="min-w-0">
+        <Link href={`/boards/${d.slug}`} className="group flex items-center gap-2 font-medium text-stone-900">
+          <BodyIcon slug={d.slug} name={d.name} size={17} />
+          <span className="group-hover:text-[var(--brand)] group-hover:underline">{d.name}</span>
+          {c?.kind === "ad_hoc" && <StatusPill kind="active" icon="Hourglass">Ad hoc</StatusPill>}
+          {c?.kind && ["regional", "state", "subcommittee", "joint"].includes(c.kind) && <span className="text-xs text-stone-500">{KIND_LABEL[c.kind].split(" (")[0]}</span>}
+        </Link>
+        {c?.charge && <p className="mt-0.5 line-clamp-2 text-sm text-stone-600">{c.charge}</p>}
+        <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+          <SelectionTag s={sel} />
+          {c && (
+            <Help label={POWERS_LABEL[c.powers].means} trigger={
+              <span className="inline-flex items-center gap-1 text-xs text-stone-600"><Icon name="Gavel" size={13} className="text-[var(--brand)]" />{POWERS_LABEL[c.powers].word}</span>
+            }>{POWERS_LABEL[c.powers].means}</Help>
+          )}
+        </div>
+      </div>
+      <div className="text-sm text-stone-600">
+        {next ? <p className="flex items-center gap-1"><Icon name="CalendarDays" size={14} className="text-[var(--brand)]" />Next: {short(next)}</p>
+          : last ? <p className="flex items-center gap-1 text-stone-500"><Icon name="History" size={14} />Last met {short(last)}</p>
+          : <p className="text-stone-400">No meetings on record</p>}
+      </div>
+      <div className="flex items-center gap-2 md:justify-end">
+        {s.length > 0 && <SeatGrid seats={s} today={today} size={14} align="right" />}
+        {open > 0 && <StatusPill kind="open">{open} open</StatusPill>}
+      </div>
+    </li>
+  );
+}

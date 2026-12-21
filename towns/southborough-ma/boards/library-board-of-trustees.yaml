@@ -1,0 +1,95 @@
+slug: library-board-of-trustees
+name: Library Board of Trustees
+area: community
+roster_names:
+- Library Trustees
+meeting_boards:
+- library-board-of-trustees
+history: library
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: standing
+  selection: elected
+  appointed_by: []
+  seats: 6
+  term_years: null
+  basis: unknown
+  law: null
+  established: null
+  charge: The board works with the library director on services, policy and long-term planning. Its work serves the library's
+    mission to be the intellectual, cultural and social center of town life.
+  powers: mixed
+  decides: []
+  recommends_to: []
+  ends: null
+  cites:
+  - roster: Library Trustees
+    supports:
+    - selection
+    - seats
+  - doc: 280
+    page: 50
+    quote: The Library Board of Trustees consists of Richard Wallace
+    supports:
+    - kind
+  - doc: 280
+    page: 50
+    quote: The board works very closely with library director Ryan Donovan with the ongoing evaluation and implementation
+      of library services
+    supports:
+    - charge
+    - powers
+  - doc: 292
+    page: 50
+    quote: To be the intellectual, cultural, and social center of town life, providing services, materials, and programs
+    supports:
+    - charge
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: The Library Board of Trustees oversees library policy, budget and long-term planning with the library director.
+    Recent meetings covered building repairs, the FY28 budget, staff promotions and lending rules. The board is also preparing
+    for a state library construction grant round.
+  focus:
+  - Library budget
+  - Building repairs and parking lot
+  - Lending and conduct policies
+  - Staffing
+  - Planning for a new or renovated building
+  pattern: The trustees decide library policy and staff matters themselves. Money requests go to the Capital Improvement and
+    Planning Committee, the Community Preservation Committee or Town Meeting.
+  outcomes:
+  - date: '2026-11-09'
+    what: Supported the director seeking prices for a full building assessment ahead of a state construction grant round.
+    kind: started
+    ref: mi:6:0
+  - date: '2026-11-09'
+    what: Agreed the director should draft one combined behavior and trespass policy.
+    kind: started
+    ref: mi:6:1
+  - date: '2026-09-14'
+    what: Voted 6-0 to let the Tricentennial Committee light library grounds for a December 2027 ceremony, and approved a
+      stricter hotspot lending policy.
+    kind: decided
+    ref: mi:65:2
+  - date: '2026-09-14'
+    what: Sent a request to replace the library parking lot to the Capital Improvement and Planning Committee.
+    kind: referred
+    ref: mi:65:1
+  - date: '2026-07-20'
+    what: Voted to let all current trustees approve batches of bills to pay.
+    kind: decided
+    ref: mi:438:4
+  - date: '2026-07-20'
+    what: Unanimously promoted two part-time staff to library associate.
+    kind: decided
+    ref: mi:438:3
+  - date: '2019-12-31'
+    what: Approved a new five-year Strategic Plan on September 17, 2019.
+    kind: completed
+    ref: doc:275:46
+  good_to_know:
+  - Trustees were to vote on two FY28 budget drafts, one with and one without a tax override, in October.
+  - A state construction grant round was expected to open early next year.

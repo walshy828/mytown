@@ -1,0 +1,91 @@
+slug: board-of-assessors
+name: Board of Assessors
+area: budget
+roster_names:
+- Board of Assessors
+meeting_boards:
+- board-of-assessors
+history: assessors
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: standing
+  selection: elected
+  appointed_by: []
+  seats: 3
+  term_years: null
+  basis: mgl
+  law: null
+  established: null
+  charge: Values all real and personal property in town each year for property tax purposes, as state law requires.
+  powers: decides
+  decides:
+  - assessed values of property in town
+  recommends_to: []
+  ends: null
+  cites:
+  - roster: Board of Assessors
+    supports:
+    - selection
+    - seats
+  - doc: 292
+    page: 20
+    quote: completed its annual revaluation of all real and personal property within the Town of Southborough as required
+      by Massachusetts General Laws.
+    supports:
+    - basis
+    - charge
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: The Board of Assessors values all real estate and personal property in town each year, as state law requires, and
+    runs property tax administration. It also acts on exemptions, deferrals and motor vehicle excise abatements. Each fall
+    it makes a recommendation on the tax rate to the Select Board.
+  focus:
+  - Annual revaluation of property
+  - Tax rate and tax classification
+  - Exemptions and deferrals for seniors, veterans and blind residents
+  - Motor vehicle excise abatements
+  - Property inspections
+  - Assessors' office budget
+  pattern: It decides individual exemptions, abatements and its own office budget request. It recommends the tax split to
+    the Select Board, which makes the final votes, and takes some items such as a transfer for inspections to Town Meeting.
+  outcomes:
+  - date: '2026-10-27'
+    what: The board voted 2-0 to recommend a single tax rate with no residential or small commercial exemption; the Select
+      Board makes the final votes.
+    kind: recommended
+    ref: mi:98:0
+  - date: '2026-10-27'
+    what: The board approved moving $270,402 of FY25 abatement reserve into a surplus and submitting a March 2027 Town Meeting
+      article to use $20,000 of it for required inspections if the FY28 override fails.
+    kind: decided
+    ref: mi:98:1
+  - date: '2026-10-06'
+    what: The board signed the LA-4 property value report for submission to the state ahead of the Select Board's tax classification
+      hearing.
+    kind: completed
+    ref: mi:80:0
+  - date: '2026-09-15'
+    what: The board approved a $332,795 FY28 budget that keeps services the same and a $318,347 level-funded version for the
+      Select Board.
+    kind: decided
+    ref: mi:67:0
+  - date: '2026-09-15'
+    what: The board approved submitting an article to the October 17 Special Town Meeting to raise the personal property exemption
+      from $1,500 to $2,500.
+    kind: referred
+    ref: mi:67:1
+  - date: '2026-09-15'
+    what: The board reappointed Principal Assessor Paul Cibelli for three years, effective January 1, 2027.
+    kind: decided
+    ref: mi:67:2
+  - date: '2024-12-31'
+    what: The board completed the annual revaluation for FY2025, which raised total assessed value to $3.788 billion.
+    kind: completed
+    ref: doc:154:19
+  good_to_know:
+  - The Select Board's tax classification hearing sets how taxes are split between homes and businesses; the assessors' values
+    feed that hearing.
+  - The annual reports explain senior and veteran exemptions and deferrals that residents can apply for.

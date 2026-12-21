@@ -1,0 +1,114 @@
+slug: trails-committee
+name: Trails Committee
+area: open-space
+roster_names:
+- Trails Committee
+meeting_boards:
+- trails-committee
+history: trails-committee
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: standing
+  selection: appointed
+  appointed_by:
+  - select-board
+  seats: 5
+  term_years: 2
+  basis: bylaw
+  law: null
+  established: '2013'
+  charge: Creates, enhances, extends, monitors and maintains trails on public property in town, outside land another board
+    regulates. It also promotes passive recreation.
+  powers: manages
+  decides: []
+  recommends_to:
+  - select-board
+  ends: null
+  cites:
+  - doc: 262
+    page: 17
+    quote: APPOINTED OFFICIALS -By Town Bylaw
+    supports:
+    - basis
+  - doc: 262
+    page: 124
+    quote: shall consist of no more than five voting members appointed by the Select Board
+    supports:
+    - selection
+    - appointed_by
+    - seats
+  - doc: 262
+    page: 124
+    quote: Voting members shall be appointed for two-year terms.
+    supports:
+    - term_years
+  - doc: 262
+    page: 125
+    quote: The duty of the Committee shall be to create, enhance, extend, monitor, and maintain Trails on public property
+      within the Town, exclusive of land that is exclusively regulated by another board or committee in Southborough
+    supports:
+    - charge
+  - doc: 262
+    page: 125
+    quote: The Committee may develop applications for grants and/or inter-entity agreements in furtherance of its duties,
+      and recommend that the Select Board execute them on behalf of the Town.
+    supports:
+    - recommends_to
+  - doc: 1220
+    page: 1
+    quote: The existing committee was established in 2013 and has proven to be effective at establishing and maintaining trails.
+    supports:
+    - established
+  - roster: Trails Committee
+    supports:
+    - selection
+    - seats
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: The Trails Committee builds, maintains and promotes trails on town and conservation land. Its biggest project is
+    the Peninsula Trail, including a footbridge to finish the link to regional trails. It also runs walks and Yoga on the
+    Trails events, and applies for small grants.
+  focus:
+  - Peninsula Trail footbridge
+  - MassTrails grant application
+  - Choate Fund grant signs and benches
+  - Trail clearing and maintenance
+  - Events such as Yoga on the Trails and walks
+  pattern: It decides its own events and small projects, but large funding goes to Town Meeting and grant programs. It works
+    with the Community Preservation Committee and the Recreation Commission.
+  outcomes:
+  - date: '2026-10-29'
+    what: Reported that Town Meeting approved Community Preservation Act funding for the footbridge project on October 17,
+      and began lining up support for a state MassTrails grant.
+    kind: completed
+    ref: mi:29:0
+  - date: '2026-10-17'
+    what: Presented its request for up to $428,550 in Community Preservation Act money for a pedestrian footbridge at Special
+      Town Meeting Article 4.
+    kind: recommended
+    ref: mi:90:0
+  - date: '2026-09-17'
+    what: Learned that the Select Board (1-4) and Advisory Committee (0-7) opposed its Phase II request, while the Community
+      Preservation Committee backed it unanimously.
+    kind: referred
+    ref: mi:74:0
+  - date: '2026-09-10'
+    what: Voted 5-0 to hold two more Yoga on the Trails sessions, in October and November.
+    kind: decided
+    ref: mi:63:2
+  - date: '2025-12-31'
+    what: Completed the first ADA-accessible trailhead parking in Southborough at the Peninsula Trail and finished a MassTrails
+      grant project of interpretive signs.
+    kind: completed
+    ref: doc:160:60
+  - date: '2022-12-31'
+    what: Became a standing committee after residents voted at Town Meeting in May 2022.
+    kind: changed
+    ref: doc:262:52
+  good_to_know:
+  - Members said a maintenance plan is still owed to the state conservation department (DCR).
+  - A public trail walk is set for January 1, 2027, from 1 to 2 p.m., part of the 300th anniversary events.
+  - Volunteers help with clearing and bog bridges; Scout groups have taken on trail projects.

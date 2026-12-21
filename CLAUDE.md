@@ -348,6 +348,19 @@ devices with bearer tokens (`MCP_TOKENS`, scopes read/admin; compose service `mc
   server for vendor "TOWN OF SOUTHBOROUGH". Both skip themselves for 7 days after a clean run unless the run has chosen dates.
   Shown on /schools ("How students are doing"), /schools/algonquin (Results) and Town by the numbers (`web/src/lib/state-data.ts`).
 
+## Boards and committees (/boards, /boards/<slug>)
+
+Design: [docs/boards-design.md](docs/boards-design.md). One file per body in `towns/<slug>/boards/<board>.yaml` (52: every
+Town Clerk roster heading and meeting board; identity by hand: `roster_names`, `meeting_boards`, `history`, `area`,
+`parent`). Two sections an agent drafts and an editor can take over (`by: human` is never overwritten): `charter` (kind,
+elected/appointed and by whom, legal basis, charge, powers, end point; every fact on a cite: a doc page whose quote the
+validator finds, a roster heading, or a law link; unknown stays null/"unknown", never guessed) and `profile` (what it
+does in practice, focus, pattern, dated outcomes with `mi:`/`doc:` refs). `python -m towndigest.board_profiles --export DIR`
+→ `town-reader` (Haiku) writes `board-charter-out-*.json`, `town-writer` (Sonnet) `board-profile-out-*.json`, `--validate`
+→ `--import` → `--build` (writes `web/content/government/boards.json`). Seats, meetings, vote counts, "decided by someone
+else" and members over time (annual-report names by year + roster) are live/rules in `web/src/lib/boards.ts`.
+/government tiles and /who-serves link to the board pages.
+
 ## Town assets page (/assets, Reference menu)
 
 - Vehicles, equipment, buildings and land by department, one cited row each: `towns/southborough-ma/assets.yaml` ->

@@ -1,0 +1,85 @@
+slug: moderator
+name: Town Moderator
+area: government
+roster_names:
+- Moderator
+meeting_boards: []
+history: town-moderator
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: office
+  selection: elected
+  appointed_by: []
+  seats: 1
+  term_years: 1
+  basis: mgl
+  law: M.G.L. c. 39
+  established: null
+  charge: The Town Moderator presides over Annual and Special Town Meetings and keeps order so voters can be heard. The Moderator
+    also appoints the members of the Advisory Committee and the Personnel Board on behalf of Town Meeting.
+  powers: mixed
+  decides:
+  - Appointments to the Advisory Committee and the Personnel Board
+  recommends_to: []
+  ends: null
+  cites:
+  - roster: Moderator
+    supports:
+    - selection
+    - seats
+  - doc: 154
+    page: 21
+    quote: the Moderator is elected during the Annual Town election each year for a term of one year
+    supports:
+    - term_years
+  - doc: 160
+    page: 21
+    quote: our Town Meetings are formally governed by Massachusetts General Laws chapter 39 and our
+    supports:
+    - basis
+    - law
+  - doc: 160
+    page: 21
+    quote: presides over the proceedings at the Annual Town Meeting in the spring each year
+    supports:
+    - charge
+  - doc: 160
+    page: 21
+    quote: appoints all members of the Advisory Committee and the Personnel Board
+    supports:
+    - charge
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: The Town Moderator presides over Annual and Special Town Meetings, where any registered voter may attend, speak
+    and vote. The moderator is elected each year and appoints members to town committees, including the Advisory Committee
+    and the Personnel Board. The record has no meeting summaries, so this comes from the annual reports.
+  focus:
+  - Running Town Meeting
+  - Appointing the Advisory Committee
+  - Appointing the Personnel Board
+  - Setting Town Meeting arrangements
+  pattern: The moderator runs Town Meeting rather than voting on items, and appoints the members of other boards.
+  outcomes:
+  - date: '2024-12-31'
+    what: Town Meeting dissolved the former Public Works Planning Board in 2024.
+    kind: changed
+    ref: doc:154:21
+  - date: '2022-12-31'
+    what: The moderator made appointments and reappointments to the Advisory Committee, Personnel Board and Public Works Planning
+      Board, with terms to 2025.
+    kind: decided
+    ref: doc:262:23
+  - date: '2021-12-31'
+    what: The moderator ran the 2021 Annual Town Meeting outdoors and the November Special Town Meeting at the Trottier School
+      with social distancing.
+    kind: completed
+    ref: doc:258:20
+  - date: '2020-12-31'
+    what: The 2020 Annual Town Meeting was held outdoors on the athletic field next to the Neary School.
+    kind: completed
+    ref: doc:266:20
+  good_to_know:
+  - Any registered voter may attend, speak and vote at Town Meeting.

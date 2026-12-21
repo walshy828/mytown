@@ -1,0 +1,97 @@
+slug: recreation-commission
+name: Recreation Commission
+area: community
+roster_names:
+- Recreation Commission
+meeting_boards:
+- recreation-commission
+history: recreation-commission
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: standing
+  selection: appointed
+  appointed_by: []
+  seats: 5
+  term_years: null
+  basis: unknown
+  law: null
+  established: null
+  charge: Advises the Recreation Department, which runs town programs and events. It meets monthly, gives input on programs,
+    and recommends action on pressing issues or priorities in town.
+  powers: advises
+  decides: []
+  recommends_to: []
+  ends: null
+  cites:
+  - roster: Recreation Commission
+    supports:
+    - selection
+    - seats
+  - doc: 160
+    page: 43
+    quote: is advised by a Recreation Commission composed of five (5) appointed residents of the town
+    supports:
+    - selection
+    - seats
+    - charge
+  - doc: 160
+    page: 43
+    quote: The commission meets monthly to assist in the operations of the department
+    supports:
+    - charge
+  - doc: 160
+    page: 43
+    quote: recommends action on pressing issues or priorities in town
+    supports:
+    - powers
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: The Recreation Commission is a five-member board that advises the Recreation Department. The department runs after-school
+    programs, summer camp, town events and adult leagues, and schedules town fields and gyms. In recent meetings the commission
+    has approved a 10-year capital plan and backed grant and Community Preservation requests for parks and trails.
+  focus:
+  - Capital plan for fields and parks
+  - Community Preservation and grant applications
+  - Trails and the Peninsula Trail bridge
+  - Field upkeep such as fences
+  - Filling open commission seats
+  pattern: It votes on its own plans and letters of support, but the money for big projects is decided by Town Meeting, the
+    Community Preservation Committee or the Select Board. The Recreation Department carries out the programs.
+  outcomes:
+  - date: '2026-11-12'
+    what: The commission voted 4-0 to write a letter supporting the Trails Committee's state MassTrails grant application
+      for the Peninsula Trail bridge.
+    kind: decided
+    ref: mi:23:1
+  - date: '2026-11-12'
+    what: The commission heard that Southborough won a Land and Water Conservation Fund grant of up to about $632,000 for
+      the Fayville Park splash pad and dog park.
+    kind: referred
+    ref: mi:23:0
+  - date: '2026-09-17'
+    what: The commission voted 3-0 to approve its FY27-FY36 Recreation Capital Plan, which goes into the town capital planning
+      process and to Town Meeting.
+    kind: decided
+    ref: mi:73:0
+  - date: '2026-09-17'
+    what: The commission submitted a Community Preservation application for Fay Memorial Park improvements.
+    kind: referred
+    ref: mi:73:1
+  - date: '2022-12-31'
+    what: The department reported finishing the rest of its capital plan ahead of schedule, including the Kallander Field
+      repair and drainage project.
+    kind: completed
+    ref: doc:262:49
+  - date: '2017-12-31'
+    what: The report says the commission completed a facilities study and plans to present the first phase of a capital plan
+      in a warrant article.
+    kind: completed
+    ref: doc:279:39
+  good_to_know:
+  - The Town Clerk roster of 2026-08-06 shows two open seats; at the 2026-09-17 meeting the department said it had mailed
+    about 40 letters to residents to fill them.
+  - The Peninsula Trail bridge MassTrails grant application is due February 2, 2027, with a state decision expected May-June
+    2027.

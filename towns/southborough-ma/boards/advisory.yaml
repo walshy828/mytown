@@ -1,0 +1,42 @@
+slug: advisory
+name: Advisory Committee
+area: budget
+roster_names:
+- Advisory Committee
+meeting_boards:
+- advisory
+history: null
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: standing
+  selection: appointed
+  appointed_by: []
+  seats: 8
+  term_years: null
+  basis: bylaw
+  law: null
+  established: null
+  charge: Reviews Town budgets and warrant articles and gives Town Meeting its recommendation on them.
+  powers: recommends
+  decides: []
+  recommends_to:
+  - town-meeting
+  ends: null
+  cites:
+  - roster: Advisory Committee
+    supports:
+    - selection
+    - seats
+  - doc: 77
+    page: 84
+    quote: 'Chapter 9, Article III: Advisory Committee'
+    supports:
+    - basis
+  - doc: 292
+    page: 80
+    quote: 'Board of Selectmen Recommendation:  Support Advisory Committee Recommendation:  At Town Meeting'
+    supports:
+    - charge
+profile: null

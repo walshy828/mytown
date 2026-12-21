@@ -1,0 +1,71 @@
+slug: rsc-operational-budget
+name: Regional School Committee Operational Budget Subcommittee
+area: schools
+roster_names: []
+meeting_boards:
+- rsc-operational-budget
+history: null
+parent: regional-school-committee
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: subcommittee
+  selection: null
+  appointed_by: []
+  seats: null
+  term_years: null
+  basis: unknown
+  law: null
+  established: null
+  charge: null
+  powers: unknown
+  decides: []
+  recommends_to: []
+  ends: null
+  cites:
+  - doc: 1799
+    page: 6
+    quote: Regional School Committee Operational Budget Subcommittee and Capital Planning
+    supports:
+    - kind
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: The record so far shows this subcommittee working through the regional school budget each fall and winter. It reviews
+    the timeline, cost drivers and capital items before the full Regional School Committee votes. It took no votes of its
+    own in the items on record.
+  focus:
+  - Regional school budget timeline
+  - Cost drivers such as special education and health insurance
+  - Town assessments
+  - Capital plan and security plan
+  - Excess and deficiency reserve
+  - Health plan savings
+  pattern: It reviews and discusses; the Northborough-Southborough Regional School Committee decides, and the towns act on
+    the budget in spring.
+  outcomes:
+  - date: '2026-10-07'
+    what: The subcommittee reviewed the draft FY28 budget priorities, including a proposed special education stabilization
+      fund that would need warrant articles at both towns' Town Meetings.
+    kind: referred
+    ref: mi:54:2
+  - date: '2026-10-07'
+    what: The subcommittee began exploring a health plan change that could save about $600,000 in FY28.
+    kind: started
+    ref: mi:54:1
+  - date: '2026-02-03'
+    what: The subcommittee reviewed the recommended FY27 budget of $31,416,287, up 5.81%, and sent a revised budget to the
+      full committee for February 25, 2026.
+    kind: referred
+    ref: mi:1320:0
+  - date: '2026-01-06'
+    what: The subcommittee reviewed the revised FY27 budget, projected to rise 8.98% after planned cuts, down from 10.35%.
+    kind: changed
+    ref: mi:1319:0
+  - date: '2025-10-06'
+    what: The subcommittee compared two athletic complex bond options and passed the choice to the full Regional Committee.
+    kind: referred
+    ref: mi:1321:0
+  good_to_know:
+  - Its work leads up to the Regional School Committee budget vote, planned for February 2027, then the towns in March and
+    April 2027.

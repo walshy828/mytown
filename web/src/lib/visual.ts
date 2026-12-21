@@ -11,7 +11,7 @@ export const ICON_NAMES = [
   "Landmark", "Rss", "Vote", "Gavel", "Briefcase", "Calculator", "Hammer", "School", "Shield", "Flame", "Siren", "PawPrint",
   "Droplet", "Truck", "Building2", "Library", "Stamp", "Banknote", "ClipboardList", "Map", "Scale", "Trees",
   "Footprints", "Mountain", "Sprout", "HeartPulse", "HeartHandshake", "Users", "Bike", "Flag", "House", "Store",
-  "ScrollText", "Flower", "IdCard", "Medal", "Monitor", "Palette", "Bus", "Accessibility", "MonitorPlay", "Building",
+  "ScrollText", "Flower", "IdCard", "Medal", "Monitor", "Palette", "Bus", "Accessibility", "MonitorPlay", "Building", "Tv", "Network", "HandCoins",
   // areas
   "PiggyBank", "GraduationCap", "Construction", "Droplets", "ShieldPlus",
   // status and tags

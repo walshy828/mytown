@@ -1,0 +1,111 @@
+slug: stewardship-committee
+name: Stewardship Committee
+area: open-space
+roster_names:
+- Stewardship Committee
+meeting_boards:
+- stewardship-committee
+history: stewardship-committee
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: ad_hoc
+  selection: appointed
+  appointed_by:
+  - select-board
+  seats: 5
+  term_years: 1
+  basis: select_board
+  law: null
+  established: null
+  charge: Supports the Conservation Commission by caring for the Breakneck Hill Conservation Land, balancing conservation
+    with passive recreation.
+  powers: mixed
+  decides:
+  - written permission for after-hours use and for organized groups of five or more on Breakneck Hill
+  recommends_to: []
+  ends: null
+  cites:
+  - doc: 429
+    page: 1
+    quote: The charge of the ad-hoc Southborough Stewardship Committee is to support the Conservation Commission by providing
+      conservation-based stewardship of the Breakneck Hill Conservation Land, balancing multiple conservation and passive
+      recreational uses.
+    supports:
+    - charge
+  - doc: 429
+    page: 1
+    quote: OFFICE OF THE SELECTBOARD TOWN HOUSE 17 COMMON STREET SOUTHBOROUGH MASSACHUSETTS 01772 1662
+    supports:
+    - basis
+  - doc: 429
+    page: 1
+    quote: The Stewardship Committee shall consist of five (5) Southborough residents, comprised of one (1)
+    supports:
+    - seats
+  - doc: 429
+    page: 1
+    quote: appointed for one- year terms. All five members are to be appointed by the Select Board.
+    supports:
+    - term_years
+    - selection
+    - appointed_by
+  - doc: 1047
+    page: 1
+    quote: After hour uses or for organized groups of five or more people require written permission from the Conservation
+      Commission and Stewardship Committee
+    supports:
+    - decides
+  - roster: Stewardship Committee
+    supports:
+    - selection
+    - seats
+    - appointed_by
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: The Stewardship Committee is a volunteer group that manages the Breakneck Hill Conservation Land and the Town Forest
+    for conservation and quiet recreation. It works on habitat, invasive plants, trails, the roadside meadow and the restoration
+    of the old farm dump area. It reports to the Conservation Commission and asks the Select Board for money decisions.
+  focus:
+  - Breakneck Hill restoration and invasives plan
+  - Land care contract and bids
+  - Roadside meadow
+  - Town Forest stewardship plan
+  - Community gardens and seed programs
+  pattern: It mostly manages the land and runs programs itself. For money it asks the Conservation Commission or the Select
+    Board, which decide.
+  outcomes:
+  - date: '2026-10-14'
+    what: The committee voted 5-0 to sponsor a winter sow program where residents grow seeds at home.
+    kind: decided
+    ref: mi:540:3
+  - date: '2026-10-14'
+    what: The Select Board unanimously voted not to support the committee's request to rescind $100,000 until the next Town
+      Meeting.
+    kind: referred
+    ref: mi:540:0
+  - date: '2026-09-14'
+    what: The committee decided to wait for an invasives plan before asking for restoration bids, and to ask the Conservation
+      Commission to request that the Select Board reserve more authorized bond money.
+    kind: referred
+    ref: mi:489:0
+  - date: '2025-12-31'
+    what: Contractors finished removing waste and soil from the old farm dump on the conservation land, and a new roadside
+      meadow was seeded.
+    kind: completed
+    ref: doc:160:58
+  - date: '2023-12-31'
+    what: The committee documented a nesting pair of bobolinks at Breakneck Hill and created a trail spur into the new Beecology
+      Meadow.
+    kind: completed
+    ref: doc:155:57
+  - date: '2022-12-31'
+    what: The committee installed signs for newly named Town Forest trails after inviting community input on the names.
+    kind: completed
+    ref: doc:262:61
+  good_to_know:
+  - Restoration of the Beecology Meadow, damaged during the dump cleanup, is planned for 2026 according to the 2025 annual
+    report.
+  - The final bond reserve amount is expected before Annual Town Meeting (March 2027).

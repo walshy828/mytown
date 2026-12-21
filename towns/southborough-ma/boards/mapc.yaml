@@ -1,0 +1,64 @@
+slug: mapc
+name: Metropolitan Area Planning Council
+area: development
+roster_names:
+- Metropolitan Area Planning Council
+meeting_boards: []
+history: null
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: regional
+  selection: appointed
+  appointed_by:
+  - planning-board
+  seats: 2
+  term_years: 3
+  basis: mgl
+  law: M.G.L. c. 40B
+  established: null
+  charge: Regional planning agency for the 101 cities and towns of Metropolitan Boston. It gives technical assistance to communities
+    and does transportation planning, and it promotes smart growth and regional collaboration.
+  powers: advises
+  decides: []
+  recommends_to: []
+  ends: null
+  cites:
+  - roster: Metropolitan Area Planning Council
+    supports:
+    - selection
+    - seats
+    - appointed_by
+  - doc: 275
+    page: 11
+    quote: METROPOLITAN AREA PLANNING COUNCIL - 3 years
+    supports:
+    - term_years
+  - doc: 1002
+    page: 17
+    quote: The Metropolitan Area Planning Council (MAPC) is the regional planning agency for the 101 cities and towns in the
+      MAPC/MPO district
+    supports:
+    - kind
+    - charge
+  - doc: 1002
+    page: 17
+    quote: It has statutory responsibility for comprehensive regional planning in the district under Chapter 40B of the MGL
+    supports:
+    - law
+    - basis
+  - doc: 1002
+    page: 17
+    quote: MAPC’s responsibilities for comprehensive planning include technical assistance to communities, transportation
+      planning
+    supports:
+    - charge
+    - powers
+  - doc: 240
+    page: 48
+    quote: The MAPC is the regional planning agency for the 101 cities and towns of Metropolitan Boston with the mission to
+      promote smart growth and regional collaboration
+    supports:
+    - charge
+profile: null

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { SectionNav } from "@/components/section-nav";
 import { Empty, Loading, Section, usd } from "@/components/ui";
 import { getVacancies } from "@/lib/data";
+import { boardPageFor } from "@/lib/boards";
 import { getBoardCounts, getLatestAnnualReport, getRosters, plainName, type Profile, type Roster } from "@/lib/government";
 import { getGoals } from "@/lib/goals";
 import { PromiseBar, PromiseLegend } from "@/components/history";
@@ -59,8 +60,10 @@ function Box({ title, sub, tone = "white", icon, children }: { title: string; su
 
 const Arrow = () => <div aria-hidden className="mx-auto h-6 w-px bg-stone-300" />;
 
-/** Where a tile links: the department's history page if there is one, otherwise the board's meetings. */
+/** Where a tile links: a board's own page first, then the department's history page, then the board's meetings. */
 function tileHref(t: OrgTile): string | null {
+  const b = boardPageFor(t.board);
+  if (b) return b;
   const h = t.history ? historyId(t.history) : null;
   return h ? `/government/${h}` : t.board ? `/meetings?board=${t.board}` : null;
 }
@@ -132,7 +135,7 @@ async function Structure() {
                   <ul className="grid grid-cols-2 gap-2">{g.tiles.map((t) => <li key={t.name}><Tile t={t} /></li>)}</ul>
                 </div>
               ))}
-              <Link href="/who-serves" className="inline-block text-sm text-[var(--brand)] hover:underline">Every board, and who serves on it →</Link>
+              <Link href="/boards" className="inline-block text-sm text-[var(--brand)] hover:underline">Every board and committee: charge, members, meetings and outcomes →</Link>
             </div>
           </Group>
         </div>

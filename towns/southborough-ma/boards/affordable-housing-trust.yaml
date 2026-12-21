@@ -1,0 +1,96 @@
+slug: affordable-housing-trust
+name: Affordable Housing Trust
+area: development
+roster_names:
+- Affordable Housing Trust
+meeting_boards:
+- affordable-housing-trust
+history: null
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: standing
+  selection: appointed
+  appointed_by:
+  - select-board
+  seats: 5
+  term_years: 2
+  basis: bylaw
+  law: M.G.L. c. 44, § 55C
+  established: 2005 Special Town Meeting, Article 4
+  charge: Manages the Affordable Housing Trust, which uses Community Preservation housing money to create and keep permanently
+    affordable housing, within the conditions Town Meeting sets.
+  powers: manages
+  decides: []
+  recommends_to: []
+  ends: null
+  cites:
+  - roster: Affordable Housing Trust
+    supports:
+    - selection
+    - seats
+    - appointed_by
+  - doc: 154
+    page: 133
+    quote: which shall consist of five (5) members appointed by the Select Board for terms of 2 years
+    supports:
+    - seats
+    - term_years
+    - appointed_by
+    - selection
+  - doc: 154
+    page: 133
+    quote: Article V Southborough Affordable Housing Trust Fund
+    supports:
+    - basis
+  - doc: 154
+    page: 133
+    quote: all of which shall be carried on in furtherance of the purposes set forth in General Laws Chapter 44, § 55C
+    supports:
+    - law
+  - doc: 154
+    page: 133
+    quote: Vote under Article 4 of the Warrant for the 2005 Special Town Meeting and as ratified under Article 11
+    supports:
+    - established
+  - doc: 145
+    page: 43
+    quote: The TRUST shall abide by the obligations and conditions listed in this article
+    supports:
+    - charge
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: The record so far shows the Affordable Housing Trust working on a bylaw to lift the cap on 55-plus housing and
+    require some affordable units. It also looks at ways to get land for affordable housing and manages its money, about $1
+    million. It has taken few formal votes.
+  focus:
+  - 55-plus housing bylaw
+  - Land donations
+  - Trust funds and interest
+  - Grants and Community Preservation Act funding
+  - Public webpage
+  pattern: It mostly drafts proposals and asks others to act. Planning Board, Zoning Board of Appeals and Select Board take
+    the bylaw on, and Town Meeting decides.
+  outcomes:
+  - date: '2026-10-29'
+    what: Voted 4-0 to authorize the chair to ask the Select Board for a town webpage about the trust and land donations.
+    kind: decided
+    ref: mi:31:2
+  - date: '2026-10-29'
+    what: Reached consensus on a draft allowing 55-plus housing on lots of at least 2 acres at up to 8 homes per acre, with
+      12.5% affordable, without a formal vote.
+    kind: recommended
+    ref: mi:31:0
+  - date: '2026-10-29'
+    what: Reported moving its roughly $1 million to an insured savings program paying about 3.5%.
+    kind: changed
+    ref: mi:31:1
+  - date: '2026-09-23'
+    what: Reported approval of its Massachusetts Housing Partnership Mini-Boost grant and an application for Community Preservation
+      Act money.
+    kind: decided
+    ref: mi:75:0
+  good_to_know:
+  - The goal is a vote on the 55-plus bylaw at the spring Annual Town Meeting.

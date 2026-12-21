@@ -1,0 +1,97 @@
+slug: school-committee
+name: Southborough School Committee
+area: schools
+roster_names:
+- School Committee
+meeting_boards:
+- school-committee
+history: schools
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: standing
+  selection: elected
+  appointed_by: []
+  seats: 5
+  term_years: null
+  basis: unknown
+  law: null
+  established: null
+  charge: null
+  powers: unknown
+  decides: []
+  recommends_to: []
+  ends: null
+  cites:
+  - roster: School Committee
+    supports:
+    - selection
+    - seats
+    - appointed_by
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: The School Committee oversees the Southborough K-8 public schools. It spends most of its time on the school budget,
+    monthly spending reports, school building and roof projects, and contracts. It votes on its own budget, policies, grants,
+    donations and contracts, and sends the school budget and capital requests to Town Meeting.
+  focus:
+  - School budget and monthly spending reports
+  - Neary School renovation and the elementary building committee
+  - Neary, Trottier and Finn building projects
+  - Contracts and hiring, including food service and staff unions
+  - Enrollment and class sizes
+  - Capital plan and state school building aid
+  pattern: It decides many things itself, such as budget priorities, policies, donations, grants and contracts. Its budget
+    and larger building requests go to Town Meeting and sometimes the ballot, and the Select Board and the Elementary School
+    Building Committee carry some of the Neary work.
+  outcomes:
+  - date: '2026-12-09'
+    what: Voted 5-0 to approve an FY28 operating budget of $26,893,215, a 2.98% increase over FY27.
+    kind: decided
+    ref: mi:48:0
+  - date: '2026-10-14'
+    what: Approved its FY28 budget priorities as presented.
+    kind: decided
+    ref: mi:38:8
+  - date: '2026-10-14'
+    what: Voted to amend the Unit A teachers contract so the salary schedule and retirement incentive match the Algonquin
+      Regional Teachers Association contract, beginning July 1, 2027.
+    kind: changed
+    ref: mi:38:16
+  - date: '2026-06-18'
+    what: Voted 5-0 to approve a three-year agreement with the Southborough Teachers Association for Unit C.
+    kind: decided
+    ref: mi:660:0
+  - date: '2026-06-04'
+    what: Voted 5-0 to appoint Daniel Mazur as Director of Student Support Services for Southborough K to 8.
+    kind: decided
+    ref: mi:1246:0
+  - date: '2026-05-13'
+    what: Voted unanimously to extend the Whitsons Culinary Group food service contract for 2026-27, with a 3.9% CPI-based
+      fee increase.
+    kind: decided
+    ref: mi:1229:0
+  - date: '2026-05-06'
+    what: Voted 5-0 to approve a letter to the community about the Neary and Trottier roof ballot questions.
+    kind: decided
+    ref: mi:1245:0
+  - date: '2026-04-08'
+    what: Voted unanimously to withdraw from the inter-district school choice program for 2026-27.
+    kind: decided
+    ref: mi:1228:0
+  - date: '2026-04-02'
+    what: Voted 3-0 to appoint Craig Williams and Heather McLeod as its two appointees to the Elementary School Building Committee.
+    kind: decided
+    ref: mi:1243:0
+  - date: '2026-03-11'
+    what: Approved the bid document for consultant services to study the Neary School renovation, with changes made at the
+      meeting.
+    kind: decided
+    ref: mi:1227:6
+  good_to_know:
+  - 'Budget timeline from the record: a preliminary FY28 budget on November 9, a recommended budget in December, and a public
+    hearing planned for February 10, 2027.'
+  - The committee is expected to vote in January 2027 on whether to renew the food service contract, rebid it or self-operate.
+  - The Neary School project and the FY28 capital plan are still moving, with a Special Town Meeting for the school vote under
+    discussion.

@@ -1,0 +1,30 @@
+slug: deed-research-subcommittee
+name: Deed Research Subcommittee
+area: open-space
+roster_names:
+- Deed Research Subcommittee
+meeting_boards: []
+history: null
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: subcommittee
+  selection: appointed
+  appointed_by: []
+  seats: 3
+  term_years: null
+  basis: unknown
+  law: null
+  established: null
+  charge: null
+  powers: unknown
+  decides: []
+  recommends_to: []
+  ends: null
+  cites:
+  - roster: Deed Research Subcommittee
+    supports:
+    - selection
+    - seats
+profile: null

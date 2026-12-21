@@ -1,0 +1,79 @@
+slug: board-of-health
+name: Board of Health
+area: community
+roster_names:
+- Board of Health
+meeting_boards:
+- board-of-health
+history: board-of-health
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: standing
+  selection: elected
+  appointed_by: []
+  seats: 3
+  term_years: null
+  basis: unknown
+  law: null
+  established: null
+  charge: 'Guides the Health Department in protecting public health: disease prevention and surveillance, environmental health
+    inspections, and health promotion.'
+  powers: unknown
+  decides: []
+  recommends_to: []
+  ends: null
+  cites:
+  - roster: Board of Health
+    supports:
+    - selection
+    - seats
+  - doc: 154
+    page: 79
+    quote: This is accomplished through the development and implementation of programs focused on disease
+    supports:
+    - charge
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: The Board of Health is a three-member board that protects public health. It rules on septic variances, sets its
+    department's budget, and oversees licenses, flu clinics and disease follow-up. Recent meetings also covered the end of
+    a state grant for shared regional health staff.
+  focus:
+  - Septic system variances
+  - Health department budget
+  - Flu clinics and immunizations
+  - Regional partnership with neighboring towns
+  - State public health funding
+  pattern: The board decides septic variances, staff authority and appointments itself. Its budget goes to the Select Board,
+    Advisory Committee and Town Meeting, and some septic approvals also need Conservation Commission review.
+  outcomes:
+  - date: '2026-11-17'
+    what: Voted 3-0 to name Chris Craig as Southborough's alternate to the Greater Boroughs regional public health partnership,
+      pending the regional group's approval.
+    kind: decided
+    ref: mi:19:1
+  - date: '2026-10-20'
+    what: Voted 3-0 to approve three FY28 department budgets, preferring $329,835.
+    kind: recommended
+    ref: mi:91:0
+  - date: '2026-10-13'
+    what: Voted 3-0 to grant a septic variance at 66 Breakneck Hill Road, contingent on Conservation Commission approval.
+    kind: decided
+    ref: mi:86:0
+  - date: '2026-09-15'
+    what: Voted 3-0 to let the Health Agent and Sanitary Inspector sign plans after the board approves a variance.
+    kind: changed
+    ref: mi:68:2
+  - date: '2026-09-15'
+    what: Granted a septic pump chamber variance at 250 Turnpike Road by a 2-1 vote, with Zulick opposed.
+    kind: decided
+    ref: mi:68:1
+  - date: '2025-12-31'
+    what: Developed and adopted Body Works regulations.
+    kind: completed
+    ref: doc:160:81
+  good_to_know:
+  - A state grant for shared regional health staff ends June 30, 2027, and the record does not say whether it will be replaced.
+  - The December 15 agenda listed a budget revote, a tobacco funds warrant article and the health director contract.

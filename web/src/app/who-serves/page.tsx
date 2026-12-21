@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { SeatGrid, SeatLegend, seatState } from "@/components/seats";
 import { Empty, fmtDate, Loading, PageHeader, Section } from "@/components/ui";
 import { BodyIcon, Icon, StatusPill } from "@/components/visual";
+import { boardPageForRoster } from "@/lib/boards";
 import { getRoster, seatName, type BoardRoster, type Seat } from "@/lib/roster";
 import { rosterStats, type Person, type RosterStats } from "@/lib/roster-stats";
 import type { IconName } from "@/lib/visual";
@@ -30,7 +31,7 @@ function BoardCard({ b, today }: { b: BoardRoster; today: string }) {
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-stone-100 px-4 py-2">
         <h3 className="flex items-center gap-2 font-medium">
           <BodyIcon slug={b.board_slug} name={b.name} />
-          {b.board_slug ? <Link href={`/meetings?board=${b.board_slug}`} className="hover:underline">{b.name}</Link> : b.name}
+          {(() => { const href = boardPageForRoster(b.name) ?? (b.board_slug ? `/meetings?board=${b.board_slug}` : null); return href ? <Link href={href} className="hover:underline">{b.name}</Link> : b.name; })()}
         </h3>
         {open > 0 && <StatusPill kind="open">{open} open</StatusPill>}
       </div>

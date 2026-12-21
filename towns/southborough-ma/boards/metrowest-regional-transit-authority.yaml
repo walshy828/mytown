@@ -1,0 +1,44 @@
+slug: metrowest-regional-transit-authority
+name: MetroWest Regional Transit Authority
+area: development
+roster_names:
+- Metrowest Regional Transit Authority (MWRTA)
+meeting_boards:
+- metrowest-regional-transit-authority
+history: null
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: regional
+  selection: appointed
+  appointed_by:
+  - select-board
+  seats: 1
+  term_years: 1
+  basis: unknown
+  law: null
+  established: null
+  charge: The MetroWest Regional Transit Authority (MWRTA) operates the regional bus service that reaches Southborough. Southborough
+    has one seat, filled by a Select Board appointee.
+  powers: manages
+  decides: []
+  recommends_to: []
+  ends: null
+  cites:
+  - roster: Metrowest Regional Transit Authority (MWRTA)
+    supports:
+    - selection
+    - seats
+    - appointed_by
+  - doc: 2438
+    page: 117
+    quote: MWRTA TERM LENGTH 1 yr
+    supports:
+    - term_years
+  - doc: 264
+    page: 30
+    quote: The MetroWest Regional Transit Authority (MWRTA) operates bus service to Southborough via Route 7
+    supports:
+    - charge
+profile: null

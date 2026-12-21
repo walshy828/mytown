@@ -1,0 +1,30 @@
+slug: emergency-planning-committee
+name: Local Emergency Planning Committee (SARA Title III)
+area: community
+roster_names:
+- Emergency Planning Committee - Sara Title III
+meeting_boards: []
+history: null
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: null
+  selection: appointed
+  appointed_by: []
+  seats: 34
+  term_years: null
+  basis: unknown
+  law: null
+  established: null
+  charge: null
+  powers: unknown
+  decides: []
+  recommends_to: []
+  ends: null
+  cites:
+  - roster: Emergency Planning Committee - Sara Title III
+    supports:
+    - selection
+    - seats
+profile: null

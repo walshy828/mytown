@@ -1,0 +1,125 @@
+slug: regional-school-committee
+name: Northborough-Southborough Regional School Committee
+area: schools
+roster_names:
+- Northborough-Southborough Reg. School District Committee
+meeting_boards:
+- regional-school-committee
+history: null
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: regional
+  selection: elected
+  appointed_by: []
+  seats: 10
+  term_years: null
+  basis: intermunicipal
+  law: null
+  established: null
+  charge: Adopts the district budget and the assessments to Northborough and Southborough, and sets district policy.
+  powers: decides
+  decides:
+  - Operating budget and assessments to the two member towns
+  - District policies
+  recommends_to:
+  - town-meeting
+  ends: null
+  cites:
+  - roster: Northborough-Southborough Reg. School District Committee
+    supports:
+    - selection
+    - seats
+  - doc: 280
+    page: 136
+    quote: voters in both towns vote for the Regional School Committee candidates
+    supports:
+    - selection
+    - basis
+  - doc: 188
+    page: 127
+    quote: adopted, by a unanimous vote, assessments to the two member towns for the FY2026 budget
+    supports:
+    - charge
+    - basis
+    - decides
+  - doc: 66
+    page: 70
+    quote: Regional School Committee Policy A-140 Nondiscrimination and Policy
+    supports:
+    - charge
+    - decides
+  - doc: 699
+    page: 34
+    quote: 'Proposed by: REGIONAL SCHOOL COMMITTEE Select Board Recommendation: Not Support'
+    supports:
+    - recommends_to
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: The Northborough-Southborough Regional School Committee runs Algonquin Regional High School. It spends most of
+    its time on the regional budget, the capital plan, contracts, borrowing and policies. It votes on most of these itself,
+    and sends some matters, such as the special education stabilization fund, to the two towns' Town Meetings.
+  focus:
+  - Regional high school budget and town assessments
+  - Capital plan and athletic complex financing
+  - Teacher and staff contracts and bargaining
+  - Health insurance costs and special education costs
+  - Food service contract
+  - Grants, donations, field trips and policies
+  pattern: 'The committee mostly decides for itself: it votes on the budget, contracts, policies, grants and trips. Some items
+    go further, to Town Meeting in Northborough and Southborough, or to the combined school committees.'
+  outcomes:
+  - date: '2026-11-18'
+    what: The committee approved the FY28 budget priorities, including a proposed special education stabilization fund article
+      for both towns' Town Meetings.
+    kind: decided
+    ref: mi:41:1
+  - date: '2026-10-29'
+    what: The committee re-voted the FY27 budget at $31,521,177 after extra state aid and directed the treasurer to issue
+      revised assessments to both towns.
+    kind: decided
+    ref: mi:39:0
+  - date: '2026-08-11'
+    what: The committee voted 6-0 to start the state process for changing health insurance plans, which does not change any
+      benefit by itself.
+    kind: started
+    ref: mi:919:0
+  - date: '2026-06-17'
+    what: The committee voted unanimously to approve the sale of $7,735,000 in school bonds for the athletic complex.
+    kind: decided
+    ref: mi:905:0
+  - date: '2026-05-20'
+    what: After a first vote did not pass, the committee reconsidered and approved a second-year food service contract with
+      Whitsons Culinary Group, 8-1.
+    kind: decided
+    ref: mi:1318:0
+  - date: '2026-04-15'
+    what: The committee voted unanimously to opt out of School Choice for the 2026-27 school year.
+    kind: decided
+    ref: mi:1317:0
+  - date: '2026-02-25'
+    what: The committee approved a recommended FY27 budget of $31,416,287 and the withdrawal of $675,000 from its reserve,
+      6-0.
+    kind: decided
+    ref: mi:1315:1
+  - date: '2026-01-21'
+    what: The committee ratified a three-year contract with the Algonquin Regional Teachers Association with a 2.95% salary
+      increase for each of FY27, FY28 and FY29, 9-0.
+    kind: decided
+    ref: mi:1314:0
+  - date: '2026-01-21'
+    what: The committee voted 9-0 to establish a Special Education Stabilization Fund, which Town Meeting in both towns must
+      also approve.
+    kind: referred
+    ref: mi:1314:2
+  - date: '2025-12-17'
+    what: The committee voted 7-0 to support option 2 for financing the Athletic Complex, with level principal payments.
+    kind: decided
+    ref: mi:1313:1
+  good_to_know:
+  - Closed-session bargaining meetings are held in executive session, so the record shows no terms.
+  - The FY28 budget is on a path toward a committee vote and town assessments in February 2027, per the December 16, 2026
+    presentation.
+  - Food service renewal, re-bid or a district-run program is due for a vote in January 2027, per the record.

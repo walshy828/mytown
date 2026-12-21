@@ -1,0 +1,68 @@
+slug: pilot-committee
+name: PILOT Committee
+area: budget
+roster_names:
+- PILOT Committee
+meeting_boards: []
+history: null
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: ad_hoc
+  selection: mixed
+  appointed_by:
+  - select-board
+  - historical-commission
+  - cipc
+  - council-on-aging
+  seats: 5
+  term_years: 1
+  basis: bylaw
+  law: null
+  established: 2022 Town Meeting, Article 34
+  charge: Town Meeting created the PILOT Committee in 2022 to seek a more equitable contribution from large non-profit property
+    owners toward the town services they use. The Attorney General disapproved the sections that set its charge and membership,
+    so the adopted text needs checking.
+  powers: advises
+  decides: []
+  recommends_to: []
+  ends: null
+  cites:
+  - roster: PILOT Committee
+    supports:
+    - selection
+    - appointed_by
+  - doc: 275
+    page: 11
+    quote: PILOT COMMITTEE (ad hoc) – 1 year
+    supports:
+    - kind
+    - term_years
+  - doc: 262
+    page: 129
+    quote: 'ARTICLE 34: To see if Town Meeting will vote to create a new Article X in the Town Code Chapter 9'
+    supports:
+    - basis
+    - established
+  - doc: 262
+    page: 130
+    quote: Approved by the Attorney General on November 23, 2022 with two sections disapproved
+    supports:
+    - established
+  - doc: 262
+    page: 129
+    quote: the taxpayers of Southborough desire a more equitable contribution from these large non-profit entities
+    supports:
+    - charge
+  - doc: 262
+    page: 130
+    quote: This section was disapproved by the Attorney General on 11/23/22
+    supports:
+    - charge
+  - doc: 698
+    page: 4
+    quote: The PILOT Committee has requested a reduction in their membership from 7 to 5 members
+    supports:
+    - seats
+profile: null

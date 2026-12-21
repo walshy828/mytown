@@ -1,0 +1,117 @@
+slug: select-board
+name: Select Board
+area: government
+roster_names:
+- Select Board
+meeting_boards:
+- select-board
+history: select-board
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: standing
+  selection: elected
+  appointed_by: []
+  seats: 5
+  term_years: null
+  basis: mgl
+  law: null
+  established: null
+  charge: Prepares town meeting warrants, makes appointments to town boards and offices, appoints and employs staff and town
+    counsel, and grants licenses and permits. It sets policy and strategic direction.
+  powers: mixed
+  decides:
+  - appointments to town boards and offices
+  - licenses and permits
+  recommends_to:
+  - town-meeting
+  ends: null
+  cites:
+  - doc: 160
+    page: 17
+    quote: Stemming from the Massachusetts General Laws, the five-member elected Select Board prepares town meeting
+    supports:
+    - basis
+    - selection
+    - seats
+    - charge
+  - doc: 154
+    page: 17
+    quote: appointments to town boards and offices, appoints and/or employs professional staff and town counsel, and grants
+      licenses and permits
+    supports:
+    - charge
+    - decides
+  - doc: 160
+    page: 17
+    quote: Apart from specifically enumerated statutory responsibilities, the Select Board sets policy and strategic direction
+    supports:
+    - charge
+  - doc: 160
+    page: 86
+    quote: 'Select Board Recommendation: Support'
+    supports:
+    - recommends_to
+  - roster: Select Board
+    supports:
+    - selection
+    - seats
+    - appointed_by
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: The Select Board is the town's five-member elected board. It sets town policy, prepares the Town Meeting warrant
+    (the list of articles voters decide), makes appointments, and grants licenses. Its meetings mix routine approvals with
+    larger questions such as the FY28 budget, Town Meeting articles and the review of town government.
+  focus:
+  - Town Meeting warrant articles and which ones the board supports
+  - FY28 budget options and a possible override
+  - Appointments to boards and committees
+  - Licenses, contracts and purchasing policies
+  - Town government structure study
+  - Water, land and development matters such as Costco and Parkerville Road
+  pattern: The board decides many matters itself, including licenses, appointments, contracts, policies and the tax rate choice.
+    On money and zoning articles it votes whether to support them, and Town Meeting makes the final decision. It also refers
+    items to other boards, such as the Planning Board.
+  outcomes:
+  - date: '2026-12-15'
+    what: Voted 4-1 to rescind the 2023 Public Shade Tree Policy and return to Massachusetts General Laws Chapter 87 for tree
+      removals.
+    kind: decided
+    ref: mi:1599:0
+  - date: '2026-12-15'
+    what: Voted unanimously to accept the gift of 6.2 acres of open space at Parcel 4C, 120 Turnpike Road, from Ferris Development.
+    kind: decided
+    ref: mi:1599:4
+  - date: '2026-11-04'
+    what: Voted 4-1 to keep a single tax rate for homes and businesses for FY27.
+    kind: decided
+    ref: mi:7:0
+  - date: '2026-10-23'
+    what: Voted 5-0 to send a letter asking the state representative to pass a special act letting the Select Board appoint
+      the Town Clerk.
+    kind: referred
+    ref: mi:30:0
+  - date: '2026-09-24'
+    what: Voted 5-0 to support revised Article 2, which allows new two-family homes by special permit.
+    kind: recommended
+    ref: mi:76:0
+  - date: '2026-09-15'
+    what: Voted 5-0-0 to support Article 1, which would change the Town Clerk from an elected to an appointed position.
+    kind: recommended
+    ref: mi:69:0
+  - date: '2026-08-11'
+    what: Voted 5-0 to accept MGL chapter 32B, sections 21 to 23, so the town can change health plan designs.
+    kind: decided
+    ref: mi:461:6
+  - date: '2026-07-07'
+    what: Adopted five FY27 goals for the town administrator, covering the website, the pay classification study, health insurance
+      costs, the FY28 budget and override, and the regional dispatch center.
+    kind: decided
+    ref: mi:427:9
+  good_to_know:
+  - The board chose October 17, 2026 for the fall special Town Meeting and March 20, 2027 for the annual Town Meeting.
+  - Members said Tuesday evening office hours drew few residents, so they planned to attend town events instead.
+  - Budget votes on the FY28 plan are expected in January 2027, and the board said public comment on budgets would come at
+    later meetings.

@@ -1,0 +1,106 @@
+slug: municipal-technology-committee
+name: Municipal Technology Committee
+area: government
+roster_names:
+- Municipal Technology Committee
+meeting_boards:
+- municipal-technology-committee
+history: municipal-technology-committee
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: standing
+  selection: mixed
+  appointed_by:
+  - select-board
+  - school-committee
+  - library-board-of-trustees
+  seats: 5
+  term_years: 3
+  basis: bylaw
+  law: null
+  established: null
+  charge: The Municipal Technology Committee reports to Town Meeting on the Town's technology. The Town needs a coordinated
+    approach to technology, and the formal municipal IT plan is developed by the IT Manager and the committee.
+  powers: advises
+  decides: []
+  recommends_to:
+  - town-meeting
+  ends: null
+  cites:
+  - roster: Municipal Technology Committee
+    supports:
+    - selection
+    - seats
+    - appointed_by
+  - doc: 279
+    page: 113
+    quote: which shall consist of f ve voƗng members
+    supports:
+    - seats
+  - doc: 279
+    page: 113
+    quote: shall be appointed for three-year terms
+    supports:
+    - term_years
+  - doc: 279
+    page: 113
+    quote: 'ARTICLE 23: To see if the Town will vote to adopt as Chapter 9'
+    supports:
+    - basis
+  - doc: 279
+    page: 113
+    quote: the Town needs a coordinated approach to their
+    supports:
+    - charge
+  - doc: 258
+    page: 105
+    quote: developed by the IT Manager and Municipal Technology Committee
+    supports:
+    - charge
+  - doc: 155
+    page: 80
+    quote: Angela Varner presented a report from the Municipal Technology Committee
+    supports:
+    - charge
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: The Municipal Technology Committee is a standing committee set up by bylaw in 2017 to advise on town technology.
+    It keeps a rolling five-year technology plan, runs the annual resident satisfaction survey and reviews technology spending.
+    In late 2026 it worked on the survey, the website refresh and finding Select Board sponsors for its recommendations.
+  focus:
+  - Five-year technology plan
+  - Resident satisfaction survey
+  - Town website refresh
+  - IT budget
+  - School and town technology updates
+  pattern: It advises and recommends. The Select Board decides what to fund, and the committee asks it for agenda time and
+    sponsors.
+  outcomes:
+  - date: '2026-12-15'
+    what: The committee reviewed preliminary results of the 2026 Town Satisfaction Survey and planned to present full findings
+      to the Select Board in January 2027.
+    kind: referred
+    ref: mi:1598:0
+  - date: '2026-12-15'
+    what: The committee pledged support before the Select Board as the IT department looked at budget cuts.
+    kind: recommended
+    ref: mi:1598:1
+  - date: '2026-10-28'
+    what: The committee decided to ask the Select Board chair to seek volunteer sponsors and to make a one-page plan summary.
+    kind: referred
+    ref: mi:32:1
+  - date: '2026-07-29'
+    what: The committee decided to ask to present its five-year strategic plan and past survey results to the Select Board.
+    kind: referred
+    ref: mi:36:1
+  - date: '2017-12-31'
+    what: Town Meeting passed Article 23, a bylaw making the committee a standing committee for town technology; the attorney
+      general approved it on August 17, 2017.
+    kind: started
+    ref: doc:279:113
+  good_to_know:
+  - Seats come from the Select Board, School Committee and Library trustees, plus staff members who serve ex officio.
+  - A website redesign review begins in January 2027.

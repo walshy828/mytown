@@ -1,0 +1,94 @@
+slug: wastewater-study-committee
+name: Wastewater Study Committee
+area: development
+roster_names:
+- Wastewater Study Committee
+meeting_boards:
+- wastewater-study-committee
+history: null
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: ad_hoc
+  selection: mixed
+  appointed_by:
+  - select-board
+  seats: 8
+  term_years: 1
+  basis: unknown
+  law: null
+  established: null
+  charge: Develop a plan for wastewater treatment services, primarily for current and future commercial and industrial entities
+    along Rt 9 in Southborough. Assess whether such a system is feasible and, if so, draft a high-level plan. Make progress
+    reports to the Select Board at least quarterly.
+  powers: recommends
+  decides: []
+  recommends_to:
+  - select-board
+  ends: null
+  cites:
+  - doc: 2372
+    page: 21
+    quote: Develop a plan for providing wastewater treatment services
+    supports:
+    - charge
+  - doc: 2372
+    page: 21
+    quote: primarily to serve current and future commercial and industrial entities located along Rt 9 in Southborough
+    supports:
+    - charge
+  - doc: 2372
+    page: 21
+    quote: Assess the feasibility of such a system
+    supports:
+    - charge
+  - doc: 2372
+    page: 21
+    quote: Make periodic progress reports, at least quarterly, to the Select Board
+    supports:
+    - charge
+  - doc: 2407
+    page: 37
+    quote: the ad hoc Wastewater Study Committee has been working to create a plan for wastewater treatment
+    supports:
+    - charge
+  - doc: 160
+    page: 17
+    quote: During 2025 the Select Board voted to appoint more than 30 individuals to
+    supports:
+    - appointed_by
+  - doc: 160
+    page: 16
+    quote: WASTEWATER STUDY COMMITTEE (1 year)
+    supports:
+    - term_years
+  - roster: Wastewater Study Committee
+    supports:
+    - selection
+    - seats
+    - appointed_by
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: The record so far shows the Wastewater Study Committee looking at sites for wastewater treatment and discharge
+    along Route 9. It voted to accept a free AI analysis of possible sites. State staff told it treated wastewater can be
+    permitted in the outer zone of the Sudbury Reservoir watershed.
+  focus:
+  - Route 9 wastewater sites
+  - Discharge permitting
+  - AI site analysis
+  - I-495 Gateway planning grant
+  - Project financing
+  pattern: It studies options and mostly hears updates. Its Southborough lead for the grant is recommended to the Town Administrator.
+  outcomes:
+  - date: '2026-10-22'
+    what: Voted unanimously by roll call to proceed with a no-cost AI analysis of possible wastewater sites.
+    kind: decided
+    ref: mi:33:0
+  - date: '2026-10-22'
+    what: Agreed to recommend a Southborough lead for a joint I-495 Gateway planning grant to the Town Administrator.
+    kind: referred
+    ref: mi:33:2
+  good_to_know:
+  - The December 17, 2026 meeting was canceled and its grant, site and financing items were postponed.

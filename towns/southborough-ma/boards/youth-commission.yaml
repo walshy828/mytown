@@ -1,0 +1,90 @@
+slug: youth-commission
+name: Youth Commission
+area: community
+roster_names:
+- Youth Commission
+meeting_boards:
+- youth-commission
+history: youth-commission
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: standing
+  selection: appointed
+  appointed_by:
+  - select-board
+  seats: 7
+  term_years: 3
+  basis: mgl
+  law: null
+  established: '1978'
+  charge: Supports the mission of Southborough Youth and Family Services. It has seven members appointed by the Select Board
+    for three-year terms.
+  powers: mixed
+  decides:
+  - Appoints the Youth Director and staff
+  recommends_to: []
+  ends: null
+  cites:
+  - doc: 154
+    page: 58
+    quote: The SYC is a seven-member commission appointed by the Select Board for terms of 3 years
+    supports:
+    - appointed_by
+    - seats
+    - term_years
+  - doc: 154
+    page: 58
+    quote: was established in 1978 by the town following general law
+    supports:
+    - established
+    - basis
+  - doc: 154
+    page: 58
+    quote: The purpose of the Southborough Youth Commission is to support the mission of Southborough Youth and Family Services
+    supports:
+    - charge
+  - doc: 262
+    page: 11
+    quote: The Youth Commission appoints the Youth Director and staff
+    supports: []
+  - roster: Youth Commission
+    supports:
+    - selection
+    - seats
+    - appointed_by
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: 'The Southborough Youth Commission is a seven-member commission, established in 1978, that supports the mission
+    of Southborough Youth and Family Services. The record so far shows the department''s work in its meeting: its FY28 budget,
+    the Holiday Giving Program and a request for on-scene mental health support.'
+  focus:
+  - FY28 budget
+  - Holiday Giving Program
+  - Government structure study
+  - Mental health support for emergency calls
+  pattern: It mostly hears updates and supports the department. Budget decisions are made by the Advisory Board.
+  outcomes:
+  - date: '2026-12-08'
+    what: The Select Board asked the department to lower the Interface contract in its Budget A proposal to $13,000, and the
+      gatekeeper option was not chosen.
+    kind: referred
+    ref: mi:123:0
+  - date: '2026-12-08'
+    what: The Holiday Giving Program gave gift cards to 218 residents.
+    kind: completed
+    ref: mi:123:1
+  - date: '2025-12-31'
+    what: Nancy Sutton became chair in July 2025 and Melissa Shields joined in April.
+    kind: changed
+    ref: doc:160:56
+  - date: '2024-12-31'
+    what: The report describes a seven-member commission appointed by the Select Board for three-year terms.
+    kind: started
+    ref: doc:154:58
+  good_to_know:
+  - The Select Board appoints members for three-year terms.
+  - The Fire Chief asked about on-scene mental health support; the director will report back after talking with Foxborough
+    staff.

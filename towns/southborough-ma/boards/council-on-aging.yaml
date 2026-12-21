@@ -1,0 +1,79 @@
+slug: council-on-aging
+name: Council on Aging
+area: community
+roster_names:
+- Council On Aging
+meeting_boards:
+- council-on-aging
+history: council-on-aging
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: standing
+  selection: appointed
+  appointed_by: []
+  seats: 11
+  term_years: null
+  basis: unknown
+  law: null
+  established: null
+  charge: The Council advocates for senior services for the town's elder population. It works to improve community services
+    and town resources for seniors.
+  powers: advises
+  decides: []
+  recommends_to: []
+  ends: null
+  cites:
+  - doc: 154
+    page: 34
+    quote: The Council’s mission includes advocating for senior services on behalf of the town’s elder population, identifying
+      and improving community services and town resources
+    supports:
+    - charge
+    - powers
+  - roster: Council On Aging
+    supports:
+    - selection
+    - seats
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: The Council on Aging advocates for senior services and runs the Senior Center at 9 Cordaville Road. The center
+    offers classes, meals, trips, transportation help, a nurse clinic, health insurance counseling and caregiver support.
+    The record so far comes from annual reports, since no meetings have been summarized.
+  focus:
+  - Senior Center classes, meals and trips
+  - Senior Tax Work-Off Program
+  - Outreach, nurse clinic and caregiver support
+  - Health insurance counseling (SHINE)
+  - Senior Center building addition
+  - Volunteers
+  pattern: It mostly runs programs and advocates for seniors. The record shows no votes or recommendations to Town Meeting.
+  outcomes:
+  - date: '2025-12-31'
+    what: The council reported scheduling many programs in the Senior Center's new addition and reaching the 10th year of
+      the caregiver meals program.
+    kind: completed
+    ref: doc:160:46
+  - date: '2024-12-31'
+    what: The council reported completing the Senior Center building addition in spring 2024, adding program space.
+    kind: completed
+    ref: doc:154:34
+  - date: '2022-12-31'
+    what: The council reported a professional design for the Senior Center renovation, with more activity space.
+    kind: completed
+    ref: doc:262:36
+  - date: '2020-12-31'
+    what: The council kept programs going while the building was closed for COVID-19, with Zoom classes, cable programs and
+      drive-through meals, and added a bathroom.
+    kind: completed
+    ref: doc:266:32
+  - date: '2015-12-31'
+    what: The Senior Center received a new kitchen and entryway and started a friendly visitor program.
+    kind: completed
+    ref: doc:288:37
+  good_to_know:
+  - The Senior Tax Work-Off Program lets seniors work 133 hours in a town department for a $2,000 property tax credit, with
+    registration each early April, per the 2024 report.
+  - The 2025 report says the council will need more volunteers to meet growing needs.

@@ -1,49 +1,202 @@
 {
-  "_about": "Board and department slug -> Lucide icon (https://lucide.dev/icons). First matching pattern wins. Used by web/src/lib/visual.ts and checked by worker/tests/test_visual_icons.py: every board with a meeting in the last year and every department history must match a rule. See docs/visual-language.md §3a.",
+  "_about": "Board and department slug -> Lucide icon (https://lucide.dev/icons). First matching pattern wins. Used by web/src/lib/visual.ts and checked by worker/tests/test_visual_icons.py: every board with a meeting in the last year and every department history must match a rule. See docs/visual-language.md \u00a73a.",
   "rules": [
-    ["^select-board$", "Landmark"],
-    ["^town-meeting$", "Vote"],
-    ["moderator", "Gavel"],
-    ["^town-administrator$", "Briefcase"],
-    ["^governance-study$", "Landmark"],
-    ["^advisory|operational-budget", "Calculator"],
-    ["^cipc$|capital-planning|capital-improvement", "Hammer"],
-    ["school|^esbc$", "School"],
-    ["public-safety-building", "Shield"],
-    ["^police$", "Shield"],
-    ["^fire$", "Flame"],
-    ["emergency|metrowest-recc", "Siren"],
-    ["^animal-control$", "PawPrint"],
-    ["wastewater", "Droplet"],
-    ["^public-works$", "Truck"],
-    ["^facilities|^building|future-use", "Building2"],
-    ["^library", "Library"],
-    ["^town-clerk$|^registrars-of-voters$", "Stamp"],
-    ["treasurer|taxation-aid|trust-funds|^finance$|arpa", "Banknote"],
-    ["assessors", "ClipboardList"],
-    ["^planning-board$|master-plan", "Map"],
-    ["^zba$|^zoning-board-of-appeals$", "Scale"],
-    ["^conservation", "Trees"],
-    ["^trails", "Footprints"],
-    ["park", "Trees"],
-    ["open-space", "Mountain"],
-    ["community-preservation|^stewardship", "Sprout"],
-    ["board-of-health", "HeartPulse"],
-    ["council-on-aging", "HeartHandshake"],
-    ["youth", "Users"],
-    ["recreation", "Bike"],
-    ["golf", "Flag"],
-    ["housing", "House"],
-    ["economic-development", "Store"],
-    ["historical|tricentennial", "ScrollText"],
-    ["cemetery", "Flower"],
-    ["personnel", "IdCard"],
-    ["veterans", "Medal"],
-    ["technology", "Monitor"],
-    ["cultural-arts", "Palette"],
-    ["regional-transit", "Bus"],
-    ["accessibility", "Accessibility"],
-    ["remote-meetings|live-stream", "MonitorPlay"]
+    [
+      "^select-board$",
+      "Landmark"
+    ],
+    [
+      "^town-meeting$",
+      "Vote"
+    ],
+    [
+      "moderator",
+      "Gavel"
+    ],
+    [
+      "^town-administrator$",
+      "Briefcase"
+    ],
+    [
+      "^governance-study$",
+      "Landmark"
+    ],
+    [
+      "^advisory|operational-budget",
+      "Calculator"
+    ],
+    [
+      "^cipc$|capital-planning|capital-improvement",
+      "Hammer"
+    ],
+    [
+      "school|^esbc$",
+      "School"
+    ],
+    [
+      "public-safety-building",
+      "Shield"
+    ],
+    [
+      "^police$",
+      "Shield"
+    ],
+    [
+      "^fire$",
+      "Flame"
+    ],
+    [
+      "emergency|metrowest-recc",
+      "Siren"
+    ],
+    [
+      "^animal-control$",
+      "PawPrint"
+    ],
+    [
+      "wastewater",
+      "Droplet"
+    ],
+    [
+      "^public-works$",
+      "Truck"
+    ],
+    [
+      "^facilities|^building|future-use",
+      "Building2"
+    ],
+    [
+      "^library",
+      "Library"
+    ],
+    [
+      "^town-clerk$|^registrars-of-voters$",
+      "Stamp"
+    ],
+    [
+      "treasurer|taxation-aid|trust-funds|^finance$|arpa",
+      "Banknote"
+    ],
+    [
+      "assessors",
+      "ClipboardList"
+    ],
+    [
+      "^planning-board$|master-plan",
+      "Map"
+    ],
+    [
+      "^zba$|^zoning-board-of-appeals$",
+      "Scale"
+    ],
+    [
+      "^conservation",
+      "Trees"
+    ],
+    [
+      "^trails",
+      "Footprints"
+    ],
+    [
+      "park",
+      "Trees"
+    ],
+    [
+      "open-space",
+      "Mountain"
+    ],
+    [
+      "community-preservation|^stewardship",
+      "Sprout"
+    ],
+    [
+      "board-of-health",
+      "HeartPulse"
+    ],
+    [
+      "council-on-aging",
+      "HeartHandshake"
+    ],
+    [
+      "youth",
+      "Users"
+    ],
+    [
+      "recreation",
+      "Bike"
+    ],
+    [
+      "golf",
+      "Flag"
+    ],
+    [
+      "housing",
+      "House"
+    ],
+    [
+      "economic-development",
+      "Store"
+    ],
+    [
+      "historical|tricentennial",
+      "ScrollText"
+    ],
+    [
+      "cemetery",
+      "Flower"
+    ],
+    [
+      "personnel",
+      "IdCard"
+    ],
+    [
+      "veterans",
+      "Medal"
+    ],
+    [
+      "technology",
+      "Monitor"
+    ],
+    [
+      "cultural-arts",
+      "Palette"
+    ],
+    [
+      "regional-transit",
+      "Bus"
+    ],
+    [
+      "accessibility",
+      "Accessibility"
+    ],
+    [
+      "cable-television",
+      "Tv"
+    ],
+    [
+      "scholarship",
+      "GraduationCap"
+    ],
+    [
+      "^mapc$|regional-collaborative",
+      "Network"
+    ],
+    [
+      "^pilot",
+      "HandCoins"
+    ],
+    [
+      "community-garden",
+      "Sprout"
+    ],
+    [
+      "deed-research",
+      "ScrollText"
+    ],
+    [
+      "remote-meetings|live-stream",
+      "MonitorPlay"
+    ]
   ],
   "fallback": "Users"
 }

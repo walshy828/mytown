@@ -1,0 +1,42 @@
+slug: community-garden-coordinator
+name: Community Garden Coordinator
+area: open-space
+roster_names:
+- Southborough Community Garden Coordinator
+meeting_boards: []
+history: null
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: office
+  selection: appointed
+  appointed_by: []
+  seats: 1
+  term_years: null
+  basis: unknown
+  law: null
+  established: null
+  charge: Garden coordinators manage the Community Garden at the Breakneck Hill Conservation Land. The garden recommends organic
+    approaches to gardening.
+  powers: manages
+  decides: []
+  recommends_to: []
+  ends: null
+  cites:
+  - doc: 277
+    page: 25
+    quote: Garden coordinators manage community garden, not Stewardship.
+    supports:
+    - charge
+    - powers
+  - doc: 277
+    page: 25
+    quote: The Community Garden recommends organic approaches to gardening.
+    supports:
+    - charge
+  - roster: Southborough Community Garden Coordinator
+    supports:
+    - selection
+    - seats
+profile: null

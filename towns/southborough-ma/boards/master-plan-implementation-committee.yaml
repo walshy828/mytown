@@ -1,0 +1,85 @@
+slug: master-plan-implementation-committee
+name: Master Plan Implementation Committee
+area: development
+roster_names:
+- Master Plan Implementation Committee
+meeting_boards:
+- master-plan-implementation-committee
+history: master-plan-implementation-committee
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: subcommittee
+  selection: appointed
+  appointed_by:
+  - planning-board
+  seats: 5
+  term_years: null
+  basis: unknown
+  law: null
+  established: '2021'
+  charge: The committee tracks progress on the Master Plan's 39 goals and 201 recommendations and reports to the Planning
+    Board. The 2021 Master Plan says it will meet with each board and committee every six months to review their assigned
+    recommendations.
+  powers: advises
+  decides: []
+  recommends_to:
+  - planning-board
+  ends: null
+  cites:
+  - roster: Master Plan Implementation Committee
+    supports:
+    - selection
+    - seats
+    - appointed_by
+  - doc: 154
+    page: 66
+    quote: 2021 with the Planning Board’s appointment of the Master Plan Implementation Committee
+    supports:
+    - established
+    - appointed_by
+  - doc: 240
+    page: 134
+    quote: This sub-committee of the Planning Board will comprise five members
+    supports:
+    - seats
+  - doc: 155
+    page: 63
+    quote: reports to the Planning Board and was established to monitor and facilitate progress toward implementation of the
+      Master Plan’s 39 goals and 201 recommendations
+    supports:
+    - charge
+  - doc: 240
+    page: 134
+    quote: The MPIC will meet with each board and committee, every six months, and review progress on their assigned recommendations.
+    supports:
+    - charge
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: The record shows the Master Plan Implementation Committee tracking progress on the town's Master Plan, which has
+    39 goals and recommendations through 2030. Its annual reports list what other boards and departments have finished. No
+    meetings have been summarized yet.
+  focus:
+  - Master Plan progress
+  - Housing
+  - Land use and zoning
+  - Trails and open space
+  - Sidewalks
+  pattern: It tracks and reports rather than deciding. It reports to the Planning Board, which appointed it in 2021.
+  outcomes:
+  - date: '2025-12-31'
+    what: Reported that ADU zoning changes passed at the 2025 Special Town Meeting, allowing accessory dwelling units by right.
+    kind: completed
+    ref: doc:160:68
+  - date: '2024-12-31'
+    what: Reported completion of the Senior Center expansion and Heritage Park.
+    kind: completed
+    ref: doc:154:66
+  - date: '2023-12-31'
+    what: Reported setting up a Community Center Exploration Committee.
+    kind: started
+    ref: doc:155:63
+  good_to_know:
+  - Its 2025 report says most of the plan's goals are started or in progress.

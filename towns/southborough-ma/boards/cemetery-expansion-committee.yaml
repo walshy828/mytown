@@ -1,0 +1,101 @@
+slug: cemetery-expansion-committee
+name: Cemetery Expansion Committee
+area: open-space
+roster_names:
+- Cemetery Expansion Committee
+meeting_boards:
+- cemetery-expansion-committee
+history: null
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: ad_hoc
+  selection: appointed
+  appointed_by:
+  - select-board
+  seats: 3
+  term_years: null
+  basis: select_board
+  law: null
+  established: March 17, 2026 Select Board charge
+  charge: Looks for and rates land for expanding the Southborough Rural Cemetery, and advises the DPW Superintendent and the
+    Select Board on buying it.
+  powers: recommends
+  decides: []
+  recommends_to:
+  - select-board
+  ends: Expires June 30, 2027 unless the Select Board extends it; a final report is due by June 30, 2027.
+  cites:
+  - roster: Cemetery Expansion Committee
+    supports:
+    - selection
+  - doc: 2270
+    page: 158
+    quote: The Ad Hoc Cemetery Expansion Committee shall identify and evaluate suitable land parcels for the potential expansion
+      of the Southborough Rural Cemetery.
+    supports:
+    - charge
+  - doc: 2270
+    page: 158
+    quote: The Committee will consist of 5 members, appointed by the Select Board.
+    supports:
+    - appointed_by
+    - selection
+  - doc: 125
+    page: 3
+    quote: At the Select Board’s September 15th meeting, the request was approved and the March 17th
+    supports:
+    - seats
+  - doc: 2270
+    page: 5
+    quote: Mr. Dennington moved to approve the Ad-Hoc Cemetery
+    supports:
+    - basis
+  - doc: 77
+    page: 70
+    quote: The Committee shall submit a final report and recommendations to the Select Board and the DPW Superintendent no
+      later than June 30, 2027.
+    supports:
+    - ends
+  - doc: 2270
+    page: 5
+    quote: 'List of Documents referred to at the March 17 , 2026 SB Meeting:'
+    supports:
+    - established
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: The Cemetery Expansion Committee is looking for land for a cemetery expansion. In the record so far it has built
+    a scoring system to compare possible sites and has reviewed candidate parcels in closed session. No site has been chosen.
+  focus:
+  - Site-screening and scoring criteria
+  - Burial plots per acre
+  - Town-owned, private and Chapter 61 parcels
+  - Cremation trends
+  pattern: It decides its own screening method. Any land negotiation would be handled by the Select Board.
+  outcomes:
+  - date: '2026-11-12'
+    what: The committee agreed that land in a flood plain, conservation land, or land with ledge will be ruled out of the
+      site search.
+    kind: decided
+    ref: mi:103:0
+  - date: '2026-10-22'
+    what: The committee agreed to estimate plots per acre site by site rather than with one fixed number.
+    kind: decided
+    ref: mi:94:1
+  - date: '2026-10-22'
+    what: The committee voted 3-0 to meet in executive session to review candidate parcels.
+    kind: decided
+    ref: mi:94:2
+  - date: '2026-10-08'
+    what: The committee voted 3-0 to review possible cemetery parcels in executive session.
+    kind: decided
+    ref: mi:84:0
+  - date: '2026-09-24'
+    what: The committee agreed to add an 'Ease of Acquisition' category and group its criteria into four main categories.
+    kind: changed
+    ref: mi:77:0
+  good_to_know:
+  - Parcel reviews happen in closed session, so they are not in the public minutes.
+  - Two of its five seats are open.

@@ -1,0 +1,26 @@
+slug: rsc-capital-planning
+name: Regional School Committee Capital Planning Subcommittee
+area: schools
+roster_names: []
+meeting_boards:
+- rsc-capital-planning
+history: null
+parent: regional-school-committee
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: subcommittee
+  selection: null
+  appointed_by: []
+  seats: null
+  term_years: null
+  basis: unknown
+  law: null
+  established: null
+  charge: null
+  powers: unknown
+  decides: []
+  recommends_to: []
+  ends: null
+  cites: []
+profile: null

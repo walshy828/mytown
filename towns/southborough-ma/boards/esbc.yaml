@@ -1,0 +1,109 @@
+slug: esbc
+name: Elementary School Building Committee
+area: schools
+roster_names:
+- Elementary School Building Committee
+meeting_boards:
+- esbc
+history: null
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: ad_hoc
+  selection: appointed
+  appointed_by:
+  - select-board
+  - school-committee
+  seats: 5
+  term_years: null
+  basis: select_board
+  law: null
+  established: Select Board charge approved March 17, 2026
+  charge: Oversees the feasibility study and schematic design for the Margaret A. Neary Elementary School, with public engagement.
+    Gives recommendations on project options and next steps to the Select Board and School Committee.
+  powers: recommends
+  decides: []
+  recommends_to:
+  - select-board
+  - school-committee
+  ends: When the Select Board deems the work complete, as its member list records.
+  cites:
+  - doc: 460
+    page: 1
+    quote: The Southborough Select Board, in collaboration with the Southborough School Committee, hereby establishes the
+      Southborough Elementary School Building Committee
+    supports:
+    - basis
+    - established
+  - doc: 460
+    page: 1
+    quote: Approved by Select Board –March 17, 2026
+    supports:
+    - established
+  - doc: 460
+    page: 1
+    quote: The purpose of the Southborough Elementary School Building Committee is to provide oversight, coordination, and
+      public engagement related to the feasibility study
+    supports:
+    - charge
+  - doc: 460
+    page: 1
+    quote: Provide recommendations to the Select Board and School Committee regarding potential project options and next steps
+    supports:
+    - charge
+    - powers
+  - doc: 460
+    page: 2
+    quote: Three (3) members appointed by the Select Board
+    supports:
+    - appointed_by
+  - doc: 460
+    page: 2
+    quote: Two ( 2) members appointed by the School Committee
+    supports:
+    - appointed_by
+  - doc: 460
+    page: 2
+    quote: shall consist of five (5) voting members
+    supports:
+    - seats
+  - roster: Elementary School Building Committee
+    supports:
+    - selection
+  - doc: 2438
+    page: 116
+    quote: Elementary School Building Committee AD HOC
+    supports:
+    - kind
+  - doc: 2438
+    page: 116
+    quote: Selected Board Deems Work Complete
+    supports:
+    - ends
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: The record so far shows the Elementary School Building Committee comparing options for the Neary elementary school.
+    The architects are pricing the options. The committee voted 4-0 to move Option 3 into schematic design.
+  focus:
+  - Elementary school building options
+  - Architect cost estimates
+  - Site work, septic and geothermal costs
+  - What each option includes
+  pattern: The committee decides how the options move forward and plans to present them to other boards at a joint meeting,
+    likely in December.
+  outcomes:
+  - date: '2026-11-12'
+    what: The architects told the committee that the $15 million figure from Town Meeting left out asbestos removal and soft
+      costs, and that meeting the same goals would cost about $32.9 million.
+    kind: changed
+    ref: mi:24:0
+  - date: '2026-10-21'
+    what: The committee voted 4-0 to have the architects develop Option 3 in more detail and price it, saying this is not
+      a final recommendation.
+    kind: decided
+    ref: mi:35:0
+  good_to_know:
+  - Architects were to bring site, civil, septic and geothermal costs on November 23.
+  - A joint meeting with other boards is likely in December.

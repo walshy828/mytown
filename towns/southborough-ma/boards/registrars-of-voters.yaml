@@ -1,0 +1,37 @@
+slug: registrars-of-voters
+name: Board of Registrars of Voters
+area: government
+roster_names:
+- Registrar Of Voters
+meeting_boards:
+- registrars-of-voters
+history: null
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: standing
+  selection: appointed
+  appointed_by: []
+  seats: 4
+  term_years: 3
+  basis: unknown
+  law: null
+  established: null
+  charge: null
+  powers: unknown
+  decides: []
+  recommends_to: []
+  ends: null
+  cites:
+  - roster: Registrar Of Voters
+    supports:
+    - selection
+    - seats
+  - doc: 288
+    page: 16
+    quote: REGISTRAR OF VOTERS - 3 years
+    supports:
+    - term_years
+    - kind
+profile: null

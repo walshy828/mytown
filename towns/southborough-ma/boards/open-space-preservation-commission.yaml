@@ -1,0 +1,90 @@
+slug: open-space-preservation-commission
+name: Open Space Preservation Commission
+area: open-space
+roster_names:
+- Open Space Preservation Commission
+meeting_boards:
+- open-space-preservation-commission
+history: open-space-preservation-commission
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: standing
+  selection: appointed
+  appointed_by: []
+  seats: 5
+  term_years: null
+  basis: unknown
+  law: null
+  established: null
+  charge: The Open Space Preservation Commission works to facilitate the preservation of open space in Southborough. It protects
+    land by purchase or legal restriction, and it also manages unprotected open space ecologically.
+  powers: mixed
+  decides: []
+  recommends_to:
+  - planning-board
+  ends: null
+  cites:
+  - roster: Open Space Preservation Commission
+    supports:
+    - selection
+    - seats
+  - doc: 154
+    page: 47
+    quote: To Facilitate the Preservation of Open Space in Southborough
+    supports:
+    - charge
+  - doc: 154
+    page: 47
+    quote: ecological landscape management of unprotected open space which is also a form of land preservation
+    supports:
+    - charge
+  - doc: 262
+    page: 47
+    quote: The OSPC reviewed and made recommendations to the Planning Board on numerous projects
+    supports: []
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: The record so far shows the Open Space Preservation Commission working mostly through education and native-plant
+    projects. Its annual reports describe seed programs, garden tours, pollinator gardens and comments to the Planning Board
+    on open space. It also supports bumblebee research at Breakneck Hill Conservation Land.
+  focus:
+  - Native plants and pollinators
+  - Winter Sow seed program
+  - Garden tours and Earth Day events
+  - Reviews for the Planning Board
+  - Open space protection
+  pattern: It advises the Planning Board and runs its own programs; the Planning Board decides on permits. No meeting summaries
+    are on record yet.
+  outcomes:
+  - date: '2025-12-31'
+    what: The commission helped install a one-acre native plant meadow at Breakneck Hill and gave out over 2,000 native plant
+      seed packets.
+    kind: completed
+    ref: doc:160:41
+  - date: '2024-12-31'
+    what: The commission took part in the 40B hearings and helped shape a compromise that keeps 6.2 acres as open space.
+    kind: recommended
+    ref: doc:154:47
+  - date: '2022-12-31'
+    what: The commission's review comments to the Planning Board resulted in significant native plant requirements in approved
+      permits.
+    kind: recommended
+    ref: doc:262:47
+  - date: '2020-12-31'
+    what: The commission created and installed a 4,500 square foot Beecology Research Garden.
+    kind: completed
+    ref: doc:266:43
+  - date: '2019-12-31'
+    what: The Open Space and Recreation Plan received conditional approval and went to final town review before state approval.
+    kind: completed
+    ref: doc:275:41
+  - date: '2018-12-31'
+    what: The town bought the 36-acre Halloran Property at the Annual Town Meeting, and the commission helped secure 3.59
+      acres of open space next to 28 Boston Road.
+    kind: completed
+    ref: doc:278:44
+  good_to_know:
+  - Three of its five seats are open on the Town Clerk roster of 2026-08-06, including the chair seat.

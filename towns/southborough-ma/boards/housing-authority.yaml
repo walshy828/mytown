@@ -1,0 +1,101 @@
+slug: housing-authority
+name: Southborough Housing Authority
+area: development
+roster_names:
+- Housing Authority
+meeting_boards:
+- housing-authority
+history: null
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: state
+  selection: mixed
+  appointed_by:
+  - governor
+  seats: 5
+  term_years: 5
+  basis: state
+  law: M.G.L. c. 121B, § 3
+  established: null
+  charge: Runs public housing for low-income elderly, disabled and family residents, and sets its own policy, programs and
+    operational goals. It must follow state housing agency (DHCD) regulations and funding requirements.
+  powers: manages
+  decides: []
+  recommends_to: []
+  ends: null
+  cites:
+  - roster: Housing Authority
+    supports:
+    - selection
+    - seats
+  - doc: 292
+    page: 49
+    quote: Four members are elected; the Governor of Massachusetts appoints the fifth member
+    supports:
+    - selection
+    - appointed_by
+  - doc: 292
+    page: 49
+    quote: The SHA Board of Commissioners consists of five members
+    supports:
+    - seats
+  - doc: 292
+    page: 112
+    quote: 5 years –Vote for One Jean A. Chappelle 278
+    supports:
+    - term_years
+  - doc: 264
+    page: 46
+    quote: In 1969, M.G.L. Chapter 121B, Section 3, was passed to allow for the creation of housing authorities by cities
+      and towns in Massachusetts
+    supports:
+    - law
+    - basis
+  - doc: 292
+    page: 49
+    quote: must adhere to regulations and funding requirements of DHCD
+    supports:
+    - kind
+    - basis
+  - doc: 292
+    page: 49
+    quote: establishing policy, planning programs, and setting operational goals
+    supports:
+    - charge
+  - doc: 292
+    page: 49
+    quote: The Authority owns and operates 56 elderly/handicapped housing units
+    supports:
+    - powers
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: 'The record so far shows the Southborough Housing Authority board handling routine business: approving bills, hearing
+    the Executive Director''s report and reviewing state notices. Recent reports covered the hallway project and sidewalk
+    paving at Colonial Gardens. It also votes on its own budget.'
+  focus:
+  - Bills and warrants
+  - Hallway project
+  - Sidewalk paving
+  - Fiscal year 2027 budget
+  - Tenant concerns
+  - Staff benefits
+  pattern: It decides its own budget and staff matters. It mostly hears updates from the Executive Director.
+  outcomes:
+  - date: '2026-10-19'
+    what: Voted 3-0 to pay 72.5% of an individual dental policy for the maintenance mechanic.
+    kind: decided
+    ref: mi:551:1
+  - date: '2026-10-19'
+    what: Acknowledged two annual state public housing notices on wage matching, 3-0.
+    kind: completed
+    ref: mi:551:4
+  - date: '2026-09-21'
+    what: Voted 4-0 to accept the Executive Director's report on the hallway project and sidewalk paving.
+    kind: decided
+    ref: mi:508:1
+  good_to_know:
+  - The board plans to vote on the fiscal year 2027 budget at a regular meeting after the October 19 meeting.
+  - Sidewalk paving was expected to finish by Thanksgiving.

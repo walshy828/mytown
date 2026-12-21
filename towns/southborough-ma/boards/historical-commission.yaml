@@ -1,0 +1,96 @@
+slug: historical-commission
+name: Historical Commission
+area: community
+roster_names:
+- Historical Commission
+meeting_boards:
+- historical-commission
+history: historical-commission
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: standing
+  selection: appointed
+  appointed_by: []
+  seats: 7
+  term_years: null
+  basis: bylaw
+  law: null
+  established: null
+  charge: Advises the Building Inspector on demolition permits for significant buildings under the Demolition Delay bylaw.
+    It determines which buildings are historically significant and whether they should be preferably preserved.
+  powers: mixed
+  decides:
+  - whether a building is historically significant
+  - whether a significant building should be preferably preserved, which holds its demolition for nine months
+  recommends_to: []
+  ends: null
+  cites:
+  - roster: Historical Commission
+    supports:
+    - selection
+    - seats
+  - doc: 288
+    page: 123
+    quote: the Southborough Historical Commission is authorized to advise the Building Inspector with respect to the issuance
+      of permits for the demolition of significant buildings
+    supports:
+    - basis
+    - charge
+    - powers
+    - kind
+  - doc: 288
+    page: 125
+    quote: Upon determination by the Commission that the building is historically and/or architecturally significant
+    supports:
+    - powers
+  - doc: 288
+    page: 125
+    quote: no demolition permit may be issued until nine (9) months after the date of the determination by the Commission
+    supports:
+    - powers
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: The Historical Commission works to protect and promote Southborough's history. It administers the Demolition Delay
+    Bylaw, runs the Historic House Sign Program and supports preservation projects funded by the Community Preservation Act
+    (CPA). It advises the Select Board and residents.
+  focus:
+  - Historic house signs
+  - Demolition Delay Bylaw reviews
+  - Town Common fence and Rural Cemetery water tower
+  - Southborough Center Historic District
+  - Tricentennial preparations
+  pattern: It decides its own sign awards and reviews demolitions. For money it applies to the Community Preservation Committee
+    and Town Meeting.
+  outcomes:
+  - date: '2026-12-14'
+    what: The commission voted 6-0 to approve historic house signs for 256 Parkerville Road and 17 Breakneck Hill Road.
+    kind: decided
+    ref: mi:1491:0
+  - date: '2026-12-14'
+    what: The commission voted 6-0 to donate 10 copies of 'Fences of Stone' to the Tricentennial Committee.
+    kind: decided
+    ref: mi:1491:2
+  - date: '2025-12-31'
+    what: The commission co-sponsored the CPA article to restore the granite post-and-iron rail fencing around the Town Common,
+      which passed at April Town Meeting.
+    kind: recommended
+    ref: doc:160:40
+  - date: '2024-12-31'
+    what: The commission installed bronze National Register signs at the seven entry points to the Southborough Center Historic
+      District.
+    kind: completed
+    ref: doc:154:46
+  - date: '2019-12-31'
+    what: Town Meeting passed the commission's change to the demolition delay hearing period, from 15 days to 45 days.
+    kind: changed
+    ref: doc:275:87
+  - date: '2015-12-31'
+    what: Town Meeting passed the demolition delay bylaw; the Attorney General approved it on June 15, 2015.
+    kind: started
+    ref: doc:288:125
+  good_to_know:
+  - Structural evaluation of the Rural Cemetery water tower is expected late January 2027.
+  - The commission will sell 'Fences of Stone' at the January 1, 2027 kickoff event.

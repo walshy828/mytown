@@ -1,0 +1,95 @@
+slug: public-accessibility-committee
+name: Public Accessibility Committee
+area: community
+roster_names:
+- Southborough Public Accessibility Committee
+meeting_boards: []
+history: public-accessibility-committee
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: standing
+  selection: appointed
+  appointed_by: []
+  seats: 8
+  term_years: null
+  basis: bylaw
+  law: null
+  established: 2021 Annual Town Meeting, Article 31
+  charge: Works to make town services, buildings and programs accessible under the Americans with Disabilities Act. It monitors
+    accessibility and checks compliance with local, state and federal requirements.
+  powers: advises
+  decides:
+  - How its own small budget line is spent
+  recommends_to: []
+  ends: null
+  cites:
+  - roster: Southborough Public Accessibility Committee
+    supports:
+    - selection
+    - seats
+  - doc: 1425
+    page: 45
+    quote: Southborough supports a coordinated approach to monitoring and increasing public accessibility and ensuring compliance
+      with local, state and federal requirements
+    supports:
+    - charge
+  - doc: 258
+    page: 53
+    quote: a new bylaw was passed at the 2021 Annual Town Meeting to replace the temporary ADA Committee
+    supports:
+    - established
+    - basis
+  - doc: 258
+    page: 115
+    quote: 'ARTICLE 31: To see if the Town will vote to adopt in Chapter 9 of the General Bylaws'
+    supports:
+    - established
+  - doc: 258
+    page: 116
+    quote: This article replaces the current ad-hoc Accessibility Compliance Committee with a standing committee
+    supports:
+    - kind
+  - doc: 155
+    page: 53
+    quote: Reviewed plans presented to the Town's Planning Board for ADA compliance and advised other Town committees
+    supports:
+    - powers
+  - doc: 155
+    page: 53
+    quote: Used SPAC budget to directly establish improved physical access to Southborough's Public Safety Building
+    supports:
+    - decides
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: The record so far shows the Public Accessibility Committee working to make town services, buildings and programs
+    accessible under the Americans with Disabilities Act (ADA). It was formerly the ADA Committee. Its annual reports describe
+    the town's ADA self-assessment, plan reviews and access improvements.
+  focus:
+  - ADA self-assessment and transition plan
+  - Plan reviews for the Planning Board
+  - Parking and sidewalk rules
+  - Building and website access
+  pattern: It advises town boards and uses its own small budget. No meeting summaries are on record yet.
+  outcomes:
+  - date: '2023-12-31'
+    what: The committee used its budget to directly improve physical access to the Public Safety Building.
+    kind: completed
+    ref: doc:155:53
+  - date: '2022-12-31'
+    what: The committee funded a ReachDeck Toolbar add-on for the town website to help visually impaired users.
+    kind: completed
+    ref: doc:262:57
+  - date: '2021-12-31'
+    what: The committee won a $32,100 grant for the town's ADA self-evaluation and transition plan and presented a draft plan
+      to the Select Board.
+    kind: completed
+    ref: doc:258:53
+  - date: '2021-12-31'
+    what: A 2021 bylaw replaced the temporary committee with a permanent one.
+    kind: changed
+    ref: doc:258:53
+  good_to_know:
+  - Three of its eight seats are open on the Town Clerk roster of 2026-08-06.

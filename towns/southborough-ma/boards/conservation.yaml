@@ -1,0 +1,122 @@
+slug: conservation
+name: Conservation Commission
+area: open-space
+roster_names:
+- Conservation Commission
+meeting_boards:
+- conservation
+history: conservation-commission
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: standing
+  selection: appointed
+  appointed_by:
+  - select-board
+  seats: 7
+  term_years: null
+  basis: mgl
+  law: M.G.L. c. 131, § 40
+  established: null
+  charge: The Conservation Commission protects the town's natural resources. It manages the town's conservation properties.
+  powers: mixed
+  decides:
+  - permits for work in wetland resource areas
+  - stormwater and erosion control permits
+  recommends_to: []
+  ends: null
+  cites:
+  - doc: 154
+    page: 32
+    quote: The Commission is a seven-member volunteer board appointed by the Select Board.
+    supports:
+    - selection
+    - seats
+    - appointed_by
+  - doc: 154
+    page: 32
+    quote: the enforcement of the Massachusetts Wetlands Protection Act (M.G.L. Ch. 131, Sect. 40) and regulations
+    supports:
+    - law
+    - basis
+  - doc: 154
+    page: 32
+    quote: is the local authority responsible for the protection of Southborough’s natural resources
+    supports:
+    - charge
+  - doc: 154
+    page: 32
+    quote: The Commission manages the Town’s conservation properties, Community Garden, and oversees Conservation Restrictions
+      held by the Town
+    supports:
+    - charge
+  - doc: 154
+    page: 32
+    quote: If the Commission determines that a proposal meets the regulatory performance standards, a permit and special conditions
+      are issued
+    supports:
+    - powers
+    - decides
+  - doc: 890
+    page: 52
+    quote: The Conservation Commission shall be the permit granting authority for the issuance of a stormwater and erosion
+      control permit
+    supports:
+    - powers
+    - decides
+  - roster: Conservation Commission
+    supports:
+    - selection
+    - seats
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: The Conservation Commission reviews work near wetlands and water under state and town rules, and manages town conservation
+    land. Its recent meetings are mostly public hearings on development proposals, many of them continued, plus closing out
+    finished permits. It has also overseen the Breakneck Hill farm dump cleanup and its restoration planning.
+  focus:
+  - Wetlands permit hearings
+  - Costco at 21 Coslin Drive
+  - Apartments and townhomes at Southville Road and 250 Turnpike Road
+  - Breakneck Hill restoration
+  - Certificates of compliance
+  - Hearing continuance policy
+  pattern: It decides wetlands permits itself by issuing orders of conditions and certificates of compliance. Land acceptance
+    and borrowing questions go to the Select Board, and Town Meeting for some.
+  outcomes:
+  - date: '2026-12-10'
+    what: Voted 5-0 to accept a 6.2-acre land donation at 120 Turnpike Road, pending Town Counsel's review of a Phase I report.
+    kind: decided
+    ref: mi:1096:0
+  - date: '2026-11-19'
+    what: Voted to award a contract to BSC to prepare a bid-ready restoration plan for Breakneck Hill Farm.
+    kind: decided
+    ref: mi:13:5
+  - date: '2026-10-29'
+    what: Voted 4-0 to recommend a new member to the Select Board for appointment.
+    kind: recommended
+    ref: mi:11:3
+  - date: '2026-10-08'
+    what: Issued an Order of Conditions for a pool at 1 Overlook Drive, 4-0.
+    kind: decided
+    ref: mi:82:0
+  - date: '2026-09-17'
+    what: Voted 4-1 to ask the Select Board to rescind $100,000 less of the unused farm dump borrowing.
+    kind: recommended
+    ref: mi:72:0
+  - date: '2025-12-31'
+    what: Reported completing removal of solid waste and asbestos-containing materials from about one acre at Breakneck Hill.
+    kind: completed
+    ref: doc:160:33
+  - date: '2023-12-31'
+    what: Reported adopting an updated Stormwater and Erosion Control Bylaw at the March 2023 Annual Town Meeting.
+    kind: completed
+    ref: doc:155:31
+  - date: '2018-12-31'
+    what: Reported acquiring the Halloran parcel at 0 Rockpoint Road.
+    kind: completed
+    ref: doc:278:30
+  good_to_know:
+  - Several large hearings, including Costco, resume January 7, 2027.
+  - Members have discussed a policy to limit repeated continuances.

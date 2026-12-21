@@ -1,0 +1,111 @@
+slug: tricentennial-committee
+name: Tricentennial Committee
+area: community
+roster_names:
+- Tricentennial Committee
+meeting_boards:
+- tricentennial-committee
+history: null
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: ad_hoc
+  selection: appointed
+  appointed_by:
+  - select-board
+  seats: 9
+  term_years: 1
+  basis: select_board
+  law: null
+  established: Select Board charge approved April 10, 2023
+  charge: To research, evaluate, make recommendations, and coordinate Town-wide activities to commemorate the 300th anniversary
+    of the Town's incorporation in 2027. It also identifies funding needs and sources.
+  powers: mixed
+  decides:
+  - expenses paid from the $30,000 Town appropriation, approved by the Committee Chair subject to Committee approval
+  recommends_to: []
+  ends: null
+  cites:
+  - doc: 844
+    page: 1
+    quote: 'Approved by Select Board: April 10, 2023'
+    supports:
+    - established
+    - basis
+  - doc: 1072
+    page: 1
+    quote: 'Number of seats on committee: 9'
+    supports:
+    - seats
+  - doc: 1072
+    page: 1
+    quote: 'Term duration: Expire annually on June 30th'
+    supports:
+    - term_years
+  - doc: 1072
+    page: 1
+    quote: 'Appointed by: Select Board'
+    supports:
+    - appointed_by
+    - selection
+  - doc: 1072
+    page: 1
+    quote: To research, evaluate, make recommendations, and coordinate the Town-wide activities to commemorate the 300th Anniversary
+      of the incorporation of the Town of Southborough in 2027.
+    supports:
+    - charge
+  - doc: 1072
+    page: 1
+    quote: Identify potential sources of funding including but not limited to
+    supports:
+    - charge
+  - doc: 215
+    page: 46
+    quote: Expenditures will be approved by the Committee Chair [subject to approval by the Committee]
+    supports:
+    - decides
+  - roster: Tricentennial Committee
+    supports:
+    - selection
+    - seats
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: The Tricentennial Committee plans events for Southborough's 300th anniversary, starting with a January 1 kickoff.
+    It works on a drone show, a parade, a music festival, banners, bricks and a time capsule. It also tracks budgets and private
+    fundraising by the Friends of the Tricentennial.
+  focus:
+  - January 1 kickoff and drone show
+  - Event budgets and fundraising
+  - Time capsule
+  - Parade, muster and music festival
+  - Spending approval policy
+  pattern: It votes on its own event budgets and volunteer approvals. It asks the Select Board to approve locations and endorse
+    items such as the time capsule.
+  outcomes:
+  - date: '2026-12-16'
+    what: Voted unanimously to build a 2-by-2-by-4-foot wooden time capsule to be stored at the Harvard Depository in Southborough.
+    kind: decided
+    ref: mi:1606:0
+  - date: '2026-12-16'
+    what: Put off a formal vote on its purchasing expenditure policy to the January 13, 2027 meeting.
+    kind: referred
+    ref: mi:1606:2
+  - date: '2026-11-18'
+    what: Agreed in principle, with no formal vote, that the chair or vice chair approve payments within event budgets and
+      larger spending returns to the committee.
+    kind: changed
+    ref: mi:16:1
+  - date: '2026-09-16'
+    what: Approved two new volunteers, Amy Van Ness and Theresa Rickard, by a 5-0 vote.
+    kind: decided
+    ref: mi:71:2
+  - date: '2026-08-12'
+    what: Approved $10,456 for lighting the town for the Glow turn-on event by roll call.
+    kind: decided
+    ref: mi:465:0
+  good_to_know:
+  - The January 1, 2027 kickoff includes a history talk, family activities and an evening drone show.
+  - The roster lists open citizen-at-large seats.
+  - A brick fundraiser is running; orders were expected by mid-November.

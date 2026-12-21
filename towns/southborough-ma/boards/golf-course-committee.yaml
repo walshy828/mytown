@@ -1,0 +1,100 @@
+slug: golf-course-committee
+name: Golf Course Committee
+area: open-space
+roster_names:
+- Golf Course Committee
+meeting_boards:
+- golf-course-committee
+- golf-committee
+history: null
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: ad_hoc
+  selection: appointed
+  appointed_by: []
+  seats: 5
+  term_years: 1
+  basis: unknown
+  law: null
+  established: null
+  charge: Plans and requests improvements to the Southborough Golf Club, such as the irrigation system, following the improvement
+    plan in its report to the 2021 Master Plan.
+  powers: recommends
+  decides: []
+  recommends_to:
+  - town-meeting
+  ends: null
+  cites:
+  - roster: Golf Course Committee
+    supports:
+    - selection
+    - seats
+  - doc: 2438
+    page: 116
+    quote: Golf Course Committee AD HOC TERM LENGTH 1 yr
+    supports:
+    - kind
+    - term_years
+  - doc: 152
+    page: 8
+    quote: as requested by the Golf Course Committee for the purpose of recreation
+    supports:
+    - charge
+    - powers
+  - doc: 240
+    page: 79
+    quote: Make continued improvements to the golf course as outlined in the improvement plan provided in the Golf Course
+      Committees report
+    supports:
+    - charge
+  - doc: 152
+    page: 8
+    quote: To see if the Town will vote to appropriate $433,546 from the CPA Fund
+    supports:
+    - recommends_to
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: 'The Golf Course Committee oversees the town golf course: its irrigation project, Audubon International certification,
+    fencing and trees, and its revolving fund (a fund the course''s income pays into and the committee spends from). In late
+    2026 most of its time went to the irrigation design and the Special Town Meeting vote on Community Preservation money.
+    It approves smaller spending itself.'
+  focus:
+  - Irrigation project
+  - Audubon International certification
+  - Fence and tree project
+  - Revolving fund spending
+  - Stray golf balls on Hole 7
+  pattern: It decides small spending from the revolving fund itself. Larger items go to Town Meeting, the Community Preservation
+    Committee or the Town Administrator.
+  outcomes:
+  - date: '2026-12-15'
+    what: The committee unanimously approved $10,000 for building repair materials and $385.87 for marketing reimbursement.
+    kind: decided
+    ref: mi:1605:0
+  - date: '2026-12-01'
+    what: The committee agreed to form a subcommittee to coordinate with the DPW Director on irrigation planning.
+    kind: started
+    ref: mi:110:0
+  - date: '2026-11-10'
+    what: The committee voted unanimously to pay a 2026-27 Audubon International membership bill of about $950.
+    kind: decided
+    ref: mi:22:1
+  - date: '2026-11-10'
+    what: Town Meeting approved the irrigation project, with conditions to be met before Community Preservation money is released.
+    kind: referred
+    ref: mi:22:0
+  - date: '2026-10-13'
+    what: The committee approved $500 for Audubon dues and up to $4,500 from the golf course revolving fund for an Audubon
+      consultant.
+    kind: decided
+    ref: mi:85:0
+  - date: '2026-09-02'
+    what: The irrigation project was expected on the October 17, 2026 Special Town Meeting warrant.
+    kind: referred
+    ref: mi:476:0
+  good_to_know:
+  - Bid documents for the irrigation system are targeted for April 2027.
+  - The committee needs another member; it has an open seat.

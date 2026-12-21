@@ -4,7 +4,7 @@
  */
 import Link from "next/link";
 import {
-  Accessibility, ArrowRight, CalendarDays, TrendingUp, Milestone, BookOpen, SearchCheck, NotebookPen, Handshake, Tag, Megaphone, PartyPopper, Newspaper, Image, File, Circle, CircleHelp, Banknote, Bike, Briefcase, Building, Building2, Bus, Calculator, Check, CircleAlert,
+  Accessibility, Tv, Network, HandCoins, ArrowRight, CalendarDays, TrendingUp, Milestone, BookOpen, SearchCheck, NotebookPen, Handshake, Tag, Megaphone, PartyPopper, Newspaper, Image, File, Circle, CircleHelp, Banknote, Bike, Briefcase, Building, Building2, Bus, Calculator, Check, CircleAlert,
   CircleDashed, ClipboardList, Clock, Construction, ExternalLink, Droplet, Droplets, FileText, Files, Flag, Flame, Flower, Footprints,
   Gavel, GraduationCap, Hammer, HeartHandshake, HeartPulse, House, IdCard, Landmark, Library, ListChecks, type LucideIcon,
   Map, Medal, MessagesSquare, Minus, Monitor, MonitorPlay, Mountain, Palette, PawPrint, PiggyBank, Scale, School,
@@ -16,7 +16,7 @@ import { areaVisual, bodyIcon, bodySlugFromName, type IconName, parseVote, STATU
 const ICONS: Record<IconName, LucideIcon> = {
   Landmark, Rss, Vote, Gavel, Briefcase, Calculator, Hammer, School, Shield, Flame, Siren, PawPrint, Droplet, Truck, Building2,
   Library, Stamp, Banknote, ClipboardList, Map, Scale, Trees, Footprints, Mountain, Sprout, HeartPulse, HeartHandshake,
-  Users, Bike, Flag, House, Store, ScrollText, Flower, IdCard, Medal, Monitor, Palette, Bus, Accessibility, MonitorPlay,
+  Users, Bike, Flag, House, Store, ScrollText, Flower, IdCard, Medal, Monitor, Palette, Bus, Accessibility, MonitorPlay, Tv, Network, HandCoins,
   Building, CalendarDays, TrendingUp, Milestone, BookOpen, SearchCheck, NotebookPen, Handshake, Tag, Megaphone, PartyPopper, Newspaper, Image, File, Circle, CircleHelp, PiggyBank, GraduationCap, Construction, Droplets, ShieldPlus, TriangleAlert, Clock, Check, ArrowRight, Minus,
   CircleDashed, Target, CircleAlert, ListChecks, Files, FileText, Video, Sparkles, MessagesSquare, ChevronRight, ChevronDown, ExternalLink,
   LogIn, LogOut, PencilLine, EyeOff, Trash2, Undo2, UserCheck,

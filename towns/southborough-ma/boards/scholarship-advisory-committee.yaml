@@ -1,0 +1,54 @@
+slug: scholarship-advisory-committee
+name: Scholarship Advisory Committee
+area: schools
+roster_names:
+- Scholarship Advisory Committee
+meeting_boards:
+- scholarship-advisory-committee
+history: null
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: ad_hoc
+  selection: appointed
+  appointed_by: []
+  seats: 5
+  term_years: 3
+  basis: unknown
+  law: null
+  established: null
+  charge: Reviews the yearly scholarship applications and tracks the balances of the town's scholarship accounts. It also
+    looks for ways to raise money for them.
+  powers: advises
+  decides: []
+  recommends_to: []
+  ends: null
+  cites:
+  - roster: Scholarship Advisory Committee
+    supports:
+    - selection
+    - seats
+    - powers
+  - doc: 2438
+    page: 118
+    quote: Southborough Scholarship Advisory Committee AD HOC TERM LENGTH 3 yrs
+    supports:
+    - kind
+    - term_years
+  - doc: 2222
+    page: 1
+    quote: Lisa went over what the current balances were to prepare for this year's applications
+    supports:
+    - charge
+  - doc: 2222
+    page: 1
+    quote: The Committee reviewed the 2025 application and made timeline and content edits
+    supports:
+    - charge
+  - doc: 2222
+    page: 1
+    quote: Maria shared her thoughts on submitting an article to the Community Advocate to highlight the need
+    supports:
+    - charge
+profile: null

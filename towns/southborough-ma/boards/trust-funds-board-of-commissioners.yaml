@@ -1,0 +1,66 @@
+slug: trust-funds-board-of-commissioners
+name: Board of Commissioners of Trust Funds
+area: budget
+roster_names:
+- Board Of Commissioners of Trust Funds
+meeting_boards:
+- trust-funds-board-of-commissioners
+history: null
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: standing
+  selection: mixed
+  appointed_by: []
+  seats: 3
+  term_years: 3
+  basis: unknown
+  law: null
+  established: null
+  charge: Manages all trust funds given or bequeathed for the benefit of the Town or its inhabitants, unless the donor provides
+    otherwise. Sets an application policy and considers requests for disbursements from them.
+  powers: mixed
+  decides:
+  - Application policy for disbursements
+  - Hardship requests (direct assistance)
+  - Annual Community Fund contribution
+  - Holiday gift-card funding
+  recommends_to: []
+  ends: null
+  cites:
+  - doc: 160
+    page: 28
+    quote: consisting of three elected residents, plus the Town Treasurer as an ex-officio member
+    supports:
+    - seats
+    - selection
+  - doc: 160
+    page: 28
+    quote: Members are elected in the same manner as other town officers
+    supports:
+    - selection
+  - doc: 160
+    page: 28
+    quote: They are elected annually on a staggered basis for three year terms
+    supports:
+    - term_years
+  - doc: 160
+    page: 28
+    quote: has responsibility for the management of all trust funds given or bequeathed for the benefit of the
+    supports:
+    - charge
+  - doc: 160
+    page: 28
+    quote: The Board sets an application policy and meets to consider any requests for disbursements
+    supports:
+    - charge
+  - doc: 160
+    page: 28
+    quote: The Board provides funds to the Community Fund once per Fiscal Year
+    supports: []
+  - roster: Board Of Commissioners of Trust Funds
+    supports:
+    - selection
+    - seats
+profile: null

@@ -1,0 +1,82 @@
+slug: combined-school-committees
+name: Combined School Committees
+area: schools
+roster_names: []
+meeting_boards:
+- combined-school-committees
+history: null
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: joint
+  selection: null
+  appointed_by: []
+  seats: null
+  term_years: null
+  basis: unknown
+  law: null
+  established: null
+  charge: null
+  powers: unknown
+  decides: []
+  recommends_to: []
+  ends: null
+  cites: []
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: 'The Combined School Committees is the joint meeting of the Northborough, Southborough and regional school committees,
+    with Superintendency Union #3. They meet together on matters the districts share, such as the superintendent''s contract,
+    evaluation and goals, the school calendar, policies and the Vision 2032 strategic plan. Each committee votes separately,
+    and the record shows the vote by body.'
+  focus:
+  - Superintendent evaluation, salary and goals
+  - School calendar and religious holidays
+  - Shared policies, first and second readings
+  - Vision 2032 strategic plan
+  - FY28 budget priorities and capital plan
+  - Neary School plan for Southborough voters
+  pattern: The joint meeting hears updates and votes on shared matters, with each committee voting for itself. Policies are
+    first reviewed by joint policy subcommittees, and the Neary School plan is meant to go to Southborough voters.
+  outcomes:
+  - date: '2026-12-02'
+    what: The Southborough and regional committees voted to rescind policy K-100, Printed Materials; the Northborough result
+      is not clearly captured.
+    kind: decided
+    ref: mi:40:6
+  - date: '2026-09-16'
+    what: 'Superintendency Union #3 approved a $22,750 market correction to the superintendent''s base salary for 2026-27,
+      retroactive to July 1, 2026.'
+    kind: decided
+    ref: mi:661:1
+  - date: '2026-09-16'
+    what: The committees voted to present the superintendent's draft 2026-27 goals for feedback.
+    kind: decided
+    ref: mi:661:0
+  - date: '2026-09-16'
+    what: The committees approved FY26 and FY27 budget reports, revenue statements and line-item transfers, all unanimously.
+    kind: decided
+    ref: mi:661:9
+  - date: '2026-06-15'
+    what: The committees voted to raise the superintendent's salary by 3.5% for the 2026-27 school year.
+    kind: decided
+    ref: mi:662:9
+  - date: '2026-06-15'
+    what: The committees approved the 2025-26 evaluation of Superintendent Gregory L. Martineau.
+    kind: decided
+    ref: mi:662:8
+  - date: '2025-12-03'
+    what: The regional and Southborough committees approved 2026-2027 calendar Option 3; the Northborough committee tied 2-2
+      and its motion failed.
+    kind: decided
+    ref: mi:1346:0
+  - date: '2025-12-03'
+    what: All four bodies unanimously approved renewing the legal counsel contract with Kahn & Smagula LLC for July 1, 2026
+      to June 30, 2028.
+    kind: decided
+    ref: mi:1346:1
+  good_to_know:
+  - The next calendar decision is expected at the March 8, 2027 combined meeting, when the superintendent brings 2027-28 options.
+  - The superintendent's final evaluation is set for June 14, 2027.
+  - Votes by each committee are listed separately, and captions sometimes leave a tally unclear.

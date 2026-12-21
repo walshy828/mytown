@@ -1,0 +1,109 @@
+slug: cipc
+name: Capital Improvement & Planning Committee
+area: budget
+roster_names:
+- Capital Improvement & Planning Committee
+meeting_boards:
+- cipc
+- capital-planning-pre-town-presentation
+history: null
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: standing
+  selection: mixed
+  appointed_by:
+  - select-board
+  seats: 5
+  term_years: null
+  basis: bylaw
+  law: null
+  established: null
+  charge: Keeps a rolling ten-year capital plan across town government and advises Town Meeting on proposed capital spending.
+  powers: recommends
+  decides: []
+  recommends_to:
+  - town-meeting
+  ends: null
+  cites:
+  - roster: Capital Improvement & Planning Committee
+    supports:
+    - selection
+    - seats
+    - appointed_by
+  - doc: 258
+    page: 117
+    quote: The voting members shall be appointed by the Board of Selectmen.
+    supports:
+    - selection
+    - appointed_by
+  - doc: 258
+    page: 117
+    quote: The Town Administrator and Finance Director shall be appointed as ex-officio members
+    supports:
+    - selection
+  - doc: 699
+    page: 41
+    quote: which shall consist of five voting members and the two nonvoting ex-officio members identified below
+    supports:
+    - seats
+  - doc: 77
+    page: 104
+    quote: Chapter 9, Article XI Capital Improvement and Planning Committee
+    supports:
+    - basis
+  - doc: 262
+    page: 126
+    quote: this article establishes a committee that will be responsible for creating and maintaining a rolling ten-year Capital
+      Plan across all government entities
+    supports:
+    - charge
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: The Capital Improvement and Planning Committee reviews department requests for big purchases and projects, such
+    as trucks, school repairs and equipment. It ranks them and prepares a capital plan with its views for the Select Board
+    and the advisory body. The record so far shows it hearing requests in November 2026 and preparing its FY28 presentation
+    in December.
+  focus:
+  - FY28 capital requests from Public Works, police and schools
+  - Ranking requests as priority or lower priority
+  - Borrowing threshold and budget room
+  - Water projects and Neary School capital figures
+  - Draft capital policy
+  pattern: It ranks and recommends rather than funding anything itself. The Select Board and Town Meeting decide, and the
+    committee plans to vote on its warrant recommendation once the warrant content is known.
+  outcomes:
+  - date: '2026-12-07'
+    what: The committee voted 3-0 by roll call to approve its slide presentation to the Select Board and advisory body, with
+      the edits made at the meeting.
+    kind: decided
+    ref: mi:122:5
+  - date: '2026-12-07'
+    what: The committee said it would make no recommendation yet on the Neary School project and would show the figure as
+      to be determined.
+    kind: changed
+    ref: mi:122:7
+  - date: '2026-12-07'
+    what: The committee did not vote on the draft capital policy and kept it on the agenda for the next meeting.
+    kind: referred
+    ref: mi:122:9
+  - date: '2026-12-07'
+    what: The chair split requests into a general fund total of $1.662 million and two maintenance accounts that are in separate
+      Town Meeting articles.
+    kind: changed
+    ref: mi:122:1
+  - date: '2026-11-16'
+    what: The chair asked the Select Board to set the minimum project size for borrowing, now assumed $300,000, as requests
+      of about $2.2 million were weighed against a placeholder of about $1.2 million.
+    kind: referred
+    ref: mi:10:4
+  - date: '2026-11-02'
+    what: The committee began hearing FY28 requests, starting with four Public Works truck and equipment requests.
+    kind: started
+    ref: mi:27:0
+  good_to_know:
+  - Water projects are paid by water customers, not taxes, according to the 2026-11-02 summary.
+  - Members marked each request as priority, priority with discussion, or low priority; the committee did not vote on those
+    groups.

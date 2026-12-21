@@ -1,0 +1,120 @@
+slug: zba
+name: Zoning Board of Appeals
+area: development
+roster_names:
+- Zoning Board Of Appeals
+meeting_boards:
+- zba
+history: zoning-board-of-appeals
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: standing
+  selection: appointed
+  appointed_by:
+  - select-board
+  seats: 5
+  term_years: 5
+  basis: mgl
+  law: MGL c. 40A
+  established: null
+  charge: Hears appeals of zoning decisions, variance requests and special permit requests under MGL c. 40A and the town zoning
+    bylaw. Also hears comprehensive permit applications for affordable housing under MGL c. 40B.
+  powers: decides
+  decides:
+  - Appeals of zoning decisions
+  - Variances
+  - Special permits
+  - Comprehensive permits for affordable housing (MGL c. 40B)
+  recommends_to: []
+  ends: null
+  cites:
+  - doc: 154
+    page: 68
+    quote: consists of five members and two alternate members
+    supports:
+    - seats
+  - doc: 154
+    page: 68
+    quote: appointed by the Select Board, who serve for staggered five-year terms
+    supports:
+    - appointed_by
+    - term_years
+  - doc: 154
+    page: 68
+    quote: Variances as governed by MGL c. 40A and Chapter 174 of the Town of Southborough Bylaws
+    supports:
+    - law
+    - basis
+  - doc: 154
+    page: 68
+    quote: Comprehensive Permits as governed by MGL c. 40B
+    supports:
+    - charge
+  - doc: 292
+    page: 58
+    quote: established through State law (MGL Chapter 40A)
+    supports:
+    - basis
+  - doc: 292
+    page: 58
+    quote: Appeals of Decisions of the Building Inspector/Zoning Officer
+    supports:
+    - charge
+  - roster: Zoning Board Of Appeals
+    supports:
+    - selection
+    - seats
+    - appointed_by
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: The Zoning Board of Appeals hears variances, special permits, appeals of zoning decisions and comprehensive permits
+    for affordable housing. Recent meetings also covered drafting zoning bylaw changes, including the two-family home article
+    and updates to match the state zoning law. Its caseload in 2025 was its busiest since 2008, according to its annual report.
+  focus:
+  - Variances and special permits
+  - Zoning bylaw updates to match state law
+  - Two-family dwelling article
+  - 55-plus housing cap
+  - 250 Turnpike Road comprehensive permit
+  - Meeting schedule and budget
+  pattern: It decides variances, special permits and comprehensive permits itself. Its proposed bylaw changes go to the Planning
+    Board for hearing and then to Town Meeting.
+  outcomes:
+  - date: '2026-12-16'
+    what: Approved a variance for a shed within the side setback at 25 Walnut Drive, 5-0.
+    kind: decided
+    ref: mi:1192:0
+  - date: '2026-10-21'
+    what: Voted 5-0 to allow the Historical Society to withdraw its appeal for 40-42 Central Street without prejudice.
+    kind: decided
+    ref: mi:34:2
+  - date: '2026-10-07'
+    what: Voted 5-0 to bring the two-family dwelling article to Special Town Meeting as drafted.
+    kind: recommended
+    ref: mi:81:0
+  - date: '2026-09-16'
+    what: Voted 5-0 to grant a frontage variance for a landlocked lot off Northboro Road.
+    kind: decided
+    ref: mi:70:0
+  - date: '2026-09-16'
+    what: Approved final wording of the two-family dwelling bylaw article, 5-0.
+    kind: decided
+    ref: mi:70:1
+  - date: '2025-12-31'
+    what: Reported revising its Comprehensive Permit Rules and Regulations in January 2025.
+    kind: changed
+    ref: doc:160:70
+  - date: '2024-12-31'
+    what: Reported granting a comprehensive permit for a 60-unit apartment building at 120 Turnpike Road.
+    kind: decided
+    ref: doc:154:68
+  - date: '2023-12-31'
+    what: Reported adopting revised policies and procedures on March 22, 2023.
+    kind: changed
+    ref: doc:155:65
+  good_to_know:
+  - The next filing deadline noted in the record is December 1, 2026 for the January 20, 2027 meeting.
+  - A final ZBA vote on the state-law zoning updates is planned for January 20, 2027.

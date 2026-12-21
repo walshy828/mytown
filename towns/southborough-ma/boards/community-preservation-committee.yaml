@@ -1,0 +1,118 @@
+slug: community-preservation-committee
+name: Community Preservation Committee
+area: open-space
+roster_names:
+- Community Preservation Committee
+meeting_boards:
+- community-preservation-committee
+history: community-preservation-committee
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: standing
+  selection: appointed
+  appointed_by:
+  - historical-commission
+  - housing-authority
+  - conservation
+  - planning-board
+  - recreation-commission
+  - open-space-preservation-commission
+  seats: 9
+  term_years: 3
+  basis: bylaw
+  law: M.G.L. c. 44B
+  established: null
+  charge: The committee recommends how to spend Community Preservation Act (CPA) money. Town Meeting votes on its recommended
+    appropriations.
+  powers: recommends
+  decides: []
+  recommends_to:
+  - town-meeting
+  ends: null
+  cites:
+  - doc: 154
+    page: 132
+    quote: amend Chapter 9 of the code of the Town of Southborough, entitled Committees, by amending Article IV, Section 9-16
+      Establishment (A)
+    supports:
+    - basis
+  - doc: 698
+    page: 13
+    quote: consisting of nine voting members pursuant to the Massachusetts General Laws, Chapter 44B
+    supports:
+    - law
+    - seats
+    - basis
+  - doc: 698
+    page: 13
+    quote: (1) One member of the Historical Commission as designated by a majority vote of the Commission for an initial term
+      of three years and thereafter for a term of three years.
+    supports:
+    - term_years
+  - doc: 154
+    page: 31
+    quote: Conservation Commission, Planning Board, Recreation Commission, Open Space Preservation Commission, and Southborough
+      Housing Opportunity Partnership Committee the appointing authorities for their respective CPC representatives
+    supports:
+    - appointed_by
+  - doc: 154
+    page: 31
+    quote: The March 2024 Annual Town Meeting voted to approve our recommended appropriations from the Community Preservation
+      Act (CPA) fund
+    supports:
+    - charge
+    - powers
+  - roster: Community Preservation Committee
+    supports:
+    - selection
+    - seats
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: The Community Preservation Committee recommends how to spend Community Preservation Act money, raised locally with
+    a state match, on historic preservation, open space, recreation and housing. It reviews applications and backs articles
+    for Town Meeting. Recent work covers the golf course irrigation, the Peninsula Trail footbridge and early 2027 requests.
+  focus:
+  - Peninsula Trail footbridge
+  - Golf course irrigation
+  - Fay Park dog park and splash pad
+  - Affordable Housing Trust request
+  - Water tower restoration
+  - Project signs and grant requirements
+  pattern: It votes to support or not support applications and sends them to Town Meeting, which decides the funding. The
+    Select Board and Advisory Committee also give recommendations.
+  outcomes:
+  - date: '2026-12-17'
+    what: Began drafting formal requirement letters for the approved golf course irrigation and Peninsula Trail projects after
+      confusion over bidding and invoicing.
+    kind: started
+    ref: mi:1609:1
+  - date: '2026-10-17'
+    what: Backed Special Town Meeting Article 4, adding $217,318 from the Community Preservation Fund for the Peninsula Trail
+      footbridge, by a 6-0 roll call vote.
+    kind: recommended
+    ref: mi:87:1
+  - date: '2026-10-17'
+    what: Backed Article 3 as written, adding $433,546 for golf course irrigation, by a 6-0 roll call vote.
+    kind: recommended
+    ref: mi:87:0
+  - date: '2026-10-08'
+    what: Voted 3-2 to bring the footbridge request to the October 17 Special Town Meeting as written, without a scaled-down
+      amendment.
+    kind: recommended
+    ref: mi:83:0
+  - date: '2026-09-14'
+    what: Approved a Town Meeting article adding $217,318 for the Peninsula Trail footbridge, for a total of $428,550, by
+      a 5-0 vote.
+    kind: recommended
+    ref: mi:66:0
+  - date: '2025-12-31'
+    what: Finalized the CPA Application Handbook to guide future applications.
+    kind: completed
+    ref: doc:160:32
+  good_to_know:
+  - The committee set meetings for December 17, January 13, January 28, February 4 and February 9, leading to a vote on Town
+    Meeting articles.
+  - The roster lists open seats for the Conservation Commission, Open Space Preservation and a citizen-at-large.

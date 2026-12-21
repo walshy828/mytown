@@ -1,0 +1,92 @@
+slug: town-clerk
+name: Town Clerk
+area: government
+roster_names:
+- Town Clerk
+meeting_boards: []
+history: town-clerk
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: office
+  selection: elected
+  appointed_by: []
+  seats: 1
+  term_years: null
+  basis: unknown
+  law: null
+  established: null
+  charge: Records the town's births, deaths and marriage intentions, keeps the registered voter count, and runs the town's
+    elections.
+  powers: manages
+  decides: []
+  recommends_to: []
+  ends: null
+  cites:
+  - doc: 154
+    page: 81
+    quote: The deaths of 50 Southborough residents were recorded in 2024.
+    supports:
+    - charge
+  - doc: 160
+    page: 83
+    quote: 104 children were born in Southborough in 2025.
+    supports:
+    - charge
+  - doc: 160
+    page: 83
+    quote: There were 7,724 registered voters as of 12/31/2025
+    supports:
+    - charge
+  - doc: 154
+    page: 81
+    quote: The 4 elections held in 2024 were the 3/5/24 Presidential Primary, the 5/14/24 Annual Town Election
+    supports:
+    - charge
+  - roster: Town Clerk
+    supports:
+    - selection
+    - seats
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: The Town Clerk's office keeps vital records, runs dog licensing, and manages elections and Town Meetings. It also
+    stores and posts board and committee minutes. The record so far comes from annual reports, since no meetings have been
+    summarized.
+  focus:
+  - Running elections and early voting
+  - Town Meeting check-in and records
+  - Vital records and dog licenses
+  - Qualifying elected and appointed officials
+  - Posting board and committee minutes
+  pattern: This is an office rather than a board that votes. It runs the process and publishes results, and voters and Town
+    Meeting make the decisions.
+  outcomes:
+  - date: '2024-12-31'
+    what: 'The office ran four elections in 2024: the presidential primary, the annual town election, the state primary and
+      the state election.'
+    kind: completed
+    ref: doc:154:81
+  - date: '2022-12-31'
+    what: The 2022 Annual Town Meeting was held for the first time in the Algonquin Regional High School auditorium.
+    kind: changed
+    ref: doc:262:82
+  - date: '2017-12-31'
+    what: The office started electronic check-in for Town Meetings and moved voting from three locations to the Trottier Middle
+      School gymnasium.
+    kind: changed
+    ref: doc:279:63
+  - date: '2016-12-31'
+    what: The office ran state-mandated early voting for the first time in the November 2016 election and took on the storing
+      and posting of all board and committee minutes.
+    kind: started
+    ref: doc:280:76
+  - date: '2015-12-31'
+    what: Town Meeting passed Article 23 adding Article VI to Chapter 9 of the town bylaws, which requires the Town Clerk
+      to qualify officials within 15 days; the Attorney General approved it on June 15, 2015.
+    kind: decided
+    ref: doc:288:79
+  good_to_know:
+  - The Town Clerk roster of 2026-08-06 lists James Hegarty as Town Clerk, term ends 2029-05-08.
+  - The Town Clerk's FY2026 budget is recommended at $289,235, according to the 2025 annual report.

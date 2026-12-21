@@ -1,0 +1,57 @@
+slug: metrowest-regional-collaborative
+name: MetroWest Regional Collaborative
+area: development
+roster_names:
+- Metrowest Regional Collaborative
+meeting_boards: []
+history: null
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: regional
+  selection: appointed
+  appointed_by:
+  - planning-board
+  - select-board
+  seats: 2
+  term_years: 1
+  basis: intermunicipal
+  law: null
+  established: null
+  charge: The MetroWest Regional Collaborative is a subregion of MAPC made up of a Select Board member and a Planning Board
+    member from each town. It works on inter-local policy and problem solving on land use, governance, transportation and
+    municipal services. Southborough has one Planning Board seat and one Select Board seat.
+  powers: advises
+  decides: []
+  recommends_to: []
+  ends: null
+  cites:
+  - roster: Metrowest Regional Collaborative
+    supports:
+    - selection
+    - seats
+    - appointed_by
+  - doc: 2438
+    page: 117
+    quote: MWRC TERM LENGTH 1 yr
+    supports:
+    - term_years
+  - doc: 240
+    page: 48
+    quote: The MWRC is a subregion of MAPC serving the Metro West region of greater Boston. The collaborative is made up of
+      a Select Board member and Planning Board member from each of the towns in the subregion
+    supports:
+    - basis
+    - charge
+  - doc: 240
+    page: 48
+    quote: The group facilitates inter-local collaborative policy development, planning and problem solving
+    supports:
+    - charge
+  - doc: 240
+    page: 48
+    quote: The MWRC scope includes policies relative to land use, municipal governance, transportation
+    supports:
+    - charge
+profile: null

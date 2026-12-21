@@ -25,6 +25,7 @@ const REFERENCE_GROUPS = [
   ] },
   { heading: "Government", items: [
     { href: "/government", label: "Boards and who's who", note: "How the town is run and who decides what" },
+    { href: "/boards", label: "Boards and committees", note: "Every board: its charge, members, meetings and what it has done" },
     { href: "/who-serves", label: "Who serves", note: "Board members, term ends and open seats" },
     { href: "/involved", label: "Get involved", note: "Open seats, public comment and ways to help" },
     { href: "/learn", label: "Learn the terms", note: "Levy, free cash, 40B and more" },

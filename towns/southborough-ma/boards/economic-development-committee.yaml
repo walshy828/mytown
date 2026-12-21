@@ -1,0 +1,86 @@
+slug: economic-development-committee
+name: Economic Development Committee
+area: development
+roster_names:
+- Economic Development Committee
+meeting_boards: []
+history: economic-development-committee
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: standing
+  selection: appointed
+  appointed_by: []
+  seats: 5
+  term_years: null
+  basis: select_board
+  law: null
+  established: '2013'
+  charge: The committee works to grow the commercial and industrial tax base so the real estate tax burden on residents stays
+    lower, while keeping Southborough's character.
+  powers: advises
+  decides: []
+  recommends_to: []
+  ends: null
+  cites:
+  - doc: 288
+    page: 43
+    quote: Board of Selectmen established the Economic Development Committee (EDC) in 2013
+    supports:
+    - basis
+    - established
+  - doc: 154
+    page: 39
+    quote: to stabilize the real estate tax burden on town residents by encouraging the growth of the commercial and industrial
+      tax base while also preserving the character and charm of Southborough
+    supports:
+    - charge
+  - doc: 154
+    page: 39
+    quote: The EDC’s mission remains true to that goal
+    supports:
+    - powers
+  - roster: Economic Development Committee
+    supports:
+    - selection
+    - seats
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: The Economic Development Committee works to grow the commercial and industrial tax base so that homes carry less
+    of the tax load. Its work has centered on the downtown district, Route 9 wastewater and zoning studies, and outreach to
+    businesses. The record so far comes from annual reports, since no meetings have been summarized.
+  focus:
+  - Downtown Initiative and downtown zoning
+  - Route 9 wastewater and zoning studies
+  - Business outreach and directories
+  - State grants
+  - Economic Development Coordinator position
+  pattern: It studies, advocates and recommends. Town Meeting makes the decisions on zoning and staffing that come out of
+    its work.
+  outcomes:
+  - date: '2024-12-31'
+    what: The committee helped pass Article 14 at the September 30, 2024 fall Town Meeting to create a full-time Economic
+      Development Coordinator position.
+    kind: completed
+    ref: doc:154:39
+  - date: '2023-12-31'
+    what: A Route 9 wastewater feasibility analysis by Weston & Sampson, funded by a state grant, was produced in July 2023.
+    kind: completed
+    ref: doc:155:38
+  - date: '2021-12-31'
+    what: The Downtown District zoning bylaw and map were approved at the November 1, 2021 Special Town Meeting.
+    kind: completed
+    ref: doc:258:40
+  - date: '2017-12-31'
+    what: Town Meeting made the committee a permanent standing committee on April 27, 2017.
+    kind: changed
+    ref: doc:279:34
+  - date: '2015-12-31'
+    what: The committee hired a part-time Economic Development Coordinator in July 2015.
+    kind: started
+    ref: doc:288:43
+  good_to_know:
+  - The Board of Selectmen set the committee up in 2013, according to the 2015 report.
+  - The Town Clerk roster of 2026-08-06 shows three open seats out of five.

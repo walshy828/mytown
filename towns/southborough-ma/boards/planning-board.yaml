@@ -1,0 +1,115 @@
+slug: planning-board
+name: Planning Board
+area: development
+roster_names:
+- Planning Board
+meeting_boards:
+- planning-board
+history: planning-board
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: standing
+  selection: elected
+  appointed_by: []
+  seats: 5
+  term_years: 5
+  basis: unknown
+  law: null
+  established: null
+  charge: Reviews applications for permits, subdivisions and site plans, and holds public hearings on zoning bylaw changes
+    for Town Meeting. It also guides growth under the Master Plan.
+  powers: mixed
+  decides:
+  - Permit, subdivision and site plan applications it reviews and acts on
+  recommends_to:
+  - town-meeting
+  ends: null
+  cites:
+  - roster: Planning Board
+    supports:
+    - selection
+    - seats
+  - doc: 154
+    page: 64
+    quote: The Southborough Planning Board consists of five members, elected for five-year staggered terms
+    supports:
+    - selection
+    - seats
+    - term_years
+  - doc: 154
+    page: 64
+    quote: The Planning Board reviews applications for permits, subdivisions, and site plan approval as required by state
+      law
+    supports:
+    - charge
+  - doc: 154
+    page: 64
+    quote: The Board holds public hearings for proposed changes and additions to zoning bylaws for Town Meeting approval
+    supports:
+    - charge
+    - recommends_to
+  - doc: 154
+    page: 64
+    quote: In consideration of the Town's Master Plan, the Planning Board guides the community's future growth and development
+    supports:
+    - charge
+  - doc: 292
+    page: 56
+    quote: The Planning Board approved a 15 unit age restricted
+    supports:
+    - decides
+profile:
+  by: agent
+  as_of: '2026-12-21'
+  summary: The Planning Board reviews subdivisions, site plans and special permits, and holds public hearings on zoning changes
+    headed to Town Meeting. Lately much of its time has gone to the Costco applications on Route 9, the 0 Southville Road
+    apartments and zoning articles for the spring Annual Town Meeting. It also endorses lot-division plans that do not need
+    full subdivision review.
+  focus:
+  - Costco site plan and special permit hearings
+  - 0 Southville Road apartments
+  - Zoning changes for Town Meeting
+  - Two-family and 55-plus housing bylaws
+  - Occupancy permits and landscaping
+  - Scenic road tree removals
+  pattern: It decides site plans, special permits and lot-division plans itself. For zoning bylaw changes it holds the hearing
+    and reports to Town Meeting, which votes.
+  outcomes:
+  - date: '2026-12-14'
+    what: Endorsed an Approval Not Required plan that creates three lots from two parcels at 250 Turnpike Road and 0 Parkerville
+      Road, 4-0.
+    kind: decided
+    ref: mi:630:5
+  - date: '2026-11-16'
+    what: Continued the Costco hearing to December 14 and extended its decision deadline to December 18, 2026.
+    kind: changed
+    ref: mi:21:3
+  - date: '2026-11-02'
+    what: Accepted Fay School's as-built and landscape mitigation plans and recommended a full occupancy permit.
+    kind: recommended
+    ref: mi:26:4
+  - date: '2026-10-17'
+    what: Voted 3-0 to support the two-family home zoning change (Article 2) if the minimum-lot-size wording is removed.
+    kind: recommended
+    ref: mi:89:0
+  - date: '2025-12-31'
+    what: Reported that the state approved the town's MBTA Communities compliance application on April 18, 2025.
+    kind: completed
+    ref: doc:160:66
+  - date: '2025-12-31'
+    what: Reported that the updated accessory dwelling unit bylaw passed at Special Town Meeting on October 27, 2025.
+    kind: completed
+    ref: doc:160:66
+  - date: '2024-12-31'
+    what: Reported that the MBTA Communities overlay districts passed at Special Town Meeting on September 30, 2024.
+    kind: completed
+    ref: doc:154:64
+  - date: '2022-12-31'
+    what: Reported completing the Master Plan update, printed and distributed to town departments and boards.
+    kind: completed
+    ref: doc:262:66
+  good_to_know:
+  - Costco hearings continue January 4, 2027 and the 55-plus housing hearing continues January 25, 2027.
+  - Up to four Planning Board hearings on zoning articles are expected before the spring Annual Town Meeting.

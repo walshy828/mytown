@@ -1,0 +1,37 @@
+slug: taxation-aid-committee
+name: Taxation Aid Committee
+area: budget
+roster_names:
+- Taxation Aid Committee
+meeting_boards:
+- taxation-aid-committee
+history: null
+parent: null
+charter:
+  by: agent
+  as_of: '2026-12-21'
+  kind: ad_hoc
+  selection: mixed
+  appointed_by: []
+  seats: 6
+  term_years: 1
+  basis: unknown
+  law: null
+  established: null
+  charge: null
+  powers: unknown
+  decides: []
+  recommends_to: []
+  ends: null
+  cites:
+  - doc: 262
+    page: 17
+    quote: TAXATION AID COMMITTEE (AD HOC)- 1 year
+    supports:
+    - term_years
+    - kind
+  - roster: Taxation Aid Committee
+    supports:
+    - selection
+    - seats
+profile: null
