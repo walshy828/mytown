@@ -8,6 +8,7 @@ import { nextStep, shortDecider } from "@/components/topic-bits";
 import { AreaMark, BodyIcon, BodyName, GoalTag, Icon, StatusPill, VoteDots } from "@/components/visual";
 import { StanceGridView, StoryChapters, StoryDrivers, StoryIssues, StoryLatestList } from "@/components/topic-story";
 import { newerThanStory } from "@/lib/story";
+import { meetingsAfter, WrittenNote } from "@/components/written-note";
 import { byDocument, ENTRY_KIND, type EntryStep, isMilestone, latestEntries, numberThreads, stepFor } from "@/lib/topic-story";
 import type { IconName } from "@/lib/visual";
 import { Badge, CATEGORY, fmtDate, Loading, Section, usd } from "@/components/ui";
@@ -288,6 +289,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
             <>
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">The latest</p>
               <StoryLatestList story={story} newer={newer} />
+              <WrittenNote what="This story" date={story.written_at} since={meetingsAfter(t.items, story.written_at)} href="#timeline" className="mt-3" />
               <StoryDrivers story={story} />
               <p className="mt-4 flex flex-wrap gap-x-4 text-sm">
                 {story.issues.length > 0 && <a href="#decided" className="text-[var(--brand)] hover:underline">What&apos;s being decided →</a>}
@@ -313,9 +315,8 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
                   </li>
                 ))}
               </ul>
-              {latest.entries.some((e) => e.fresh) && (
-                <p className="mt-4 text-xs text-stone-500">&ldquo;New&rdquo; marks meetings since this page&apos;s summary was last written; the sections below don&apos;t include them yet.</p>
-              )}
+              <WrittenNote what="This page's summary" date={t.topic?.dossier_at} since={meetingsAfter(t.items, t.topic?.dossier_at)}
+                href="#timeline" className="mt-4" />
               <a href="#timeline" className="mt-3 inline-block text-sm text-[var(--brand)] hover:underline">How we got here →</a>
             </>
           ) : <About data={data} brief={t.topic?.brief ?? null} ctx={ctx} research={research} />}
@@ -403,7 +404,10 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
               <p className="mt-1 text-sm text-stone-700">{data.who_decides}</p>
             </div>
           )}
-          {roadmap ? <RoadmapView steps={path} round={roadmap.round} off={offRoadmap(roadmap, t.items)} research={research} /> : <>
+          {roadmap ? <>
+            <RoadmapView steps={path} round={roadmap.round} off={offRoadmap(roadmap, t.items)} research={research} />
+            <WrittenNote what="These stages" date={roadmap.written_at} since={meetingsAfter(t.items, roadmap.written_at)} href="#timeline" className="mt-4" />
+          </> : <>
           <p className="-mt-1 mb-3 text-sm text-stone-500">Steps already taken and the ones ahead, from meeting records.</p>
           {!research && done.length > shownDone.length && (
             <More count={done.length - shownDone.length} noun={done.length - shownDone.length === 1 ? "earlier step" : "earlier steps"} className="-mt-1 mb-4">

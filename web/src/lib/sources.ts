@@ -48,6 +48,7 @@ export const ENRICH_STEPS: { id: string; label: string; note: string; nightly: b
   { id: "summaries", label: "Meeting summaries", note: "Summarize meetings whose agenda, minutes or transcript changed", nightly: true, ai: true },
   { id: "headlines", label: "Meeting headlines", note: "Write a short newspaper headline for summarized meetings that have none, from the stored summary", nightly: true, ai: true },
   { id: "previews", label: "Meeting previews", note: "Read the agenda and packet of meetings in the next two weeks, item by item, for the meeting page's prep view", nightly: true, ai: true },
+  { id: "agenda-links", label: "Agenda links", note: "Link newly posted agendas to topics by their wording and search terms, so topic pages show what's coming up before any preview is written (no AI)", nightly: true, ai: false },
   { id: "projects", label: "Development projects", note: "Find addresses and permits in Planning, ZBA and ConCom records and queue new project topics (no AI)", nightly: true, ai: false },
   { id: "match", label: "Topic matching", note: "Index new documents and match them against every topic's search terms (no AI). Run this after adding search terms to a topic", nightly: true, ai: false },
   { id: "judge", label: "Judge matches", note: "Decide whether matched passages are really about their topic (up to 300 passages a run)", nightly: false, ai: true },
@@ -55,6 +56,7 @@ export const ENRICH_STEPS: { id: string; label: string; note: string; nightly: b
   { id: "radar", label: "Under the radar picks", note: "Choose this week's high-stakes, low-attention cards for Home (no AI)", nightly: true, ai: false },
   { id: "school-five", label: "Each school's Five", note: "Rebuild this week's Five for every school from the newsletters (no AI)", nightly: true, ai: false },
   { id: "budget", label: "AI work budget", note: "Count what every AI pass has waiting and its token cost (no AI, about half a minute)", nightly: true, ai: false },
+  { id: "freshness", label: "What's behind", note: "List AI-written sections that are behind the record and alert when a Five topic's page is a week behind (no AI)", nightly: true, ai: false },
 ];
 
 export const kindLabel = (k: RunKind) => KINDS.find((x) => x.key === k)?.label ?? k;

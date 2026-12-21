@@ -3,7 +3,7 @@ import { q, TOWN } from "./db";
 import { getCatalogProgress, getOcrQueue } from "./catalog";
 
 /** The steps the worker runs nightly by default (worker/towndigest/enrich.py NIGHTLY); keep in step. */
-export const NIGHTLY_DEFAULT = ["summaries", "headlines", "previews", "projects", "match", "rank", "radar", "school-five", "budget"];
+export const NIGHTLY_DEFAULT = ["roles", "summaries", "headlines", "previews", "agenda-links", "projects", "match", "rank", "radar", "school-five", "budget", "freshness"];
 
 type RunRow = { id: number; started_at: string; finished_at: string | null; status: string; err: number; counts: Record<string, number> | null };
 

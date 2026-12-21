@@ -2,7 +2,8 @@
  * Where else a topic is moving: every board's meetings and documents that touch it, in three kinds
  * (docs/meeting-page-design.md, "Connections"):
  *   discussed  an item in a meeting summary (it came up and was talked about or decided)
- *   agenda     an item on an upcoming meeting's agenda (meeting previews), not yet held or summarized
+ *   agenda     an item on an upcoming meeting's agenda (meeting previews; before a preview, the agenda lines that
+ *              agenda_links.py tied to the topic by rule), not yet held or summarized
  *   mentioned  a passage in a document or packet that refers to it (sweep / card evidence)
  * Used by the meeting page (Elsewhere line, Connections grid) and the topic page (Coming up on agendas).
  */
@@ -44,7 +45,17 @@ export async function getTopicActivity(topicIds: string[], from: string, to: str
         CROSS JOIN LATERAL jsonb_array_elements(p.preview->'items') WITH ORDINALITY AS x(it, n)
          JOIN ids ON ids.alias = it->>'topic_id'
         WHERE p.town_slug=$1 AND m.meeting_date BETWEEN $3::date AND $4::date AND m.id IS DISTINCT FROM $5::int
-          AND m.status <> 'canceled' AND NOT EXISTS (SELECT 1 FROM meeting_summaries s WHERE s.meeting_id=m.id)),
+          AND m.status <> 'canceled' AND NOT EXISTS (SELECT 1 FROM meeting_summaries s WHERE s.meeting_id=m.id)
+       UNION ALL
+       -- posted agendas linked by rule (worker agenda_links.py), until the meeting has a preview or a summary
+       SELECT DISTINCT ON (ids.topic_id, m.id) ids.topic_id, 'agenda', b.name, to_char(m.meeting_date,'YYYY-MM-DD'), m.id,
+              '/meetings/' || m.id || '#agenda', al.line, NULL::bigint, NULL::int, NULL::text
+         FROM agenda_links al JOIN ids ON ids.alias = al.topic_id
+         JOIN meetings m ON m.id=al.meeting_id JOIN boards b ON b.id=m.board_id
+        WHERE al.town_slug=$1 AND m.meeting_date BETWEEN $3::date AND $4::date AND m.id IS DISTINCT FROM $5::int
+          AND m.status <> 'canceled'
+          AND NOT EXISTS (SELECT 1 FROM meeting_previews p WHERE p.meeting_id=m.id)
+          AND NOT EXISTS (SELECT 1 FROM meeting_summaries s WHERE s.meeting_id=m.id)),
      mentioned (topic_id, kind, board, date, meeting_id, href, title, document_id, page, quote) AS (
        SELECT DISTINCT ON (ids.topic_id, coalesce(tm.meeting_id::text, tm.document_id::text))
               ids.topic_id, 'mentioned', coalesce(b.name, ${boardLabelSql("tm.board")}, 'Town documents'),

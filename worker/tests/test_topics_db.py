@@ -55,6 +55,29 @@ def test_summary_items_become_evidence_and_topics(settings):  # noqa: F811
         assert conn.execute("SELECT count(*) AS n FROM topic_mentions").fetchone()["n"] == 1
 
 
+def test_resummary_keeps_evidence_dates_unless_it_changed(settings):  # noqa: F811
+    """A re-summary that says the same thing (even renumbered) is not new evidence; a changed item is."""
+    with db.connect(settings.database_url) as conn:
+        town = _town(conn)
+        mid = _seed(conn, town.slug)
+        store_summary(conn, mid, town.slug, MeetingSummary.model_validate(meeting_summary()),
+                      source="test", provider="fake", model=None, input_hash="h")
+        conn.execute("UPDATE topic_mentions SET created_at = now() - interval '30 days' WHERE meeting_id=%s", (mid,))
+        first = conn.execute("SELECT created_at FROM topic_mentions WHERE meeting_id=%s", (mid,)).fetchone()["created_at"]
+
+        s = meeting_summary()      # same item, now second after a new untagged one
+        s["items"].insert(0, {**s["items"][0], "title": "Minutes", "topic_id": "", "topic": ""})
+        store_summary(conn, mid, town.slug, MeetingSummary.model_validate(s),
+                      source="test", provider="fake", model=None, input_hash="h2")
+        m = conn.execute("SELECT ref, created_at FROM topic_mentions WHERE meeting_id=%s", (mid,)).fetchall()
+        assert [(r["ref"], r["created_at"]) for r in m] == [(f"mi:{mid}:1", first)]
+
+        s["items"][1]["amounts"][0]["amount_usd"] = 3100000     # a new figure: that is new evidence
+        store_summary(conn, mid, town.slug, MeetingSummary.model_validate(s),
+                      source="test", provider="fake", model=None, input_hash="h3")
+        assert conn.execute("SELECT created_at FROM topic_mentions WHERE meeting_id=%s", (mid,)).fetchone()["created_at"] > first
+
+
 def test_card_ids_go_to_review_and_merge(settings):  # noqa: F811
     with db.connect(settings.database_url) as conn:
         town = _town(conn)

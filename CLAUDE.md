@@ -166,6 +166,15 @@ render time from today, the linked items and `next_deadline` (`roadmapPath` in `
 rail and "What happens next" agree. The topic page's rail links to `#stage-N` cards; Home's dots link there too. Topics
 without a roadmap fall back to `decisionPath` (steps read off meeting items). `by = 'human'` roadmaps are never overwritten.
 
+## Freshness: links live, writing on a schedule
+
+Design: [docs/freshness-and-connections-design.md](docs/freshness-and-connections-design.md). Lists on pages are live; AI-written
+blocks show "written <date> · N meetings since" (`components/written-note.tsx`). `topics.sync_meeting` / `sync_document` keep a
+mention's `created_at` when it says the same thing, so a re-summary isn't new evidence. Posted agendas link to topics by rule
+before any preview (`agenda_links.py`, table `agenda_links`, enrich step `agenda-links`). What's behind: view `ai_freshness`
+(migration 0051) + board profiles from the board files (`freshness.py`, web twin `lib/freshness.ts`, keep in step), shown on
+Admin → Pipeline; enrich step `freshness` alerts when a Five topic (or a decision within 7 days) is a week behind.
+
 ## Topic areas (grouping)
 
 Every topic has a home `area_id` (topic_areas: Budgets and taxes, Schools, ...), optional `also_area_ids`, and

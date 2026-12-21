@@ -106,6 +106,7 @@ export async function getTopics() {
 
 export type TopicDetail = {
   topic_id: string; title: string; status: string; brief?: string | null;
+  /** When the topic page (dossier) was last written, YYYY-MM-DD. */ dossier_at?: string | null;
   data: {
     what_it_is?: string; why_it_matters?: string; who_decides?: string | null;
     next_deadline?: { date: string | null; what: string; body: string | null } | null;
@@ -125,7 +126,7 @@ export type DocEvidence = {
 
 export async function getTopic(topicId: string) {
   const [t] = await q<TopicDetail>(
-    "SELECT topic_id, title, status, data, brief FROM topics WHERE town_slug=$1 AND topic_id=$2", [TOWN, topicId]);
+    "SELECT topic_id, title, status, data, brief, to_char(dossier_at,'YYYY-MM-DD') AS dossier_at FROM topics WHERE town_slug=$1 AND topic_id=$2", [TOWN, topicId]);
   const events = await q<{ event_date: string; body: string | null; entry: string; meeting_id: number | null }>(
     `SELECT to_char(event_date,'YYYY-MM-DD') AS event_date, body, entry, meeting_id FROM topic_events
       WHERE town_slug=$1 AND topic_id=$2 ORDER BY event_date DESC, id DESC`, [TOWN, topicId]);

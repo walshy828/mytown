@@ -80,11 +80,40 @@ def _parse_doc_date(*candidates) -> date | None:
     return None
 
 
+# What a mention says, for deciding whether a re-sync changed it (docs/freshness-and-connections-design.md §5).
+# Item numbers can shift when a meeting is re-summarized, so the ref is not part of it.
+_SAME_SQL = """lower(regexp_replace(coalesce(title, ''), '\\s+', ' ', 'g')) || '|' || coalesce(category, '') || '|'
+               || coalesce(tax_level, '') || '|' || coalesce(max_usd::text, '') || '|' || coalesce(page::text, '')"""
+
+
+def _old_dates(conn, town_slug: str, where: str, params: tuple) -> dict[tuple[str, str], object]:
+    """created_at of the mentions a re-sync is about to replace, keyed by (topic, what it says)."""
+    out: dict[tuple[str, str], object] = {}
+    for r in conn.execute(f"SELECT topic_id, {_SAME_SQL} AS same, created_at FROM topic_mentions "
+                          f"WHERE town_slug=%s AND {where}", (town_slug, *params)).fetchall():
+        k = (r["topic_id"], r["same"])
+        out[k] = min(out[k], r["created_at"]) if k in out else r["created_at"]
+    return out
+
+
+def _keep_dates(conn, town_slug: str, where: str, params: tuple, old: dict) -> int:
+    """Give re-added mentions that say the same thing as before their old created_at, so a re-summary (enhanced
+    transcript, prompt change) doesn't make every topic it touches look like it has new evidence. Returns how many."""
+    n = 0
+    for r in conn.execute(f"SELECT id, topic_id, {_SAME_SQL} AS same FROM topic_mentions "
+                          f"WHERE town_slug=%s AND {where}", (town_slug, *params)).fetchall():
+        if (when := old.get((r["topic_id"], r["same"]))) is not None:
+            conn.execute("UPDATE topic_mentions SET created_at=%s WHERE id=%s", (when, r["id"]))
+            n += 1
+    return n
+
+
 def sync_meeting(conn, town_slug: str, meeting_id: int, aliases: dict[str, str] | None = None) -> int:
     """Rebuild the meeting-item mentions of one meeting from its stored summary; create discovered topics."""
     aliases = alias_map(conn, town_slug) if aliases is None else aliases
-    conn.execute("""DELETE FROM topic_mentions WHERE town_slug=%s AND meeting_id=%s AND source='meeting_item'
-                     AND found_by <> 'human'""", (town_slug, meeting_id))
+    mine = "meeting_id=%s AND source='meeting_item' AND found_by <> 'human'"
+    old = _old_dates(conn, town_slug, mine, (meeting_id,))
+    conn.execute(f"DELETE FROM topic_mentions WHERE town_slug=%s AND {mine}", (town_slug, meeting_id))
     row = conn.execute(
         """SELECT s.summary, m.meeting_date, b.name AS board, b.priority FROM meeting_summaries s
              JOIN meetings m ON m.id=s.meeting_id JOIN boards b ON b.id=m.board_id
@@ -110,14 +139,17 @@ def sync_meeting(conn, town_slug: str, meeting_id: int, aliases: dict[str, str] 
              row["board"], row["priority"], it.get("category") or "nice", (it.get("tax_impact") or {}).get("level"),
              max(amounts) if amounts else None, list(it.get("goal_ids") or [])))
         n += 1
+    if old and row is not None:
+        _keep_dates(conn, town_slug, mine, (meeting_id,), old)
     return n
 
 
 def sync_document(conn, town_slug: str, document_id: int, aliases: dict[str, str] | None = None) -> int:
     """Rebuild the card mentions of one document from its stored cards; propose unknown ids."""
     aliases = alias_map(conn, town_slug) if aliases is None else aliases
-    conn.execute("""DELETE FROM topic_mentions WHERE town_slug=%s AND document_id=%s AND source='card'
-                     AND found_by <> 'human'""", (town_slug, document_id))
+    mine = "document_id=%s AND source='card' AND found_by <> 'human'"
+    old = _old_dates(conn, town_slug, mine, (document_id,))
+    conn.execute(f"DELETE FROM topic_mentions WHERE town_slug=%s AND {mine}", (town_slug, document_id))
     doc = conn.execute(
         """SELECT d.published_at, d.title, c.year FROM documents d LEFT JOIN doc_catalog c ON c.document_id=d.id
             WHERE d.id=%s""", (document_id,)).fetchone()
@@ -145,6 +177,8 @@ def sync_document(conn, town_slug: str, document_id: int, aliases: dict[str, str
                      "must_know" if importance == "high" else "nice", max(money) if money else None,
                      list(s.get("goal_ids") or [])))
                 n += 1
+    if old:
+        _keep_dates(conn, town_slug, mine, (document_id,), old)
     return n
 
 

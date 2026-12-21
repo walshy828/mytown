@@ -4,11 +4,13 @@
 Steps, in order (each is skipped when it has nothing to do):
   summaries  meetings whose input changed -> API summaries (the configured AI_PROVIDER), as after collection
   previews   upcoming meetings whose agenda or packet changed -> meeting previews (ai/preview.py), checked like agent files
+  agenda-links  no AI: posted agendas -> topics by learned wording and search terms (agenda_links.py)
   match      new or changed document text -> passages; topics' search terms -> candidates (no AI)
   judge      pending candidates -> API verdicts through the same checker as agent files (opt-in: off nightly)
   rank       today's scores -> topic_score_history; the Five before and after
 
   budget     no AI: what every pass has waiting, its token cost and impact tier (ai/budget.py; Admin → Pipeline)
+  freshness  no AI: alert when a Five topic's page, story or path is a week behind its evidence (freshness.py)
 
 Nightly default: summaries, headlines, previews, match, rank, school-five, budget. Judge, reconcile and dossiers stay with agents (Claude Code) until the
 output has earned trust; `judge` can be asked for from the admin page, the CLI or MCP.
@@ -30,9 +32,9 @@ from .runctx import Progress
 
 log = logging.getLogger(__name__)
 
-STEPS = ("roles", "summaries", "headlines", "previews", "projects", "match", "judge", "rank", "radar", "school-five", "budget")
+STEPS = ("roles", "summaries", "headlines", "previews", "agenda-links", "projects", "match", "judge", "rank", "radar", "school-five", "budget", "freshness")
 # roles first: the summaries read each enhanced transcript's speakers and their roles
-NIGHTLY = ("roles", "summaries", "headlines", "previews", "projects", "match", "rank", "radar", "school-five", "budget")
+NIGHTLY = ("roles", "summaries", "headlines", "previews", "agenda-links", "projects", "match", "rank", "radar", "school-five", "budget", "freshness")
 JUDGE_MAX_TASKS = 12          # per run: 12 × 25 passages; the rest wait for the next run
 _locks: dict[str, threading.Lock] = {}
 
@@ -211,6 +213,12 @@ def _run(settings, town, steps, trigger, label, topic_ids, provider) -> dict:
                                     errors=len(res["errors"]) or None,
                                     note=f"{len(res['previewed'])} upcoming meetings previewed"
                                     + (f", {res['waiting']} wait for the next run" if res["waiting"] else ""))
+                elif step == "agenda-links":   # no AI: posted agendas linked to topics before any preview
+                    from . import agenda_links
+                    res = agenda_links.link_agendas(conn, town.slug, today=today)
+                    counts["agenda_links"] = res["links"]
+                    progress.finish(step, "ok", new=res["links"] or None,
+                                    note=f"{res['relinked']} of {res['meetings']} agendas read, {res['links']} topic links")
                 elif step == "projects":
                     from . import projects
                     res = projects.propose(conn, town.slug)
@@ -259,6 +267,13 @@ def _run(settings, town, steps, trigger, label, topic_ids, provider) -> dict:
                     snap = budget.snapshot(conn, town.slug, town.name, today=today)
                     hi = sum((p["tiers"].get("high") or {}).get("in_tokens", 0) for p in snap["passes"])
                     progress.finish(step, "ok", note=f"High-impact work waiting: ~{hi / 1e3:,.0f}K tokens in")
+                elif step == "freshness":   # no AI: what's behind, and the alert when it matters (freshness.py)
+                    from . import freshness
+                    rows = freshness.ledger(conn, town.slug, settings.towns_dir)
+                    res = freshness.alert(settings, town, conn)
+                    counts["behind"] = len(rows)
+                    progress.finish(step, "ok", note=f"{len(rows)} written sections behind the record, "
+                                    f"{res['urgent']} urgent" + (" (alert sent)" if res["sent"] else ""))
                 elif step == "roles":   # no AI: speakers' roles from the rosters and minutes in effect that day
                     from . import speaker_roles
                     res = speaker_roles.recompute(conn, town.slug)

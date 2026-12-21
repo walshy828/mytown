@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { SelectionTag } from "@/components/boards";
 import { Help } from "@/components/help";
 import { OpenGaps } from "@/components/open-gaps";
+import { NewTag, WrittenNote } from "@/components/written-note";
 import { SeatGrid, SeatLegend, seatState } from "@/components/seats";
 import { SectionNav } from "@/components/section-nav";
 import { Empty, fmtDate, Loading, Section } from "@/components/ui";
@@ -107,7 +108,7 @@ async function Board({ params }: { params: PageProps<"/boards/[slug]">["params"]
       <Why d={d} c={c} sel={sel.label} seats={seats.length} subs={subs} />
       <Practice d={d} act={act} research={research} />
       {p && p.outcomes.length > 0 && <Outcomes outcomes={p.outcomes} />}
-      <Meetings d={d} act={act} />
+      <Meetings d={d} act={act} since={d.profile?.by !== "human" ? d.profile?.as_of : undefined} />
 
       <Section id="members" title="Who serves">
         {seats.length > 0 ? (
@@ -272,6 +273,10 @@ function Practice({ d, act, research }: { d: BoardDef; act: Awaited<ReturnType<t
               ) : null}
             </>
           ) : <Empty>Not enough meetings summarized yet to say what it does in practice.</Empty>}
+          {p && p.by !== "human" && (
+            <WrittenNote what="This profile" date={p.as_of} noun="summarized meeting" href="#meetings"
+              since={act.summarizedDates.filter((x) => x > p.as_of!).length} />
+          )}
           {act.topics.length > 0 && (
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">Topics it works on</p>
@@ -348,7 +353,7 @@ function Outcomes({ outcomes }: { outcomes: Outcome[] }) {
   );
 }
 
-function Meetings({ d, act }: { d: BoardDef; act: Awaited<ReturnType<typeof getBoardActivity>> }) {
+function Meetings({ d, act, since }: { d: BoardDef; act: Awaited<ReturnType<typeof getBoardActivity>>; since?: string }) {
   const maxYear = Math.max(1, ...act.perYear.map((y) => y.n));
   return (
     <Section id="meetings" title="Meetings" action={d.meeting_boards.length ? <Link href={`/meetings?board=${d.meeting_boards[0]}`} className="text-xs text-[var(--brand)] hover:underline">All {act.total} →</Link> : undefined}>
@@ -386,6 +391,7 @@ function Meetings({ d, act }: { d: BoardDef; act: Awaited<ReturnType<typeof getB
                 <li key={m.id} className="py-1.5 text-sm">
                   <Link href={`/meetings/${m.id}`} className="text-stone-500 tabular-nums hover:underline">{longDate(m.date)}</Link>
                   <span className="ml-2 text-stone-800">{m.headline ?? (m.summarized ? "" : <span className="text-stone-400">Not summarized</span>)}</span>
+                  {since && m.summarized && m.date > since && <span className="ml-2"><NewTag /></span>}
                 </li>
               ))}
             </ul>

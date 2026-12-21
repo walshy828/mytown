@@ -143,6 +143,8 @@ export type BoardActivity = {
   topics: { topic_id: string; title: string; n: number }[];
   votes: { meeting: number; date: string; idx: number; title: string; outcome: string | null; vote: string | null }[];
   perYear: { year: number; n: number }[];
+  /** Dates of every summarized meeting, newest first (for "N since the profile was written"). */
+  summarizedDates: string[];
 };
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -150,7 +152,7 @@ const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 export const getBoardActivity = cache(async (slug: string): Promise<BoardActivity> => {
   const def = getBoardDef(slug);
   const boards = def?.meeting_boards ?? [];
-  const empty: BoardActivity = { upcoming: [], recent: [], total: 0, summarized: 0, first: null, items: 0, voted: 0, discussed: 0, deferred: 0, elsewhere: [], topics: [], votes: [], perYear: [] };
+  const empty: BoardActivity = { upcoming: [], recent: [], total: 0, summarized: 0, first: null, items: 0, voted: 0, discussed: 0, deferred: 0, elsewhere: [], topics: [], votes: [], perYear: [], summarizedDates: [] };
   if (!boards.length) return empty;
   const meetings = await q<BoardMeeting & { summary: { items?: Record<string, unknown>[] } | null }>(
     `SELECT m.id, to_char(m.meeting_date,'YYYY-MM-DD') AS date, m.status,
@@ -162,7 +164,7 @@ export const getBoardActivity = cache(async (slug: string): Promise<BoardActivit
   const today = new Date().toISOString().slice(0, 10);
   const mine = new Set([def!.name, ...def!.roster_names].map(norm));
   const isMine = (d: string) => { const n = norm(d); return [...mine].some((m) => m === n || m.includes(n) || n.includes(m)); };
-  const out = { ...empty };
+  const out = { ...empty, summarizedDates: [] as string[] };
   const elsewhere = new Map<string, number>(), topics = new Map<string, number>(), years = new Map<number, number>();
   for (const m of meetings) {
     const row = { id: m.id, date: m.date, status: m.status, headline: m.headline, summarized: m.summarized, agenda: m.agenda };
@@ -171,7 +173,7 @@ export const getBoardActivity = cache(async (slug: string): Promise<BoardActivit
       if (m.date >= today) out.upcoming.unshift(row);
       else { out.recent.push(row); years.set(+m.date.slice(0, 4), (years.get(+m.date.slice(0, 4)) ?? 0) + 1); }
     }
-    if (m.summarized) out.summarized++;
+    if (m.summarized) { out.summarized++; out.summarizedDates.push(m.date); }
     out.first = m.date;
     (m.summary?.items ?? []).forEach((it, idx) => {
       if (it.editor_removed) return;
