@@ -104,6 +104,8 @@ COOLDOWN_FIVE_DAYS = 3     # ...a Five topic twice
 STARVE_DAYS = 21           # behind this long: up one tier, so low-ranked topics don't wait forever
 DEFAULT_ALLOWANCE = {"daily_tokens": 120_000, "auto_tiers": ["high"]}
 EST_PER_EVIDENCE = 90      # tokens per evidence record in a dossier task (ai/topic_passes.evidence, capped)
+FULL_EVERY_DAYS = 30       # between full rewrites, new meeting items alone get the partial pass (ai/latest.py)
+EST_LATEST = 4_000         # tokens for one partial pass: a few items in, The latest + next step out
 
 
 def allowance(conn, town_slug: str) -> dict:
@@ -134,6 +136,8 @@ def _estimate(conn, town_slug: str, topic_id: str, data: dict, layers: list[str]
                      (town_slug, topic_id)).fetchone()["n"]
     page = tok(len(str({k: v for k, v in (data or {}).items() if k not in ("story", "roadmap")})))
     dossier = min(n, EVIDENCE_CAP) * EST_PER_EVIDENCE + page + TASK_OVERHEAD["dossiers"] + OUT_DEFAULT["dossiers"]
+    if layers == ["latest"]:
+        return EST_LATEST
     total = dossier if "dossier" in layers else 0
     if "roadmap" in layers:
         total += min(n, 160) * 60 + TASK_OVERHEAD["roadmaps"] + OUT_DEFAULT["roadmaps"]
@@ -187,6 +191,15 @@ def queue(conn, town_slug: str, *, now: datetime | None = None, today: date | No
             jump.append("editor additions")
         cool = COOLDOWN_FIVE_DAYS if rank <= FIVE else COOLDOWN_DAYS
         cooling = bool(t["dossier_at"] and now - t["dossier_at"] < timedelta(days=cool) and not jump)
+        # Partial pass (design doc §7.4): only new meeting items, a story to update, and the page written within
+        # FULL_EVERY_DAYS (or still cooling) -> refresh The latest + next step instead of rewriting everything.
+        story = (t["data"] or {}).get("story") or {}
+        items_only = bool(g and not g.get("never") and not g.get("editor") and (g.get("new") or {}).get("n")
+                          and g["new"]["n"] == g["new"]["items"])
+        recent = bool(t["dossier_at"] and now - t["dossier_at"] < timedelta(days=FULL_EVERY_DAYS))
+        if story and story.get("by") != "human" and not jump and (cooling or (items_only and recent)) \
+                and _latest_due(conn, town_slug, tid, story):
+            layers, cooling = ["latest"], False
         out.append({"topic_id": tid, "title": t["title"], "rank": rank if rank < 999 else None, "tier": tier,
                     "layers": layers, "jump": jump, "cooling": cooling, "since": since,
                     "tokens": _estimate(conn, town_slug, tid, t["data"], layers),
@@ -194,6 +207,15 @@ def queue(conn, town_slug: str, *, now: datetime | None = None, today: date | No
     far = datetime.max.replace(tzinfo=timezone.utc)
     out.sort(key=lambda x: (not x["jump"], TIER_RANK[x["tier"]], x["rank"] or 999, x["since"] or far))
     return out
+
+
+def _latest_due(conn, town_slug: str, topic_id: str, story: dict) -> bool:
+    """A material meeting item newer than the story's Latest (written_at, or latest_at after a partial pass)."""
+    at = max(x for x in (story.get("written_at"), story.get("latest_at"), "") if x is not None) or None
+    return bool(conn.execute(
+        """SELECT 1 FROM topic_mentions WHERE town_slug=%s AND topic_id=%s AND status='accepted' AND material
+             AND source='meeting_item' AND created_at > coalesce(%s::timestamptz, '-infinity') LIMIT 1""",
+        (town_slug, topic_id, at)).fetchone())
 
 
 def tonight(conn, town_slug: str, *, now: datetime | None = None, store: bool = True) -> dict:
@@ -226,6 +248,6 @@ def tonight(conn, town_slug: str, *, now: datetime | None = None, store: bool = 
 
 
 def tonight_topics(conn, town_slug: str, layer: str) -> list[str]:
-    """Topic ids in the stored slice that need this layer (dossier, roadmap or story); [] if none is stored."""
+    """Topic ids in the stored slice that need this layer (dossier, roadmap, story or latest); [] if none is stored."""
     r = conn.execute("SELECT value FROM app_settings WHERE town_slug=%s AND key='freshness_tonight'", (town_slug,)).fetchone()
     return [t["topic_id"] for t in ((r and r["value"]) or {}).get("topics", []) if layer in t["layers"]]

@@ -227,7 +227,7 @@ def dossier_gate(conn, town_slug: str, topic_ids: list[str] | None = None) -> di
         due = tier == "high" or never or bool(editor) or new["about"] >= 3 or new["items"] >= 1
         if not due:
             why.append("waits for more evidence")
-        out[tid] = {"tier": tier, "due": due, "rank": rank, "why": why}
+        out[tid] = {"tier": tier, "due": due, "rank": rank, "why": why, "new": dict(new), "editor": editor, "never": never}
     return out
 
 

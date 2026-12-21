@@ -290,7 +290,10 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
             <>
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">The latest</p>
               <StoryLatestList story={story} newer={newer} />
-              <WrittenNote what="This story" date={story.written_at} since={meetingsAfter(t.items, story.written_at)} href="#timeline" className="mt-3" />
+              {(() => {
+                const at = story.latest_at && (!story.written_at || story.latest_at > story.written_at) ? story.latest_at : story.written_at;
+                return <WrittenNote what={at === story.written_at ? "This story" : "The latest"} date={at} since={meetingsAfter(t.items, at)} href="#timeline" className="mt-3" />;
+              })()}
               <StoryDrivers story={story} />
               <p className="mt-4 flex flex-wrap gap-x-4 text-sm">
                 {story.issues.length > 0 && <a href="#decided" className="text-[var(--brand)] hover:underline">What&apos;s being decided →</a>}

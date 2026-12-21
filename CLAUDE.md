@@ -178,6 +178,12 @@ Only material evidence makes a topic page due (`topic_mentions.material`, migrat
 slices, not all at once: `freshness.tonight` (daily token allowance, weekly cool-down per topic, 3 days for the Five)
 → `topics export --dossier/--roadmap/--story DIR --tonight` (dossiers, import, then roadmaps, then stories).
 A re-summary moves every stored `mi:` ref, source, curation, correction and note with its item (`item_refs.py`).
+Between full rewrites, a topic with only new meeting items (page under 30 days old, or in cool-down) gets the partial
+pass (`ai/latest.py`, Haiku): The latest + next step only (`topics export --latest DIR [--tonight]`, validate, import;
+stores `story.latest`, `story.latest_at`, `next_deadline`). Rule links (`links.py`, table `entity_links`, migration
+0054, enrich step `links`, no AI): board → board referrals, addresses, warrant articles, case numbers; view `links` joins
+every edge (AI tags, agenda rule, schedule, rules). Board pages show "Works with", topic pages "Also in the record"
+(`web/src/lib/links.ts`).
 
 ## Topic areas (grouping)
 
@@ -368,9 +374,11 @@ Town Clerk roster heading and meeting board; identity by hand: `roster_names`, `
 `parent`). Two sections an agent drafts and an editor can take over (`by: human` is never overwritten): `charter` (kind,
 elected/appointed and by whom, legal basis, charge, powers, end point; every fact on a cite: a doc page whose quote the
 validator finds, a roster heading, or a law link; unknown stays null/"unknown", never guessed) and `profile` (what it
-does in practice, focus, pattern, dated outcomes with `mi:`/`doc:` refs). `python -m towndigest.board_profiles --export DIR`
+does in practice, focus, pattern, dated outcomes with `mi:`/`doc:` refs). `python -m towndigest.board_profiles --export DIR [--due]`
 → `town-reader` (Haiku) writes `board-charter-out-*.json`, `town-writer` (Sonnet) `board-profile-out-*.json`, `--validate`
-→ `--import` → `--build` (writes `web/content/government/boards.json`). Seats, meetings, vote counts, "decided by someone
+→ `--import` (stores agent sections in `board_sections`, migration 0053; the web reads them live, `getBoardDefsLive`)
+→ `--build` (writes `web/content/government/boards.json`: identity and human sections). `--due` exports only charters
+never written and profiles 3+ summarized meetings behind. Seats, meetings, vote counts, "decided by someone
 else" and members over time (annual-report names by year + roster) are live/rules in `web/src/lib/boards.ts`.
 /government tiles and /who-serves link to the board pages.
 

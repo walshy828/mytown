@@ -8,6 +8,7 @@ Used by the CLI and the MCP server. Kinds and their files:
   dossier    dossier-in-<topic>.md     -> dossier-out-<topic>.json        (town-writer, Sonnet)
   roadmap    roadmap-in-<topic>.md     -> roadmap-out-<topic>.json        (town-writer, Sonnet)
   story      story-in-<topic>.md       -> story-out-<topic>.json          (town-writer, Sonnet)
+  latest     latest-in-<topic>.md      -> latest-out-<topic>.json         (town-reader, Haiku: The latest + next step only)
 """
 from __future__ import annotations
 
@@ -23,8 +24,9 @@ KINDS = {
     "dossier": ("dossier-out-", "town-writer", "sonnet"),
     "roadmap": ("roadmap-out-", "town-writer", "sonnet"),
     "story": ("story-out-", "town-writer", "sonnet"),
+    "latest": ("latest-out-", "town-reader", "haiku"),
 }
-OUT_NAME = re.compile(r"(summary-out-\d+|card-out-\d+-\d+|judge-out-\d{3}|reconcile-out-\d{3}|dossier-out-[a-z0-9-]+|roadmap-out-[a-z0-9-]+|story-out-[a-z0-9-]+)\.json")
+OUT_NAME = re.compile(r"(summary-out-\d+|card-out-\d+-\d+|judge-out-\d{3}|reconcile-out-\d{3}|dossier-out-[a-z0-9-]+|roadmap-out-[a-z0-9-]+|story-out-[a-z0-9-]+|latest-out-[a-z0-9-]+)\.json")
 
 
 def kind_of(path: Path) -> str | None:
@@ -63,7 +65,11 @@ def validate(path: Path) -> tuple[list[str], list[str]]:
         from .ai import story
 
         return story.validate_story(path), []
-    return ["expected a summary-out, card-out, judge-out, reconcile-out, dossier-out, roadmap-out or story-out file"], []
+    if kind == "latest":
+        from .ai import latest
+
+        return latest.validate_latest(path), []
+    return ["expected a summary-out, card-out, judge-out, reconcile-out, dossier-out, roadmap-out, story-out or latest-out file"], []
 
 
 def import_files(conn, town_slug: str, paths: list[Path], *, model: str | None = None) -> dict:
@@ -100,6 +106,10 @@ def import_files(conn, town_slug: str, paths: list[Path], *, model: str | None =
         from .ai import story
 
         out["story"] = story.import_stories(conn, town_slug, g)
+    if g := groups.get("latest"):
+        from .ai import latest
+
+        out["latest"] = latest.import_latest(conn, town_slug, g, model=model or "town-reader")
     if g := groups.get("skipped"):
         out["skipped"] = [p.name for p in g]
     return out
@@ -132,6 +142,10 @@ def export(conn, town, kind: str, out_dir: Path, *, meeting_ids=None, doc_ids=No
         from .ai import story
 
         res = story.export_stories(conn, town.slug, out_dir, topic_ids=topic_ids, redo=redo, limit=limit)
+    elif kind == "latest":
+        from .ai import latest
+
+        res = latest.export_latest(conn, town.slug, out_dir, topic_ids=topic_ids, limit=limit)
     else:
         raise ValueError(f"kind must be one of {', '.join(KINDS)}")
     files = sorted(p.name for p in out_dir.glob("*-in-*")) if out_dir.exists() else []

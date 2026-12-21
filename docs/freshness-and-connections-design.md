@@ -186,7 +186,31 @@ as `freshness_tonight` by the nightly `freshness` step; `towndigest freshness --
 queue (too common); a decision within 7 days or editor additions do. `item_refs.py` moves `mi:` refs, key-number
 and sentence sources, curations, hand-moved evidence, corrections and discussion notes when `store_summary` sees
 renumbered items (title match, then closest title with the same topic); refs to a gone item are dropped (sources keep
-the meeting link). Not covered: board-profile outcomes in the board files.
+the meeting link). Not covered: board-profile outcomes (their `mi:` refs are not moved yet).
+
+**Built 2026-12-21 (steps 8-10):**
+- Step 8: agent-written board charters and profiles live in `board_sections` (migration 0053: `data` as validated,
+  `view` with cite links). `board_profiles --import` writes there (no repo edit, no web rebuild); `--load-files` copied
+  the 88 sections from the board files once. A `by: human` section in the board file always wins. The web overlays
+  them (`getBoardDefsLive` in `lib/boards.ts`) on /boards, the board pages and the freshness ledger. `--export DIR --due`
+  exports only charters never written and profiles missing or 3+ summarized meetings behind.
+- Step 9: `links.py` (enrich step `links`, nightly, no AI) fills `entity_links` (migration 0054) from summary items and
+  upcoming agenda lines: referrals (`decided_by_body` or "refer / recommend / send ... to the X", resolved to a board file
+  or Town Meeting, longest name first, a board's own name skipped), street addresses (an address at 6+ boards is a
+  meeting place and dropped; one in a topic's search terms ties to that topic), warrant articles (tied to the Town
+  Meeting held that day or the next within 200 days) and case / file numbers. The `links` view joins every edge:
+  topic → meeting/document (AI tags), topic → meeting (agenda rule), board → meeting (schedule), board → board
+  (referral), meeting → address/article/case. Shown as "Works with" on board pages (Sends on to / Sent here by) and "Also
+  in the record" on topic pages (other meetings sharing an address, article or case number, not tagged to the topic).
+  First run: 269 referrals, 56 addresses, 120 articles; no case numbers yet (summaries drop them; 48 documents print
+  one, a later step could scan document pages).
+- Step 10: the partial pass (`ai/latest.py`, Haiku): only The latest (2-4, same check as the story's) and the next dated
+  step (its date printed in a cited record). Stored as `story.latest` + `story.latest_at` and `next_deadline`; the
+  rest of the story and the page stay. `freshness.queue` gives a topic the `latest` layer (~4K tokens) instead of a
+  full rewrite when its story exists and is not by hand, nothing jumps the queue, and either it is in cool-down or the
+  only new material evidence is meeting items and the page is under 30 days old (`FULL_EVERY_DAYS`). `topics export
+  --latest DIR [--tonight]`, `topics validate`, `topics import` (hand-off kind `latest`). Today only one topic has a
+  story, so no partial pass is due yet.
 
 Steps 1-4 need no AI and remove most of the "is this stale?" worry: pages always show what's new, and the admin page
 says what's behind and why. Steps 5-6 are what keep weekly topic work from spiking.

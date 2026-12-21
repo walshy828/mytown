@@ -21,8 +21,8 @@
   towndigest topics decide --town X PROPOSAL merge|create|reject [--into ID] [--title T]
   towndigest topics chunk --town X [--limit N]   split new/changed document text into searchable passages
   towndigest topics match --town X [--topic ID ...]   passages matching topics' search terms -> candidates (no AI)
-  towndigest topics export --town X --judge DIR | --reconcile DIR | --dossier DIR | --roadmap DIR | --story DIR [--topic ID ...] [--limit N] [--redo]
-  towndigest topics validate FILE...       judge-out / reconcile-out / dossier-out / roadmap-out / story-out files (no database needed)
+  towndigest topics export --town X --judge DIR | --reconcile DIR | --dossier DIR | --roadmap DIR | --story DIR | --latest DIR [--topic ID ...] [--limit N] [--redo] [--tonight]
+  towndigest topics validate FILE...       judge-out / reconcile-out / dossier-out / roadmap-out / story-out / latest-out files (no database needed)
   towndigest topics import --town X FILE...   store checked judge / reconcile / dossier files
   towndigest enrich status --town X        what the refresh process has waiting (docs/enrichment-design.md)
   towndigest enrich run --town X [--steps summaries,match,judge,rank] [--topic ID]   server-mode enrichment run
@@ -222,6 +222,7 @@ def main(argv: list[str] | None = None) -> int:
     tp.add_argument("--dossier", metavar="DIR")
     tp.add_argument("--roadmap", metavar="DIR", help="export: roadmap tasks (stages to each topic's decision)")
     tp.add_argument("--story", metavar="DIR", help="export: story tasks (latest, issues, stances, chapters; ai/story.py)")
+    tp.add_argument("--latest", metavar="DIR", help="export: partial refresh tasks, The latest + next step only (ai/latest.py)")
     tp.add_argument("--redo", action="store_true", help="roadmap / story export: also topics whose roadmap or story is current")
     tp.add_argument("--tonight", action="store_true",
                     help="export: only tonight's slice (freshness.tonight: daily token allowance, cool-down, best first)")
@@ -1077,8 +1078,12 @@ def _topics_cmd(settings: Settings, a) -> int:
 
                     out["story"] = story.export_stories(conn, a.town, Path(a.story), topic_ids=ids("story"),
                                                         redo=a.redo, limit=a.limit, only_behind=a.tonight)
+                if a.latest:
+                    from .ai import latest
+
+                    out["latest"] = latest.export_latest(conn, a.town, Path(a.latest), topic_ids=ids("latest"), limit=a.limit)
                 if not out:
-                    raise topics.TopicError("export needs --judge DIR, --reconcile DIR, --dossier DIR, --roadmap DIR or --story DIR")
+                    raise topics.TopicError("export needs --judge DIR, --reconcile DIR, --dossier DIR, --roadmap DIR, --story DIR or --latest DIR")
             elif a.action == "import":
                 out = _topics_import(conn, a.town, a.args, a.model)
             elif a.action == "sync":

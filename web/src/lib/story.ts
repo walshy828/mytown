@@ -20,6 +20,8 @@ export type StoryChapter = { title: string; start: string; end: string; text: st
 export type Story = {
   latest: StoryLatest[]; drivers: StoryDriver[]; issues: StoryIssue[]; stances: StoryStance[]; shifts: StoryShift[];
   chapters: StoryChapter[]; by?: string; version?: string; written_at?: string;
+  /** Set by the partial pass (worker/towndigest/ai/latest.py), which rewrites only `latest` between full rewrites. */
+  latest_at?: string;
 };
 
 /** A story ref ('mi:<meeting>:<item>' or 'doc:<document>:<page>') → the page that shows it. */

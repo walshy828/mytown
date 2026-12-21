@@ -60,7 +60,7 @@ export function BehindSection({ rows, tonight }: { rows: Behind[]; tonight: Toni
   );
 }
 
-const LAYER: Record<string, string> = { dossier: "page", roadmap: "decision path", story: "story" };
+const LAYER: Record<string, string> = { dossier: "page", roadmap: "decision path", story: "story", latest: "the latest + next step only" };
 const k = (n: number) => `${Math.round(n / 1000).toLocaleString()}K`;
 
 /** Today's share of topic rewrites: spent inside a daily allowance so a busy week spreads over several nights. */
@@ -84,7 +84,7 @@ function TonightBox({ t }: { t: Tonight }) {
               </li>
             ))}
           </ul>
-          <CopyPrompt text="Refresh the town data: rewrite today's topic slice (topics export --tonight for dossiers, then roadmaps, then stories). Quote the token total first." />
+          <CopyPrompt text="Refresh the town data: rewrite today's topic slice (topics export --tonight for dossiers, then roadmaps, then stories, then the partial latest updates). Quote the token total first." />
         </>
       ) : <p className="mt-1 text-stone-600">Nothing due within today&apos;s allowance.</p>}
       {t.ask.length > 0 && (

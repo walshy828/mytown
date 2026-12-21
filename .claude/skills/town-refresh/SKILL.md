@@ -94,7 +94,10 @@ picks the topics to rewrite today: material evidence only (votes, scheduled deci
 passages), a weekly cool-down per topic (3 days for the Five), a decision within 7 days or editor additions first,
 then tier, up to the daily token allowance (`--allowance N`, `--auto-tiers high`). Run steps 7 and 7b and the story export with
 `--tonight` instead of whole exports: `topics export --dossier DIR --tonight`, import, then `--roadmap DIR --tonight`,
-import, then `--story DIR --tonight`. Quote the slice's token total first. Medium/low topics outside the auto tiers are
+import, then `--story DIR --tonight`, then `--latest DIR --tonight` (the partial pass: topics whose only change is new
+meeting items since a page under 30 days old, or one still in cool-down, get just The latest + next step rewritten; one
+`town-reader` (Haiku) agent per few `latest-in-<topic>.md`, writes `latest-out-<topic>.json`, `topics validate`, then
+`topics import`). Quote the slice's token total first. Medium/low topics outside the auto tiers are
 listed under `ask`: ask before running them. A whole export (no `--tonight`) is for when the user asks for a catch-up.
 `topics export --town southborough-ma --dossier DIR [--topic ID]` writes `dossier-in-<topic>.md` for topics whose
 rewrite is due (Five topics, a new meeting item, 3+ new passages, editor additions, no page yet; `--topic ID` forces one). One `town-writer` agent per ~4 topics writes `dossier-out-<topic>.json` and validates
