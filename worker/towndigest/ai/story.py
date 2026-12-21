@@ -271,11 +271,8 @@ def _vote_core(v: str | None) -> str:
     return re.sub(r"\s|–", lambda x: "" if x.group(0).isspace() else "-", m.group(0)) if m else ""
 
 
-def check_story(tid: str, st: Story, entry: dict) -> list[str]:
-    problems: list[str] = []
-    recs: dict = entry.get("records") or {}
-    if st.topic_id != tid:
-        problems.append(f"topic_id must be {tid!r}")
+def checkers(recs: dict, problems: list[str]):
+    """refs_ok(where, refs, need=1) and figures_ok(where, text, refs) over one task's records, appending to problems."""
 
     def refs_ok(where: str, refs: list[str], *, need: int = 1) -> bool:
         bad = [r for r in refs if not REF.match(r) or r not in recs]
@@ -292,10 +289,16 @@ def check_story(tid: str, st: Story, entry: dict) -> list[str]:
             if not (cited and number_in_quote(v, cited)):
                 problems.append(f"{where}: {v:g} is not printed in the records it cites")
 
-    if not 2 <= len(st.latest) <= 4:
-        problems.append(f"latest: {len(st.latest)} entries, give 2-4")
+    return refs_ok, figures_ok
+
+
+def check_latest(latest: list[Latest], recs: dict, problems: list[str]) -> None:
+    """The Latest entries: 2-4, newest first, each dated like a record it cites, figures printed there."""
+    refs_ok, figures_ok = checkers(recs, problems)
+    if not 2 <= len(latest) <= 4:
+        problems.append(f"latest: {len(latest)} entries, give 2-4")
     prev = "9999"
-    for i, x in enumerate(st.latest):
+    for i, x in enumerate(latest):
         where = f"latest[{i}]"
         if not DATE.match(x.date):
             problems.append(f"{where}: date must be YYYY-MM-DD")
@@ -305,6 +308,15 @@ def check_story(tid: str, st: Story, entry: dict) -> list[str]:
         if refs_ok(where, x.items) and not any(recs[r].get("date") == x.date for r in x.items):
             problems.append(f"{where}: no cited record is dated {x.date}")
         figures_ok(where, x.text, x.items)
+
+
+def check_story(tid: str, st: Story, entry: dict) -> list[str]:
+    problems: list[str] = []
+    recs: dict = entry.get("records") or {}
+    if st.topic_id != tid:
+        problems.append(f"topic_id must be {tid!r}")
+    refs_ok, figures_ok = checkers(recs, problems)
+    check_latest(st.latest, recs, problems)
     if len(st.drivers) > 4:
         problems.append("drivers: at most 4")
     for i, x in enumerate(st.drivers):

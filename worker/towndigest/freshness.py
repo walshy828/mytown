@@ -2,8 +2,8 @@
 (docs/freshness-and-connections-design.md §6).
 
 The `ai_freshness` view (migration 0051) covers meeting summaries, previews and the topic layers; board profiles
-live in the board files, so they are added here from `towns/<slug>/boards/*.yaml` (profile `as_of` against the
-board's summarized meetings). The web has the same rule for board profiles (web/src/lib/freshness.ts); keep in step.
+are added here (the section in force: `board_sections`, migration 0053, unless the board file has a human one;
+profile `as_of` against the board's summarized meetings). The web has the same rule for board profiles (web/src/lib/freshness.ts); keep in step.
 
 Alert: a topic in the Five, or one whose next decision date is within ALERT_DECISION_DAYS, whose page, story or
 decision path has had material new evidence for more than ALERT_AFTER_DAYS. Sent to the logs topic only when the
@@ -24,11 +24,11 @@ PROFILE_AFTER_MEETINGS = 3          # boards-design.md: re-export a profile afte
 
 def board_rows(conn, towns_dir: Path, town_slug: str) -> list[dict]:
     """Board profiles written before 3+ of the board's summarized meetings (agent-written only)."""
-    from .board_profiles import load_all
+    from .board_profiles import current, load_all
 
     out = []
     for b in load_all(towns_dir, town_slug):
-        p = b.get("profile") or {}
+        p = current(conn, town_slug, b, "profile") or {}
         boards = b.get("meeting_boards") or []
         if not p or p.get("by") == "human" or not p.get("as_of") or not boards:
             continue

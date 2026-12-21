@@ -37,6 +37,7 @@ import { getEditor } from "@/lib/auth";
 import { citeLines, type Cite, type Curation, curationIndex, type EditorItem, getCiteTitles, figure, getCurations, getEditorContent } from "@/lib/curation";
 import { CurateMenu, UndoCuration } from "@/components/curate";
 import { docTypeWord, getKeyDocuments, type KeyDocument } from "@/lib/reading";
+import { getSharedRecord } from "@/lib/links";
 import { docTypeIcon } from "@/lib/visual";
 import { AddContent, ContentActions, type ContentValues } from "@/components/editor-content";
 import { CiteLinks, EditorCard, EditorMark } from "@/components/editor-blocks";
@@ -78,8 +79,8 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
   const [raw, s, all, goals, view, history, areas, editor, curations, sp] = await Promise.all([getTopic(topicId), getTopicScore(topicId), getTopicScores(),
     getGoalTitles(), getView(), getTopicRankHistory(topicId), getAreas(), getEditor(), getCurations(topicId), searchParams]);
   const todayIso = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
-  const [added, activity, gaps, shelfAll] = await Promise.all([getEditorContent(topicId), getTopicActivity([topicId], shiftDay(todayIso, -90), shiftDay(todayIso, 21)),
-    getGaps({ topicId }), getKeyDocuments(topicId, 10)]);
+  const [added, activity, gaps, shelfAll, shared] = await Promise.all([getEditorContent(topicId), getTopicActivity([topicId], shiftDay(todayIso, -90), shiftDay(todayIso, 21)),
+    getGaps({ topicId }), getKeyDocuments(topicId, 10), getSharedRecord([topicId])]);
   const comingUp = activity.filter((a) => a.kind === "agenda" && a.date >= todayIso);
   const lately = byBoard(activity.filter((a) => a.date < todayIso), topicId, todayIso);
   const cites = await getCiteTitles(added);
@@ -554,6 +555,24 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
             <h3 className="flex items-center gap-2 font-semibold text-stone-900"><Icon name="BookOpen" size={17} className="text-stone-500" />What to read</h3>
             <p className="mb-3 mt-0.5 text-sm text-stone-600">The whole documents worth opening on this topic{research ? ", best first." : "."}</p>
             <ul className="space-y-4">{shelf.map(shelfItem)}</ul>
+          </div>
+        )}
+
+        {shared.length > 0 && (
+          <div id="also" className="mt-6 scroll-mt-28">
+            <h3 className="flex items-center gap-2 font-semibold text-stone-900"><Icon name="MapPin" size={17} className="text-stone-500" />Also in the record</h3>
+            <p className="mb-2 mt-0.5 text-sm text-stone-600">
+              Other meetings that name the same address, warrant article or case number as this topic&rsquo;s own items. Found by matching, not read by AI: check before relying on one.
+            </p>
+            <ul className="divide-y divide-stone-100">
+              {(research ? shared : shared.slice(0, 5)).map((r) => (
+                <li key={`${r.meeting_id}-${r.item_idx ?? r.line_no}`} className="py-1.5 text-sm">
+                  <span className="mr-2 rounded bg-stone-100 px-1.5 py-0.5 text-xs text-stone-600">{r.label}</span>
+                  <Link href={`/meetings/${r.meeting_id}${r.item_idx != null ? `?item=${r.item_idx}` : "#agenda"}`} className="text-[var(--brand)] hover:underline">{r.title || "Agenda item"}</Link>
+                  <span className="ml-2 text-stone-500">{r.board} · {short(r.date)}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
 

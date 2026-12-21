@@ -5,7 +5,7 @@ import { Empty, fmtDate, Loading } from "@/components/ui";
 import { AreaMark, BodyIcon, Icon, StatusPill } from "@/components/visual";
 import { Help } from "@/components/help";
 import {
-  AREAS, getBoardDefs, getMeetingDates, getRosterSeats, KIND_LABEL, POWERS_LABEL, selectionOf, type BoardDef, type RosterSeat, type Selection,
+  AREAS, getBoardDefsLive, getMeetingDates, getRosterSeats, KIND_LABEL, POWERS_LABEL, selectionOf, type BoardDef, type RosterSeat, type Selection,
 } from "@/lib/boards";
 import { SelectionTag } from "@/components/boards";
 
@@ -37,7 +37,7 @@ export default function BoardsPage({ searchParams }: PageProps<"/boards">) {
 async function List({ searchParams }: { searchParams: PageProps<"/boards">["searchParams"] }) {
   const sp = await searchParams;
   const filter = (FILTERS.find((f) => f.id === sp.show)?.id ?? "all") as Filter;
-  const defs = getBoardDefs();
+  const defs = await getBoardDefsLive();
   if (!defs.length) return <Empty>The board list appears once it has been built (towndigest.board_profiles --build).</Empty>;
   const [{ as_of, seats }, dates] = await Promise.all([getRosterSeats(), getMeetingDates()]);
   const today = new Date().toISOString().slice(0, 10);

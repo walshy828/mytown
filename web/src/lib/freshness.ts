@@ -4,7 +4,7 @@ import "server-only";
  * (migration 0051) plus board profiles from the board files. Same rules as worker/towndigest/freshness.py; keep in step
  * (FIVE, ALERT_AFTER_DAYS, ALERT_DECISION_DAYS, PROFILE_AFTER_MEETINGS).
  */
-import { getBoardDefs } from "./boards";
+import { getBoardDefsLive } from "./boards";
 import { q, TOWN } from "./db";
 
 export type Behind = {
@@ -28,7 +28,7 @@ export async function getBehind(): Promise<Behind[]> {
   const rows = await q<Omit<Behind, "urgent" | "why">>(
     `SELECT kind, key, title, href, written_at::text, behind, since::text, detail, rank, next_date
        FROM ai_freshness WHERE town_slug=$1 ORDER BY rank NULLS LAST, since`, [TOWN]);
-  const boards = getBoardDefs().filter((b) => b.profile && b.profile.by !== "human" && b.profile.as_of && b.meeting_boards.length);
+  const boards = (await getBoardDefsLive()).filter((b) => b.profile && b.profile.by !== "human" && b.profile.as_of && b.meeting_boards.length);
   const counts = boards.length ? await q<{ slug: string; n: number; since: string | null }>(
     `SELECT x.slug, count(*)::int AS n, to_char(min(m.meeting_date),'YYYY-MM-DD') AS since
        FROM unnest($2::text[], $3::text[], $4::date[]) AS x(slug, boards, as_of)

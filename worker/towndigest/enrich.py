@@ -5,6 +5,7 @@ Steps, in order (each is skipped when it has nothing to do):
   summaries  meetings whose input changed -> API summaries (the configured AI_PROVIDER), as after collection
   previews   upcoming meetings whose agenda or packet changed -> meeting previews (ai/preview.py), checked like agent files
   agenda-links  no AI: posted agendas -> topics by learned wording and search terms (agenda_links.py)
+  links      no AI: referrals between boards, addresses, warrant articles, case numbers (links.py)
   match      new or changed document text -> passages; topics' search terms -> candidates (no AI)
   judge      pending candidates -> API verdicts through the same checker as agent files (opt-in: off nightly)
   rank       today's scores -> topic_score_history; the Five before and after
@@ -32,9 +33,9 @@ from .runctx import Progress
 
 log = logging.getLogger(__name__)
 
-STEPS = ("roles", "summaries", "headlines", "previews", "agenda-links", "projects", "match", "judge", "rank", "radar", "school-five", "budget", "freshness")
+STEPS = ("roles", "summaries", "headlines", "previews", "agenda-links", "links", "projects", "match", "judge", "rank", "radar", "school-five", "budget", "freshness")
 # roles first: the summaries read each enhanced transcript's speakers and their roles
-NIGHTLY = ("roles", "summaries", "headlines", "previews", "agenda-links", "projects", "match", "rank", "radar", "school-five", "budget", "freshness")
+NIGHTLY = ("roles", "summaries", "headlines", "previews", "agenda-links", "links", "projects", "match", "rank", "radar", "school-five", "budget", "freshness")
 JUDGE_MAX_TASKS = 12          # per run: 12 × 25 passages; the rest wait for the next run
 _locks: dict[str, threading.Lock] = {}
 
@@ -219,6 +220,11 @@ def _run(settings, town, steps, trigger, label, topic_ids, provider) -> dict:
                     counts["agenda_links"] = res["links"]
                     progress.finish(step, "ok", new=res["links"] or None,
                                     note=f"{res['relinked']} of {res['meetings']} agendas read, {res['links']} topic links")
+                elif step == "links":   # no AI: referrals, addresses, articles, case numbers (links.py)
+                    from . import links
+                    res = links.build(conn, town.slug, settings.towns_dir)
+                    counts["entity_links"] = sum(res.values())
+                    progress.finish(step, "ok", note=", ".join(f"{v} {k}" for k, v in res.items()) or "nothing found")
                 elif step == "projects":
                     from . import projects
                     res = projects.propose(conn, town.slug)

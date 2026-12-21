@@ -13,8 +13,13 @@ Hand-off:
   --export DIR [--board SLUG ...] [--what charter|profile|both]   (needs DATABASE_URL)
       board-charter-in-<slug>.md (town-reader, Haiku), board-profile-in-<slug>.md (town-writer, Sonnet), boards-shared.md
   --validate FILE ...     checks one agent output (needs DATABASE_URL)
-  --import FILE ...       validates, then merges into the board file (keeps by: human)
-  --build [--check]       board files -> web/content/government/boards.json (no database)
+  --import FILE ...       validates, then stores it in `board_sections` (migration 0053; a board file section with
+                          by: human always wins and is never replaced); the web reads it at once, no rebuild
+  --load-files            copies agent sections already in the board files into `board_sections` (once, after 0053)
+  --export DIR --due      only boards whose profile is behind (PROFILE_AFTER_MEETINGS+ summarized meetings since it)
+                          or missing, and charters never written
+  --build [--check]       board files -> web/content/government/boards.json (no database; identity + human sections,
+                          and agent sections still in the files as a fallback)
 """
 from __future__ import annotations
 
@@ -330,17 +335,21 @@ Rules:
 """
 
 
-def export(conn, town: str, towns_dir: Path, out: Path, slugs: list[str] | None, what: str) -> list[str]:
+def export(conn, town: str, towns_dir: Path, out: Path, slugs: list[str] | None, what: str, *, only_due: bool = False) -> list[str]:
     out.mkdir(parents=True, exist_ok=True)
     (out / "boards-shared.md").write_text(SHARED)
     written = []
     for b in load_all(towns_dir, town):
         if slugs and b["slug"] not in slugs:
             continue
-        if what in ("charter", "both") and not ((b.get("charter") or {}).get("by") == "human"):
+        if only_due:
+            b = {**b, "_skip": {k for k in ("charter", "profile") if not due(conn, town, b, k)}}
+        if "charter" in b.get("_skip", ()) and "profile" in b.get("_skip", ()):
+            continue
+        if what in ("charter", "both") and "charter" not in b.get("_skip", ()) and not ((b.get("charter") or {}).get("by") == "human"):
             (out / f"board-charter-in-{b['slug']}.md").write_text(charter_task(conn, town, b))
             written.append(f"board-charter-in-{b['slug']}.md")
-        if what in ("profile", "both") and not ((b.get("profile") or {}).get("by") == "human"):
+        if what in ("profile", "both") and "profile" not in b.get("_skip", ()) and not ((b.get("profile") or {}).get("by") == "human"):
             mc = meeting_counts(conn, town, b)
             if mc["summarized"] >= 2 or _history(b.get("history")):
                 (out / f"board-profile-in-{b['slug']}.md").write_text(profile_task(conn, town, b))
@@ -470,24 +479,94 @@ def validate_file(conn, towns_dir: Path, town: str, path: Path) -> tuple[dict | 
     return None, ["needs a charter or profile object"]
 
 
-def import_files(conn, towns_dir: Path, town: str, files: list[Path]) -> int:
+def section_view(conn, key: str, sec: dict) -> dict:
+    """The section as the web reads it: charter cites as links with document titles."""
+    if key != "charter":
+        return sec
+    ids = [x["doc"] for x in sec.get("cites") or [] if "doc" in x]
+    titles = {r["id"]: (r["title"] or f"Document {r['id']}").replace(" (PDF)", "") for r in conn.execute(
+        "SELECT id, title FROM documents WHERE id = ANY(%s)", (ids,)).fetchall()} if ids else {}
+    return {**sec, "cites": [cite_link(x) | ({"label": f"{titles[x['doc']]}, page {x['page']}"} if x.get("doc") in titles else {})
+                             for x in sec.get("cites") or []]}
+
+
+def store_section(conn, town: str, slug: str, key: str, sec: dict, *, as_of: str | None = None, model: str | None = None) -> None:
+    sec = {**sec, "by": "agent", "as_of": as_of or date.today().isoformat()}
+    from psycopg.types.json import Jsonb
+    conn.execute(
+        """INSERT INTO board_sections (town_slug, slug, section, data, view, as_of, model) VALUES (%s,%s,%s,%s,%s,%s,%s)
+           ON CONFLICT (town_slug, slug, section) DO UPDATE SET data=EXCLUDED.data, view=EXCLUDED.view,
+             as_of=EXCLUDED.as_of, model=EXCLUDED.model, created_at=now()""",
+        (town, slug, key, Jsonb(sec), Jsonb(section_view(conn, key, sec)), sec["as_of"], model))
+
+
+def import_files(conn, towns_dir: Path, town: str, files: list[Path], model: str | None = None) -> int:
     bad = 0
+    boards = {b["slug"]: b for b in load_all(towns_dir, town)}
     for f in files:
         data, errs = validate_file(conn, towns_dir, town, f)
         if errs:
             bad += 1
             print(f"SKIP {f.name}: " + "; ".join(errs[:3]))
             continue
-        path = boards_dir(towns_dir, town) / f"{data['slug']}.yaml"
-        b = yaml.safe_load(path.read_text())
         key = "charter" if "charter" in data else "profile"
-        if (b.get(key) or {}).get("by") == "human":
+        if (boards[data["slug"]].get(key) or {}).get("by") == "human":
             print(f"keep {data['slug']} {key}: edited by hand")
             continue
-        b[key] = {"by": "agent", "as_of": date.today().isoformat(), **data[key]}
-        path.write_text(yaml.safe_dump(b, sort_keys=False, allow_unicode=True, width=120))
+        store_section(conn, town, data["slug"], key, data[key], model=model)
         print(f"OK   {data['slug']} {key}")
+    conn.commit()
     return bad
+
+
+def load_files(conn, towns_dir: Path, town: str) -> dict:
+    """Copy agent sections still in the board files into board_sections, unless the database has a newer one."""
+    n = {"loaded": 0, "kept": 0}
+    for b in load_all(towns_dir, town):
+        for key in ("charter", "profile"):
+            sec = b.get(key) or {}
+            if not sec or sec.get("by") == "human":
+                continue
+            cur = conn.execute("SELECT as_of FROM board_sections WHERE town_slug=%s AND slug=%s AND section=%s",
+                               (town, b["slug"], key)).fetchone()
+            if cur and str(cur["as_of"]) >= str(sec.get("as_of") or ""):
+                n["kept"] += 1
+                continue
+            body = {k: v for k, v in sec.items() if k not in ("by", "as_of")}
+            store_section(conn, town, b["slug"], key, body, as_of=str(sec.get("as_of") or date.today()))
+            n["loaded"] += 1
+    conn.commit()
+    return n
+
+
+def current(conn, town: str, b: dict, key: str) -> dict | None:
+    """The section in force: a human one in the file, else the database's, else the file's."""
+    sec = b.get(key) or None
+    if sec and sec.get("by") == "human":
+        return sec
+    r = conn.execute("SELECT data FROM board_sections WHERE town_slug=%s AND slug=%s AND section=%s",
+                     (town, b["slug"], key)).fetchone()
+    return r["data"] if r else sec
+
+
+PROFILE_AFTER_MEETINGS = 3      # same as freshness.PROFILE_AFTER_MEETINGS
+
+
+def due(conn, town: str, b: dict, key: str) -> bool:
+    """Is this section worth (re)writing now? Charters: never written. Profiles: missing, or 3+ summarized meetings since."""
+    sec = current(conn, town, b, key)
+    if sec and sec.get("by") == "human":
+        return False
+    if key == "charter" or not sec:
+        return not sec
+    boards = b.get("meeting_boards") or []
+    if not boards or not sec.get("as_of"):
+        return not sec.get("as_of")
+    n = conn.execute(
+        """SELECT count(*)::int AS n FROM meetings m JOIN boards bo ON bo.id=m.board_id
+             JOIN meeting_summaries s ON s.meeting_id=m.id
+            WHERE m.town_slug=%s AND bo.slug = ANY(%s) AND m.meeting_date > %s""", (town, boards, sec["as_of"])).fetchone()["n"]
+    return n >= PROFILE_AFTER_MEETINGS
 
 
 # ---------------- build ----------------
@@ -559,6 +638,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--what", choices=("charter", "profile", "both"), default="both")
     ap.add_argument("--validate", type=Path, nargs="+")
     ap.add_argument("--import", dest="import_", type=Path, nargs="+")
+    ap.add_argument("--model", default=None, help="model label stored with imported sections")
+    ap.add_argument("--due", action="store_true", help="export: only sections that are missing or behind")
+    ap.add_argument("--load-files", action="store_true", help="copy agent sections in the board files into the database")
     ap.add_argument("--build", action="store_true")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--out", type=Path, default=ROOT / "web/content/government")
@@ -580,7 +662,7 @@ def main(argv: list[str] | None = None) -> int:
     from .db import connect
     with connect(os.environ["DATABASE_URL"]) as conn:
         if a.export:
-            w = export(conn, a.town, a.towns_dir, a.export, a.board, a.what)
+            w = export(conn, a.town, a.towns_dir, a.export, a.board, a.what, only_due=a.due)
             print(f"wrote {len(w)} task files to {a.export}")
             return 0
         if a.validate:
@@ -591,7 +673,10 @@ def main(argv: list[str] | None = None) -> int:
                 bad += bool(errs)
             return 1 if bad else 0
         if a.import_:
-            return 1 if import_files(conn, a.towns_dir, a.town, a.import_) else 0
+            return 1 if import_files(conn, a.towns_dir, a.town, a.import_, model=a.model) else 0
+        if a.load_files:
+            print(json.dumps(load_files(conn, a.towns_dir, a.town)))
+            return 0
     ap.print_help()
     return 2
 

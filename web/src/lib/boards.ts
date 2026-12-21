@@ -35,6 +35,23 @@ const load = cache((): BoardDef[] => {
 });
 export const getBoardDefs = load;
 export const getBoardDef = (slug: string) => load().find((b) => b.slug === slug) ?? null;
+
+/**
+ * Board definitions with the agent-written charter and profile from the database (`board_sections`, migration 0053),
+ * so a refresh shows without a rebuild. A section an editor wrote in the board file (`by: human`) always wins; a board
+ * with no database row keeps what the built file has. Use these wherever a charter or profile is shown.
+ */
+export const getBoardDefsLive = cache(async (): Promise<BoardDef[]> => {
+  const rows = await q<{ slug: string; section: "charter" | "profile"; view: Charter | Profile }>(
+    "SELECT slug, section, view FROM board_sections WHERE town_slug=$1", [TOWN]).catch(() => []);
+  const live = new Map(rows.map((r) => [`${r.slug}:${r.section}`, r.view]));
+  return load().map((d) => ({
+    ...d,
+    charter: d.charter?.by === "human" ? d.charter : (live.get(`${d.slug}:charter`) as Charter | undefined) ?? d.charter,
+    profile: d.profile?.by === "human" ? d.profile : (live.get(`${d.slug}:profile`) as Profile | undefined) ?? d.profile,
+  }));
+});
+export const getBoardDefLive = async (slug: string) => (await getBoardDefsLive()).find((b) => b.slug === slug) ?? null;
 /** The board page for a meeting board slug (meetings.board → its page), e.g. golf-committee → golf-course-committee. */
 export function boardPageFor(meetingBoard: string | null | undefined): string | null {
   if (!meetingBoard) return null;

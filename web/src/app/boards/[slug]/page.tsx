@@ -11,10 +11,11 @@ import { SectionNav } from "@/components/section-nav";
 import { Empty, fmtDate, Loading, Section } from "@/components/ui";
 import { AreaMark, BodyIcon, Icon, StatusPill } from "@/components/visual";
 import {
-  AREAS, BASIS_LABEL, bodyWords, getBoardActivity, getBoardDef, getBoardDefs, getRosterSeats, KIND_LABEL, POWERS_LABEL,
+  AREAS, BASIS_LABEL, bodyWords, getBoardActivity, getBoardDef, getBoardDefLive, getBoardDefs, getRosterSeats, KIND_LABEL, POWERS_LABEL,
   selectionOf, seatSources, serviceHistory, type BoardDef, type Charter, type Cite, type Outcome,
 } from "@/lib/boards";
 import { getGaps } from "@/lib/gaps";
+import { getReferrals, type BodyCount, type Referrals } from "@/lib/links";
 import { getRosters, plainName } from "@/lib/government";
 import { displayName, getBodyHistory } from "@/lib/history";
 import { seatName } from "@/lib/roster";
@@ -49,10 +50,10 @@ function refHref(ref: string): string {
 
 async function Board({ params }: { params: PageProps<"/boards/[slug]">["params"] }) {
   const { slug } = await params;
-  const d = getBoardDef(slug);
+  const d = await getBoardDefLive(slug);
   if (!d) notFound();
-  const [view, { as_of, seats: all }, act, rosters, gaps] = await Promise.all([
-    getView(), getRosterSeats(), getBoardActivity(slug), getRosters(), getGaps({ who: slug }),
+  const [view, { as_of, seats: all }, act, rosters, gaps, refs] = await Promise.all([
+    getView(), getRosterSeats(), getBoardActivity(slug), getRosters(), getGaps({ who: slug }), getReferrals(slug),
   ]);
   const research = view === "research";
   const seats = all.filter((s) => d.roster_names.includes(s.board_name));
@@ -70,6 +71,7 @@ async function Board({ params }: { params: PageProps<"/boards/[slug]">["params"]
   const nav = [
     { id: "why", label: "Why it exists" }, { id: "practice", label: "What it does" },
     ...(p?.outcomes.length ? [{ id: "outcomes", label: "Major outcomes" }] : []),
+    ...(refs.incoming.length || refs.outgoing.length ? [{ id: "works-with", label: "Works with" }] : []),
     { id: "meetings", label: "Meetings" }, { id: "members", label: "Who serves" },
   ];
 
@@ -108,6 +110,7 @@ async function Board({ params }: { params: PageProps<"/boards/[slug]">["params"]
       <Why d={d} c={c} sel={sel.label} seats={seats.length} subs={subs} />
       <Practice d={d} act={act} research={research} />
       {p && p.outcomes.length > 0 && <Outcomes outcomes={p.outcomes} />}
+      <WorksWith refs={refs} />
       <Meetings d={d} act={act} since={d.profile?.by !== "human" ? d.profile?.as_of : undefined} />
 
       <Section id="members" title="Who serves">
@@ -349,6 +352,44 @@ function Outcomes({ outcomes }: { outcomes: Outcome[] }) {
           );
         })}
       </ol>
+    </Section>
+  );
+}
+
+/** Which bodies send matters here and where this one sends them on: read off summary items' decisions by rule. */
+function WorksWith({ refs }: { refs: Referrals }) {
+  if (!refs.incoming.length && !refs.outgoing.length) return null;
+  const col = (title: string, icon: "ArrowRight" | "Network", rows: BodyCount[], none: string) => (
+    <div>
+      <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-stone-500"><Icon name={icon} size={13} />{title}</p>
+      {rows.length ? (
+        <ul className="mt-1 divide-y divide-stone-100">
+          {rows.slice(0, 8).map((r) => (
+            <li key={r.slug} className="py-1.5 text-sm">
+              <span className="inline-flex items-center gap-1.5 font-medium text-stone-900">
+                <BodyIcon slug={r.slug} name={r.name} size={15} />
+                {r.href ? <Link href={r.href} className="text-[var(--brand)] hover:underline">{r.name}</Link> : r.name}
+              </span>
+              <span className="ml-2 text-stone-500 tabular-nums">{r.n} {r.n === 1 ? "item" : "items"}</span>
+              <p className="text-xs text-stone-500">
+                Latest: <Link href={`/meetings/${r.latest.meeting}${r.latest.item != null ? `?item=${r.latest.item}` : ""}`} className="hover:underline">
+                  {r.latest.title || "meeting item"}</Link> · {longDate(r.latest.date)}
+              </p>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="mt-1 text-sm text-stone-500">{none}</p>}
+    </div>
+  );
+  return (
+    <Section id="works-with" title="Works with">
+      <p className="-mt-1 mb-3 max-w-3xl text-sm text-stone-500">
+        Where a meeting summary says the decision goes to another body. Counted from the summaries, not from any charter.
+      </p>
+      <div className="grid gap-6 md:grid-cols-2">
+        {col("Sends on to", "ArrowRight", refs.outgoing, "No item here has been sent on to another body.")}
+        {col("Sent here by", "Network", refs.incoming, "No other body has sent an item here.")}
+      </div>
     </Section>
   );
 }
