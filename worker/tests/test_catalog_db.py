@@ -409,18 +409,18 @@ def test_retriage_spares_files_already_read(settings):  # noqa: F811
     town = load_town(ROOT / "towns" / "southborough-ma.yaml")
     with db.connect(settings.database_url) as conn:
         db.sync_town(conn, town, settings.towns_dir)
-        for i, title in ((1, "Gift Policy"), (2, "Noise Policy"), (3, "Email Policy"), (4, "Dog Policy"), (5, "Master Plan")):
+        for i, title in ((1, "Gift Flyer"), (2, "Noise Flyer"), (3, "Email Flyer"), (4, "Dog Flyer"), (5, "Master Plan")):
             catalog.upsert_entry(conn, town.slug, source="documentcenter", item_id=i, url=f"{BASE}/{i}", slug=None, title=title, ext="pdf")
         # as an earlier version of the rules sorted them; 2 was read, 3 is in the read queue, 4 was decided by a person
         conn.execute("UPDATE doc_catalog SET keep=true WHERE item_id < 5")
         doc, _ = db.upsert_document(conn, town.slug, source_id="documents", kind="catalog_doc", external_key="c:2",
-                                    url=f"{BASE}/2", content_hash="2", body="x", title="Noise Policy")
+                                    url=f"{BASE}/2", content_hash="2", body="x", title="Noise Flyer")
         conn.execute("UPDATE doc_catalog SET document_id=%s WHERE item_id=2", (doc,))
         conn.execute("UPDATE doc_catalog SET fetch_status='queued' WHERE item_id=3")
         conn.execute("UPDATE doc_catalog SET triage_by='human' WHERE item_id=4")
         keeps = lambda: {r["item_id"]: r["keep"] for r in conn.execute("SELECT item_id, keep FROM doc_catalog")}
         r = catalog.retriage(conn, town.slug, dry_run=True)
-        assert [m["title"] for m in r["keep_changes"]] == ["Gift Policy"] and r["already_read_left_alone"] == 2
+        assert [m["title"] for m in r["keep_changes"]] == ["Gift Flyer"] and r["already_read_left_alone"] == 2
         assert keeps()[1] is True
         catalog.retriage(conn, town.slug)
         assert keeps() == {1: False, 2: True, 3: True, 4: True, 5: True}
@@ -434,11 +434,12 @@ def test_post_link_brings_back_a_routine_file(settings):  # noqa: F811
                                      url=f"{BASE}/p", content_hash="p", body="x", title="Post")
         for i, title in ((1, "Tobacco Regulations"), (2, "Holiday Flyer"), (3, "Noise Policy")):
             catalog.upsert_entry(conn, town.slug, source="documentcenter", item_id=i, url=f"{BASE}/{i}", slug=None, title=title, ext="pdf")
-        conn.execute("UPDATE doc_catalog SET triage_by='human' WHERE item_id=3")
+        conn.execute("UPDATE doc_catalog SET triage_by='human', keep=false, search_only=false WHERE item_id=3")
         for i in (1, 2, 3):
             catalog.link_from_post(conn, town.slug, i, post)
         catalog.retriage(conn, town.slug)       # and the rules leave it that way
         assert {r["item_id"]: r["keep"] for r in conn.execute("SELECT item_id, keep FROM doc_catalog")} == {1: True, 2: False, 3: False}
+        assert not conn.execute("SELECT search_only FROM doc_catalog WHERE item_id=1").fetchone()["search_only"]
 
 
 def test_spreadsheets_are_not_downloaded(settings):  # noqa: F811

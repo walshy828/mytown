@@ -4,40 +4,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Help } from "@/components/help";
+import { LINKS, REFERENCE_GROUPS } from "@/lib/site-pages";
 
-// The logo goes home, so Home isn't repeated in the desktop bar; the phone menu lists it.
-// The main questions get the top bar (docs/headlines-and-navigation-design.md): the big issues (Topics), what happened
-// (Headlines), what's coming (Calendar) and Schools. Everything else sits in Reference.
-const LINKS = [
-  { href: "/topics", label: "Topics", note: "Everything the town is working on, ranked" },
-  { href: "/headlines", label: "Headlines", note: "What happened at every board's meetings, newest first", also: ["/meetings/"] },
-  { href: "/calendar", label: "Calendar", note: "Meetings, decisions and deadlines coming up", also: ["/decisions"] },
-  { href: "/schools", label: "Schools", note: "Students, staff, the school budget and plans" },
-];
-
-const REFERENCE_GROUPS = [
-  { heading: "Money and plans", items: [
-    { href: "/budget", label: "Money", note: "The budget, your tax bill and what's driving costs" },
-    { href: "/capital", label: "Capital plan", note: "What the town bought and put off, year by year" },
-    { href: "/about", label: "Town by the numbers", note: "Spending, taxes, savings, schools and people, year by year" },
-    { href: "/assets", label: "Town assets", note: "Vehicles, equipment, buildings and land, and what's missing" },
-    { href: "/goals", label: "Select Board goals", note: "The FY27 plan and progress" },
-  ] },
-  { heading: "Government", items: [
-    { href: "/government", label: "Boards and who's who", note: "How the town is run and who decides what" },
-    { href: "/boards", label: "Boards and committees", note: "Every board: its charge, members, meetings and what it has done" },
-    { href: "/who-serves", label: "Who serves", note: "Board members, term ends and open seats" },
-    { href: "/involved", label: "Get involved", note: "Open seats, public comment and ways to help" },
-    { href: "/learn", label: "Learn the terms", note: "Levy, free cash, 40B and more" },
-  ] },
-  { heading: "Records", items: [
-    { href: "/meetings", label: "Meeting archive", note: "Every meeting with its agenda, packet, minutes and video" },
-    { href: "/documents", label: "Documents", note: "Everything the town has posted" },
-    { href: "/police", label: "Police activity", note: "Calls, stops and arrests from the daily logs, on a map" },
-    { href: "/development", label: "Development projects", note: "Housing and building proposals before the land-use boards" },
-    { href: "/search", label: "Search everything", note: "Meetings, documents and topics" },
-  ] },
-];
 const REFERENCE_PATHS = REFERENCE_GROUPS.flatMap((g) => g.items.map((i) => i.href));
 
 const isActive = (path: string | null, l: { href: string; also?: string[] }) =>

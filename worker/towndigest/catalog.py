@@ -158,6 +158,12 @@ class Triage:
     board: str | None = None
     year: int | None = None
     high_value: bool = False
+    search_only: bool = False      # downloaded and searchable, but no AI pass reads it unless named
+
+
+# A third answer beside True / False for a rule: download, OCR and index it for search and MCP, but spend no AI on it.
+# For files worth finding and quoting that don't move the town's topics: contracts, standing policies, old minutes.
+SEARCH = "search"
 
 
 # Rules whose matches are must-read documents: read in full, keeping an image of every scanned page.
@@ -166,8 +172,10 @@ HIGH_VALUE_RULES = {"annual-report", "audit", "warrant", "budget", "plan"}
 
 @dataclass(frozen=True)
 class Recent:
-    """keep = worth reading only while it is current: dated within `years` years before this one (or undated)."""
+    """keep = worth reading only while it is current: dated within `years` years before this one (or undated).
+    `older` is the answer once it isn't: False (leave out) or SEARCH."""
     years: int
+    older: bool | str = False
 
 
 # Large developments and rezonings under way or argued over lately. Their reviews, letters and decisions are read while
@@ -175,17 +183,25 @@ class Recent:
 PROJECT = (r"\b(comprehensive\s+permit|40b|costco|coslin|mcod|0\s+southville|park\s+central|120\s+turnpike"
            r"|250\s+turnpike|highway\s+major\s+retail|hmr|atlantic\s+(mgmt|management)|mbta|neary)\b")
 
+# Agreements between towns: the one kind of contract AI reads. They are few, and set who pays for what.
+TOWN_AGREEMENT = (r"\b((intermunicipal|inter-municipal)\s+agreement|ima\b|regional\s+(school|district|dispatch)\s+agreement"
+                  r"|district\s+agreement)")
+
 # (name, pattern, doc_type, keep). First match wins, so specific before general. The text is the folder (or Archive
 # list) and the title; rules in TITLE_ONLY see the title alone.
 # What is kept follows the review of December 2026: 940 of the ~1,300 files read by then were marked not useful, nearly
 # all of them the routine kinds below (docs/enrichment-design.md, "What the catalog keeps").
-RULES: list[tuple[str, str, str, bool | Recent]] = [
+RULES: list[tuple[str, str, str, bool | str | Recent]] = [
     # ---- routine by the folder they are filed in ----
-    ("recc-meeting", r"\brecc\s+docs\s*/\s*meeting\s+minutes\b", "minutes", False),
-    ("police-manual", r"\bspd\s+policies\b", "policy", False),
-    ("staff-policy", r"\bemployee\s+information\b|\btechnology\s*/\s*policies\b", "policy", False),
-    ("staff-contract", r"\bemployee\s+contracts\b|\btown\s+administrator\s*/\s*contracts\b", "contract", False),
-    ("traffic-regulation", r"\btraffic\s+regulations\b|\bspeed\s+(regulation|zone)\b", "policy", False),
+    # MetroWest RECC (regional dispatch) minutes feed the dispatch topic while current; older ones are for searching.
+    ("recc-minutes", r"\brecc\s+docs\s*/\s*meeting\s+minutes\s*&\s*agendas\s*/\s*"
+                     r"(board\s+of\s+directors|ops\s+committee|finance\s+committee)\s+minutes\b",
+     "minutes", Recent(0, SEARCH)),
+    ("recc-agenda", r"\brecc\s+docs\s*/\s*meeting\s+minutes\b(?!.*\bminutes\b.*\bminutes\b)(?=.*\bagenda\b\s*\S*\s*$)",
+     "agenda", False),
+    ("police-manual", r"\bspd\s+policies\b", "policy", SEARCH),
+    ("staff-contract", r"\bemployee\s+contracts\b|\btown\s+administrator\s*/\s*contracts\b", "contract", SEARCH),
+    ("traffic-regulation", r"\btraffic\s+regulations\b|\bspeed\s+(regulation|zone)\b", "policy", SEARCH),
     ("food-inspection", r"\bfood\s+inspection\b", "report", False),
     ("landfill", r"\bparkerville\s+rd\s+lf\b", "report", False),
     ("police-log", r"\bpolice\s*logs?\b|\bspd\s+logs?\b|\bdaily\s*log\b|\barrest\s*log\b", "log", False),
@@ -223,17 +239,20 @@ RULES: list[tuple[str, str, str, bool | Recent]] = [
     ("campaign-finance", r"\bcampaign\s+finance\b|\bcpf\b|\bm10[12]\b", "other", False),
     # The Salary Administration Plan ("SAP FY27"): the non-union pay plan Town Meeting adopts. Current one only, not a must-read.
     ("salary-plan", r"\bsalary\s+administration\s+plan\b|\bsap\s+fy\s?\d", "policy", Recent(1)),
-    # Agreements between towns, host community and payment-in-lieu agreements. Union, staff and vendor contracts are not
-    # read: what they cost is in the budget.
-    ("contract-key", r"\b(intermunicipal|inter-municipal|host\s+community|pilot|development|regional\s+school)\s+"
-                     r"agreement\b|\bmemorandum\s+of\s+understanding\b|\bima\b", "contract", True),
+    # Other contracts and agreements are kept for searching, never read by AI unless named: what they cost is in the
+    # budget. Blank contract forms are left out.
+    ("town-agreement", TOWN_AGREEMENT, "contract", True),
+    ("contract-key", r"\b(host\s+community|pilot|development)\s+agreement\b|\bmemorandum\s+of\s+understanding\b",
+     "contract", SEARCH),
     ("contract-form", r"\bhome\s+improvement\b.*\bcontract\b|\bblank\s+contract\b", "form", False),
-    ("contract", r"\bcontract\b|\bagreement\b|\bcba\b|\bcollective\s+bargaining\b", "contract", False),
+    ("contract", r"\bcontract\b|\bagreement\b|\bcba\b|\bcollective\s+bargaining\b", "contract", SEARCH),
     # MetroWest RECC (regional dispatch) meetings, posted with bare titles: "Board of Directors June 3 2025".
     ("recc-meeting", r"^(?!.*\bagenda\b)\s*(board\s+of\s+directors|ops\s+committee)\b|\brecc\b.*\boperations?\s+committee\b"
                      r"|\bmetro\s*west\s+recc\b(?!.*\b(agreement|report|presentation|grant|ima|agenda)\b)",
-     "minutes", False),
+     "minutes", Recent(0, SEARCH)),
     ("flyer", r"\bflyer\b|\bposter\b", "flyer", False),
+    # After the benefit handouts, job posts and flyers filed in the same folders, which are not policies.
+    ("staff-policy", r"\bemployee\s+information\b|\btechnology\s*/\s*policies\b", "policy", SEARCH),
     ("raffle", r"\braffles?\b", "form", False),
     ("checklist", r"\bchecklist\b|\bstandard\s+plan\s+requirements\b", "form", False),
     ("overdue-minutes", r"\boverdue\s+(meeting\s+)?minutes\b", "other", False),
@@ -272,24 +291,26 @@ RULES: list[tuple[str, str, str, bool | Recent]] = [
     # The Attorney General's answer on by-laws Town Meeting passed.
     ("ag-approval", r"\bag\s+(partial\s+)?(approval|decision)\b|\battorney\s+general\b.*\b(approval|decision)\b", "decision",
      Recent(1)),
-    # A house addition's variance or special permit tells residents nothing; a large project's does.
-    ("project-decision", rf"^(?=.*{PROJECT}).*\b(decision|variance|special\s+permit|determination)\b", "decision", Recent(1)),
+    # A house addition's variance or special permit moves no topic, but an address's history is worth finding: search
+    # only. A large project's is read while it is current.
+    ("project-decision", rf"^(?=.*{PROJECT}).*\b(decision|variance|special\s+permit|determination)\b", "decision",
+     Recent(1, SEARCH)),
     ("zoning-decision", r"\bzba\s+decisions\b|\bspecial\s+permit\b|\bvariance\b|\bnotice\s+of\s+(decision|withdrawal)\b"
-                        r"|\bnod\b|\bzba\s+decision\b", "decision", False),
+                        r"|\bnod\b|\bzba\s+decision\b", "decision", SEARCH),
     ("decision", r"\bdecision\b|\bcertificate\s+of\b|\border\s+of\s+conditions\b|\bdetermination\b", "decision", Recent(1)),
     # What residents and the town pay for water and the transfer station: this year's sheet.
     ("rates", r"\brate\s+schedule\b|\bwater\s+rates?\b|\bwater\s+service\s+fees\b|\b(ts|transfer\s+station)\s+rules", "budget",
      Recent(0)),
     ("budget", r"\bbudget\b|\bcapital\s+(plan|improvement)\b|\bfree\s+cash\b|\btax\s+rate\b|\bclassification\b|\brevenue\b|\bfinancial\s+forecast\b|\bopeb\b", "budget", True),
     # Policies and by-laws: the ones being changed, and the ones about money, land or how the town is run. Standing rules
-    # (email, gifts, tobacco, wells, permits) are not read.
+    # (email, gifts, tobacco, wells, permits) are search only.
     ("key-policy", r"\b(financial|capital(\s+planning)?|reserve|debt|investment|road\s+acceptance|funding)\s+polic(y|ies)\b"
                    r"|\btown\s+charter\b", "policy", True),
     ("zoning-change", r"^(?=.*(\bzoning\b|\bby-?laws?\b|\bdesign\s+guidelines\b)).*(\b(draft|proposed|amend\w*|article|art"
                       r"|presentation|overlay|district|multi-?family|two\s+family|mbta|adu)\b)", "policy", Recent(2)),
     ("rule-change", r"^(?=.*\b(polic(y|ies)|regulations?|rules|by-?laws?)\b).*\b(hearing|proposed|draft|redline|notice\s+of\s+vote)\b",
      "policy", Recent(1)),
-    ("policy", r"\bpolicy\b|\bpolicies\b|\bby-?laws?\b|\bregulations?\b|\bprocedures?\b|\bcharter\b|\bguidelines\b", "policy", False),
+    ("policy", r"\bpolicy\b|\bpolicies\b|\bby-?laws?\b|\bregulations?\b|\bprocedures?\b|\bcharter\b|\bguidelines\b", "policy", SEARCH),
     ("mapping-exhibit", r"^(?!.*\bpresentation\b).*(\bhalf\s+mile\b|\bmapping\s+(session|workshop)\b|\b(sub-?)?district\s*-?\s*\d[a-z]?\b)",
      "map", False),
     ("zoning-map", r"\bzoning\b.*\bmaps?\b|\bmaps?\b.*\bzoning\b", "map", False),
@@ -390,7 +411,7 @@ def guess_board(title: str) -> str | None:
 
 # Folder names say "policies", "minutes" or "assessment" about everything filed in them, so these look at the title only.
 TITLE_ONLY = {"minutes", "key-policy", "zoning-change", "rule-change", "policy", "routine-study", "study", "technical-report",
-              "contract", "project-paperwork"}
+              "contract", "town-agreement", "project-paperwork"}
 # In a 40B or CPA application's folder, "application" titles are part of the filing, not blank forms.
 PROJECT_FOLDER = re.compile(r"\bcomprehensive\s+permit\s+application\b|\b(cpa|cpc)\s+applications?\b", re.I)
 PROJECT_FOLDER_SKIP = {"application", "form"}
@@ -415,11 +436,15 @@ def triage_title(title: str, ext: str | None = None, collection: str | None = No
         if in_project_folder and (name in PROJECT_FOLDER_SKIP
                                   or name == "project-application" and not re.search(pat, title_words, re.I)):
             continue    # sort it by its own title (a decision, a drawing, a letter...), or leave it for the model
+        rule = name
         if isinstance(keep, Recent):
-            keep = of is None or of >= now - keep.years
-            if not keep:
-                return Triage(doc_type, False, f"{name}-old", board, year)
-        return Triage(doc_type, keep, name, board, year, name in HIGH_VALUE_RULES)
+            if of is None or of >= now - keep.years:
+                keep = True
+            else:
+                keep, rule = keep.older, f"{name}-old"
+        if keep == SEARCH:
+            return Triage(doc_type, True, rule, board, year, search_only=True)
+        return Triage(doc_type, keep, rule, board, year, bool(keep) and name in HIGH_VALUE_RULES)
     return None
 
 
@@ -494,12 +519,12 @@ def rule_triage(title: str, ext: str | None, collection: str | None, folder_path
     if t is None and unlisted_image(title, ext, collection, folder_path, source):
         t = Triage("image", False, "unlisted-image", guess_board(title), guess_year(title))
     board = board_from_folder(folder_path) or (t.board if t else guess_board(f"{context or ''} {title}"))
-    keep = t.keep if t else None
-    if linked and not keep:
-        keep = read_if_linked(t.doc_type if t else None, t.rule if t else None)
+    keep, search_only = (t.keep, t.search_only) if t else (None, False)
+    if linked and (not keep or search_only) and read_if_linked(t.doc_type if t else None, t.rule if t else None):
+        keep, search_only = True, bool(t and t.doc_type == "contract" and t.search_only)   # a linked contract stays as it was
     return t, dict(doc_type=t.doc_type if t else None, keep=keep, board=board,
                    year=t.year if t else guess_year(title), by=f"rule:{t.rule}" if t else None, note=None,
-                   high_value=t.high_value if t else None)
+                   high_value=t.high_value if t else None, search_only=search_only)
 
 
 def apply_rules(conn, town_slug: str, source: str, item_id: int, *, title: str, ext: str | None,
@@ -584,7 +609,8 @@ def link_from_post(conn, town_slug: str, item_id: int, post_id: int) -> list[int
     by = me["triage_by"] or "rule:"
     keep = me["keep"] or (by.startswith("rule:") and read_if_linked(me["doc_type"], by[5:])) or me["keep"]
     conn.execute(
-        """UPDATE doc_catalog SET linked_by=%s, linked_at=now(), superseded_by=NULL, keep=%s
+        """UPDATE doc_catalog SET linked_by=%s, linked_at=now(), superseded_by=NULL, keep=%s,
+                  search_only = search_only AND (doc_type IS NOT DISTINCT FROM 'contract' OR triage_by IS NOT DISTINCT FROM 'human')
             WHERE town_slug=%s AND source='documentcenter' AND item_id=%s""", (post_id, keep, town_slug, item_id))
     rows = conn.execute(
         """SELECT item_id, title FROM doc_catalog
@@ -639,20 +665,24 @@ def settle_copies(conn, town_slug: str, item_id: int) -> None:
 
 
 def set_triage(conn, town_slug: str, source: str, item_id: int, *, doc_type, keep, board, year, by, note,
-               high_value=None) -> None:
+               high_value=None, search_only=False) -> None:
+    search_only = bool(keep and search_only)
+    high_value = high_value and not search_only
     conn.execute(
         """UPDATE doc_catalog SET doc_type=%s, keep=%s, high_value=%s, board=%s, year=%s, triage_by=%s, triage_note=%s,
+                  search_only=%s,
                   triaged_at=CASE WHEN %s::text IS NULL THEN NULL ELSE now() END
             WHERE town_slug=%s AND source=%s AND item_id=%s""",
-        (doc_type, keep, high_value if keep else (False if keep is False else None), board, year, by, note, by,
-         town_slug, source, item_id))
+        (doc_type, keep, high_value if keep else (False if keep is False else None), board, year, by, note, search_only,
+         by, town_slug, source, item_id))
 
 
 TRIAGE_INSTRUCTIONS = """\
 Each row is a file posted on the Southborough, MA town website, known by its title, file extension and, when the
 site gives them, the Archive Center list or Document Center folder it is filed in ("collection") and the description
 the town wrote for it. Classify every row. Write the output file next to this one, as
-{"rows": [{"key": <same key>, "doc_type": <one of doc_types>, "keep": true|false, "high_value": true|false,
+{"rows": [{"key": <same key>, "doc_type": <one of doc_types>, "keep": true|false, "search_only": true|false,
+"high_value": true|false,
 "board": <board or department slug, or null>, "year": <4-digit year or null>, "note": <a few words when unsure,
 else null>}]}, one row per input row, same keys, same order.
 doc_type: plan (master/strategic/open space plans), report (annual/department/consultant reports), study
@@ -661,22 +691,29 @@ policy (policies, bylaws, regulations, procedures), decision (board decisions, p
 warrant (Town Meeting warrants, motions, results), minutes, agenda, packet (meeting packets), bid (RFPs, bids, addenda), contract (contracts and agreements), legal_notice,
 map (maps, site/subdivision plans), form (applications, checklists), flyer (events, announcements), newsletter,
 log (police/daily logs), tax_record (commitments, abatement lists), image, other.
-keep = worth downloading and reading to follow what the town is deciding, planning and spending now. Be strict: most
-files are not. When unsure, keep false with a note.
-Keep true:
+keep = worth downloading. search_only = download it so people can search it, but no AI reads it (false when keep is
+false). Two bars: keep with search_only false means worth reading to follow what the town is deciding, planning and
+spending now, so be strict: most files are not. When unsure, keep false with a note.
+Search only (keep true, search_only true):
+- every union, staff and vendor contract and other agreement (blank forms are not contracts)
+- variances, special permits, appeals and decisions for one house or business
+- the town's own standing policies, rules and police procedures; traffic regulations
+- regional dispatch (RECC) minutes from before this year
+Keep true, search_only false:
 - plans, studies and final reports the town commissioned or adopted; budgets, capital plans, rates and tax figures; audits;
   Town Meeting warrants, minutes, and the presentations and handouts for this or last year's articles
 - anything current about a large project or rezoning (a 40B, Costco, MBTA zoning, a school building, a water tank,
   Route 9): the application, plans and reports that sum it up, peer reviews, traffic studies, the decision, a board's letter
 - a policy, by-law or regulation being changed, or one about money, land or how the town is run; a committee's charge;
-  goals; agreements between towns; housing inventories and counts, latest version
+  goals; agreements between towns (intermunicipal, regional dispatch or school); housing inventories and counts,
+  latest version
+- this year's regional dispatch (RECC) minutes
 Keep false:
-- standing rules and staff policies (email, gifts, leave, police procedures, tobacco, wells, permits, state code)
-- union, staff and vendor contracts, benefits, job postings
-- variances, special permits and appeals for one house or business; legal ads; deeds and easements
+- state code and state guidance, benefit handouts, job postings
+- legal ads; deeds and easements
 - case paperwork: extensions, waiver lists, responses to comments, department or resident comment letters, emails,
   soil logs, drainage, stormwater and wetland reports, landfill and tree reports, water quality (CCR) reports, MS4 filings
-- agendas, packets, and regional dispatch (RECC) meetings; a date and a board's name alone is an agenda
+- agendas and packets; a date and a board's name alone is an agenda
 - maps, district and mapping-session exhibits, drawings, photos, slides that only announce a meeting
 - old versions: a draft, redline or earlier revision when a final one is likely, "volume 2" and appendices, last year's
   rate sheets and inventories, handouts for articles two or more years old, paperwork of projects long decided
@@ -720,7 +757,7 @@ def import_triage(conn, town_slug: str, path: Path, *, by: str) -> dict:
             source, item_id = r["key"].split(":")
             if r["doc_type"] not in DOC_TYPES:
                 raise ValueError(f"unknown doc_type {r['doc_type']!r}")
-            prev = conn.execute("SELECT triage_by FROM doc_catalog WHERE town_slug=%s AND source=%s AND item_id=%s",
+            prev = conn.execute("SELECT triage_by, title FROM doc_catalog WHERE town_slug=%s AND source=%s AND item_id=%s",
                                 (town_slug, source, int(item_id))).fetchone()
             if prev is None:
                 raise ValueError("not in the catalog")
@@ -728,7 +765,11 @@ def import_triage(conn, town_slug: str, path: Path, *, by: str) -> dict:
                 skipped += 1
                 continue
             year = r.get("year")
-            set_triage(conn, town_slug, source, int(item_id), doc_type=r["doc_type"], keep=bool(r["keep"]),
+            # Contracts are always downloaded; AI reads only agreements between towns, whatever the model says.
+            contract = r["doc_type"] == "contract"
+            between_towns = contract and bool(re.search(TOWN_AGREEMENT, prev["title"], re.I))
+            set_triage(conn, town_slug, source, int(item_id), doc_type=r["doc_type"], keep=contract or bool(r["keep"]),
+                       search_only=not between_towns if contract else bool(r.get("search_only")),
                        board=r.get("board"), year=int(year) if year else None, by=by, note=r.get("note"),
                        high_value=bool(r.get("high_value")))
             done += 1
@@ -743,7 +784,7 @@ def retriage(conn, town_slug: str, *, dry_run: bool = False, today: date | None 
     is never left out here: the download is spent, and its topics and pages may rest on it."""
     rows = conn.execute(
         """SELECT source, item_id, title, file_ext, collection, folder_path, doc_type, keep, triage_by, high_value, board,
-                  modified_on, linked_at, document_id, fetch_status, status
+                  modified_on, linked_at, document_id, fetch_status, status, search_only
              FROM doc_catalog WHERE town_slug=%s AND (triage_by IS NULL OR triage_by LIKE 'rule:%%')
             ORDER BY source, item_id""",
         (town_slug,)).fetchall()
@@ -754,12 +795,14 @@ def retriage(conn, town_slug: str, *, dry_run: bool = False, today: date | None 
         if r["keep"] and not v["keep"] and (r["document_id"] or r["fetch_status"] == "queued"):
             protected += 1
             continue
-        if (v["doc_type"], v["keep"], v["by"], v["high_value"], v["board"]) == (
-                r["doc_type"], r["keep"], r["triage_by"], r["high_value"], r["board"]):
+        if (v["doc_type"], v["keep"], v["by"], v["high_value"], v["board"], v["search_only"]) == (
+                r["doc_type"], r["keep"], r["triage_by"], r["high_value"], r["board"], r["search_only"]):
             continue
         changed += 1
-        if v["keep"] != r["keep"]:
-            moves.append({"key": f"{r['source']}:{r['item_id']}", "title": r["title"], "was": r["keep"], "now": v["keep"],
+        level = lambda keep, search: "search" if keep and search else keep
+        was, now_ = level(r["keep"], r["search_only"]), level(v["keep"], v["search_only"])
+        if was != now_:
+            moves.append({"key": f"{r['source']}:{r['item_id']}", "title": r["title"], "was": was, "now": now_,
                           "rule": v["by"], "live": r["status"] == "live"})
         if not dry_run:
             set_triage(conn, town_slug, r["source"], r["item_id"], **v)

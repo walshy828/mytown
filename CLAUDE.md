@@ -33,6 +33,10 @@ Titles that the rules in `worker/towndigest/catalog.py` can't sort wait in `doc_
 
 Rows set by hand (`triage_by = 'human'`) are never overwritten.
 
+Three reading levels: AI (`keep`), **search only** (`keep` + `search_only`, migration 0058: downloaded, OCR'd, searchable
+by site and MCP, no AI pass reads it unless named with `--doc`), and left out. Search only: contracts (AI reads only agreements
+between towns, `TOWN_AGREEMENT`), house-by-house zoning decisions, standing and staff policies, police procedures, traffic regulations, and dispatch (RECC) minutes from before this year.
+
 What is worth downloading (rules in `catalog.py`, the same policy in `TRIAGE_INSTRUCTIONS` for the model; keep the two in
 step) follows Dan's December 2026 review, which marked 940 read files not useful: docs/enrichment-design.md, "What the
 catalog keeps". Routine kinds are left out by title or folder; `Recent(n)` rules keep a file only while it is current (year in
@@ -216,6 +220,13 @@ last done / next per topic comes from `lib/topic-cards.ts` (roadmap stage, else 
 (`trail`, `moved`, `week` in `lib/priority.ts`) is recomputed with today's formula for each past week, not read from
 `topic_score_history`: the number of topics tracked changes, which moves saved ranks on its own. Sections fold with `Fold` / `FoldLine` /
 `More`: Simple starts folded, Research open (docs/visual-language.md §10). Use the same on new pages.
+
+## Site search: pages and boards
+
+`/search` and the suggestions under the search box also find the site's own pages, by name only (`web/src/lib/pages.ts`,
+matcher `lib/page-match.ts`). Schools, boards, departments and explainers come from their own data. A new page goes in
+`web/src/lib/site-pages.ts` (the menus read it too; `OTHER_PAGES` for one no menu lists), with other words people use for it in
+`names`. Design, and people search (next): [docs/search-design.md](docs/search-design.md) §9-10.
 
 ## Topic areas (grouping)
 

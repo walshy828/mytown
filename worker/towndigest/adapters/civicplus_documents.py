@@ -284,7 +284,7 @@ class CivicPlusDocumentsAdapter:
                 WHERE town_slug=%s AND keep AND status='live' AND document_id IS NULL AND superseded_by IS NULL
                   AND (linked_at IS NOT NULL OR NOT %s)
                   AND (fetch_status IS NULL OR (fetch_status='error' AND fetch_tries < %s))
-                ORDER BY linked_at DESC NULLS LAST, high_value IS TRUE DESC, year DESC NULLS LAST, item_id DESC LIMIT %s""",
+                ORDER BY linked_at DESC NULLS LAST, search_only, high_value IS TRUE DESC, year DESC NULLS LAST, item_id DESC LIMIT %s""",
             (slug, linked_only, MAX_FETCH_TRIES, limit)).fetchall()
 
     def fetch_linked(self, ctx: RunContext, source: Source, limit: int) -> dict[str, int]:

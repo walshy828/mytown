@@ -760,7 +760,7 @@ def status(conn, town_slug: str) -> dict:
         "card_parts": one("SELECT count(*) AS n FROM document_cards WHERE town_slug=%s"),
         "kept_documents_without_cards": one(
             """SELECT count(*) AS n FROM doc_catalog c JOIN documents d ON d.id=c.document_id
-                WHERE c.town_slug=%s AND c.keep AND length(coalesce(d.body,'')) > 200
+                WHERE c.town_slug=%s AND c.keep AND NOT c.search_only AND length(coalesce(d.body,'')) > 200
                   AND NOT EXISTS (SELECT 1 FROM document_cards k WHERE k.document_id=d.id)"""),
         "passages_to_judge": one("SELECT count(*) AS n FROM topic_candidates WHERE town_slug=%s AND status='pending'"),
         "documents_not_chunked": one(

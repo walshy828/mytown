@@ -37,7 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <div className="hidden lg:block"><ViewSwitch compact /></div>
               <div className="lg:hidden">
                 <Suspense fallback={null}>
-                  <MobileMenu search={<SearchBox label="Search the site" placeholder="Search topics, meetings, documents" />} />
+                  <MobileMenu search={<SearchBox label="Search the site" placeholder="Search pages, topics, meetings" />} />
                 </Suspense>
               </div>
             </div>

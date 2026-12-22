@@ -4,11 +4,13 @@ import { HeatBadge } from "@/components/priority";
 import { SearchBox } from "@/components/search-box";
 import { HitList, Hits, SortLinks, TopicList, why } from "@/components/search-results";
 import { firstSentence } from "@/components/topic-bits";
+import { Icon } from "@/components/visual";
 import { Badge, Empty, fmtDate, Loading, PageHeader } from "@/components/ui";
 import {
   documentTitle, parseSearch, resolveTopic, type SearchCounts, searchCounts, searchHits, searchHref,
   type SearchParams, type SearchTab, searchTopics, strongTopic, type TopicHit,
 } from "@/lib/search";
+import { PAGE_KIND, type PageHit, searchPages } from "@/lib/pages";
 import { getView, type View } from "@/lib/view";
 
 export const metadata = { title: "Search", robots: { index: false, follow: true } };
@@ -39,11 +41,13 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
       </div>
     );
   }
-  const [view, counts, topics, docTitle] = await Promise.all([
-    getView(), searchCounts(p), p.doc || p.topic ? Promise.resolve([] as TopicHit[]) : searchTopics(p.q),
+  const scoped = Boolean(p.doc || p.topic);
+  const [view, counts, pages, topics, docTitle] = await Promise.all([
+    getView(), searchCounts(p), scoped ? Promise.resolve([] as PageHit[]) : searchPages(p.q),
+    scoped ? Promise.resolve([] as TopicHit[]) : searchTopics(p.q),
     p.doc ? documentTitle(p.doc) : Promise.resolve(null),
   ]);
-  const total = topics.length + counts.meetings + counts.documents;
+  const total = pages.length + topics.length + counts.meetings + counts.documents;
 
   return (
     <div className="space-y-6">
@@ -55,11 +59,13 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
           <Link href={searchHref({ q: p.q })} className="text-[var(--brand)] hover:underline">search everything</Link>
         </p>
       )}
-      <Tabs p={p} counts={counts} topics={topics.length} />
+      <Tabs p={p} counts={counts} pages={pages.length} topics={topics.length} />
       {total === 0 ? (
         <Empty>Nothing matched <strong>{p.q}</strong>. Try fewer words, another spelling, or a broader term.</Empty>
       ) : p.tab === "all" ? (
-        <AllTab p={p} counts={counts} topics={topics} view={view} />
+        <AllTab p={p} counts={counts} pages={pages} topics={topics} view={view} />
+      ) : p.tab === "pages" ? (
+        pages.length ? <PageList pages={pages} /> : <Empty>No page is named <strong>{p.q}</strong>.</Empty>
       ) : p.tab === "topics" ? (
         <TopicList topics={topics} view={view} />
       ) : (
@@ -69,9 +75,10 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
   );
 }
 
-function Tabs({ p, counts, topics }: { p: SearchParams; counts: SearchCounts; topics: number }) {
+function Tabs({ p, counts, pages, topics }: { p: SearchParams; counts: SearchCounts; pages: number; topics: number }) {
   const tabs: { tab: SearchTab; label: string; n?: number }[] = [
     { tab: "all", label: "All" },
+    ...(pages ? [{ tab: "pages" as const, label: "Pages", n: pages }] : []),
     ...(p.doc || p.topic ? [] : [{ tab: "topics" as const, label: "Topics", n: topics }]),
     ...(p.doc ? [] : [{ tab: "meetings" as const, label: "Meetings", n: counts.meetings }]),
     { tab: "documents", label: "Documents", n: counts.documents },
@@ -96,7 +103,10 @@ function Tabs({ p, counts, topics }: { p: SearchParams; counts: SearchCounts; to
   );
 }
 
-async function AllTab({ p, counts, topics, view }: { p: SearchParams; counts: SearchCounts; topics: TopicHit[]; view: View }) {
+/** How many pages the All tab lists above the topic; the rest are on the Pages tab. */
+const TOP_PAGES = 3;
+
+async function AllTab({ p, counts, pages, topics, view }: { p: SearchParams; counts: SearchCounts; pages: PageHit[]; topics: TopicHit[]; view: View }) {
   const [meetings, documents] = await Promise.all([
     p.doc || !counts.meetings ? null : searchHits(p, "meetings", { limit: 5 }),
     counts.documents ? searchHits(p, "documents", { limit: 6, perDoc: 1 }) : null,
@@ -106,6 +116,15 @@ async function AllTab({ p, counts, topics, view }: { p: SearchParams; counts: Se
   const hidden = others.length - Math.min(4, rest.length);
   return (
     <div className="space-y-8">
+      {pages.length > 0 && (
+        <section aria-label="Matching pages" className="space-y-2">
+          <PageList pages={pages.slice(0, TOP_PAGES)} />
+          {pages.length > TOP_PAGES && (
+            <Link href={searchHref({ q: p.q, tab: "pages" })} className="inline-block text-sm text-[var(--brand)] hover:underline">
+              {pages.length - TOP_PAGES} more page{pages.length - TOP_PAGES === 1 ? "" : "s"} →</Link>
+          )}
+        </section>
+      )}
       {best && (
         <section aria-label="Matching topics" className="space-y-2">
           <BestTopic hit={best} view={view} />
@@ -135,6 +154,26 @@ async function AllTab({ p, counts, topics, view }: { p: SearchParams; counts: Se
         </Block>
       )}
     </div>
+  );
+}
+
+/** Pages, schools, boards and departments the search names: the way straight there. */
+function PageList({ pages }: { pages: PageHit[] }) {
+  return (
+    <ul className="divide-y divide-stone-100 overflow-hidden rounded-lg border border-stone-200 bg-white">
+      {pages.map((h) => (
+        <li key={h.href}>
+          <Link href={h.href} className="flex items-start gap-3 px-4 py-3 hover:bg-stone-50">
+            <Icon name={h.icon} size={20} className="mt-0.5 text-[var(--brand)]" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold text-stone-900">{h.title}</span>
+              <span className="block text-sm text-stone-600">{h.note}</span>
+            </span>
+            <span className="mt-0.5 shrink-0 text-xs font-semibold uppercase tracking-wide text-stone-500">{PAGE_KIND[h.kind]}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -174,9 +213,9 @@ function BestTopic({ hit, view }: { hit: TopicHit; view: View }) {
 function Tips() {
   return (
     <div className="rounded-lg border border-stone-200 bg-white p-4 text-sm text-stone-600">
-      <p className="font-medium text-stone-800">Search topics, meeting summaries and every page of the town&apos;s documents.</p>
+      <p className="font-medium text-stone-800">Search the site&apos;s pages, boards, topics, meeting summaries and every page of the town&apos;s documents.</p>
       <ul className="mt-2 list-disc space-y-1 pl-5">
-        <li>Try a project, a place or a name: <Link href={searchHref({ q: "Costco" })} className="text-[var(--brand)] hover:underline">Costco</Link>,{" "}
+        <li>Try a project, a board, a school or a place: <Link href={searchHref({ q: "Costco" })} className="text-[var(--brand)] hover:underline">Costco</Link>,{" "}
           <Link href={searchHref({ q: "Neary School" })} className="text-[var(--brand)] hover:underline">Neary School</Link>,{" "}
           <Link href={searchHref({ q: "free cash" })} className="text-[var(--brand)] hover:underline">free cash</Link>.</li>
         <li>Use quotes for an exact phrase: <code>&quot;traffic study&quot;</code>.</li>

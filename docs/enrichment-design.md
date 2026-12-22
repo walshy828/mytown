@@ -125,16 +125,24 @@ that had no card and marked 940 of them (about 36M tokens of text) not useful. T
 (`worker/towndigest/catalog.py`) were rewritten from that review on 2026-12-22. On the same files, the ones Dan
 dropped that the rules would still keep fell from 777 to 96.
 
-| Kept | Kept while current | Left out |
+Three levels since 2026-12-22 (`doc_catalog.keep`, `search_only`):
+
+- **AI**: downloaded, read, and offered to the AI steps.
+- **Search only**: downloaded, OCR'd, indexed for site and MCP search (`search(doc_type=...)`) and SQL. No card, no topic
+  judging. Every other contract and agreement, house-by-house zoning decisions (and a large project's older ones), standing and staff policies, police procedures, traffic regulations, and RECC
+  dispatch minutes from before this year. To have AI read one: `towndigest cards --export DIR --doc ID`.
+- **Left out**: not downloaded.
+
+| AI | AI while current | Search only or left out |
 |---|---|---|
-| Plans, budgets, capital plans, audits, annual reports, final warrants, Town Meeting minutes, studies and reports of the last 10 years, agreements between towns, policies about money or land | Reviews, letters and decisions on a large project (`PROJECT`); zoning and rule changes; CPA applications; Town Meeting article handouts; rate sheets; the salary plan; the Attorney General's by-law answers; draft warrants (their own year) | House-by-house zoning decisions; staff, police and health policies; speed regulations; union, staff and vendor contracts; RECC meetings; waiver lists, extensions, letters to the ZBA; drainage and wetland reports; water quality, MS4, landfill, vegetation and tree reports; property listings; the standing zoning map; election results |
+| Plans, budgets, capital plans, audits, annual reports, final warrants, Town Meeting minutes, studies and reports of the last 10 years, agreements between towns (intermunicipal, regional dispatch or school), policies about money or land | Reviews, letters and decisions on a large project (`PROJECT`); zoning and rule changes; CPA applications; Town Meeting article handouts; rate sheets; the salary plan; the Attorney General's by-law answers; draft warrants (their own year); this year's RECC minutes | *Search only:* other contracts; house-by-house zoning decisions; staff, police and health policies; speed regulations; older RECC minutes. *Left out:* RECC agendas; waiver lists, extensions, letters to the ZBA; drainage and wetland reports; water quality, MS4, landfill, vegetation and tree reports; property listings; the standing zoning map; election results |
 
 - "Current" (`Recent(n)`) goes by the year in the title, else in the folder, else the date the file was last changed.
 - A News Flash link outranks the routine rules: the town pointing residents to a file is a better sign than its title.
 - Known spreadsheets, pictures and email files are not downloaded: the reader can't use them.
-- The rules still keep some kinds the review skipped, because pages on the site cite them: the 2021 Master Plan, the
-  2023-2025 Town Meeting minutes, the 2021 warrant. `keep=false` on those rows still keeps them out of the AI steps.
-- Known costs: an older project's papers and current staff contracts are left out even where a few had been carded.
+- The 2021 Master Plan, the 2023 and 2024 Town Meeting minutes and the 2021 warrant were marked not useful by accident
+  and restored the same day.
+- Known cost: an older project's papers are left out even where a few had been carded.
 
 ### Two ways to run the AI steps
 

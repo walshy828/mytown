@@ -171,7 +171,7 @@ export async function getProposalResearch(id: number, query: string | null, sort
               d.title AS doc_title, d.url, c.doc_type, k.card->>'headline' AS headline
          FROM topic_mentions m
          LEFT JOIN documents d ON d.id=m.document_id
-         LEFT JOIN doc_catalog c ON c.document_id=m.document_id
+         LEFT JOIN doc_catalog_main c ON c.document_id=m.document_id
          LEFT JOIN document_cards k ON k.document_id=m.document_id AND m.source='card'
                                     AND k.part = nullif(split_part(m.ref,':',3),'')::int
         WHERE m.town_slug=$1 AND m.topic_id=$2 AND m.status='accepted'
@@ -225,7 +225,7 @@ export async function getProposalResearch(id: number, query: string | null, sort
                              WHERE tm.town_slug=$1 AND tm.document_id=h.document_id AND tm.status='accepted'
                                AND (h.page IS NULL OR tm.page IS NULL OR abs(tm.page - h.page) <= 1)
                              GROUP BY 1,2 ORDER BY count(*) DESC LIMIT 1) f ON true
-         LEFT JOIN doc_catalog c ON c.document_id=d.id
+         LEFT JOIN doc_catalog_main c ON c.document_id=d.id
          LEFT JOIN meetings mt ON mt.id=d.meeting_id LEFT JOIN boards b ON b.id=mt.board_id
         ORDER BY coalesce(mt.meeting_date, d.published_at::date, least(make_date(c.year,7,1), current_date)) DESC NULLS LAST LIMIT 15`, [TOWN, terms]),
     // Neighbours in the queue's current sort order, for Previous / Next.

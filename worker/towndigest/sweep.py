@@ -143,7 +143,7 @@ def match_topics(conn, town_slug: str, *, topic_ids: list[str] | None = None, do
     # A document marked not worth reading leaves the judge queue (its accepted evidence stays: no AI cost, real links).
     for r in conn.execute(
             """DELETE FROM topic_candidates k USING doc_catalog dc
-                WHERE k.town_slug=%s AND k.status='pending' AND dc.document_id=k.document_id AND dc.keep IS FALSE
+                WHERE k.town_slug=%s AND k.status='pending' AND dc.document_id=k.document_id AND (dc.keep IS FALSE OR dc.search_only)
                 RETURNING k.topic_id""", (town_slug,)).fetchall():
         dropped[r["topic_id"]] = dropped.get(r["topic_id"], 0) + 1
     for t in topics:
@@ -173,8 +173,8 @@ def match_topics(conn, town_slug: str, *, topic_ids: list[str] | None = None, do
                    -- town-wide ranking (docs/school-updates-design.md §3); their cards carry their own topic_ids
                    AND NOT EXISTS (SELECT 1 FROM documents sp WHERE sp.id=c.document_id AND sp.kind IN ('school_post', 'town_post'))
                    -- News Flash posts wait for sorting by type: road closures and events are not evidence
-                   -- documents an editor marked not worth reading (doc_catalog.keep = false) never go to the judge
-                   AND NOT EXISTS (SELECT 1 FROM doc_catalog dc WHERE dc.document_id=c.document_id AND dc.keep IS FALSE)
+                   -- documents left out or search only (doc_catalog) never go to the judge
+                   AND NOT EXISTS (SELECT 1 FROM doc_catalog dc WHERE dc.document_id=c.document_id AND (dc.keep IS FALSE OR dc.search_only))
                    AND NOT EXISTS (SELECT 1 FROM topic_mentions o WHERE o.topic_id=%s AND o.document_id=c.document_id
                                      AND o.source = 'sweep')
                    AND NOT EXISTS (SELECT 1 FROM documents d JOIN topic_mentions m

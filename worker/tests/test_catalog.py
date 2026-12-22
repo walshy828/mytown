@@ -56,7 +56,7 @@ def test_guess_year(title, year):
     ("20261209 SB School Committee Agenda", None, None, "agenda", False, "school-committee"),
     ("Open Space and Recreation Plan Chapter 5", None, None, "plan", True, "open-space"),
     ("Definitive Subdivision Plan Lot 4", None, None, "map", False, None),
-    ("ZBA Decision 12 Main St Variance", None, None, "decision", False, "zoning-board-of-appeals"),
+    ("ZBA Decision 12 Main St Variance", None, None, "decision", True, "zoning-board-of-appeals"),
     ("Invitation to Bid Paving 2026", None, None, "bid", False, None),
     ("Bluebird", "jpg", None, "image", False, None),
     ("Domino's Pizza", None, None, None, None, None),
@@ -101,7 +101,7 @@ def test_unlisted_image_rule(title, ext, folder, source, expect_image):
     ("2021 MP QR Code (PDF)", "Boards & Committees / Master Plan Committee", "image-title", "image", False, False),
     ("Cordaville Road Project 25% Design Plan", "Departments / Public Works / DPW Projects", "map", "map", False, False),
     ("1.08 Search Warrant Affidavits", "Departments / Police Department / SPD Policies & Procedures",
-     "police-manual", "policy", False, False),
+     "police-manual", "policy", True, False),
     # real plans still are
     ("Chapter 3: Housing (PDF)", "Boards & Committees / Economic Development Committee / 2008 Master Plan",
      "plan", "plan", True, True),
@@ -109,7 +109,7 @@ def test_unlisted_image_rule(title, ext, folder, source, expect_image):
     # files in a 40B application folder are sorted by their own titles
     ("2024.09.20 Notice of Decision - Park Central Comprehensive Permit",
      "Boards & Committees / Zoning Board of Appeals / Park Central 2023 Comprehensive Permit Application",
-     "project-decision-old", "decision", False, False),
+     "project-decision-old", "decision", True, False),
     ("2024.11.13 Lighting Plan of Land at 120 Turnpike Road Southborough rev 11-12-24",
      "Boards & Committees / Zoning Board of Appeals / 120 Turnpike 2023 Comprehensive Permit Application",
      "engineering-plan", "map", False, False),
@@ -118,7 +118,7 @@ def test_unlisted_image_rule(title, ext, folder, source, expect_image):
      "project-paperwork", "other", False, False),
     ("Application to Modify 2019 Special Permit Decision (Land Donation)",
      "Boards & Committees / Zoning Board of Appeals / 120 Turnpike 2023 Comprehensive Permit Application",
-     "project-decision-old", "decision", False, False),
+     "project-decision-old", "decision", True, False),
     ("Flagg School CPC Application 2024", "Boards & Committees / Community Preservation Committee",
      "project-application-old", "other", False, False),
 ])
@@ -166,17 +166,17 @@ def test_high_value_rules():
     ("health agent job description 09 2025", "other", False, None),
     ("2027 Blue MedicareRX PDP Opt26 SOB", "other", False, None),
     ("FY26 Insurance Premium Rate Sheet as of 712025", "other", False, None),
-    ("DPW CBA FY26 FY28 fully executed", "contract", False, "public-works"),
-    ("FIREFIGHTERS CONTRACT FY26 FY28 Fully executed", "contract", False, "fire"),
-    ("Town Administrator Contract FY26 FY28 fully executed", "contract", False, None),
-    ("Health Director Contract 2024 2027", "contract", False, None),
-    ("RECC District Agreement Amendment 1", "contract", False, "metrowest-recc"),
-    ("25 26 Snow Contractor Agreement", "contract", False, None),
+    ("DPW CBA FY26 FY28 fully executed", "contract", True, "public-works"),
+    ("FIREFIGHTERS CONTRACT FY26 FY28 Fully executed", "contract", True, "fire"),
+    ("Town Administrator Contract FY26 FY28 fully executed", "contract", True, None),
+    ("Health Director Contract 2024 2027", "contract", True, None),
+    ("RECC District Agreement Amendment 1", "contract", True, "metrowest-recc"),
+    ("25 26 Snow Contractor Agreement", "contract", True, None),
     ("Home Improvement Contract", "form", False, None),
-    ("Ballantine Contract July 2026 June 2029", "contract", False, None),
-    ("Board of Directors November 20 2024", "minutes", False, "metrowest-recc"),
-    ("Ops Committee April 1 2025", "minutes", False, "metrowest-recc"),
-    ("MetroWest RECC District Operation Committee 03 04 2025", "minutes", False, "metrowest-recc"),
+    ("Ballantine Contract July 2026 June 2029", "contract", True, None),
+    ("Board of Directors November 20 2024", "minutes", True, "metrowest-recc"),
+    ("Ops Committee April 1 2025", "minutes", True, "metrowest-recc"),
+    ("MetroWest RECC District Operation Committee 03 04 2025", "minutes", True, "metrowest-recc"),
     ("Board of Directors Agenda June 3 2025", "agenda", False, "metrowest-recc"),
 ])
 def test_rules_from_second_sample(title, doc_type, keep, board):
@@ -214,7 +214,7 @@ def test_rules_from_second_sample(title, doc_type, keep, board):
     ("250 Turnpike Road Comprehensive Permit Application filed May 23 2024", "other", False, False),
     ("Town Common CPA Application ATM 2025", "other", True, False),
     ("CPA Application ATM 2026 FILLABLE", "form", False, False),
-    ("20240701 Notice of Decision 6 Parker Street SP VAR DTS Copy", "decision", False, False),
+    ("20240701 Notice of Decision 6 Parker Street SP VAR DTS Copy", "decision", True, False),
     # 40B correspondence.
     ("20241030 Waivers List 120 Turnpike Road 40B 103024 clean", "other", False, False),
     ("20250520 Ltr to ZBA 760 CMR 56053 250 Turnpike 40B DTS", "other", False, False),
@@ -230,7 +230,7 @@ def test_rules_from_second_sample(title, doc_type, keep, board):
     ("Southborough Official Results State Election November 5 2024", "other", False, False),
     ("Campaign Finance Report CPF M102", "other", False, False),
     ("Overdue Meeting Minutes Report 422026", "other", False, False),
-    ("MetroWest RECC District 09 25 2024", "minutes", False, False),
+    ("MetroWest RECC District 09 25 2024", "minutes", True, False),
     ("MetroWest RECC District Agenda 12 12 2024", "agenda", False, False),
     ("25 26 Winter Parking Ban", "flyer", False, False),
     ("Cordaville Road Closure Notice", "flyer", False, False),
@@ -292,15 +292,15 @@ TA, TC, DPW = "Departments / Town Administrator", "Departments / Town Clerk", "D
 
 @pytest.mark.parametrize("title,folder,rule,keep", [
     # The review of December 2026: kinds that were read and then marked not useful.
-    ("Board of Directors - July 9, 2025", f"{TA} / RECC Docs / Meeting Minutes & Agendas / Board of Directors Minutes / 2025", "recc-meeting", False),
-    ("Hiring Procedure", f"{TA} / Employee Information & Policies", "staff-policy", False),
-    ("Fire Chief 2024-2027", f"{TA} / Employee Contracts", "staff-contract", False),
-    ("Speed Regulation 7674", f"{DPW} / Highway / Traffic Regulations / Speed Regulations", "traffic-regulation", False),
+    ("Board of Directors - July 9, 2025", f"{TA} / RECC Docs / Meeting Minutes & Agendas / Board of Directors Minutes / 2025", "recc-minutes-old", True),
+    ("Hiring Procedure", f"{TA} / Employee Information & Policies", "staff-policy", True),
+    ("Fire Chief 2024-2027", f"{TA} / Employee Contracts", "staff-contract", True),
+    ("Speed Regulation 7674", f"{DPW} / Highway / Traffic Regulations / Speed Regulations", "traffic-regulation", True),
     ("Fiscal Year 2024 Real Estate Assessments", "Departments / Assessors / Assessment Information", "property-listing", False),
     ("SouthboroughCCR2024", f"{DPW} / Water", "water-quality", False),
-    ("Tobacco Sales Southborough Regulations", "Departments / Health Department", "policy", False),
-    ("2026.04.22 Notice of Decision 12 Wood Street Special Permit", f"{ZBA} / ZBA Decisions / 2026 Decisions", "zoning-decision", False),
-    ("6-8 Turnpike Road - Appeal", f"{ZBA} / ZBA Decisions / 2016", "zoning-decision", False),
+    ("Tobacco Sales Southborough Regulations", "Departments / Health Department", "policy", True),
+    ("2026.04.22 Notice of Decision 12 Wood Street Special Permit", f"{ZBA} / ZBA Decisions / 2026 Decisions", "zoning-decision", True),
+    ("6-8 Turnpike Road - Appeal", f"{ZBA} / ZBA Decisions / 2016", "zoning-decision", True),
     ("MBTA District - 1A", f"{PB} / New MBTA Docs for Website", "mapping-exhibit", False),
     ("CPA Application ATM 2027 FILLABLE", "Boards & Committees / Community Preservation Committee", "blank-form", False),
     # The same kinds, when they matter.
@@ -322,6 +322,32 @@ TA, TC, DPW = "Departments / Town Administrator", "Departments / Town Clerk", "D
 def test_rules_from_december_review(title, folder, rule, keep):
     t = triage_title(title, "pdf", folder)
     assert (t.rule if t else None, t.keep if t else None) == (rule, keep)
+
+
+@pytest.mark.parametrize("title,folder,keep,search_only", [
+    ("Board of Directors - July 9, 2025", f"{TA} / RECC Docs / Meeting Minutes & Agendas / Board of Directors Minutes / 2025", True, True),
+    ("Ops Committee - April 28, 2026", f"{TA} / RECC Docs / Meeting Minutes & Agendas / Ops Committee Minutes / 2026", True, False),
+    ("MetroWest RECC District Agenda 12-12-2024", f"{TA} / RECC Docs / Meeting Minutes & Agendas / Meeting Agendas / 2024", False, False),
+    ("Fire CBA FY25-FY28", "Departments / Fire Department", True, True),
+    ("IMA - Regional Dispatch", "Boards & Committees / Select Board", True, False),
+    ("RECC District Agreement Amendment 1", f"{TA} / RECC Docs", True, False),
+    ("Host Community Agreement", None, True, True),
+    ("2026.04.22 Notice of Decision 12 Wood Street Special Permit", f"{ZBA} / ZBA Decisions / 2026 Decisions", True, True),
+    ("Fire Chief 2024-2027", f"{TA} / Employee Contracts", True, True),
+    ("Remote Work Policy", f"{TA} / Employee Information & Policies", True, True),
+    ("HMO Handbook", "Departments / Treasurer / Collector / Treasurer Employee Information & Personnel Documents", False, False),
+    ("Capital Planning Policy", "Boards & Committees / Select Board / Select Board Policies", True, False),
+    ("Blank Contract", None, False, False),
+])
+def test_search_only_files_are_downloaded_but_not_for_ai(title, folder, keep, search_only):
+    t = triage_title(title, "pdf", folder, today=TODAY)
+    assert (t.keep, t.search_only, t.high_value and t.search_only) == (keep, search_only, False), t.rule
+
+
+def test_a_linked_contract_stays_search_only_and_a_linked_policy_does_not():
+    v = lambda title: catalog.rule_triage(title, "pdf", None, None, "documentcenter", linked=True, today=TODAY)[1]
+    assert (v("Police CBA FY29 FY31")["keep"], v("Police CBA FY29 FY31")["search_only"]) == (True, True)
+    assert (v("Tobacco Regulations")["keep"], v("Tobacco Regulations")["search_only"]) == (True, False)
 
 
 def test_undated_file_goes_by_its_last_change():

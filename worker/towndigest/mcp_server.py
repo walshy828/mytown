@@ -264,11 +264,14 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
     def search(query: str, kinds: list[Literal["documents", "meetings", "cards"]] | None = None,
                board: str | None = None, since: str | None = None, until: str | None = None,
                topic_id: str | None = None, sort: Literal["best", "newest", "oldest"] = "best",
-               limit: int = 20) -> dict:
+               limit: int = 20, doc_type: str | None = None) -> dict:
         """Full-text search across document pages, meeting summaries and document cards, plus the topics that match
         (by name, or through evidence that matches). query uses web-search syntax: words, "exact phrases", OR,
         -excluded. Dates are YYYY-MM-DD. Results are ranked (best match weighs recency), with snippets, ids and links;
         at most 3 pages per document (doc_hits says how many matched). Same ranking as the site's /search page.
+        doc_type narrows to one kind of document: contract, policy, minutes, budget, plan, report, study, decision,
+        warrant, audit, bid. Contracts, standing policies and old dispatch minutes are only searchable this way: no AI
+        has summarized them, so read the pages.
         Follow up with get_document(id, pages), get_meeting(id) or get_topic(id)."""
         kind_map = {"documents": "page", "meetings": "meeting", "cards": "card"}
         sql_kinds = [kind_map[k] for k in kinds] if kinds else None
@@ -279,11 +282,12 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
             rows = c.execute(
                 """SELECT kind, document_id, meeting_id, part, page, locator, title, date, year_only, board, doc_type, url,
                           rank, doc_hits, snippet
-                     FROM search_hits(%s, %s, %s, %s, %s, %s, %s, NULL, %s, 3, %s, 0)""",
-                (slug, query, sql_kinds, board, d0, d1, tid, sort, lim)).fetchall()
-            counts = c.execute("SELECT kind, hits, items FROM search_counts(%s, %s, %s, %s, %s, %s)",
-                               (slug, query, board, d0, d1, tid)).fetchall()
-            tops = [] if tid else c.execute(
+                     FROM search_hits(%s, %s, %s, %s, %s, %s, %s, NULL, %s, 3, %s, 0, p_doc_type => %s)""",
+                (slug, query, sql_kinds, board, d0, d1, tid, sort, lim, doc_type)).fetchall()
+            counts = c.execute("""SELECT kind, hits, items
+                                    FROM search_counts(%s, %s, %s, %s, %s, %s, p_doc_type => %s)""",
+                               (slug, query, board, d0, d1, tid, doc_type)).fetchall()
+            tops = [] if tid or doc_type else c.execute(
                 """SELECT topic_id, title, name_match, evidence, meetings, documents, priority_rank
                      FROM search_topics(%s, %s) LIMIT 5""", (slug, query)).fetchall()
         back = {v: k for k, v in kind_map.items()}

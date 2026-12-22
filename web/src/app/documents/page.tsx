@@ -41,7 +41,7 @@ async function Catalog({ searchParams }: { searchParams: Promise<Record<string, 
   const sp = await searchParams;
   const f: CatalogFilter = {
     q: str(sp.q), type: str(sp.type), board: str(sp.board),
-    year: Number(sp.year) || undefined, keep: sp.keep === "yes" || sp.keep === "no" || sp.keep === "high" ? sp.keep : undefined, gone: sp.gone === "1",
+    year: Number(sp.year) || undefined, keep: sp.keep === "yes" || sp.keep === "no" || sp.keep === "high" || sp.keep === "search" ? sp.keep : undefined, gone: sp.gone === "1",
     addedDays: [7, 30, 90].includes(Number(sp.added)) ? Number(sp.added) : undefined,
     read: sp.read === "yes" ? true : sp.read === "no" ? false : undefined,
   };
@@ -118,8 +118,9 @@ async function Catalog({ searchParams }: { searchParams: Promise<Record<string, 
           <ul>
             <li><Link href={href({ keep: undefined, page: undefined })} className={pill(!f.keep)}>Everything</Link></li>
             <li><Link href={href({ keep: "high", page: undefined })} className={pill(f.keep === "high")}>Key documents</Link></li>
-            {(deep || f.keep === "yes" || f.keep === "no") && <>
+            {(deep || f.keep === "yes" || f.keep === "no" || f.keep === "search") && <>
               <li><Link href={href({ keep: "yes", page: undefined })} className={pill(f.keep === "yes")}>Worth reading</Link></li>
+              <li><Link href={href({ keep: "search", page: undefined })} className={pill(f.keep === "search")}>Search only</Link></li>
               <li><Link href={href({ keep: "no", page: undefined })} className={pill(f.keep === "no")}>Skipped</Link></li>
             </>}
           </ul>

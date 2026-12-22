@@ -1,6 +1,7 @@
 # Site search: design
 
-Status: steps 1–2 built 2026-12-09 (see §7–8); steps 3–5 proposed.
+Status: steps 1–2 built 2026-12-09 (see §7–8); pages, boards and suggestions built 2026-12-22 (§9); people next (§10);
+advanced filters and the search log proposed.
 
 ## 1. What we have today
 
@@ -209,3 +210,28 @@ an admin review step.
     with the year before).
 - Known gaps: the Documents facet counts are for the whole catalog, not the search; the Meetings search covers AI
   summaries only (agendas, minutes and transcripts are on `/search`); budget lines cover only the school budget books.
+
+## 9. Pages, boards and suggestions as built (2026-12-22)
+
+- `/search` lists the pages a search names above the best topic: three on All, the rest on a **Pages** tab. Kinds: page,
+  school, board, department, explainer. "golf course" gives the Town golf course page, the Golf Course Committee, then the topic.
+- The index (`web/src/lib/pages.ts`) is built from what the pages use: the menus and unlisted pages (`lib/site-pages.ts`,
+  which `components/nav.tsx` reads too), `schools.json`, the board files, `DEPARTMENTS` in `lib/org.ts` plus other
+  annual-report bodies, and `content/learn`. No migration and no AI.
+- Matching (`lib/page-match.ts`) is on names only, never page text. The search has to cover most of a name ("planning" →
+  Planning Board, not every board with "planning" in it), or contain the whole name ("neary roof" → Neary). Other words for a
+  page go in `names` (site pages) or `BOARD_NAMES` / `SCHOOL_NAMES` / `DEPARTMENT_NAMES`.
+- Suggestions: `GET /api/search/suggest?q=` returns up to eight pages, boards and topics by name, shown under every
+  whole-site search box (`SuggestInput` in `components/search-box.tsx`). Section searches have none.
+- Not in the MCP `search` tool, which returns records, not site pages.
+- One result per document (migration 0059): a file posted several times has several `doc_catalog` rows with one
+  `document_id`. Join `doc_catalog_main` (one row per document), not `doc_catalog`, when listing documents.
+
+## 10. People: agreed direction (2026-12-22), not built
+
+- `/people/<name>`, built from the record on each visit: seats now, past service, topics, what they said, meetings and documents.
+- A `people` table with known spellings, filled by rules; uncertain matches wait in Admin. First initial + surname reaches
+  150 of the 175 people on the Town Clerk's list, but merges John / Jonathan Parent and Andrew / Anne Pfaff and misses
+  Bill / William Cundiff.
+- Board members, town and school staff and other officials only. People who only spoke at public comment get no page.
+- Order: the Clerk's list first, then staff and past members with the Admin review.

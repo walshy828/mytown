@@ -4,7 +4,7 @@ import { q, TOWN } from "./db";
 export type CatalogRow = {
   source: "documentcenter" | "archive"; item_id: number; url: string; title: string; file_ext: string | null;
   collection: string | null; status: "live" | "gone"; doc_type: string | null; board: string | null; year: number | null;
-  keep: boolean | null; high_value: boolean | null; triage_by: string | null; first_seen: string; document_id: number | null;
+  keep: boolean | null; search_only: boolean; high_value: boolean | null; triage_by: string | null; first_seen: string; document_id: number | null;
   posted: string | null;       // the date the town's Document Center gives the file (modified_on), when listed
   downloaded: string | null;   // when we downloaded and read it
 };
@@ -28,7 +28,7 @@ const ORDER_SQL: Record<CatalogOrder, (d: string) => string> = {
 /** The direction each order starts in when the reader first picks it (title reads A to Z). */
 export const defaultDir = (o: CatalogOrder): "asc" | "desc" => (o === "title" ? "asc" : "desc");
 
-export type CatalogFilter = { q?: string; type?: string; board?: string; year?: number; keep?: "yes" | "no" | "high"; gone?: boolean;
+export type CatalogFilter = { q?: string; type?: string; board?: string; year?: number; keep?: "yes" | "no" | "high" | "search"; gone?: boolean;
   /** Only files first listed in the last N days. */ addedDays?: number;
   /** Only files we have downloaded and read (true) or not yet (false). */ read?: boolean };
 
@@ -41,7 +41,8 @@ function where(f: CatalogFilter): { sql: string; args: unknown[] } {
   else if (f.type) add("doc_type = ?", f.type);
   if (f.board) add("board = ?", f.board);
   if (f.year) add("year = ?", f.year);
-  if (f.keep === "yes") c.push("keep");
+  if (f.keep === "yes") c.push("keep AND NOT search_only");
+  if (f.keep === "search") c.push("search_only");
   if (f.keep === "no") c.push("keep IS FALSE");
   if (f.keep === "high") c.push("high_value");
   if (f.addedDays) add("first_seen >= now() - (? * interval '1 day')", f.addedDays);
@@ -53,7 +54,7 @@ function where(f: CatalogFilter): { sql: string; args: unknown[] } {
 export async function getCatalog(f: CatalogFilter, limit: number, offset: number, order: CatalogOrder = "added", dir: "asc" | "desc" = "desc") {
   const w = where(f);
   return q<CatalogRow>(
-    `SELECT source, item_id, url, title, file_ext, collection, status, doc_type, board, year, keep, high_value, triage_by,
+    `SELECT source, item_id, url, title, file_ext, collection, status, doc_type, board, year, keep, search_only, high_value, triage_by,
             to_char(first_seen, 'YYYY-MM-DD') AS first_seen, document_id,
             to_char(modified_on, 'YYYY-MM-DD') AS posted, to_char(fetched_at, 'YYYY-MM-DD') AS downloaded
        FROM doc_catalog WHERE ${w.sql}
@@ -73,7 +74,7 @@ export async function getCatalogFacets(f: CatalogFilter) {
     facet("year", { ...f, year: undefined }),
     q<{ live: number; gone: number; keep: number; high: number; untriaged: number; archive: number; last_seen: string | null }>(
       `SELECT count(*) FILTER (WHERE status='live')::int AS live, count(*) FILTER (WHERE status='gone')::int AS gone,
-              count(*) FILTER (WHERE status='live' AND keep)::int AS keep,
+              count(*) FILTER (WHERE status='live' AND keep AND NOT search_only)::int AS keep,
               count(*) FILTER (WHERE status='live' AND high_value)::int AS high,
               count(*) FILTER (WHERE status='live' AND doc_type IS NULL)::int AS untriaged,
               count(*) FILTER (WHERE status='live' AND source='archive')::int AS archive,
@@ -101,7 +102,7 @@ export async function getCatalogProgress(): Promise<CatalogProgress> {
     q<Omit<CatalogProgress, "stage" | "stage_at" | "next_id" | "floor" | "running" | "last_activity">>(
       `SELECT max(item_id) FILTER (WHERE source='documentcenter')::int AS top,
               count(*) FILTER (WHERE status='live')::int AS listed, count(*) FILTER (WHERE status='gone')::int AS gone,
-              count(*) FILTER (WHERE status='live' AND keep)::int AS keep,
+              count(*) FILTER (WHERE status='live' AND keep AND NOT search_only)::int AS keep,
               count(*) FILTER (WHERE status='live' AND high_value)::int AS high,
               count(*) FILTER (WHERE status='live' AND doc_type IS NULL)::int AS untriaged,
               count(*) FILTER (WHERE fetch_status='read')::int AS read, count(*) FILTER (WHERE fetch_status='linked')::int AS linked,
@@ -160,7 +161,7 @@ export async function getOcrQueue(): Promise<OcrQueue> {
 export type FeedCheck = { id: number | "archive"; result: string; title: string | null; step: string; at: string };
 export type CatalogActivity = {
   step: string; info: Record<string, number | string | null>; updated_at: string | null;
-  checks: (FeedCheck & { url: string | null; doc_type: string | null; keep: boolean | null; high_value: boolean | null })[];
+  checks: (FeedCheck & { url: string | null; doc_type: string | null; keep: boolean | null; search_only: boolean; high_value: boolean | null })[];
 };
 
 /** What the documents source is doing now (source_state 'activity', saved with every request) and its last
@@ -171,15 +172,15 @@ export async function getCatalogActivity(): Promise<CatalogActivity> {
       WHERE town_slug=$1 AND source_id='documents' AND key='activity'`, [TOWN]);
   const feed = row?.value ?? { step: "idle", info: {}, checks: [] };
   const ids = feed.checks.map((c) => c.id).filter((x): x is number => typeof x === "number");
-  const rows = ids.length ? await q<{ item_id: number; url: string; doc_type: string | null; keep: boolean | null; high_value: boolean | null }>(
-    `SELECT item_id, url, doc_type, keep, high_value FROM doc_catalog
+  const rows = ids.length ? await q<{ item_id: number; url: string; doc_type: string | null; keep: boolean | null; search_only: boolean; high_value: boolean | null }>(
+    `SELECT item_id, url, doc_type, keep, search_only, high_value FROM doc_catalog
       WHERE town_slug=$1 AND source='documentcenter' AND item_id = ANY($2::int[])`, [TOWN, ids]) : [];
   const by = new Map(rows.map((r) => [r.item_id, r]));
   return {
     step: feed.step, info: feed.info ?? {}, updated_at: row?.updated_at ?? null,
     checks: feed.checks.map((c) => {
       const r = typeof c.id === "number" ? by.get(c.id) : undefined;
-      return { ...c, url: r?.url ?? null, doc_type: r?.doc_type ?? null, keep: r?.keep ?? null, high_value: r?.high_value ?? null };
+      return { ...c, url: r?.url ?? null, doc_type: r?.doc_type ?? null, keep: r?.keep ?? null, search_only: r?.search_only ?? false, high_value: r?.high_value ?? null };
     }),
   };
 }

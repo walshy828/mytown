@@ -9,7 +9,7 @@ import { getTopicAliases, getTopicScores, type TopicScore } from "@/lib/priority
  * search_topics for topics, search_items for decisions and money.
  */
 
-export type SearchTab = "all" | "topics" | "meetings" | "documents";
+export type SearchTab = "all" | "pages" | "topics" | "meetings" | "documents";
 export type SearchSort = "best" | "newest" | "oldest";
 
 export type SearchParams = {
@@ -36,7 +36,7 @@ export function parseSearch(sp: Record<string, string | string[] | undefined>): 
   const doc = Number(one(sp.doc));
   return {
     q: (one(sp.q) ?? "").trim().slice(0, 200),
-    tab: tab === "topics" || tab === "meetings" || tab === "documents" ? tab : "all",
+    tab: tab === "pages" || tab === "topics" || tab === "meetings" || tab === "documents" ? tab : "all",
     sort: sort === "newest" || sort === "oldest" ? sort : "best",
     page: Math.max(0, Math.floor(Number(one(sp.page)) || 0)),
     doc: Number.isInteger(doc) && doc > 0 ? doc : null,

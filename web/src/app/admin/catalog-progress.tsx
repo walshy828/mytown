@@ -214,7 +214,7 @@ function Feed({ a }: { a: CatalogActivity }) {
                   : <span className="min-w-0 flex-1 truncate">{c.title}</span>) : <span className="flex-1" />}
                 {c.title && c.id !== "archive" && (
                   <span className="text-xs text-stone-500">
-                    {c.high_value ? "must-read" : c.keep ? "worth reading" : c.keep === false ? "skip" : c.doc_type ? "" : "not sorted"}
+                    {c.high_value ? "must-read" : c.search_only ? "search only" : c.keep ? "worth reading" : c.keep === false ? "skip" : c.doc_type ? "" : "not sorted"}
                     {c.doc_type ? `${c.keep !== null ? " · " : ""}${c.doc_type.replace("_", " ")}` : ""}
                   </span>
                 )}

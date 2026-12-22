@@ -108,6 +108,8 @@ def doc_impact(doc: dict, links: set[str], ranks: dict[str, int], *, today: date
     title = doc.get("title") or ""
     if doc.get("keep") is False:
         return "skip", 0, ["marked not worth reading in the catalog"]
+    if doc.get("search_only"):
+        return "skip", 0, ["search only: no AI unless asked by id"]
     if LISTING.search(title):
         return "skip", 0, ["property or assessment listing"]
     if clean_chars is not None and clean_chars < MIN_TEXT:
@@ -163,7 +165,7 @@ def card_docs(conn, town_slug: str, *, today: date | None = None, only_pending: 
         where.append("(c.year = %s OR (c.year IS NULL AND extract(year FROM d.published_at) = %s))")
         args += [year, year]
     rows = conn.execute(
-        f"""SELECT DISTINCT ON (d.id) d.id, d.title, d.body, d.published_at, c.doc_type, c.year, c.keep,
+        f"""SELECT DISTINCT ON (d.id) d.id, d.title, d.body, d.published_at, c.doc_type, c.year, c.keep, c.search_only,
                    coalesce(c.high_value, (d.meta->>'high_value')::boolean, false) AS high_value
               FROM documents d LEFT JOIN doc_catalog c ON c.document_id=d.id
              WHERE {' AND '.join(where)} ORDER BY d.id""", args).fetchall()
@@ -186,7 +188,7 @@ def doc_order(conn, town_slug: str) -> dict[int, tuple[str, int]]:
     ranks = topic_ranks(conn, town_slug)
     links = _doc_links(conn, town_slug)
     rows = conn.execute(
-        """SELECT DISTINCT ON (d.id) d.id, d.title, d.published_at, c.doc_type, c.year, c.keep,
+        """SELECT DISTINCT ON (d.id) d.id, d.title, d.published_at, c.doc_type, c.year, c.keep, c.search_only,
                   coalesce(c.high_value, (d.meta->>'high_value')::boolean, false) AS high_value
              FROM documents d LEFT JOIN doc_catalog c ON c.document_id=d.id WHERE d.town_slug=%s ORDER BY d.id""",
         (town_slug,)).fetchall()
