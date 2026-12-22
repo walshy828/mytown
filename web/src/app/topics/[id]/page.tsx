@@ -19,7 +19,7 @@ import { type Area, getAreas, inArea } from "@/lib/areas";
 import { getGoalTitles, getTopicAliases, getTopicRankHistory, getTopicScore, getTopicScores, type TopicScore } from "@/lib/priority";
 import { getView } from "@/lib/view";
 import { schoolPagesForTopic } from "@/lib/schools";
-import { type NumberSource } from "@/lib/source";
+import { figureHref, type NumberSource } from "@/lib/source";
 import { Source, SourceList } from "@/components/source";
 import { More } from "@/components/more";
 import { SectionNav } from "@/components/section-nav";
@@ -107,6 +107,9 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
     ? data.key_numbers.map((k) => ({ label: k.label, unit: k.unit, value: unitFmt(k.value, k.unit), raw: k.value, est: k.is_estimate, as_of: k.as_of, source: k.source ?? null, role: k.role ?? null }))
     : t.items.flatMap((r) => r.item.amounts.map((a) => ({ label: a.label, unit: "usd", value: usd(a.amount_usd), raw: a.amount_usd, est: a.is_estimate, as_of: r.meeting_date as string | null, source: null as NumberSource | null, role: null as string | null }))))
     .filter((n) => !cur.figure(n.unit, n.raw)));
+  // The figure the topic leads with on Home comes first here too (lib/headline-number.ts).
+  const isHeadline = (n: { unit: string; raw: number }) => n.unit === "usd" && s?.headline?.value === n.raw;
+  numbers.sort((a, b) => Number(isHeadline(b)) - Number(isHeadline(a)));
   // What the editor added: shown first, marked, never overwritten by AI rewrites.
   const notes = added.filter((a) => a.kind === "summary" || a.kind === "note");
   const slides = added.filter((a) => a.kind === "slides" || a.kind === "chart" || a.kind === "image");
@@ -148,7 +151,11 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
   // One renderer per list, so the first few and the "Show more" rest look the same.
   const numberCard = (n: (typeof numbers)[number], i: number) => (
     <li key={i} id={`kn-${i}`} className="scroll-mt-28 rounded-xl border border-stone-200 bg-white p-4">
-      <p className="font-display text-2xl font-semibold text-stone-900">{n.est ? "~" : ""}{n.value}</p>
+      <p className="font-display text-2xl font-semibold text-stone-900">
+        {figureHref(n.source, n.raw)
+          ? <Link href={figureHref(n.source, n.raw, from)!} title="See where this figure is printed" className="underline decoration-stone-300 decoration-dotted underline-offset-4 hover:text-[var(--brand)] hover:decoration-solid">{n.est ? "~" : ""}{n.value}</Link>
+          : <>{n.est ? "~" : ""}{n.value}</>}
+      </p>
       <p className="mt-0.5 text-sm text-stone-600">{n.label}</p>
       <p className="text-xs text-stone-400">{n.est ? "estimate" : ""}{n.est && n.as_of ? " · " : ""}{n.as_of ? `as of ${short(n.as_of)}` : ""}</p>
       {n.earlier.length > 0 && (

@@ -25,7 +25,8 @@ export type Story = {
 };
 
 /** A story ref ('mi:<meeting>:<item>' or 'doc:<document>:<page>') → the page that shows it. */
-export function refHref(ref: string): string | null {
+export function refHref(ref: string | null | undefined): string | null {
+  if (!ref) return null;   // its item went away when the meeting was re-summarized (worker item_refs.py)
   const [kind, a, b] = ref.split(":");
   if (kind === "mi" && a && b) return `/meetings/${a}?item=${b}#item-${b}`;
   if (kind === "doc" && a && b) return `/documents/${a}?page=${b}`;

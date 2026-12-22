@@ -12,7 +12,7 @@ The web app turns that into links that open the meeting item or the document pag
 passed validation is findable here. Several places may print the same figure; the one on the number's `as_of` date
 wins, then document pages over meeting summaries, then the newest.
 
-    towndigest topics sources --town X [--topic ID]     fill in sources for numbers that have none
+    towndigest topics sources --town X [--topic ID]     fill in sources for numbers that have none, or whose source no longer prints them
 """
 from __future__ import annotations
 
@@ -171,20 +171,46 @@ def attach_sources(conn, town_slug: str, topic_id: str, data: dict, *, force: bo
     return n
 
 
+def still_there(conn, kn: dict, cache: dict) -> bool:
+    """Does the stored source still print the figure? A re-summary can drop it from the meeting item it pointed at."""
+    s, value, unit = kn["source"], float(kn["value"]), kn.get("unit")
+    if s["kind"] == "document":
+        key = ("pages", s["document_id"])
+        if key not in cache:
+            d = conn.execute("SELECT body FROM documents WHERE id=%s", (s["document_id"],)).fetchone()
+            cache[key] = split_pages((d or {}).get("body") or "")
+        return printed(value, unit, cache[key].get(s.get("page"), ""))
+    key = ("items", s["meeting_id"])
+    if key not in cache:
+        m = conn.execute("SELECT summary FROM meeting_summaries WHERE meeting_id=%s", (s["meeting_id"],)).fetchone()
+        cache[key] = ((m or {}).get("summary") or {}).get("items") or []
+    items, i = cache[key], s.get("item")
+    return i is not None and i < len(items) and (_amount_hit(items[i], value, unit) or printed(value, unit, _item_text(items[i])))
+
+
 def backfill(conn, town_slug: str, topic_ids: list[str] | None = None, *, force: bool = False) -> dict:
     """Fill in sources on the stored topic pages. Leaves the dossier date and everything else alone."""
+    from .. import headline_figures     # it imports this module
+
+    kept = headline_figures.read(town_slug)
     where, args = ["town_slug=%s", "data ? 'key_numbers'"], [town_slug]
     if topic_ids:
         where.append("topic_id = ANY(%s)")
         args.append(topic_ids)
     rows = conn.execute(f"SELECT topic_id, data FROM topics WHERE {' AND '.join(where)} ORDER BY topic_id", args).fetchall()
-    out = {}
+    out: dict[str, str] = {}
+    cache: dict = {}
     for r in rows:
         data = r["data"]
         total = len(data.get("key_numbers") or [])
         if not total:
             continue
-        found = attach_sources(conn, town_slug, r["topic_id"], data, force=force)
+        for kn in data["key_numbers"]:
+            if kn.get("source") and not still_there(conn, kn, cache):
+                kn["source"] = None         # look it up again below
+        attach_sources(conn, town_slug, r["topic_id"], data, force=force)
+        headline_figures.apply(conn, town_slug, r["topic_id"], data, kept)   # hand-kept sources win over the lookup
+        found = sum(bool(k.get("source")) for k in data["key_numbers"])
         conn.execute("UPDATE topics SET data=%s WHERE town_slug=%s AND topic_id=%s", (Jsonb(data), town_slug, r["topic_id"]))
         out[r["topic_id"]] = f"{found}/{total}"
     conn.commit()

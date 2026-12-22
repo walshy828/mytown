@@ -91,6 +91,9 @@ Written from the topic's accepted evidence only (you get it all, newest first, w
 - `timeline`: only events not already in the existing timeline (you get it), one sentence each, with source.
 - `open_questions`, `risks`, `opportunities`: as stated in the record, attributed where someone raised them.
 - `status`: `open` (being worked on), `watching` (quiet, expected to return), `closed` (decided and done).
+- `key_numbers[].scope`: `whole` (this topic's own full figure), `part` (one piece of it) or `related` (another topic's money, or
+  not the town's). Always include the whole figure when the evidence prints one; for a private project that is the yearly tax
+  it would bring the town.
 - `key_numbers[].role`: `gap`, `offset` (shrinks a gap), `request`, `cost`, `revenue`, `total` or `other`; the page groups
   figures by it.
 - `sources`: every sentence of `what_it_is` and `why_it_matters`, and each risk, opportunity and open question, copied

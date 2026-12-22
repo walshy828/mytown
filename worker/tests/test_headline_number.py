@@ -51,3 +51,41 @@ def test_editor_pin_leads_whatever_its_role_or_stage():
     assert head["value"] == 1.4e6
     head, _ = pick(ks, pin="usd:1", today=T)      # a pin whose figure left the page falls back to the rule
     assert head["value"] == 60e6
+
+
+def test_whole_figure_beats_a_part_and_related_money_never_leads():
+    budget = [kn("FY28 capital requests to be paid from taxes", 2.2e6, role="request"),
+              kn("FY28 town operating budget, estimate", 73.6e6, stage="proposed"),
+              kn("FY27 town operating budget approved", 71.1e6, as_of="2026-04-11")]
+    head, also = pick(budget, today=T)
+    assert head["value"] == 73.6e6 and also["value"] == 71.1e6
+    plan = [kn("All FY28 capital requests", 1.66e6, role="request", scope="whole"),
+            kn("School share, backed by the committee", 0.7e6, role="request", stage="recommended", scope="part")]
+    assert pick(plan, today=T)[0]["value"] == 1.66e6
+    assert pick([kn("State budget line", 35e6, role="request", scope="related")], today=T) == (None, None)
+
+
+def test_among_parts_the_larger_figure_leads_and_rates_are_skipped():
+    head, _ = pick([kn("Storage building repairs", 10e3, role="cost", as_of="2026-12-15"),
+                    kn("Irrigation project total", 1.09e6, role="cost", as_of="2026-10-17"),
+                    kn("Fuel oil price per gallon", 3.1, role="cost")], today=T)
+    assert head["value"] == 1.09e6
+    assert pick([kn("Tuition per regular-education school-choice student", 5000, role="revenue")], today=T) == (None, None)
+
+
+def test_yearly_tax_income_counts_even_when_it_is_the_only_older_figure():
+    costco = kn("Yearly property tax the store could bring", 3e5, role="revenue", as_of="2025-09-16")
+    assert pick([costco], today=T)[0]["value"] == 3e5
+    head, _ = pick([costco, kn("Permit fees", 1e5, role="revenue", as_of="2026-12-01")], today=T)
+    assert head["value"] == 1e5          # something newer: the older one steps back
+
+
+def test_a_card_amount_goes_only_to_the_topic_it_is_about():
+    from towndigest.topics import initiative_usd
+
+    money = [{"label": "FY27 operating budget motion, total of all funds", "amount_usd": 71077130.0},
+             {"label": "Article 15 Trottier Middle School roof replacement borrowing", "amount_usd": 8833964.0}]
+    sec = {"money": money}
+    assert initiative_usd(sec, {"topic": "Costco Project (21 Coslin Drive) liquor license", "topic_id": "costco-dell-site"}) is None
+    assert initiative_usd(sec, {"topic": "Trottier roof replacement", "topic_id": "trottier-roof-replacement"}) == 8833964.0
+    assert initiative_usd(sec, {"topic": "Something else", "source": {"quote": "the sum of $71,077,130"}}) == 71077130.0

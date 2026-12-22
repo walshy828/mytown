@@ -145,6 +145,10 @@ class DossierKeyNumber(KeyNumber):
         "How far the figure has got: approved (voted, appropriated, adopted, contract signed), recommended (a board or "
         "committee recommends it), proposed (asked for, drafted, projected, an option). null if unsure; the page then reads "
         "it off the label"))
+    scope: Literal["whole", "part", "related"] | None = Field(default=None, description=(
+        "whole: this topic's own full figure (the whole budget, the project's total price, the yearly tax it would bring "
+        "the town). part: one piece of it. related: money that belongs to another topic, or that is not the town's "
+        "(a developer's or the state's). null if unsure"))
 
 
 class SentenceSource(Strict):

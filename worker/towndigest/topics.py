@@ -73,7 +73,8 @@ def _parse_doc_date(*candidates) -> date | None:
                 return date(int(m[1]), int(m[2]), int(m[3]))
             except ValueError:
                 continue
-        if m := re.fullmatch(r"(\d{4})-(\d{2})", s):
+        # "2023-24" is a school year, not a month: it falls through to the bare-year rule
+        if (m := re.fullmatch(r"(\d{4})-(\d{2})", s)) and 1 <= int(m[2]) <= 12:
             return min(date(int(m[1]), int(m[2]), 28), date.today())
         if m := re.search(r"\b(19|20)(\d{2})\b", s):
             return min(date(int(m[1] + m[2]), 7, 1), date.today())
@@ -81,10 +82,41 @@ def _parse_doc_date(*candidates) -> date | None:
 
 
 # What a mention says, for deciding whether a re-sync changed it (docs/freshness-and-connections-design.md §5).
-# Item numbers can shift when a meeting is re-summarized, so the ref is not part of it.
+# Item numbers can shift when a meeting is re-summarized, so the ref is not part of it. Nor is a card passage's amount:
+# which of the section's amounts is this topic's is our reading (initiative_usd), not something the document changed.
 _SAME_SQL = """lower(regexp_replace(coalesce(title, ''), '\\s+', ' ', 'g')) || '|' || coalesce(category, '') || '|'
-               || coalesce(tax_level, '') || '|' || coalesce(max_usd::text, '') || '|' || coalesce(page::text, '')
+               || coalesce(tax_level, '') || '|' || CASE WHEN source='card' THEN '' ELSE coalesce(max_usd::text, '') END || '|' || coalesce(page::text, '')
                || '|' || coalesce(decision, '') || '|' || coalesce(decide_by, '')"""
+
+
+# A document's card lists a section's amounts and its topics side by side. An amount belongs to a topic only when it says so:
+# the topic's quote prints it, or its label is about the topic. Otherwise the largest one (a whole town budget in Town
+# Meeting minutes) would be stamped on every article in the section.
+_GENERIC = {"article", "request", "requests", "total", "department", "annual", "meeting", "plan", "new", "general", "from",
+            "with", "by", "at", "its", "including", "use", "funds", "fund", "cost", "costs", "work", "update", "updates",
+            "capital", "system", "systems", "upgrade", "upgrades", "replacement", "improvement", "improvements"}
+
+
+def _subject(s: str | None) -> set[str]:
+    return {w[:-1] if len(w) > 3 and w.endswith("s") else w for w in _tokens((s or "").replace("-", " "))
+            if w not in _GENERIC and not re.fullmatch(r"(fy)?\d+", w)}
+
+
+def initiative_usd(section: dict, ini: dict) -> float | None:
+    """The largest amount in a card section that is about this initiative, or None."""
+    from .ai.number_sources import printed
+
+    quote = (ini.get("source") or {}).get("quote") or ""
+    names = [w for w in (_subject(ini.get("topic")), _subject(ini.get("topic_id"))) if w]
+    hits = []
+    for m in section.get("money") or []:
+        v = m.get("amount_usd")
+        if v is None:
+            continue
+        label = _subject(m.get("label"))
+        if printed(v, "usd", quote) or any(len(n & label) >= 2 or n <= label for n in names):
+            hits.append(v)
+    return max(hits) if hits else None
 
 
 def _old_dates(conn, town_slug: str, where: str, params: tuple) -> dict[tuple[str, str], object]:
@@ -166,7 +198,6 @@ def sync_document(conn, town_slug: str, document_id: int, aliases: dict[str, str
                                c.get("period"), doc and doc["year"])
         importance = c.get("importance")
         for si, s in enumerate(c.get("sections") or []):
-            money = [m.get("amount_usd") for m in s.get("money") or [] if m.get("amount_usd") is not None]
             for ii, ini in enumerate(s.get("initiatives") or []):
                 raw = (ini.get("topic_id") or "").strip()
                 if not raw:
@@ -178,7 +209,7 @@ def sync_document(conn, town_slug: str, document_id: int, aliases: dict[str, str
                        VALUES (%s,%s,%s,%s,'card',%s,%s,%s,%s,%s,%s,%s,%s,%s,'card') ON CONFLICT (town_slug, ref) DO NOTHING""",
                     (town_slug, f"card:{document_id}:{card['part']}:{si}:{ii}", resolve(aliases, raw), raw, document_id,
                      src.get("page"), when, ini.get("topic"), src.get("quote"), s.get("body") or s.get("name"),
-                     "must_know" if importance == "high" else "nice", max(money) if money else None,
+                     "must_know" if importance == "high" else "nice", initiative_usd(s, ini),
                      list(s.get("goal_ids") or [])))
                 n += 1
     if old:

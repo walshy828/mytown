@@ -15,12 +15,13 @@ import { MiniPath, MoneyBar } from "@/components/topic-visuals";
 import { nextOf, topicPath, type Step } from "@/lib/decision-path";
 import { getTopic } from "@/lib/dashboard";
 import { STAGE_WORD, type Headline } from "@/lib/headline-number";
+import { figureHref } from "@/lib/source";
 import { bodyKey, itemKey, otherTown, restatesRow } from "@/lib/calendar";
 import { tidy } from "@/lib/dates";
 import { type Area, getAreas } from "@/lib/areas";
 import { getMeetings, getNews, getVacancies } from "@/lib/data";
 import { getCounts, getDeadlines, getFiscalMetrics, getMoneyItems, getRecentVotes, getRisksAndOpportunities } from "@/lib/dashboard";
-import { getRankedDecisions, getRankHistory, getTopicScores, TOP_N, type TopicScore } from "@/lib/priority";
+import { moneyFactor, getRankedDecisions, getRankHistory, getTopicScores, TOP_N, type TopicScore } from "@/lib/priority";
 import { getView } from "@/lib/view";
 import { UnderRadar } from "@/components/under-radar";
 import { LatestHeadlines } from "@/components/latest-headlines";
@@ -163,33 +164,20 @@ function FiveCard({ t, research, weekAgo, area, path }: { t: TopicScore; researc
               <DeciderSeats names={decider.split(" → ")} className="mt-0.5 text-sm text-stone-800" />
             </div>
           )}
-          {(t.headline || t.biggest_usd) && (
+          {/* Only a figure about this topic and the town (headline-number.ts); without one the card shows none. */}
+          {t.headline && (
             <div className="hidden md:block">
-              {t.headline ? (
-                <>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">{STAGE_WORD[t.headline.stage]} figure{t.headline.as_of ? `, ${fmtDate(t.headline.as_of, { month: "short", year: "numeric" })}` : ""}</p>
-                  <MoneyBar usd={t.headline.value} weight={t.money} className="mt-0.5" />
-                  <p className="text-sm leading-snug text-stone-600">{t.headline.label}</p>
-                  {research && <HeadSource k={t.headline} />}
-                  {t.headline_also && (
-                    <div className="mt-2 border-t border-stone-200 pt-2">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">{STAGE_WORD[t.headline_also.stage]}{t.headline_also.as_of ? `, ${fmtDate(t.headline_also.as_of, { month: "short", year: "numeric" })}` : ""}</p>
-                      <p className="text-sm font-medium text-stone-800">{usd(t.headline_also.value)}</p>
-                      <p className="text-sm leading-snug text-stone-600">{t.headline_also.label}</p>
-                    </div>
-                  )}
-                </>
-              ) : t.biggest_usd ? (
-                <>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">Biggest dollar figure</p>
-                  <MoneyBar usd={t.biggest_usd} weight={t.money} className="mt-0.5" />
-                  {t.biggest_src?.what && <p className="text-sm leading-snug text-stone-600">{t.biggest_src.what}</p>}
-                  {research && t.biggest_src && (
-                    <Source variant="chip" to={t.biggest_src.to} kind={"meeting" in t.biggest_src.to ? "Meeting" : undefined}
-                      label={t.biggest_src.label} n={t.biggest_src.n} className="relative z-10 mt-1" />
-                  )}
-                </>
-              ) : null}
+              <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">{STAGE_WORD[t.headline.stage]} figure{t.headline.as_of ? `, ${fmtDate(t.headline.as_of, { month: "short", year: "numeric" })}` : ""}</p>
+              <MoneyBar usd={t.headline.value} weight={moneyFactor(t.headline.value)} href={figureHref(t.headline.source, t.headline.value, `/topics/${t.topic_id}`)} className="mt-0.5" />
+              <p className="text-sm leading-snug text-stone-600">{t.headline.label}</p>
+              <HeadSource k={t.headline} from={`/topics/${t.topic_id}`} />
+              {t.headline_also && (
+                <div className="mt-2 border-t border-stone-200 pt-2">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">{STAGE_WORD[t.headline_also.stage]}{t.headline_also.as_of ? `, ${fmtDate(t.headline_also.as_of, { month: "short", year: "numeric" })}` : ""}</p>
+                  <AlsoFigure k={t.headline_also} from={`/topics/${t.topic_id}`} />
+                  <p className="text-sm leading-snug text-stone-600">{t.headline_also.label}</p>
+                </div>
+              )}
             </div>
           )}
         </aside>
@@ -198,12 +186,22 @@ function FiveCard({ t, research, weekAgo, area, path }: { t: TopicScore; researc
   );
 }
 
-function HeadSource({ k }: { k: Headline }) {
-  const ks = k.source;
-  const to = ks?.kind === "meeting" && ks.meeting_id ? { meeting: ks.meeting_id, item: ks.item ?? 0 }
-    : ks?.kind === "document" && ks.document_id ? { doc: ks.document_id, page: ks.page } : null;
-  if (!ks || !to) return null;
-  return <Source variant="chip" to={to as never} kind={"meeting" in to ? "Meeting" : undefined} label={ks.label} n={k.value} className="relative z-10 mt-1" />;
+/** The source under the headline figure: the packet page that prints it when there is one, else the meeting item or document. */
+function HeadSource({ k, from }: { k: Headline; from: string }) {
+  const s = k.source;
+  if (!s) return null;
+  const to = s.kind === "document" && s.document_id ? { doc: s.document_id, page: s.page }
+    : s.doc ? { doc: s.doc.document_id, page: s.doc.page }
+    : s.meeting_id ? { meeting: s.meeting_id, item: s.item ?? 0 } : null;
+  if (!to) return null;
+  return <Source variant="chip" to={to} label={s.doc?.title ?? s.label} n={k.value} from={from} className="relative z-10 mt-1" />;
+}
+
+function AlsoFigure({ k, from }: { k: Headline; from: string }) {
+  const href = figureHref(k.source, k.value, from);
+  return href
+    ? <Link href={href} title="See where this figure is printed" className="relative z-10 text-sm font-medium text-stone-800 underline decoration-stone-400 decoration-dotted underline-offset-4 hover:text-[var(--brand)]">{usd(k.value)}</Link>
+    : <p className="text-sm font-medium text-stone-800">{usd(k.value)}</p>;
 }
 
 // ---------------- the rest ----------------

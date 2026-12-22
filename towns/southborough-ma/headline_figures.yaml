@@ -1,0 +1,47 @@
+# Hand-kept headline figures: the dollar figure a topic leads with on Home and the topic list, where the page writer
+# missed it, and scopes to correct (worker/towndigest/headline_figures.py; rules in headline_number.py).
+# Load with: towndigest topics figures --town southborough-ma   (--check only validates)
+# Every added figure must be printed on the page, or in the meeting item, it cites. Nothing here pins a number: a newer
+# or further-along whole figure in the record still wins, so entries can stay after they are out of date.
+# scope: whole = the topic's own full figure; part = a piece of it; related = another topic's money, or not the town's.
+
+topics:
+  fy28-town-budget:
+    add:
+      - label: FY28 town operating budget, early estimate (the Select Board has not voted a budget yet)
+        value: 73560137
+        role: total
+        stage: proposed
+        as_of: "2026-12-15"
+        is_estimate: true
+        cite: {doc: 1925, page: 17}
+      - label: FY27 town operating budget approved at Town Meeting
+        value: 71077130
+        role: total
+        stage: approved
+        as_of: "2026-04-11"
+        cite: {doc: 158, page: 24}
+    scope:
+      2200000: related       # the capital plan's requests: that topic's number
+
+  capital-plan:
+    scope:
+      1662295: whole         # all FY28 general fund capital requests
+      705000: part           # the K-8 schools' share
+      450000: related        # the regional district's own plan, both towns
+      175410: part           # Southborough's share of it
+
+  costco-dell-site:
+    add:
+      # What the store means for the town: tax income. The speaker said "$300 to $400,000 a year"; the summary keeps the low end.
+      - label: Yearly property tax the Costco store could bring the town (a Select Board member's estimate, low end)
+        value: 300000
+        role: revenue
+        stage: proposed
+        as_of: "2025-09-16"
+        is_estimate: true
+        cite: {meeting: 2325, item: 1}
+
+  public-health:
+    scope:
+      35000000: related      # a statewide budget line, not the town's

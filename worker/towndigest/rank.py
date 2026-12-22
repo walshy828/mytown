@@ -109,7 +109,7 @@ def topic_scores(conn, town_slug: str, *, today: date | None = None, as_of: bool
                 tax = m["tax_level"]
             goals.update(m["goal_ids"] or [])
         for k in (t["data"] or {}).get("key_numbers") or []:
-            if k.get("unit") == "usd" and (biggest is None or k["value"] > biggest) \
+            if k.get("unit") == "usd" and k.get("scope") != "related" and (biggest is None or k["value"] > biggest) \
                     and f"key:{k.get('label')}" not in (t["usd_ignore"] or []) \
                     and usd_ignore_key(k["value"]) not in (t["usd_ignore"] or []):
                 biggest = float(k["value"])

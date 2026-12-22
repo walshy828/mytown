@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { stepDate, type Step } from "@/lib/decision-path";
 import { fmtDate, usd } from "./ui";
 import { Help } from "./help";
@@ -211,14 +212,17 @@ export function MiniPath({ steps, max = 5, topicId, className = "" }: { steps: S
 }
 
 /** Money at stake: a `$` glyph, a bar sized by the topic's money weight (0–1 against the other topics), the amount. */
-export function MoneyBar({ usd: amount, weight, className = "" }: { usd: number; weight: number; className?: string }) {
+export function MoneyBar({ usd: amount, weight, href, className = "" }: { usd: number; weight: number; /** Where the figure is printed. */ href?: string | null; className?: string }) {
   return (
-    <div className={`flex items-center gap-2 ${className}`} role="img" aria-label={`${usd(amount)} at stake`}>
+    <div className={`flex items-center gap-2 ${className}`}>
       <Icon name="Banknote" size={16} className="shrink-0 text-stone-500" />
       <span className="h-2 flex-1 rounded-full bg-stone-100" aria-hidden>
         <span className="block h-full rounded-full bg-[var(--brand-ink)]" style={{ width: `${Math.max(6, Math.min(100, Math.round(weight * 100)))}%` }} />
       </span>
-      <span className="font-display text-sm font-semibold tabular-nums text-stone-900">{usd(amount)}</span>
+      {href
+        ? <Link href={href} title="See where this figure is printed" aria-label={`${usd(amount)}: see where this figure is printed`}
+            className="relative z-10 font-display text-sm font-semibold tabular-nums text-stone-900 underline decoration-stone-400 decoration-dotted underline-offset-4 hover:text-[var(--brand)] hover:decoration-solid">{usd(amount)}</Link>
+        : <span className="font-display text-sm font-semibold tabular-nums text-stone-900">{usd(amount)}</span>}
     </div>
   );
 }

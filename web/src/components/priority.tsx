@@ -65,7 +65,7 @@ export function ScoreWorking({ t }: { t: TopicScore }) {
     <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
       <div><dt className="text-xs text-stone-500">Activity</dt><dd className="tabular-nums">{t.activity.toFixed(1)}</dd></div>
       <div><dt className="text-xs text-stone-500">Select Board goal</dt><dd>{t.strategic ? "Yes · +50%" : "No"}</dd></div>
-      <div><dt className="text-xs text-stone-500">Money at stake</dt><dd>{t.biggest_usd ? `${usd(t.biggest_usd)} · +${Math.round(50 * t.money)}%` : "None stated"}</dd></div>
+      <div><dt className="text-xs text-stone-500">Money at stake</dt><dd>{t.money_usd ? `${usd(t.money_usd)} · +${Math.round(50 * t.money)}%` : "None stated"}</dd></div>
       <div><dt className="text-xs text-stone-500">Score</dt><dd className="tabular-nums">{t.raw.toFixed(1)} → {t.base_score}/100</dd></div>
       <div><dt className="text-xs text-stone-500">Evidence</dt><dd>{t.meetings} meetings · {t.documents} documents</dd></div>
       <div><dt className="text-xs text-stone-500">Editor&apos;s priority</dt><dd>{t.boost ? `+${t.boost}` : "None"}{t.featured ? " · featured" : ""}</dd></div>

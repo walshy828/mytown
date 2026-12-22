@@ -496,8 +496,18 @@ source, and the second one under it; `/topics` shows the figure with its stage w
   again. MCP `curate` takes it too (`curation.headline_pins`, web `curationIndex().headlinePin`).
 - Not built: the "latest figure in the newest meeting item" fallback (a mention only stores the
   largest figure of its item, not the one that matters, so topics with no qualifying key number still show the biggest figure).
-- Data gap: topics whose dossier has no whole-budget / whole-cost key number (e.g. `fy28-town-budget`) show a part. The writer
-  prompt now asks for the whole figure; refresh those pages.
+- Data gap: topics whose dossier has no whole-budget / whole-cost key number show a part. The writer prompt asks for the
+  whole figure; until a page is rewritten, `headline_figures.yaml` can supply it.
+
+### Changed (2026-12-22): the figure that matters to the town
+This replaces the order above.
+- **Whole before part.** Key numbers carry `scope` (whole / part / related). The topic's own whole figure leads, then latest fiscal
+  year and furthest stage; among parts, the larger figure. Money that is another topic's, or not the town's, never leads.
+- **No "biggest figure" fallback** on Home or `/topics`: a topic with no figure about the town shows none.
+- **Wrong amounts fixed at the source.** A document section's largest amount was stamped on every topic in the section, so the
+  $71,077,130 FY27 budget showed as Costco's. An amount now needs a label or quote about the topic (`topics.initiative_usd`).
+- **The figure is a link** to the page that prints it, marked, in Simple too; the topic page puts the headline figure first.
+- `towns/<slug>/headline_figures.yaml` holds whole figures a writer missed (FY28 budget estimate, Costco's yearly tax) and scope fixes.
 
 ## 20. Topic pages that tell the story
 

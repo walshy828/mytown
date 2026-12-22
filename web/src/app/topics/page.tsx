@@ -8,6 +8,7 @@ import { Empty, fmtDate, Loading, PageHeader, usd } from "@/components/ui";
 import { AreaChip, AreaMark, GoalTag, Icon } from "@/components/visual";
 import { type Area, type AreaGroup, getAreas, groupByArea, inArea } from "@/lib/areas";
 import { getTopicScores, HEAT_LABEL, type Heat, type TopicScore } from "@/lib/priority";
+import { figureHref } from "@/lib/source";
 import { searchTopics, sectionQuery } from "@/lib/search";
 import { getView } from "@/lib/view";
 
@@ -217,11 +218,18 @@ function TopicCard({ t, area, areaObj, includes }: { t: TopicScore; area?: strin
           ) : (
             <span className="text-stone-500">{t.last_date ? `Last discussed ${fmtDate(t.last_date, { month: "short", day: "numeric" })}` : ""}</span>
           )}
-          {t.headline || t.biggest_usd ? <span className="inline-flex items-center gap-1 font-medium text-stone-800" title={t.headline?.label}><Icon name="Banknote" size={15} className="text-stone-500" />{usd(t.headline?.value ?? t.biggest_usd!)}{t.headline && t.headline.stage !== "unknown" ? <span className="font-normal text-stone-500"> {t.headline.stage}</span> : null}</span> : null}
+          {t.headline ? <span className="inline-flex items-center gap-1 font-medium text-stone-800" title={t.headline.label}><Icon name="Banknote" size={15} className="text-stone-500" />{usd(t.headline.value)}{t.headline.stage !== "unknown" ? <span className="font-normal text-stone-500"> {t.headline.stage}</span> : null}</span> : null}
         </div>
       </Link>
     </li>
   );
+}
+
+function KeyFigure({ t }: { t: TopicScore }) {
+  if (!t.headline) return <span className="text-stone-400">–</span>;
+  const href = figureHref(t.headline.source, t.headline.value, `/topics/${t.topic_id}`);
+  return href ? <Link href={href} title={`${t.headline.label}. See where it is printed`} className="underline decoration-stone-400 decoration-dotted underline-offset-4 hover:text-[var(--brand)]">{usd(t.headline.value)}</Link>
+    : <span title={t.headline.label}>{usd(t.headline.value)}</span>;
 }
 
 function Table({ rows, areaTitle }: { rows: TopicScore[]; areaTitle: Map<string, string> }) {
@@ -235,7 +243,7 @@ function Table({ rows, areaTitle }: { rows: TopicScore[]; areaTitle: Map<string,
             <th className="px-3 py-2">Area</th>
             <th className="px-3 py-2">Priority</th>
             <th className="px-3 py-2">Goal</th>
-            <th className="px-3 py-2 text-right">Biggest $</th>
+            <th className="px-3 py-2 text-right" title="The figure that matters most to the town on this topic; click it for its source">Key figure</th>
             <th className="px-3 py-2">16 weeks</th>
             <th className="px-3 py-2 text-right" title="Mentions in the last 30 days (and the 30 before)">30d (prev)</th>
             <th className="px-3 py-2">First raised</th>
@@ -256,7 +264,7 @@ function Table({ rows, areaTitle }: { rows: TopicScore[]; areaTitle: Map<string,
               </td>
               <td className="px-3 py-2"><ScoreMeter score={t.score} heat={t.heat} /></td>
               <td className="px-3 py-2">{t.strategic ? <span title={t.goal_ids.join(", ")}><Icon name="Target" size={15} className="text-[color-mix(in_srgb,var(--accent)_55%,black)]" label="Select Board goal" /></span> : <span className="text-stone-300">–</span>}</td>
-              <td className="px-3 py-2 text-right tabular-nums">{t.headline || t.biggest_usd ? usd(t.headline?.value ?? t.biggest_usd!) : "–"}</td>
+              <td className="px-3 py-2 text-right tabular-nums"><KeyFigure t={t} /></td>
               <td className="px-3 py-2"><Sparkline weekly={t.weekly} heat={t.heat} /></td>
               <td className="px-3 py-2 text-right tabular-nums">{t.mentions_30d} <span className="text-stone-400">({t.mentions_prev_30d})</span></td>
               <td className="px-3 py-2 whitespace-nowrap text-stone-600">{t.first_date ? fmtDate(t.first_date, { month: "short", day: "numeric", year: "2-digit" }) : "–"}</td>

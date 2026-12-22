@@ -28,6 +28,13 @@ export function docHref(documentId: number, page: number, n: number, from?: stri
   return `/documents/${documentId}?page=${page}&${tail(n, from)}#hl`;
 }
 
+/** The figure itself as a link: the document page that prints it when we have one (easiest to check), else the meeting item. */
+export function figureHref(s: NumberSource | null | undefined, n: number, from?: string): string | null {
+  if (s?.kind === "document" && s.document_id) return docHref(s.document_id, s.page ?? 1, n, from);
+  if (s?.kind === "meeting" && s.meeting_id) return s.doc ? docHref(s.doc.document_id, s.doc.page, n, from) : meetingHref(s, n, from);
+  return null;
+}
+
 /**
  * Where a citation points. Every source link on the site goes through `citeHref`, so a reader always lands in the
  * site's own reader (meeting item or document page, with the figure or quote marked) and only falls back to the

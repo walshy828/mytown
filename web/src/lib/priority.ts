@@ -1,5 +1,4 @@
 import "server-only";
-import type { CiteTo } from "./source";
 import { cache } from "react";
 import { q, TOWN } from "./db";
 import { pickHeadline, type Headline } from "./headline-number";
@@ -78,7 +77,8 @@ export type TopicScore = {
   strategic: boolean;
   money: number;          // 0–1
   biggest_usd: number | null;
-  biggest_src: { to: CiteTo; label: string; n: number; /** what the figure is, e.g. "Budget A shortfall" */ what: string | null } | null;  // where the biggest figure comes from
+  /** The figure `money` weighs: the headline when it is a whole budget or project cost, else the biggest. */
+  money_usd: number | null;
   /** The number that matters now (headline-number.ts); `money` weighs this, not the biggest figure. */
   headline: Headline | null;
   headline_also: Headline | null;   // a second, clearly labeled figure when it adds something
@@ -122,13 +122,11 @@ export const usdKey = (m: { document_id: number | null; meeting_id: number | nul
 export const FIGURE_MAX_AGE_DAYS = 400;
 
 const DAY = 86_400_000;
-/** "mi:<meeting>:<item>" refs carry the summary item a mention came from. */
-const itemOf = (ref: string) => { const m = /^mi:\d+:(\d+)$/.exec(ref); return m ? Number(m[1]) : null; };
-const shortDay = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 const today = () => new Date(new Date().toISOString().slice(0, 10) + "T12:00:00").getTime();
 const age = (d: string) => Math.max(0, (today() - new Date(d + "T12:00:00").getTime()) / DAY);
 
-function moneyFactor(usd: number | null) {
+/** 0-1 on a log scale: $10,000 is 0, $10 million and up is 1. */
+export function moneyFactor(usd: number | null) {
   if (!usd || usd < 10_000) return 0;
   return Math.min(1, (Math.log10(usd) - 4) / 3);
 }
@@ -170,7 +168,7 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
     let activity = 0;
     const bodies = new Map<string, { n: number; weight: number }>();
     const weekly = Array(16).fill(0) as number[];
-    let m30 = 0, mPrev = 0, biggest: number | null = null, bigSrc: TopicScore["biggest_src"] = null, tax: "high" | "medium" | null = null;
+    let m30 = 0, mPrev = 0, biggest: number | null = null, tax: "high" | "medium" | null = null;
     const goals = new Set<string>();
     for (const m of ms) {
       const a = age(m.meeting_date);
@@ -187,30 +185,18 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
       if (a <= 30) m30 += 1; else if (a <= 60) mPrev += 1;
       if (m.max_amount && a <= FIGURE_MAX_AGE_DAYS && (!biggest || m.max_amount > biggest) && !t.usd_ignore?.includes(usdKey(m))) {
         biggest = m.max_amount;
-        bigSrc = m.document_id
-          ? { to: { doc: m.document_id, page: m.page }, label: m.doc_title ?? "Document", n: m.max_amount, what: m.title }
-          : m.meeting_id
-            ? { to: { meeting: m.meeting_id, item: itemOf(m.ref) }, label: `${m.board}, ${shortDay(m.meeting_date)}`, n: m.max_amount, what: m.title }
-            : null;
       }
       if (m.tax_level === "high") tax = "high"; else if (m.tax_level === "medium" && !tax) tax = "medium";
       m.goal_ids.forEach((g) => goals.add(g));
     }
     for (const k of t.data.key_numbers ?? [])
-      if (k.unit === "usd" && (!biggest || k.value > biggest) && !t.usd_ignore?.includes(`key:${k.label}`)) {
-        biggest = k.value;
-        const ks = k.source;
-        bigSrc = ks?.kind === "meeting" && ks.meeting_id
-          ? { to: { meeting: ks.meeting_id, item: ks.item ?? 0 }, label: ks.label, n: k.value, what: k.label }
-          : ks?.kind === "document" && ks.document_id
-            ? { to: { doc: ks.document_id, page: ks.page }, label: ks.label, n: k.value, what: k.label }
-            : null;
-      }
+      if (k.unit === "usd" && k.scope !== "related" && (!biggest || k.value > biggest) && !t.usd_ignore?.includes(`key:${k.label}`)) biggest = k.value;
 
     // Money weight follows the headline figure when it is a whole budget or project cost (total / cost); a request or
     // income alone says too little of the stakes, so those topics keep the biggest figure. Keep in step with rank.py.
     const { headline, also } = pickHeadline(t.data.key_numbers as never, t.usd_ignore ?? [], Date.now(), headPins.get(t.topic_id) ?? null);
-    const money = moneyFactor(headline && (headline.role === "total" || headline.role === "cost") ? headline.value : biggest);
+    const moneyUsd = headline && (headline.role === "total" || headline.role === "cost") ? headline.value : biggest;
+    const money = moneyFactor(moneyUsd);
     const strategic = goals.size > 0;
     const raw = activity * (1 + 0.5 * (strategic ? 1 : 0) + 0.5 * money);
     const dates = ms.map((m) => m.meeting_date).sort();
@@ -226,7 +212,7 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
       rank: 0, score: 0, base_score: 0, boost: Number(t.boost) || 0, boost_reason: t.boost_reason, boost_until: t.boost_until,
       readers_14d: readers.get(t.topic_id) ?? 0, interest: interestPoints(readers.get(t.topic_id) ?? 0, median),
       featured: t.featured, origin: t.origin, brief: t.brief,
-      raw, activity, strategic, money, biggest_usd: biggest, biggest_src: bigSrc, headline, headline_also: also, goal_ids: [...goals],
+      raw, activity, strategic, money, money_usd: moneyUsd, biggest_usd: biggest, headline, headline_also: also, goal_ids: [...goals],
       mentions: ms.length, documents: docs.size, mentions_30d: m30, mentions_prev_30d: mPrev,
       meetings: new Set(ms.filter((m) => m.meeting_id).map((m) => m.meeting_id)).size,
       bodies: bodyList, top_body: bodyList[0]?.name ?? null,

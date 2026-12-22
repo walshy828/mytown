@@ -157,6 +157,16 @@ also loaded on worker start. Vote counts are always for the article – against 
 The meeting page of a Town Meeting session shows "Article by article" (`web/src/lib/town-meeting.ts`, `components/town-meeting.tsx`); Simple folds articles that don't stand out. Debate speakers: Simple shows the role only, Research adds the name, never a house number. Pass T (reading the
 transcripts) waits for enhanced transcripts of the Town Meetings.
 
+## Headline figure (the dollar figure on the Five and topic lists)
+
+`worker/towndigest/headline_number.py` (web twin `web/src/lib/headline-number.ts`, keep in step) picks one figure from the
+topic's `key_numbers`: its own whole figure first, then its biggest part, never `related` money. `scope` (whole / part /
+related) comes from the dossier writer. With no figure about the town, the card shows none (no "biggest figure" fallback).
+The figure links to the page that prints it (`figureHref`). Whole figures the writer missed and scope fixes are hand-kept in
+`towns/<slug>/headline_figures.yaml`: `towndigest topics figures --town X [--check]`, merged again on each dossier import; a
+newer or further-along whole figure still wins. A document card's amount counts for a topic only when its label or the
+topic's quote is about it (`topics.initiative_usd`); `topics sync` re-reads stored cards.
+
 ## Topic roadmaps (decision path)
 
 Home's Five cards and the topic page's decision path draw the same stages: `topics.data.roadmap` (3-7 stages of the

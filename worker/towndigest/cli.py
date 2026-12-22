@@ -213,10 +213,11 @@ def main(argv: list[str] | None = None) -> int:
     sm.add_argument("--model", default="claude-haiku", help="model label for imported summaries")
     tp = sub.add_parser("topics", help="topic evidence, review queue and admin edits")
     tp.add_argument("action", choices=["sync", "proposals", "create", "update", "merge", "decide", "chunk", "match",
-                                       "terms", "export", "validate", "import", "rank", "areas", "sources", "projects"])
+                                       "terms", "export", "validate", "import", "rank", "areas", "sources", "figures", "projects"])
     tp.add_argument("args", nargs="*")
     tp.add_argument("--town")
     tp.add_argument("--topic", action="append", default=[], help="only this topic (repeatable)")
+    tp.add_argument("--check", action="store_true", help="figures: only validate headline_figures.yaml")
     tp.add_argument("--judge", metavar="DIR")
     tp.add_argument("--reconcile", metavar="DIR")
     tp.add_argument("--dossier", metavar="DIR")
@@ -1099,6 +1100,12 @@ def _topics_cmd(settings: Settings, a) -> int:
                 from .ai import number_sources
 
                 out = number_sources.backfill(conn, a.town, a.topic or None, force=a.force)
+            elif a.action == "figures":
+                from . import headline_figures
+
+                out = headline_figures.load(conn, a.town, settings.towns_dir, check_only=a.check)
+                if out["problems"]:
+                    raise topics.TopicError("; ".join(out["problems"]))
             elif a.action == "areas":
                 import yaml
 

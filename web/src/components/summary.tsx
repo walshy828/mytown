@@ -105,7 +105,8 @@ function Item({ it, videoId, id, n, controls, num, extra, topicHref, research, v
       <p className="mt-1 text-sm text-stone-700"><Hl text={tidy(it.summary)} n={n} /></p>
       {it.amounts.length > 0 && (
         <p className="mt-2 text-sm">
-          {(research ? it.amounts : it.amounts.slice(0, 2)).map((a, i) => (
+          {/* Simple shows two, plus the one a reader followed a link to. */}
+          {(research ? it.amounts : it.amounts.filter((a, i) => i < 2 || (n != null && Math.abs(a.amount_usd - n) < 0.5))).map((a, i) => (
             <span key={i} className="mr-4">
               {n != null && Math.abs(a.amount_usd - n) < 0.5
                 ? <Mark><strong>{a.is_estimate ? "~" : ""}{usd(a.amount_usd)}</strong></Mark>
