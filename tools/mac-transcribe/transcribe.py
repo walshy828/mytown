@@ -406,6 +406,22 @@ def _job_and_out(path: Path, out_dir: Path | None, *, model: str, diarize_on: bo
     return job, out_path, out, work
 
 
+def _run_in_child(path: Path, out_dir: Path | None, *, model: str, diarize_on: bool, audio_dir: Path | None) -> None:
+    """Whisper + diarization for one job in its own process. In a batch, one process keeps the GPU memory of every
+    meeting before it, and a 16 GB Mac runs out partway through; exiting is what gives all of it back."""
+    cmd = [sys.executable, str(Path(__file__).resolve()), str(path), "--gpu-only", "--model", model]
+    if out_dir:
+        cmd += ["--out", str(out_dir)]
+    if audio_dir:
+        cmd += ["--audio-dir", str(audio_dir)]
+    if not diarize_on:
+        cmd.append("--no-diarize")
+    code = subprocess.run(cmd).returncode
+    if code:
+        how = f"killed by signal {-code}" if code < 0 else f"exit code {code}"
+        raise RuntimeError(f"transcription process failed ({how}); see the error above")
+
+
 def _print_candidates(cands: list[dict]) -> None:
     if not cands:
         print("No matching meetings found.")
@@ -446,9 +462,18 @@ def main() -> int:
                          "(without --list or --pick, pulls and transcribes all of them)")
     ap.add_argument("--no-push", action="store_true", help="with --server: keep output locally instead of pushing back")
     ap.add_argument("--no-summarize", action="store_true", help="with --server: skip triggering re-summarize after push")
+    ap.add_argument("--gpu-only", action="store_true", help=argparse.SUPPRESS)  # the per-job child of a batch
     a = ap.parse_args()
     repo_root = Path(__file__).resolve().parents[2]
     load_env(repo_root)
+    if a.gpu_only:
+        jp = a.jobs[0]
+        try:
+            _job_and_out(jp, a.out, model=a.model, diarize_on=not a.no_diarize, audio_dir=a.audio_dir, match_only=False)
+        except Exception as e:
+            log(f"ERROR {jp.name}: {e}")
+            return 1
+        return 0
 
     here = str(Path(__file__).resolve().parent)
     if here not in sys.path:
@@ -516,10 +541,15 @@ def main() -> int:
             print("Nothing new to transcribe.")
             return 0
     # Run all GPU transcription jobs first so multi-meeting batches don't block waiting on interactive input.
+    batch = len(job_paths) > 1
     for jp in job_paths:
         try:
+            match_only = a.match_only
+            if batch and not match_only and json.loads(jp.read_text()).get("kind") != "transcribe-out":
+                _run_in_child(jp, a.out, model=a.model, diarize_on=not a.no_diarize, audio_dir=a.audio_dir)
+                match_only = True               # the child wrote the output: just load it
             job, out_path, out, work = _job_and_out(
-                jp, a.out, model=a.model, diarize_on=not a.no_diarize, audio_dir=a.audio_dir, match_only=a.match_only,
+                jp, a.out, model=a.model, diarize_on=not a.no_diarize, audio_dir=a.audio_dir, match_only=match_only,
             )
         except Exception as e:  # keep an unattended batch going
             if not a.skip_done:

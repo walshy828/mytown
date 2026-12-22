@@ -61,6 +61,8 @@ worker/.venv/bin/towndigest transcribe --town southborough-ma --export data/enha
 #    remaining speakers interactively (press 'p' for instant local audio, 'v' for YouTube).
 tools/mac-transcribe/mac-transcribe data/enhanced-transcripts/batch/transcribe-job-*.json
 
+#    A batch runs each meeting's Whisper + pyannote in its own process (GPU memory is freed between them); add
+#    --skip-done to keep going past a failure and to retry only the unfinished ones.
 #    Useful flags: --match-only (skip Whisper/diarizer on rerun), --no-ai, --no-match (batch overnight),
 #    --no-diarize, --audio-dir data/enhanced-transcripts/audio
 

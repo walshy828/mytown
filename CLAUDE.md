@@ -394,6 +394,9 @@ else" and members over time (annual-report names by year + roster) are live/rule
   `lib/police-shared.ts`), `lib/police.ts`. Street map: `python -m towndigest.police --streets` (OpenStreetMap, one
   request) writes `web/content/police/streets.json`. Yearly department totals are hand-kept and cited in
   `web/content/police/annual.json`; add a year with each annual report.
+- The map has its own type buttons, and `components/police-events.tsx` lists the calls behind it (sort, search, filter,
+  link to the log page). Rows carry no names; well-being and missing-person calls are in neither. A corner is one place
+  whichever street the log names first (`cornerKey`).
 
 ## Town assets page (/assets, Reference menu)
 

@@ -173,9 +173,9 @@ def test_export_jobs_self_contained_bundle_db(settings, tmp_path):  # noqa: F811
     with db.connect(settings.database_url) as conn:
         m, _bid, _ = _setup(conn, town)
         conn.execute(
-            """INSERT INTO documents (town_slug, source_id, kind, external_key, url, title, meeting_id, body, meta)
-               VALUES (%s,'youtube','transcript','yt:vidBundle','https://youtu.be/vidBundle','SB 12/15/26',%s,%s,%s)""",
-            (town.slug, m, "[0:00:05] Good evening everyone.", json.dumps({"video_id": "vidBundle", "duration_s": 120})),
+            """INSERT INTO documents (town_slug, source_id, kind, external_key, url, title, content_hash, meeting_id, body, meta)
+               VALUES (%s,'youtube','transcript','yt:vidBundle','https://youtu.be/vidBundle','SB 12/15/26',%s,%s,%s,%s)""",
+            (town.slug, "vidBundle", m, "[0:00:05] Good evening everyone.", json.dumps({"video_id": "vidBundle", "duration_s": 120})),
         )
         ann = _vec(1)
         sv.enroll(conn, town.slug, {"meeting_id": m, "video_id": "otherVid",
@@ -210,7 +210,7 @@ def test_mac_remote_pull_and_gzip_push(tmp_path, monkeypatch):
         def __exit__(self, *_args):
             return False
 
-    def fake_urlopen(req, timeout=0):
+    def fake_urlopen(req, timeout=0, context=None):
         hdrs = {k.lower(): v for k, v in req.header_items()}
         assert hdrs["x-api-token"] == "tok123"
         if req.get_method() == "GET" and "/transcribe/candidates" in req.full_url:
@@ -252,9 +252,9 @@ def test_worker_transcribe_api_auth_and_roundtrip_db(settings, tmp_path):  # noq
     with db.connect(settings.database_url) as conn:
         m, _bid, _ = _setup(conn, town)
         conn.execute(
-            """INSERT INTO documents (town_slug, source_id, kind, external_key, url, title, meeting_id, body, meta)
-               VALUES (%s,'youtube','transcript','yt:vidApi','https://youtu.be/vidApi','SB 12/15/26',%s,%s,%s)""",
-            (town.slug, m, "[0:00:05] Good evening.", json.dumps({"video_id": "vidApi", "duration_s": 60})),
+            """INSERT INTO documents (town_slug, source_id, kind, external_key, url, title, content_hash, meeting_id, body, meta)
+               VALUES (%s,'youtube','transcript','yt:vidApi','https://youtu.be/vidApi','SB 12/15/26',%s,%s,%s,%s)""",
+            (town.slug, "vidApi", m, "[0:00:05] Good evening.", json.dumps({"video_id": "vidApi", "duration_s": 60})),
         )
         conn.commit()
     s = settings.model_copy(update={"worker_api_token": "tokApi"})
