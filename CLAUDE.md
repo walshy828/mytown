@@ -33,6 +33,14 @@ Titles that the rules in `worker/towndigest/catalog.py` can't sort wait in `doc_
 
 Rows set by hand (`triage_by = 'human'`) are never overwritten.
 
+What is worth downloading (rules in `catalog.py`, the same policy in `TRIAGE_INSTRUCTIONS` for the model; keep the two in
+step) follows Dan's December 2026 review, which marked 940 read files not useful: docs/enrichment-design.md, "What the
+catalog keeps". Routine kinds are left out by title or folder; `Recent(n)` rules keep a file only while it is current (year in
+the title, else the folder, else `modified_on`; too old = `rule:<name>-old`); `PROJECT` names the large projects whose reviews
+and decisions are read (add the next one there); a News Flash link brings back a policy, decision, contract or letter the
+rules left out (`LINKED_TYPES`). After changing rules: `towndigest catalog --town X --retriage --dry-run`, then without
+`--dry-run`. It never drops a file already read or queued.
+
 ## Document cards (Pass A)
 
 1. `towndigest cards --town southborough-ma --export <dir> --doc ID ...` (or `--doc-type report --high-value`) writes one
@@ -445,6 +453,14 @@ else" and members over time (annual-report names by year + roster) are live/rule
   Fields: name or unit, year, what it is, notes. Each department's `expects` kinds with nothing listed show a dashed
   placeholder, and `gaps:` entries carry cited "what we know" plus how to fill it; no row ships without a cite. Design and
   open source ideas (records request, MassGIS parcels): [docs/assets-design.md](docs/assets-design.md).
+
+## Town golf course page (/assets/golf, linked from Town assets)
+
+- Hand-kept, cited: `towns/southborough-ma/golf.yaml` -> `cd worker && .venv/bin/python -m towndigest.golf` (writes
+  `web/content/golf/golf.json`; with `DATABASE_URL` every dollar figure must be printed on its cited page or meeting).
+  Update it after each Golf Committee season report, revolving fund update, irrigation step and management contract step.
+  The town's share is worked out from the 12% / 20% formula (`townShare` in `web/src/lib/golf.ts`); change it with the new
+  contract. The management agreement and the company's statements are not in the record yet (listed on the page).
 
 ## School newsletters and each school's Five
 

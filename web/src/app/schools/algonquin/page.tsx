@@ -138,11 +138,11 @@ export default function AlgonquinPage() {
             note={<>Was {pct(sbFy27, 2)} when FY27 was set. A higher share means a larger part of the bill.</>} />
           <Figure icon="Banknote" label={`${fy(lastAssess.fy)} Southborough assessment`} value={millions(lastAssess.sb_assessment, 2)}
             note={<>Of {millions(lastAssess.sb_assessment + lastAssess.nb_assessment, 1)} assessed to both towns (non-exempt, January estimate)</>} />
-          <Figure icon="TrendingUp" label={`${fy(2028)} budget, first draft`} value={millions(a.fy28.amount, 2)}
+          <Figure icon="TrendingUp" label={`${fy(2028)} budget, recommended`} value={millions(a.fy28.amount, 2)}
             note={<>Up {pct(a.fy28.pct, 2)} ({money(a.fy28.increase)}). The vote is Feb 24, 2027</>} />
         </div>
         <p className="mt-3 text-xs text-stone-500">
-          Sources: <Src c={e.cite}>Nov 18 packet, p. 102 (students)</Src> · <Src c={a.assessments_cite}>FY27 regional budget book, p. 57 (assessments)</Src> · <Src c={a.fy28.cite}>Nov 18 packet, p. 145 (FY28 draft)</Src>
+          Sources: <Src c={e.cite}>Nov 18 packet, p. 102 (students)</Src> · <Src c={a.assessments_cite}>FY27 regional budget book, p. 57 (assessments)</Src> · <Src c={a.fy28.cite}>Dec 16 packet, p. 86 (FY28 recommended budget)</Src>
         </p>
       </Section>
 
@@ -235,7 +235,7 @@ export default function AlgonquinPage() {
         </div>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
-          <Frame icon="TrendingUp" kicker={`${fy(2028)} first draft, Nov 18`} title={`${millions(a.fy28.amount, 2)}, up ${pct(a.fy28.pct, 2)}`}>
+          <Frame icon="TrendingUp" kicker={`${fy(2028)} recommended budget, Dec 16`} title={`${millions(a.fy28.amount, 2)}, up ${pct(a.fy28.pct, 2)}`}>
             <p className="text-sm leading-relaxed text-stone-700">{a.fy28.offset.text} <Src c={a.fy28.offset.cite} /></p>
             <div className="mt-4 space-y-2">
               {a.fy28.drivers.map((d) => (
@@ -260,7 +260,7 @@ export default function AlgonquinPage() {
           </Frame>
         </div>
         <p className="mt-3 text-xs text-stone-500">
-          Budget history: {a.budget_history.map((b) => `${fy(b.fy)} ${millions(b.amount, 2)} (+${pct(b.pct, 2)}${b.proposed ? ", first draft" : ""})`).join("; ")}. <Src c={a.budget_history_cite} />
+          Budget history: {a.budget_history.map((b) => `${fy(b.fy)} ${millions(b.amount, 2)} (+${pct(b.pct, 2)}${b.proposed ? ", recommended" : ""})`).join("; ")}. <Src c={a.budget_history_cite} />
         </p>
       </Section>
 

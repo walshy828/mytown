@@ -117,6 +117,25 @@ Notes:
   `--topic costco`, or "everything made with an older prompt" (a `PROMPT_VERSION` bump changes every hash, so steps 2–3
   pick it all up; cap the batch and run it over several days).
 
+### What the catalog keeps
+
+Sorting decides what is downloaded, read by OCR and offered to the AI steps, so a wrong "keep" costs three times. The first
+rules kept every policy, decision, contract, letter and set of minutes. In December 2026 Dan went through the read files
+that had no card and marked 940 of them (about 36M tokens of text) not useful. The rules and the model's instructions
+(`worker/towndigest/catalog.py`) were rewritten from that review on 2026-12-22. On the same files, the ones Dan
+dropped that the rules would still keep fell from 777 to 96.
+
+| Kept | Kept while current | Left out |
+|---|---|---|
+| Plans, budgets, capital plans, audits, annual reports, final warrants, Town Meeting minutes, studies and reports of the last 10 years, agreements between towns, policies about money or land | Reviews, letters and decisions on a large project (`PROJECT`); zoning and rule changes; CPA applications; Town Meeting article handouts; rate sheets; the salary plan; the Attorney General's by-law answers; draft warrants (their own year) | House-by-house zoning decisions; staff, police and health policies; speed regulations; union, staff and vendor contracts; RECC meetings; waiver lists, extensions, letters to the ZBA; drainage and wetland reports; water quality, MS4, landfill, vegetation and tree reports; property listings; the standing zoning map; election results |
+
+- "Current" (`Recent(n)`) goes by the year in the title, else in the folder, else the date the file was last changed.
+- A News Flash link outranks the routine rules: the town pointing residents to a file is a better sign than its title.
+- Known spreadsheets, pictures and email files are not downloaded: the reader can't use them.
+- The rules still keep some kinds the review skipped, because pages on the site cite them: the 2021 Master Plan, the
+  2023-2025 Town Meeting minutes, the 2021 warrant. `keep=false` on those rows still keeps them out of the AI steps.
+- Known costs: an older project's papers and current staff contracts are left out even where a few had been carded.
+
 ### Two ways to run the AI steps
 
 | | **Agent mode** (Claude Code + Haiku subagents) | **Server mode** (worker + API key) |

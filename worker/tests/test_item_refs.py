@@ -48,3 +48,19 @@ def test_resummary_moves_refs_everywhere(settings):  # noqa: F811
         assert data["key_numbers"][0]["source"]["item"] == 1
         assert data["sources"][0]["cites"][0]["item"] is None                       # still links to the meeting
         assert conn.execute("SELECT target_key FROM curations").fetchone()["target_key"] == f"mi:{mid}:1"
+
+
+def test_resummary_moves_refs_when_the_meeting_id_is_the_last_key(settings):  # noqa: F811
+    """jsonb prints {"item": 0, "meeting": 38} with the meeting last, so no comma follows it."""
+    with db.connect(settings.database_url) as conn:
+        town = load_town(ROOT / "towns" / "southborough-ma.yaml")
+        db.sync_town(conn, town)
+        mid = _seed(conn, town.slug)
+        store_summary(conn, mid, town.slug, MeetingSummary.model_validate(meeting_summary()), source="test",
+                      provider="fake", model=None, input_hash="h")
+        tid = "fy28-budget-override"
+        conn.execute("UPDATE topics SET data=%s WHERE topic_id=%s",
+                     (Jsonb({"sources": [{"cites": [{"meeting": mid, "item": 0}]}]}), tid))
+        assert item_refs.remap(conn, town.slug, mid, {0: 2})["moved"] == 1
+        data = conn.execute("SELECT data FROM topics WHERE topic_id=%s", (tid,)).fetchone()["data"]
+        assert data["sources"][0]["cites"][0]["item"] == 2

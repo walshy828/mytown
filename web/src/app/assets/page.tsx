@@ -146,6 +146,14 @@ export default function AssetsPage() {
         <span className="inline-flex items-center gap-1.5"><StatusPill kind="open">Year needed</StatusPill> listed, but a detail is missing</span>
       </div>
 
+      <Link href="/assets/golf" className="mb-8 flex items-start gap-3 rounded-lg border border-stone-200 bg-white px-4 py-3 hover:border-stone-300">
+        <Icon name="Trees" size={20} className="mt-0.5 text-[var(--brand)]" />
+        <span className="text-sm text-stone-600">
+          <span className="block font-semibold text-stone-900">Town golf course →</span>
+          How the town bought it, who runs it, what it brings in and what is planned.
+        </span>
+      </Link>
+
       <div className="space-y-10">
         <Section title="Where the gaps are">
           <ul className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">

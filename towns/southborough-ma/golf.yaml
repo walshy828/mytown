@@ -1,0 +1,142 @@
+# The town golf course, everything the record says about it. Build: cd worker && python -m towndigest.golf
+# (--check validates only; with DATABASE_URL it confirms every dollar figure is printed on the source it cites).
+# One cite per entry: {doc, page} | {meeting} | {url, label}. Update after each Golf Committee season report,
+# revolving fund update and contract step.
+town: southborough-ma
+as_of: 2026-12-22
+topic: golf-course
+board: golf-course-committee
+name: Southborough Golf Club
+former_name: St. Mark's Golf Club
+
+facts:
+  - {label: Holes, value: "9", note: "Links style, open to the public", cite: {doc: 199, page: 1}}
+  - {label: Open land, value: "55.7 acres", note: "Under a conservation restriction; 57 acres in recent slides", cite: {doc: 199, page: 1}}
+  - {label: Rounds in 2025, value: "28,446", note: "Up from 18,609 five years earlier", cite: {doc: 147, page: 2}}
+  - {label: Gross revenue in 2024, value: "$782,171", note: "The latest full year published", cite: {doc: 199, page: 2}}
+  - {label: Town's share, value: "12% / 20%", note: "12% of gross up to $550,000, then 20% above it", cite: {doc: 199, page: 1}}
+  - {label: Golf fund balance, value: "$315,000", note: "Dec. 2026; $128,000 already set aside", cite: {meeting: 1605}}
+
+history:
+  - {when: "1896", text: "The course is established. A resident told Town Meeting in 2026 that Isabella Stewart Gardner's nephew founded it.", cite: {meeting: 636}}
+  - {when: "1923", text: "The land is deeded to St. Mark's School, which ran it as St. Mark's Golf Course.", cite: {doc: 279, page: 69}}
+  - {when: "2016", text: "St. Mark's approaches the town about the future of the course. The town looks at it mainly as a site for a new police and fire building.", cite: {doc: 280, page: 18}}
+  - {when: "March 2017", text: "Special Town Meeting votes to buy the whole course, about 60 acres, giving St. Mark's $4.5 million plus two town parcels (0 School Street and 19 Main Street). The same article borrows $27,129,500 for the land and the public safety building, and limits the building to about 6 acres. 722 voters attended.", cite: {doc: 279, page: 69}, also: {doc: 279, page: 70}}
+  - {when: "November 2017", text: "Local news reports the price rose to $4,949,000 after St. Mark's dropped one of the two town parcels and the town took on demolition and cleanup of the old stations.", cite: {url: "https://www.mysouthborough.com/2017/11/27/swl-golf-course-deal-will-cost-town-450k-more/", label: "mysouthborough.com, Nov. 27, 2017"}}
+  - {when: "2018", text: "The town now owns the course and renames it Southborough Golf Club. Ground is broken for the public safety complex on its western end while the course stays open.", cite: {doc: 278, page: 16}}
+  - {when: "2019", text: "The public safety building opens, the clubhouse and course renovations finish for the 2020 season, and the conservation restriction is completed.", cite: {doc: 275, page: 15}}
+  - {when: "2021", text: "The management contract is bid again: five years with two possible one-year extensions.", cite: {meeting: 478}}
+  - {when: "March 2024", text: "Town Meeting approves $553,750 in Community Preservation money for a new irrigation system.", cite: {doc: 154, page: 114}}
+  - {when: "October 2025", text: "The only irrigation bid, well over budget, is rejected.", cite: {meeting: 2323}}
+  - {when: "September 2026", text: "The Select Board extends the management contract one year, through December 31, 2027.", cite: {doc: 77, page: 28}}
+  - {when: "October 2026", text: "Town Meeting approves $433,546 more for irrigation, with conditions.", cite: {doc: 144, page: 4}}
+
+ownership:
+  - {label: Who holds the restriction, text: "The Conservation Commission and Sudbury Valley Trustees hold a conservation restriction on the course, so it stays open space.", cite: {doc: 199, page: 1}}
+  - {label: What the 2017 vote requires, text: "Everything outside the public safety site is to stay natural and open, for passive recreation, golf course use and conservation, under a permanent restriction.", cite: {doc: 279, page: 70}}
+  - {label: Restriction upkeep, text: "Town Meeting put $50,000 in Community Preservation money into an endowment and costs for the restriction in 2018.", cite: {doc: 278, page: 111}}
+
+# How the purchase and later work were paid for. status: paying | paid | approved
+money_in_the_course:
+  - {year: 2017, what: "Buying the course (cash part, with the town parcels on top)", amount: "$4.5 million", paid_by: "Borrowing outside Proposition 2½, bundled with the public safety building", status: paying, cite: {doc: 279, page: 69}}
+  - {year: 2018, what: "Course repairs forced by the public safety construction", amount: "$250,000", paid_by: "Town borrowing, repaid $50,000 a year; last payment FY2024", status: paid, cite: {doc: 278, page: 104}}
+  - {year: 2018, what: "Restoring the course, parking area and retaining wall", amount: "$581,716", paid_by: "Community Preservation Act (CPA) fund", status: approved, cite: {doc: 278, page: 112}}
+  - {year: 2018, what: "Audubon International environmental program", amount: "$15,000", paid_by: "CPA fund", status: approved, cite: {doc: 278, page: 29}}
+  - {year: 2018, what: "Conservation restriction endowment", amount: "$50,000", paid_by: "CPA fund", status: approved, cite: {doc: 278, page: 111}}
+  - {year: 2024, what: "Irrigation system, first appropriation", amount: "$553,750", paid_by: "CPA fund", status: approved, cite: {doc: 154, page: 114}}
+  - {year: 2026, what: "Irrigation system, added after bids came in high", amount: "$433,546", paid_by: "CPA fund", status: approved, cite: {doc: 144, page: 4}}
+  - {year: 2026, what: "Irrigation system, the course's own share (spent first)", amount: "$100,000", paid_by: "Golf revolving fund", status: approved, cite: {doc: 144, page: 5}}
+
+# FY27 payments on the public safety complex borrowing. The budget does not split out the land.
+debt:
+  note: "The golf course land was borrowed together with the police and fire building, so there is no separate golf payment. These three issues are still being paid; the FY27 budget puts public safety building debt at $1,407,501."
+  cite: {doc: 172, page: 7}
+  issues:
+    - {name: "Public Safety Complex, May 2018", principal: "$270,000", interest: "$197,332", cite: {doc: 172, page: 9}}
+    - {name: "Public Safety Complex, June 2019", principal: "$460,000", interest: "$367,169", cite: {doc: 172, page: 9}}
+    - {name: "Public Safety Complex, Sept. 2020", principal: "$80,000", interest: "$33,000", cite: {doc: 172, page: 9}}
+
+operator:
+  company: New England Golf Corporation
+  contract_name: "Signed as St. Mark's Golf Club, Inc."
+  terms:
+    - {label: Runs, text: "Daily operation and maintenance, under a management and maintenance agreement.", cite: {doc: 199, page: 1}}
+    - {label: Town's share, text: "12% of gross revenue up to $550,000, and 20% of gross revenue above $550,000. It goes to the golf revolving fund.", cite: {doc: 199, page: 1}}
+    - {label: Water, text: "The management company pays the water bill.", cite: {doc: 70, page: 6}}
+    - {label: Term, text: "Bid in 2021 as five years with two one-year extensions. The five years end December 31, 2026.", cite: {meeting: 478}}
+    - {label: Extension, text: "First extension used on a 5-0 vote, to December 31, 2027.", cite: {doc: 77, page: 28}}
+    - {label: What's next, text: "The Select Board wants a new contract put out to bid around April 2027. The current manager is retiring, and has said bids are unlikely if the irrigation isn't fixed.", cite: {meeting: 636}}
+    - {label: Earlier rent, text: "In 2019, under an earlier two-year agreement, local news reported the town waived the company's rent for a season; the Town Administrator put it at $20,000 to $22,000 a year. The record we hold doesn't say whether the current contract has rent.", cite: {url: "https://www.mysouthborough.com/2019/04/04/golf-course-update-woes-at-the-1st-management-rental-fees-waived/", label: "mysouthborough.com, Apr. 4, 2019"}}
+    - {label: Company profit, text: "A Select Board member told Town Meeting in 2024 that the town gets financial statements from the separate company set up to run the course, and that it was making about $8,000 to $9,000.", cite: {meeting: 654}}
+
+# Gross revenue and the town's share, by golf season (calendar year).
+seasons:
+  - {year: 2020, rounds: 18609, gross: 441583, share_printed: 52990, cite: {doc: 199, page: 2}}
+  - {year: 2021, rounds: 20240, gross: 517935, share_printed: 62152, cite: {doc: 199, page: 2}}
+  - {year: 2022, rounds: 22411, gross: 600238, share_printed: 76048, cite: {doc: 199, page: 2}}
+  - {year: 2023, rounds: 25121, gross: 679555, share_printed: 91911, cite: {doc: 199, page: 2}}
+  - {year: 2024, rounds: 27931, gross: 782171, share_printed: 98600, cite: {doc: 199, page: 2}}
+  - {year: 2025, rounds: 28446, gross: null, share_printed: null, cite: {doc: 147, page: 2}}
+
+deal:
+  threshold: 550000
+  low_rate: 0.12
+  high_rate: 0.20
+
+# Price of a round as stated at Town Meeting, and the argument over a surcharge.
+fee:
+  round: 24
+  note: "A Select Board member told Town Meeting the fee is $24, in line with nearby courses at $23 to $25."
+  cite: {meeting: 636}
+  debate:
+    - {who: "An Advisory Committee member", text: "Proposed a $1.50 per round surcharge, saying it would cover borrowing for the whole irrigation project over 20 years.", cite: {meeting: 636}}
+    - {who: "A Select Board member", text: "Answered that under the contract the town gets only 20% of added revenue, so fees would have to rise about $6 to $8 for the town to net $1 to $2.", cite: {meeting: 636}}
+
+fund:
+  intro: "Golf income the town keeps goes into its own revolving fund, used for the course. Spending from it has a yearly cap that Town Meeting sets."
+  entries:
+    - {when: "Calendar 2024", text: "The fund took in $112,400 from golf club operations.", cite: {doc: 305, page: 8}}
+    - {when: "October 2025", text: "An article to move unused fee money above $75,000 a year into the general fund was indefinitely postponed.", cite: {doc: 160, page: 112}}
+    - {when: "September 4, 2026", text: "Available balance $188,773. The yearly spending cap of $75,000 was raised to $175,000 for FY2027 so the $100,000 irrigation share can be paid.", cite: {doc: 77, page: 63}}
+    - {when: "December 2026", text: "$124,000 received from the company for the season; $315,000 in the fund. $100,000 is set aside for irrigation and $28,000 for fencing and trees, leaving $187,000.", cite: {meeting: 1605}}
+
+irrigation:
+  summary: "The system is more than 50 years old, manual and leaky. The whole project is estimated at $1,087,296."
+  cite: {doc: 90, page: 22}
+  steps:
+    - {label: Why the cost rose, text: "The first bid came in around $850,000 against about $500,000 approved, and a pump station was added for low water pressure.", cite: {doc: 77, page: 4}}
+    - {label: Contingency, text: "The total includes $141,821 of contingency.", cite: {doc: 77, page: 19}}
+    - {label: Conditions, text: "The CPA money waits on Audubon International certification, a design that fits the conservation restriction, and a higher golf fund spending cap. The golf fund money is spent first.", cite: {doc: 144, page: 5}}
+    - {label: Deadline, text: "Funding depends on finishing by December 30, 2029.", cite: {doc: 143, page: 9}}
+    - {label: Schedule, text: "Design drawings are going to conservation reviewers, with bid documents targeted for April 2027.", cite: {meeting: 1605}}
+
+building:
+  - {when: "2019", text: "Clubhouse and course renovations finished for the 2020 season; Assabet Valley students did clubhouse work.", cite: {doc: 275, page: 15}}
+  - {when: "2023", text: "Tee boxes moved on holes 6 and 7, driveway and parking paved, practice cages and putting green completed, new carts.", cite: {doc: 316, page: 1}}
+  - {when: "2024", text: "Bunkers refurbished, cart path paved on hole 3, drainage improved on hole 1.", cite: {doc: 199, page: 1}}
+  - {when: "November 2026", text: "Clubhouse steps repaired; a funded fence and new trees waiting on who writes the specifications.", cite: {meeting: 22}}
+  - {when: "December 2026", text: "$10,000 from the golf fund for materials to repair the storage building (siding, sill, doors), with Assabet Valley students doing the work.", cite: {meeting: 1605}}
+  - {when: "FY2027 budget", text: "The town's Facilities budget carries only very small golf course lines; the clubhouse also appears in its building maintenance schedule.", cite: {doc: 172, page: 48}}
+
+concerns:
+  - {text: "Balls from the 7th hole keep breaking windows and hitting cars on a nearby street.", cite: {meeting: 22}}
+  - {text: "The Advisory Committee recommended against the 2026 irrigation article, 0-7; the Select Board supported it 5-0.", cite: {meeting: 76}}
+
+# Where the town's own documents disagree.
+conflicts:
+  - {text: "Town share in 2024: the Golf Committee's table says $98,600, but the 12%/20% formula on $782,171 gives about $112,400, which is what the Town Meeting warrant reports. Earlier years match the formula.", cite: {doc: 305, page: 8}, also: {doc: 199, page: 2}}
+  - {text: "Rounds in 2023: the 2023 season report says 23,121; the 2024 report says 25,121 (used here).", cite: {doc: 316, page: 2}}
+  - {text: "The 2026 Town Meeting slides give 18,609 rounds for 2019 and an acquisition year of 2019; the committee's reports put 18,609 in 2020, and the 2017 vote and Master Plan date the purchase to 2017-2018.", cite: {doc: 147, page: 2}}
+
+# What the record we hold doesn't have, and how to get it.
+missing:
+  - {what: "The management agreement and the 2021 request for bids", why: "Rent, who pays for repairs and capital work, fee-setting, termination, and what happens to new equipment or irrigation when the contract ends.", get: "Public records request to the Town Administrator."}
+  - {what: "The company's annual financial statements", why: "The only real income-and-expense statement for the course: labor, water, carts, food and drink, and profit. A Select Board member said the town receives them.", get: "Public records request; they may hold company information the town can withhold in part."}
+  - {what: "Golf revolving fund ledger since 2019", why: "Every dollar in and out by year, to reconcile the balances above.", get: "Ask the Town Accountant for the fund's year-end reports."}
+  - {what: "2025 gross revenue and rounds by month and fee type", why: "The committee has published nothing on revenue after 2024.", get: "Ask the Golf Course Committee for its 2025 season report."}
+  - {what: "Fee schedule", why: "Weekday, weekend, resident, senior, cart and league prices, and who can change them.", get: "Ask the course or the Committee."}
+  - {what: "Purchase and sale agreement, deed, appraisal and final price", why: "Confirms the $4,949,000 figure, which we only have from local news, and how much of the borrowing was for land.", get: "Town Administrator, Town Treasurer and the Worcester District Registry of Deeds."}
+  - {what: "The conservation restriction itself", why: "What can be built or changed, and whether golf could ever stop.", get: "Worcester District Registry of Deeds or the Conservation Commission."}
+  - {what: "Irrigation savings estimate", why: "How much labor and water a new system saves, and how much of that reaches the town rather than the operator.", get: "Ask the Golf Course Committee or the DPW."}
+  - {what: "How other towns run their courses", why: "Compare revenue share, rent and capital terms with other Massachusetts municipal courses before the 2027 bid.", get: "Other towns' published golf contracts and requests for bids."}
+  - {what: "History before 1923", why: "Founding, early members and the course's link to St. Mark's.", get: "Southborough Historical Society and St. Mark's School archives."}

@@ -197,10 +197,13 @@ departments:
     name: Recreation, parks and conservation land
     slug: recreation-commission
     expects: [land]
-    assets: []
+    assets:
+      - {kind: land, name: Southborough Golf Club, year: 2017, what: Nine-hole public golf course on about 55.7 acres,
+         notes: Bought from St. Mark's School. See the Town golf course page.,
+         cite: {doc: 199, page: 1}}
     gaps:
       - kind: land
-        what: Fields, parks (Fay Park, Fayville Park), golf course, trails and conservation land (Breakneck Hill Farm)
+        what: Other fields, parks (Fay Park, Fayville Park), trails and conservation land (Breakneck Hill Farm)
         known:
           - {text: "The Recreation Commission schedules all town-owned fields and gyms.", cite: {doc: 160, page: 42}}
           - {text: "Recreation 10-year capital plan includes a Fayville Park spray and dog park and Neary field upgrades.", cite: {meeting: 73}}

@@ -99,11 +99,10 @@ def remap(conn, town_slug: str, meeting_id: int, mapping: dict[int, int | None])
     if all(k == v for k, v in mapping.items()):
         return {**stats, "changed": False}
     mid = meeting_id
-    like = f"%mi:{mid}:%"
-    for t in conn.execute(
-            """SELECT topic_id, data FROM topics WHERE town_slug=%s AND (data::text LIKE %s
-                 OR data::text LIKE %s OR data::text LIKE %s)""",
-            (town_slug, like, f'%"meeting_id": {mid},%', f'%"meeting": {mid},%')).fetchall():
+    # the meeting id can be the last key of its object ('"meeting": 38}'), so accept a comma or a closing brace
+    refs = rf'mi:{mid}:|"meeting(_id)?": {mid}[,}}]'
+    for t in conn.execute("SELECT topic_id, data FROM topics WHERE town_slug=%s AND data::text ~ %s",
+                          (town_slug, refs)).fetchall():
         new = _walk(t["data"], mid, mapping, stats)
         if new != t["data"]:
             conn.execute("UPDATE topics SET data=%s WHERE town_slug=%s AND topic_id=%s", (Jsonb(new), town_slug, t["topic_id"]))

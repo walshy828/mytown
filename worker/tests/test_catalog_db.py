@@ -403,3 +403,52 @@ def test_a_broken_pdf_is_retried_then_marked_failed(settings):  # noqa: F811
     with db.connect(settings.database_url) as conn:
         assert conn.execute("SELECT fetch_status FROM doc_catalog WHERE item_id=1").fetchone()["fetch_status"] == "error"
         assert conn.execute("SELECT count(*) n FROM ocr_workers").fetchone()["n"] == 0    # workers sign off
+
+
+def test_retriage_spares_files_already_read(settings):  # noqa: F811
+    town = load_town(ROOT / "towns" / "southborough-ma.yaml")
+    with db.connect(settings.database_url) as conn:
+        db.sync_town(conn, town, settings.towns_dir)
+        for i, title in ((1, "Gift Policy"), (2, "Noise Policy"), (3, "Email Policy"), (4, "Dog Policy"), (5, "Master Plan")):
+            catalog.upsert_entry(conn, town.slug, source="documentcenter", item_id=i, url=f"{BASE}/{i}", slug=None, title=title, ext="pdf")
+        # as an earlier version of the rules sorted them; 2 was read, 3 is in the read queue, 4 was decided by a person
+        conn.execute("UPDATE doc_catalog SET keep=true WHERE item_id < 5")
+        doc, _ = db.upsert_document(conn, town.slug, source_id="documents", kind="catalog_doc", external_key="c:2",
+                                    url=f"{BASE}/2", content_hash="2", body="x", title="Noise Policy")
+        conn.execute("UPDATE doc_catalog SET document_id=%s WHERE item_id=2", (doc,))
+        conn.execute("UPDATE doc_catalog SET fetch_status='queued' WHERE item_id=3")
+        conn.execute("UPDATE doc_catalog SET triage_by='human' WHERE item_id=4")
+        keeps = lambda: {r["item_id"]: r["keep"] for r in conn.execute("SELECT item_id, keep FROM doc_catalog")}
+        r = catalog.retriage(conn, town.slug, dry_run=True)
+        assert [m["title"] for m in r["keep_changes"]] == ["Gift Policy"] and r["already_read_left_alone"] == 2
+        assert keeps()[1] is True
+        catalog.retriage(conn, town.slug)
+        assert keeps() == {1: False, 2: True, 3: True, 4: True, 5: True}
+
+
+def test_post_link_brings_back_a_routine_file(settings):  # noqa: F811
+    town = load_town(ROOT / "towns" / "southborough-ma.yaml")
+    with db.connect(settings.database_url) as conn:
+        db.sync_town(conn, town, settings.towns_dir)
+        post, _ = db.upsert_document(conn, town.slug, source_id="news-flash", kind="town_post", external_key="town_post:1",
+                                     url=f"{BASE}/p", content_hash="p", body="x", title="Post")
+        for i, title in ((1, "Tobacco Regulations"), (2, "Holiday Flyer"), (3, "Noise Policy")):
+            catalog.upsert_entry(conn, town.slug, source="documentcenter", item_id=i, url=f"{BASE}/{i}", slug=None, title=title, ext="pdf")
+        conn.execute("UPDATE doc_catalog SET triage_by='human' WHERE item_id=3")
+        for i in (1, 2, 3):
+            catalog.link_from_post(conn, town.slug, i, post)
+        catalog.retriage(conn, town.slug)       # and the rules leave it that way
+        assert {r["item_id"]: r["keep"] for r in conn.execute("SELECT item_id, keep FROM doc_catalog")} == {1: True, 2: False, 3: False}
+
+
+def test_spreadsheets_are_not_downloaded(settings):  # noqa: F811
+    town = load_town(ROOT / "towns" / "southborough-ma.yaml")
+    src = next(s for s in town.sources if s.id == "documents")
+    src.__pydantic_extra__.update({"highest_known_id": 1, "new_gap": 1, "backfill_per_run": 1, "min_id": 1, "archive": False,
+                                   "fetch_per_run": 5})
+    site = FakeSite({1: "FY27-Budget-Detailxlsx"})
+    r = run_town(settings, town, http=site, today=date(2026, 12, 8), sources=["documents"])
+    assert r["errors"] == [] and not [c for c in site.calls if "/View/" in c]
+    with db.connect(settings.database_url) as conn:
+        row = conn.execute("SELECT keep, fetch_status, fetch_note FROM doc_catalog WHERE item_id=1").fetchone()
+        assert row["keep"] and row["fetch_status"] == "skipped" and ".xlsx" in row["fetch_note"]

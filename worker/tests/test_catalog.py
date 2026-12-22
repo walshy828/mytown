@@ -1,11 +1,17 @@
+from datetime import date
 from pathlib import Path
 
 import pytest
 
 from towndigest import catalog
-from towndigest.catalog import clean_title, guess_year, parse_archive_index, parse_archive_list, parse_view_location, triage_title
+from towndigest.catalog import clean_title, guess_year, parse_archive_index, parse_archive_list, parse_view_location
 
 FX = Path(__file__).parent / "fixtures"
+TODAY = date(2026, 12, 22)      # some rules keep only current files
+
+
+def triage_title(title, ext=None, collection=None, **kw):
+    return catalog.triage_title(title, ext, collection, **{"today": TODAY, **kw})
 
 
 @pytest.mark.parametrize("slug,title,ext", [
@@ -50,7 +56,7 @@ def test_guess_year(title, year):
     ("20261209 SB School Committee Agenda", None, None, "agenda", False, "school-committee"),
     ("Open Space and Recreation Plan Chapter 5", None, None, "plan", True, "open-space"),
     ("Definitive Subdivision Plan Lot 4", None, None, "map", False, None),
-    ("ZBA Decision 12 Main St Variance", None, None, "decision", True, "zoning-board-of-appeals"),
+    ("ZBA Decision 12 Main St Variance", None, None, "decision", False, "zoning-board-of-appeals"),
     ("Invitation to Bid Paving 2026", None, None, "bid", False, None),
     ("Bluebird", "jpg", None, "image", False, None),
     ("Domino's Pizza", None, None, None, None, None),
@@ -86,16 +92,16 @@ def test_unlisted_image_rule(title, ext, folder, source, expect_image):
 @pytest.mark.parametrize("title,folder,rule,doc_type,keep,high", [
     # "plan" in a folder name or a non-plan title is not a must-read plan
     ("Environmental Monitor Notice", "Departments / Public Works / Highway / Vegetation Management Plan Information",
-     "notice-letter", "other", True, False),
+     "vegetation-plan", "plan", False, False),
     ("Southborough State ARPA Funds (PDF)", "Boards & Committees / American Rescue Plan Act (ARPA) Committee",
      "arpa", "budget", True, False),
     ("2023.05.26 130 Main St-ANR Plan-submitted", "Boards & Committees / Planning Board", "anr-plan", "map", False, False),
-    ("O & M Plan", "Departments / Public Works / Storm Water", "om-plan", "plan", True, False),
+    ("O & M Plan", "Departments / Public Works / Storm Water", "om-plan", "plan", False, False),
     ("Participant Enrollment Governmental 457(b) Plan", "Departments / Senior Center", "hr-benefits", "other", False, False),
     ("2021 MP QR Code (PDF)", "Boards & Committees / Master Plan Committee", "image-title", "image", False, False),
     ("Cordaville Road Project 25% Design Plan", "Departments / Public Works / DPW Projects", "map", "map", False, False),
     ("1.08 Search Warrant Affidavits", "Departments / Police Department / SPD Policies & Procedures",
-     "police-warrant", "policy", True, False),
+     "police-manual", "policy", False, False),
     # real plans still are
     ("Chapter 3: Housing (PDF)", "Boards & Committees / Economic Development Committee / 2008 Master Plan",
      "plan", "plan", True, True),
@@ -103,21 +109,18 @@ def test_unlisted_image_rule(title, ext, folder, source, expect_image):
     # files in a 40B application folder are sorted by their own titles
     ("2024.09.20 Notice of Decision - Park Central Comprehensive Permit",
      "Boards & Committees / Zoning Board of Appeals / Park Central 2023 Comprehensive Permit Application",
-     "decision", "decision", True, False),
+     "project-decision-old", "decision", False, False),
     ("2024.11.13 Lighting Plan of Land at 120 Turnpike Road Southborough rev 11-12-24",
      "Boards & Committees / Zoning Board of Appeals / 120 Turnpike 2023 Comprehensive Permit Application",
      "engineering-plan", "map", False, False),
     ("Planning Board Comment Letter to ZBA 12.4.2023",
      "Boards & Committees / Zoning Board of Appeals / 120 Turnpike 2023 Comprehensive Permit Application",
-     "notice-letter", "other", True, False),
+     "project-paperwork", "other", False, False),
     ("Application to Modify 2019 Special Permit Decision (Land Donation)",
      "Boards & Committees / Zoning Board of Appeals / 120 Turnpike 2023 Comprehensive Permit Application",
-     "decision", "decision", True, False),
-    ("Park Central - Applicant Presentation on Traffic 11.29.23",
-     "Boards & Committees / Zoning Board of Appeals / Park Central 2023 Comprehensive Permit Application",
-     "project-application", "other", True, False),
+     "project-decision-old", "decision", False, False),
     ("Flagg School CPC Application 2024", "Boards & Committees / Community Preservation Committee",
-     "project-application", "other", True, False),
+     "project-application-old", "other", False, False),
 ])
 def test_rules_that_look_past_the_word_plan(title, folder, rule, doc_type, keep, high):
     t = triage_title(title, "pdf", folder)
@@ -163,14 +166,14 @@ def test_high_value_rules():
     ("health agent job description 09 2025", "other", False, None),
     ("2027 Blue MedicareRX PDP Opt26 SOB", "other", False, None),
     ("FY26 Insurance Premium Rate Sheet as of 712025", "other", False, None),
-    ("DPW CBA FY26 FY28 fully executed", "contract", True, "public-works"),
-    ("FIREFIGHTERS CONTRACT FY26 FY28 Fully executed", "contract", True, "fire"),
-    ("Town Administrator Contract FY26 FY28 fully executed", "contract", True, None),
-    ("Health Director Contract 2024 2027", "contract", True, None),
-    ("RECC District Agreement Amendment 1", "contract", True, "metrowest-recc"),
-    ("25 26 Snow Contractor Agreement", "contract", True, None),
+    ("DPW CBA FY26 FY28 fully executed", "contract", False, "public-works"),
+    ("FIREFIGHTERS CONTRACT FY26 FY28 Fully executed", "contract", False, "fire"),
+    ("Town Administrator Contract FY26 FY28 fully executed", "contract", False, None),
+    ("Health Director Contract 2024 2027", "contract", False, None),
+    ("RECC District Agreement Amendment 1", "contract", False, "metrowest-recc"),
+    ("25 26 Snow Contractor Agreement", "contract", False, None),
     ("Home Improvement Contract", "form", False, None),
-    ("Ballantine Contract July 2026 June 2029", "contract", True, None),
+    ("Ballantine Contract July 2026 June 2029", "contract", False, None),
     ("Board of Directors November 20 2024", "minutes", False, "metrowest-recc"),
     ("Ops Committee April 1 2025", "minutes", False, "metrowest-recc"),
     ("MetroWest RECC District Operation Committee 03 04 2025", "minutes", False, "metrowest-recc"),
@@ -190,31 +193,32 @@ def test_rules_from_second_sample(title, doc_type, keep, board):
     ("ADA Self Evaluation and Transition Plan 2024 Southborough VOLUME 1", "plan", True, True),
     ("071924 Pavement Management Plan Report Final by BETA Group", "plan", True, True),
     ("Southborough Whole House Standard Plan Requirements 20240731", "form", False, False),
-    ("Zoning Map", "map", True, False),
+    ("Zoning Map", "map", False, False),
     # SAP = Salary Administration Plan.
     ("FY26 Salary Administration Plan SAP", "policy", True, False),
     ("SAP FY27 clean version website", "policy", True, False),
-    # Warrants: posting certificates and election warrants are routine; drafts are kept, not must-read.
+    # Warrants: posting certificates and election warrants are routine; a draft is kept in its own year, not must-read.
     ("20260411 Police Chief Certification of Warrant Posting", "other", False, False),
     ("2024 State Primary Warrant", "legal_notice", False, False),
     ("Signed Warrant Annual Town Election 51226", "legal_notice", False, False),
-    ("20251007 HMR Draft Warrant Article 4396302 v9", "warrant", True, False),
+    ("20260205 Draft Warrant Article for the ATM", "warrant", True, False),
+    ("20251007 HMR Draft Warrant Article 4396302 v9", "warrant", False, False),
     ("20260411 Official Warrant", "warrant", True, True),
     ("2024 ATM Warrant", "warrant", True, True),
     # Annual reports that are not the Town Report.
-    ("2024 Southboro MS4 Yr 6 Annual Report", "report", True, False),
+    ("2024 Southboro MS4 Yr 6 Annual Report", "report", False, False),
     ("ANNUAL REPORT FOR RAFFLE PERMITS SOUTHBOROUGH", "form", False, False),
     ("2025 Annual Report", "report", True, True),
     # Applications: blank forms are skipped, project and CPA funding requests are kept.
     ("Special Permit Downtown District Application", "form", False, False),
-    ("250 Turnpike Road Comprehensive Permit Application filed May 23 2024", "other", True, False),
+    ("250 Turnpike Road Comprehensive Permit Application filed May 23 2024", "other", False, False),
     ("Town Common CPA Application ATM 2025", "other", True, False),
     ("CPA Application ATM 2026 FILLABLE", "form", False, False),
-    ("20240701 Notice of Decision 6 Parker Street SP VAR DTS Copy", "decision", True, False),
+    ("20240701 Notice of Decision 6 Parker Street SP VAR DTS Copy", "decision", False, False),
     # 40B correspondence.
-    ("20241030 Waivers List 120 Turnpike Road 40B 103024 clean", "other", True, False),
-    ("20250520 Ltr to ZBA 760 CMR 56053 250 Turnpike 40B DTS", "other", True, False),
-    ("20241220 HSH 250 Turnpike Rd Peer Review", "study", True, False),
+    ("20241030 Waivers List 120 Turnpike Road 40B 103024 clean", "other", False, False),
+    ("20250520 Ltr to ZBA 760 CMR 56053 250 Turnpike 40B DTS", "other", False, False),
+    ("20241220 HSH 250 Turnpike Rd Peer Review", "study", False, False),
     # Patterns the model kept sorting the same way.
     ("SPD Logs 412025 462025", "log", False, False),
     ("2024 02 29 Pare SoilGas", "report", False, False),
@@ -222,7 +226,7 @@ def test_rules_from_second_sample(title, doc_type, keep, board):
     ("EyeMed Enrollment Form FY27", "other", False, False),
     ("Retiree Health Plan Details", "other", False, False),
     ("Libertarian specimen ballot", "other", False, False),
-    ("20250513 ATE Official Results", "other", True, False),
+    ("20250513 ATE Official Results", "other", False, False),
     ("Southborough Official Results State Election November 5 2024", "other", False, False),
     ("Campaign Finance Report CPF M102", "other", False, False),
     ("Overdue Meeting Minutes Report 422026", "other", False, False),
@@ -280,3 +284,55 @@ def test_board_from_folder(path, board):
 def test_slug_key_matches_listing_and_probe_slugs():
     assert catalog.slug_key("PPO") == catalog.slug_key("PPOpdf")
     assert catalog.slug_key("FY27-Select-Board-Goals") == catalog.slug_key("FY27-Select-Board-Goalspdf")
+
+
+PB, ZBA = "Boards & Committees / Planning Board", "Boards & Committees / Zoning Board of Appeals"
+TA, TC, DPW = "Departments / Town Administrator", "Departments / Town Clerk", "Departments / Public Works"
+
+
+@pytest.mark.parametrize("title,folder,rule,keep", [
+    # The review of December 2026: kinds that were read and then marked not useful.
+    ("Board of Directors - July 9, 2025", f"{TA} / RECC Docs / Meeting Minutes & Agendas / Board of Directors Minutes / 2025", "recc-meeting", False),
+    ("Hiring Procedure", f"{TA} / Employee Information & Policies", "staff-policy", False),
+    ("Fire Chief 2024-2027", f"{TA} / Employee Contracts", "staff-contract", False),
+    ("Speed Regulation 7674", f"{DPW} / Highway / Traffic Regulations / Speed Regulations", "traffic-regulation", False),
+    ("Fiscal Year 2024 Real Estate Assessments", "Departments / Assessors / Assessment Information", "property-listing", False),
+    ("SouthboroughCCR2024", f"{DPW} / Water", "water-quality", False),
+    ("Tobacco Sales Southborough Regulations", "Departments / Health Department", "policy", False),
+    ("2026.04.22 Notice of Decision 12 Wood Street Special Permit", f"{ZBA} / ZBA Decisions / 2026 Decisions", "zoning-decision", False),
+    ("6-8 Turnpike Road - Appeal", f"{ZBA} / ZBA Decisions / 2016", "zoning-decision", False),
+    ("MBTA District - 1A", f"{PB} / New MBTA Docs for Website", "mapping-exhibit", False),
+    ("CPA Application ATM 2027 FILLABLE", "Boards & Committees / Community Preservation Committee", "blank-form", False),
+    # The same kinds, when they matter.
+    ("2026.07.22 Notice of Decision 21 Coslin Drive Variance (Costco)", f"{ZBA} / ZBA Decisions / 2026 Decisions", "project-decision", True),
+    ("Capital Planning Policy", "Boards & Committees / Select Board / Select Board Policies", "key-policy", True),
+    ("2026.12.15 Select Board Public Hearing - Tree Policy", f"{TC} / Rules and Regulations Hearing Notices", "rule-change", True),
+    ("2026.07.21 Two Family Dwelling Bylaw Redline", f"{ZBA} / Town Meeting Information", "zoning-change", True),
+    ("2026.12.08 Nitsch-Costco-Traffic Peer Review Subm 2", f"{PB} / Website Documents", "project-review", True),
+    ("Project Eligibility Letter - 250 Turnpike Road", f"{ZBA} / 250 Turnpike 2024 Comprehensive Permit", "key-letter", True),
+    ("FY27_TS_RulesRegs Approved 8-11-26", f"{DPW} / Transfer Station Information", "rates", True),
+    ("FY2027 Water Rate Schedule", f"{DPW} / Water", "rates", True),
+    ("FY2024 Water Rate Schedule", f"{DPW} / Water", "rates-old", False),
+    ("ATM 2026.04.11 Minutes -FINAL", f"{TC} / Town Meetings", "minutes", True),
+    ("Article 36 - Amend Town Code", f"{TC} / Town Meetings / 2026.04.11 ATM", "town-meeting-article", True),
+    ("Article 36 - Amend Town Code", f"{TC} / Town Meetings / 2024.03.23 ATM", "town-meeting-article-old", False),
+    ("Fay Memorial Park rev 2", "Boards & Committees / Community Preservation Committee / CPC Applications STM Fall 2026", None, None),
+    ("2026.12.14 Historical Commission", TC, "bare-agenda", False),
+])
+def test_rules_from_december_review(title, folder, rule, keep):
+    t = triage_title(title, "pdf", folder)
+    assert (t.rule if t else None, t.keep if t else None) == (rule, keep)
+
+
+def test_undated_file_goes_by_its_last_change():
+    t = lambda d: triage_title("COSTCO-Cover Letter", "pdf", PB, dated=d)
+    assert t(date(2026, 9, 28)).keep and t(None).keep
+    assert (t(date(2021, 9, 28)).rule, t(date(2021, 9, 28)).keep) == ("project-letter-old", False)
+
+
+@pytest.mark.parametrize("title,keep", [
+    ("20261221 Notice of Decision Variance 25 Walnut Drive", True), ("Police CBA FY29 FY31", True),
+    ("Tobacco Regulations", True), ("Holiday Hours Flyer", False), ("Zoning Map", False), ("Dominos Pizza", True),
+])
+def test_a_news_flash_link_outranks_the_routine_rules(title, keep):
+    assert catalog.rule_triage(title, "pdf", None, None, "documentcenter", linked=True, today=TODAY)[1]["keep"] is keep

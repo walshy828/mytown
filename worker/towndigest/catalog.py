@@ -164,12 +164,42 @@ class Triage:
 HIGH_VALUE_RULES = {"annual-report", "audit", "warrant", "budget", "plan"}
 
 
-# (name, pattern, doc_type, keep). First match wins, so specific before general.
-RULES: list[tuple[str, str, str, bool]] = [
+@dataclass(frozen=True)
+class Recent:
+    """keep = worth reading only while it is current: dated within `years` years before this one (or undated)."""
+    years: int
+
+
+# Large developments and rezonings under way or argued over lately. Their reviews, letters and decisions are read while
+# they are current; the same paperwork for a house addition or a sign is not. Add the next big project here.
+PROJECT = (r"\b(comprehensive\s+permit|40b|costco|coslin|mcod|0\s+southville|park\s+central|120\s+turnpike"
+           r"|250\s+turnpike|highway\s+major\s+retail|hmr|atlantic\s+(mgmt|management)|mbta|neary)\b")
+
+# (name, pattern, doc_type, keep). First match wins, so specific before general. The text is the folder (or Archive
+# list) and the title; rules in TITLE_ONLY see the title alone.
+# What is kept follows the review of December 2026: 940 of the ~1,300 files read by then were marked not useful, nearly
+# all of them the routine kinds below (docs/enrichment-design.md, "What the catalog keeps").
+RULES: list[tuple[str, str, str, bool | Recent]] = [
+    # ---- routine by the folder they are filed in ----
+    ("recc-meeting", r"\brecc\s+docs\s*/\s*meeting\s+minutes\b", "minutes", False),
+    ("police-manual", r"\bspd\s+policies\b", "policy", False),
+    ("staff-policy", r"\bemployee\s+information\b|\btechnology\s*/\s*policies\b", "policy", False),
+    ("staff-contract", r"\bemployee\s+contracts\b|\btown\s+administrator\s*/\s*contracts\b", "contract", False),
+    ("traffic-regulation", r"\btraffic\s+regulations\b|\bspeed\s+(regulation|zone)\b", "policy", False),
+    ("food-inspection", r"\bfood\s+inspection\b", "report", False),
+    ("landfill", r"\bparkerville\s+rd\s+lf\b", "report", False),
     ("police-log", r"\bpolice\s*logs?\b|\bspd\s+logs?\b|\bdaily\s*log\b|\barrest\s*log\b", "log", False),
     # Routine landfill monitoring rounds by the town's engineer (Pare): soil gas, post-closure, environmental rounds.
     ("monitoring-report", r"\bsoil\s*gas\b|post\s*closure\s*monitoring|\bmonitoring\s+round|\benvironmental\s+monitoring\b",
      "report", False),
+    # Lists of residents and parcels: personal data, and no use to a topic (same idea as LISTING in ai/budget.py).
+    ("property-listing", r"\b(real\s+estate|personal\s+property)\s+(tax\s+)?(assessments?|valuations?|values)\b"
+                         r"|\babutters?\s+list\b", "tax_record", False),
+    # Yearly compliance filings: drinking water quality, stormwater permit (MS4), vegetation and tree reports.
+    ("water-quality", r"\bconsumer\s+confidence\b|\bccr\b|ccr\s?20\d\d", "report", False),
+    ("stormwater-permit", r"\bms4|\bswppp\b|\bswmp\b|\bidde\b|\bstorm\s*water\s+(annual\s+reports?|plan)\b", "report", False),
+    ("vegetation-plan", r"\bvegetation\s+management\b|\bvmp\b|\byearly\s+operational\s+plan\b", "plan", False),
+    ("tree-report", r"\barborist\b|\btree\s+(evaluation|inventory|removals?|hearing\s+results)\b", "report", False),
     ("tax-commitment", r"\bcommitment\b|\bexcise\b.*\b(list|warrant)\b|\babatement\s+list\b", "tax_record", False),
     # Pictures posted as documents: newsletter covers, screenshots, stock images ("Word on Common Pic", "hq720").
     ("image-title", r"\b(pics?|photos?|image|screenshot|logo)\b|^\s*hq\d+\s*$|\bqr\s*code\b"
@@ -185,78 +215,114 @@ RULES: list[tuple[str, str, str, bool]] = [
                     r"|\bhealth\s+plan\b|\b(hsa|fsa|hdhp|hphc|bcbs)\b|\baetna\b|\bmedex\b|\bdental\s+blue\b"
                     r"|\bbenefits?\s+(guide|comparison)\b|\brate\s+sheet\b|\benrollment\s+form\b"
                     r"|\b457\s*\(?b\)?|\bdeferred\s+compensation\b", "other", False),
-    # Election paperwork: specimen ballots and results. The Annual Town Election's results are kept (local offices and
-    # ballot questions); state and federal elections are not.
+    # Election paperwork: specimen ballots and results. (Town election results a News Flash post links to are read.)
     ("ballot", r"\b(specimen|sample)\s+ballots?\b|\b(democratic|republican|libertarian)\s+ballot\b", "other", False),
-    ("town-election-results", r"\b(ate|annual\s+town\s+election)\b.*\bresults\b", "other", True),
+    ("town-election-results", r"\b(ate|annual\s+town\s+election)\b.*\bresults\b", "other", False),
     ("election-results", r"\b(official|unofficial)\s+results\b|\bresults\b.*\b(state\s+(primary|election)|primary)\b",
      "other", False),
     ("campaign-finance", r"\bcampaign\s+finance\b|\bcpf\b|\bm10[12]\b", "other", False),
-    # The Salary Administration Plan ("SAP FY27"): the non-union pay plan Town Meeting adopts. Kept, not a must-read.
-    ("salary-plan", r"\bsalary\s+administration\s+plan\b|\bsap\s+fy\s?\d", "policy", True),
-    # Employment and union contracts and agreements between towns: they set most of the payroll budget.
-    ("contract-key", r"\bcba\b|\bcollective\s+bargaining\b|\b(firefighters?|police|dpw|teachers?|patrol\w*|dispatchers?)\s+"
-                     r"(contract|agreement)\b|\b(administrator|manager|director|assessor|chief|clerk|superintendent|treasurer|"
-                     r"accountant)\b.*\bcontract\b|\b(district|intermunicipal|inter-municipal|host\s+community|pilot)\s+"
-                     r"agreement\b|\bmemorandum\s+of\s+(agreement|understanding)\b", "contract", True),
+    # The Salary Administration Plan ("SAP FY27"): the non-union pay plan Town Meeting adopts. Current one only, not a must-read.
+    ("salary-plan", r"\bsalary\s+administration\s+plan\b|\bsap\s+fy\s?\d", "policy", Recent(1)),
+    # Agreements between towns, host community and payment-in-lieu agreements. Union, staff and vendor contracts are not
+    # read: what they cost is in the budget.
+    ("contract-key", r"\b(intermunicipal|inter-municipal|host\s+community|pilot|development|regional\s+school)\s+"
+                     r"agreement\b|\bmemorandum\s+of\s+understanding\b|\bima\b", "contract", True),
     ("contract-form", r"\bhome\s+improvement\b.*\bcontract\b|\bblank\s+contract\b", "form", False),
-    # Every other contract or agreement (named staff, vendors, other towns) is spending worth reading.
-    ("contract", r"\bcontract\b|\bagreement\b", "contract", True),
+    ("contract", r"\bcontract\b|\bagreement\b|\bcba\b|\bcollective\s+bargaining\b", "contract", False),
     # MetroWest RECC (regional dispatch) meetings, posted with bare titles: "Board of Directors June 3 2025".
     ("recc-meeting", r"^(?!.*\bagenda\b)\s*(board\s+of\s+directors|ops\s+committee)\b|\brecc\b.*\boperations?\s+committee\b"
                      r"|\bmetro\s*west\s+recc\b(?!.*\b(agreement|report|presentation|grant|ima|agenda)\b)",
      "minutes", False),
     ("flyer", r"\bflyer\b|\bposter\b", "flyer", False),
     ("raffle", r"\braffles?\b", "form", False),
-    # Stormwater (MS4) permit filings are called annual reports but are compliance paperwork, not the Town Report.
-    ("ms4", r"\bms4\b", "report", True),
     ("checklist", r"\bchecklist\b|\bstandard\s+plan\s+requirements\b", "form", False),
     ("overdue-minutes", r"\boverdue\s+(meeting\s+)?minutes\b", "other", False),
-    # Warrants: the police posting certificate and the state election warrants are routine; drafts and redlines of
-    # Town Meeting articles are kept, and only the final warrant is a must-read.
+    # Case-by-case paperwork of a permit filing: extensions, waiver lists, responses, soil logs, letters to the ZBA.
+    ("project-paperwork", r"\bcontinuance\b|\bextension\s+to\b|\bsoil\s+logs?\b|\b760\s+cmr\b|\bwaivers?\s+list\b"
+                          r"|\blist\s+of\s+requested\s+waivers\b|\bresponses?\s+to\b|\bgroundwater\s+mounding\b"
+                          r"|\bletters?\s+(from|to\s+zba)\b|\bltr\s+to\s+zba\b", "other", False),
+    ("technical-report", r"\b(drainage|storm\s*water|wetlands?|habitat|hydrogeologic|vernal\s+pool|environmental)\s+"
+                         r"((?!impact)\w+\s+)?(report|analysis|assessment|study)\b", "report", False),
+    # Warrants: the police posting certificate and the state election warrants are routine. A draft is read until
+    # its Town Meeting year is over, redlines and comparisons never, and only the final warrant is a must-read.
     # Police procedures about search and arrest warrants are not Town Meeting warrants.
-    ("police-warrant", r"\b(search|arrest)\s+warrants?\b", "policy", True),
+    ("police-warrant", r"\b(search|arrest)\s+warrants?\b", "policy", False),
     ("warrant-posting", r"\b(post(ing|ed)?|attest)\b.*\bwarrant\b|\bwarrant\b.*\b(posting|attest)\b", "other", False),
     ("election-warrant", r"\b(state\s+(primary|election)|primary|town\s+election)\b.*\bwarrant\b|\bwarrant\b.*\belection\b",
      "legal_notice", False),
-    ("warrant-draft", r"\bdraft\b.*\bwarrant\b|\bwarrant\b.*\b(draft|redline)\b|\bredline\b.*\bwarrant\b", "warrant", True),
+    ("warrant-redline", r"\b(redlined?|litera|compare)\b.*\b(warrant|wa)\b|\b(warrant|wa)\b.*\b(redlined?|litera|compare)\b",
+     "warrant", False),
+    ("warrant-draft", r"\bdraft\b.*\bwarrant\b|\bwarrant\b.*\bdraft\b", "warrant", Recent(0)),
     ("annual-report", r"\bannual\s+(town\s+)?report\b", "report", True),
     ("audit", r"\baudit\b|\bmanagement\s+letter\b|\bfinancial\s+statements?\b", "audit", True),
     ("warrant", r"\bwarrant\b|\btown\s+meeting\b.*\b(results?|motions?|articles?)\b", "warrant", True),
     ("minutes", r"\bminutes\b", "minutes", True),
+    ("minutes-folder", r"/\s*minutes\b(?!\s*&)", "minutes", True),     # filed in a folder named just "Minutes"
     ("agenda", r"\bagenda\b", "agenda", False),   # the Agenda Center already collects agendas
     # Meeting packets: often also in the Agenda Center; read later only for boards that matter, after dedupe.
     ("packet", r"\bpacket\b", "packet", False),
     ("bid", r"\b(bid|rfp|rfq|rfi|invitation\s+to\s+bid|request\s+for\s+(proposals?|qualifications|quotes?)|addendum)\b", "bid", False),
     ("legal-notice", r"\blegal\s+notice\b|\bhearing\s+notice\b|\bnotice\s+of\s+(public\s+)?hearing\b|\bpublic\s+notice\b|\bnotice\s+of\s+filing\b", "legal_notice", False),
-    # 40B (comprehensive permit) correspondence: waiver lists and letters to the ZBA under 760 CMR 56.
-    ("waiver-list", r"\bwaivers?\s+(list|requests?)\b|\blist\s+of\s+requested\s+waivers\b", "other", True),
-    ("zba-40b-letter", r"\b760\s+cmr\b", "other", True),
+    ("blank-form", r"\b(fillable|word\s+version)\b", "form", False),
     # Applications that describe a project the town will decide or fund (40B, CPA requests); blank forms are not.
     ("project-application", r"\bcomprehensive\s+permit\s+application\b"
-                            r"|^(?!.*\b(fillable|word\s+version|handbook|blank)\b).*\b(cpa|cpc)\s+application\b", "other", True),
+                            r"|^(?!.*\b(fillable|word\s+version|handbook|blank)\b).*\b(cpa|cpc)\s+application\b", "other",
+     Recent(1)),
     ("application", r"\bapplications?\b(?!.*\bnotice\s+of\s+decision\b)", "form", False),
-    ("decision", r"\bdecision\b|\bvariance\b|\bspecial\s+permit\b|\bcertificate\s+of\b|\border\s+of\s+conditions\b|\bdetermination\b", "decision", True),
+    # The Attorney General's answer on by-laws Town Meeting passed.
+    ("ag-approval", r"\bag\s+(partial\s+)?(approval|decision)\b|\battorney\s+general\b.*\b(approval|decision)\b", "decision",
+     Recent(1)),
+    # A house addition's variance or special permit tells residents nothing; a large project's does.
+    ("project-decision", rf"^(?=.*{PROJECT}).*\b(decision|variance|special\s+permit|determination)\b", "decision", Recent(1)),
+    ("zoning-decision", r"\bzba\s+decisions\b|\bspecial\s+permit\b|\bvariance\b|\bnotice\s+of\s+(decision|withdrawal)\b"
+                        r"|\bnod\b|\bzba\s+decision\b", "decision", False),
+    ("decision", r"\bdecision\b|\bcertificate\s+of\b|\border\s+of\s+conditions\b|\bdetermination\b", "decision", Recent(1)),
+    # What residents and the town pay for water and the transfer station: this year's sheet.
+    ("rates", r"\brate\s+schedule\b|\bwater\s+rates?\b|\bwater\s+service\s+fees\b|\b(ts|transfer\s+station)\s+rules", "budget",
+     Recent(0)),
     ("budget", r"\bbudget\b|\bcapital\s+(plan|improvement)\b|\bfree\s+cash\b|\btax\s+rate\b|\bclassification\b|\brevenue\b|\bfinancial\s+forecast\b|\bopeb\b", "budget", True),
-    ("policy", r"\bpolicy\b|\bpolicies\b|\bbylaws?\b|\bregulations?\b|\bprocedures?\b|\bcharter\b|\bguidelines\b", "policy", True),
-    ("zoning-map", r"\bzoning\b.*\bmaps?\b|\bmaps?\b.*\bzoning\b", "map", True),
+    # Policies and by-laws: the ones being changed, and the ones about money, land or how the town is run. Standing rules
+    # (email, gifts, tobacco, wells, permits) are not read.
+    ("key-policy", r"\b(financial|capital(\s+planning)?|reserve|debt|investment|road\s+acceptance|funding)\s+polic(y|ies)\b"
+                   r"|\btown\s+charter\b", "policy", True),
+    ("zoning-change", r"^(?=.*(\bzoning\b|\bby-?laws?\b|\bdesign\s+guidelines\b)).*(\b(draft|proposed|amend\w*|article|art"
+                      r"|presentation|overlay|district|multi-?family|two\s+family|mbta|adu)\b)", "policy", Recent(2)),
+    ("rule-change", r"^(?=.*\b(polic(y|ies)|regulations?|rules|by-?laws?)\b).*\b(hearing|proposed|draft|redline|notice\s+of\s+vote)\b",
+     "policy", Recent(1)),
+    ("policy", r"\bpolicy\b|\bpolicies\b|\bby-?laws?\b|\bregulations?\b|\bprocedures?\b|\bcharter\b|\bguidelines\b", "policy", False),
+    ("mapping-exhibit", r"^(?!.*\bpresentation\b).*(\bhalf\s+mile\b|\bmapping\s+(session|workshop)\b|\b(sub-?)?district\s*-?\s*\d[a-z]?\b)",
+     "map", False),
+    ("zoning-map", r"\bzoning\b.*\bmaps?\b|\bmaps?\b.*\bzoning\b", "map", False),
     # Engineering drawings ("Drainage Area Plan", "Site Layout Plan"): maps, not plans to read.
     ("engineering-plan", r"\b(drainage(\s+area)?|site\s+layout|concept|septic(\s+system)?|sewage\s+disposal(\s+system)?|easement|sign"
                          r"|swept\s+path|locus|planting|landscape|lighting|grading|replication|site\s+preparation|erosion(\s+control)?"
                          r"|utility|layout|floor)\s+plans?\b", "map", False),
     ("map", r"\bmaps?\b|\bplans?\s+set\b|\bsite\s+plan\b|\bsubdivision\s+plan\b|\bplot\s+plan\b|\bplan\s+of\s+land\b"
             r"|\b\d+\s*%\s*design\s+plans?\b|\bproposed\s+plan\s+of\b|\brenderings?\b|\bsite\s+sections?\b", "map", False),
-    # "Plan" that is not a town plan: ANR plats (survey drawings), stormwater O&M plans, the American Rescue Plan Act,
-    # and notices, letters and FAQs filed in a plan's folder. Kept (except the plats), but not must-read.
+    # "Plan" that is not a town plan: ANR plats (survey drawings), stormwater O&M plans (compliance), the American Rescue Plan Act,
+    # and notices, letters and FAQs filed in a plan's folder.
     ("anr-plan", r"\banr\b|\bapproval\s+not\s+required\b", "map", False),
-    ("om-plan", r"\bo\s*&\s*m\b|\boperations?\s+(and|&)\s+maintenance\b", "plan", True),
-    ("arpa", r"\barpa\b|\bamerican\s+rescue\s+plan\b|\bslfrf\b", "budget", True),
+    ("om-plan", r"\bo\s*&\s*m\b|\bom\s+plan\b|\boperations?\s+(and|&)\s+maintenance\b", "plan", False),
+    ("arpa-rule", r"\bslfrf\b", "policy", False),
+    ("arpa", r"\barpa\b|\bamerican\s+rescue\s+plan\b", "budget", True),
+    # Letters that decide something, or explain an article or a large project while it is current.
+    ("key-letter", r"^(?=.*(\bletters?\b|\bfaq\b)).*(\bproject\s+eligibility\b|\bsite\s+approval\b|\bhousing\s+production\b|\bhpp\b)",
+     "other", True),
+    ("project-letter", rf"^(?=.*(\bletters?\b|\bfaq\b)).*({PROJECT}|\barticle\b|\btown\s*(meeting|mtg)|\bart\b)", "other", Recent(1)),
     ("notice-letter", r"^(?!.*\b(closed|closure|closing|delayed\s+opening|parking\s+ban)\b)"
-                      r".*(\bnotices?\b|\bnotifications?\b|\bletters?\b|\bfaq\b)", "other", True),
+                      r".*(\bnotices?\b|\bnotifications?\b|\bletters?\b|\bfaq\b)", "other", False),
+    ("routine-plan", r"\bemergency\s+response\s+plan\b|\bexcavated\s+materials?\b", "plan", False),
     ("plan", r"\bmaster\s+plan\b|\bplan\b", "plan", True),
     ("listening-session", r"\blistening\s+session\b|\bsession\s+header\b", "flyer", False),
-    ("study", r"\bpeer\s+review\b|\btraffic\s+review\b|\bstudy\b|\bfeasibility\b|\bassessment\b|\banalysis\b|\bsurvey\b|\bevaluation\b", "study", True),
-    ("report", r"\breport\b", "report", True),
+    ("project-review", rf"^(?=.*{PROJECT}).*(\bpeer\s+review\b|\btraffic\s+(review|study|impact)\b|\bwaiver\s+requests?\b)", "study", Recent(1)),
+    ("routine-study", r"\b(asbestos|solid\s+waste|cemetery|lead\s+service|wayfinding|employer|coa)\b", "study", False),
+    ("study", r"\bpeer\s+review\b|\btraffic\s+review\b|\bstudy\b|\bfeasibility\b|\bassessment\b|\banalysis\b|\bsurvey\b|\bevaluation\b",
+     "study", Recent(10)),
+    ("report", r"\breport\b", "report", Recent(10)),
+    # Handouts and presentations for one Town Meeting's articles; its warrant, minutes and reports have their own rules.
+    ("town-meeting-article", r"\btown\s+meetings\s*/\s*20\d\d\b.*\b(atm|stm)\b", "warrant", Recent(1)),
+    # "2026.12.14 Historical Commission", filed by the Town Clerk: an agenda or packet the Agenda Center has too.
+    ("bare-agenda", r"\btown\s+clerk\b.*/?\s20\d\d[.-]\d\d[.-]\d\d\s+[\w ]*\b(commission|committee|board|council)\s*$", "agenda", False),
     ("form", r"\bform\b|\bapplication\b|\bchecklist\b|\bregistration\b|\bwaiver\b|\bsign[\s-]?up\b|\bpermit\s+app", "form", False),
     ("closure-notice", r"\bparking\s+ban\b|\b(closed|closure|closing|delayed\s+opening)\b", "flyer", False),
     ("event", r"\binvitation\b|\bevent\b|\bcelebration\b|\bconcert\b|\bfestival\b|\bholiday\s+hours\b", "flyer", False),
@@ -322,25 +388,39 @@ def guess_board(title: str) -> str | None:
     return None
 
 
-def triage_title(title: str, ext: str | None = None, collection: str | None = None) -> Triage | None:
-    """Rule triage from the title (and the Archive list name). None = needs a model."""
+# Folder names say "policies", "minutes" or "assessment" about everything filed in them, so these look at the title only.
+TITLE_ONLY = {"minutes", "key-policy", "zoning-change", "rule-change", "policy", "routine-study", "study", "technical-report",
+              "contract", "project-paperwork"}
+# In a 40B or CPA application's folder, "application" titles are part of the filing, not blank forms.
+PROJECT_FOLDER = re.compile(r"\bcomprehensive\s+permit\s+application\b|\b(cpa|cpc)\s+applications?\b", re.I)
+PROJECT_FOLDER_SKIP = {"application", "form"}
+
+
+def triage_title(title: str, ext: str | None = None, collection: str | None = None, *, dated: date | None = None,
+                 today: date | None = None) -> Triage | None:
+    """Rule triage from the title (and the Archive list or folder name). None = needs a model. A rule that keeps only
+    current files goes by the year in the title, else in the folder, else `dated` (when the file was last changed);
+    one it finds too old is left out as "<rule>-old"."""
     text = f"{collection or ''} {title}"
     year, board = guess_year(title), guess_board(text)
     if ext in IMAGE_EXT:
         return Triage("image", False, "image-file", board, year)
-    for k, (name, pat, doc_type, keep) in enumerate(RULES):
-        if re.search(pat, text, re.I):
-            if name == "project-application" and not re.search(pat, title, re.I):
-                # A file in a 40B or CPA application's folder: sort it by its own title (a decision, a drawing, a
-                # letter...). Inside a project folder, "application" titles are part of the filing, not blank forms.
-                for name2, pat2, doc_type2, keep2 in RULES[k + 1:]:
-                    if name2 not in PROJECT_FOLDER_SKIP and re.search(pat2, title, re.I):
-                        return Triage(doc_type2, keep2, name2, board, year, name2 in HIGH_VALUE_RULES)
-            return Triage(doc_type, keep, name, board, year, name in HIGH_VALUE_RULES)
+    words, title_words = text.replace("_", " "), title.replace("_", " ")
+    now = (today or date.today()).year
+    of = year or guess_year(collection or "") or (dated.year if dated else None)
+    for name, pat, doc_type, keep in RULES:
+        if not re.search(pat, title_words if name in TITLE_ONLY else words, re.I):
+            continue
+        in_project_folder = bool(PROJECT_FOLDER.search(collection or ""))
+        if in_project_folder and (name in PROJECT_FOLDER_SKIP
+                                  or name == "project-application" and not re.search(pat, title_words, re.I)):
+            continue    # sort it by its own title (a decision, a drawing, a letter...), or leave it for the model
+        if isinstance(keep, Recent):
+            keep = of is None or of >= now - keep.years
+            if not keep:
+                return Triage(doc_type, False, f"{name}-old", board, year)
+        return Triage(doc_type, keep, name, board, year, name in HIGH_VALUE_RULES)
     return None
-
-
-PROJECT_FOLDER_SKIP = {"application", "form"}
 
 
 # ---------------- database ----------------
@@ -349,7 +429,7 @@ def upsert_entry(conn, town_slug: str, *, source: str, item_id: int, url: str, s
                  ext: str | None = None, collection: str | None = None) -> str:
     """Insert or refresh one catalog row; rule-triage new or renamed rows. Returns new | renamed | seen."""
     prev = conn.execute(
-        """SELECT title, slug_title, triage_by, status, folder_path, listed_at FROM doc_catalog
+        """SELECT title, slug_title, triage_by, status, folder_path, listed_at, modified_on, linked_at FROM doc_catalog
             WHERE town_slug=%s AND source=%s AND item_id=%s""",
         (town_slug, source, item_id)).fetchone()
     # A row the folder listing named keeps its display name while the probe's slug still matches it.
@@ -368,7 +448,8 @@ def upsert_entry(conn, town_slug: str, *, source: str, item_id: int, url: str, s
         (town_slug, source, item_id, url, slug, title, ext, collection))
     if retriage:
         apply_rules(conn, town_slug, source, item_id, title=title, ext=ext, collection=collection,
-                    folder_path=prev["folder_path"] if prev else None)
+                    folder_path=prev["folder_path"] if prev else None, dated=prev["modified_on"] if prev else None,
+                    linked=bool(prev and prev["linked_at"]))
     return "renamed" if prev else "new"
 
 
@@ -393,22 +474,38 @@ def unlisted_image(title: str, ext: str | None, collection: str | None, folder_p
             and not DOCLIKE_TITLE.search(title))
 
 
+# The town pointing residents to a file is a better sign than its title: these are read when a News Flash post links to
+# them, even if the rules leave the kind out. Flyers, forms, maps, agendas and bids stay out.
+LINKED_TYPES = {"plan", "report", "study", "budget", "audit", "policy", "decision", "warrant", "minutes", "contract"}
+LINKED_RULES = {"notice-letter", "project-letter", "project-application", "town-election-results"}
+
+
+def read_if_linked(doc_type: str | None, rule: str | None) -> bool:
+    return doc_type is None or doc_type in LINKED_TYPES or (rule or "").removesuffix("-old") in LINKED_RULES
+
+
 def rule_triage(title: str, ext: str | None, collection: str | None, folder_path: str | None,
-                source: str | None = None) -> tuple[Triage | None, dict]:
-    """Rules on the title, with the Archive list or Document Center folder as context; the folder names the board."""
+                source: str | None = None, *, dated: date | None = None, linked: bool = False,
+                today: date | None = None) -> tuple[Triage | None, dict]:
+    """Rules on the title, with the Archive list or Document Center folder as context; the folder names the board.
+    `dated` = when the file was last changed; `linked` = a News Flash post links to it."""
     context = collection or folder_path
-    t = triage_title(title, ext, context)
+    t = triage_title(title, ext, context, dated=dated, today=today)
     if t is None and unlisted_image(title, ext, collection, folder_path, source):
         t = Triage("image", False, "unlisted-image", guess_board(title), guess_year(title))
     board = board_from_folder(folder_path) or (t.board if t else guess_board(f"{context or ''} {title}"))
-    return t, dict(doc_type=t.doc_type if t else None, keep=t.keep if t else None, board=board,
+    keep = t.keep if t else None
+    if linked and not keep:
+        keep = read_if_linked(t.doc_type if t else None, t.rule if t else None)
+    return t, dict(doc_type=t.doc_type if t else None, keep=keep, board=board,
                    year=t.year if t else guess_year(title), by=f"rule:{t.rule}" if t else None, note=None,
                    high_value=t.high_value if t else None)
 
 
 def apply_rules(conn, town_slug: str, source: str, item_id: int, *, title: str, ext: str | None,
-                collection: str | None, folder_path: str | None) -> None:
-    set_triage(conn, town_slug, source, item_id, **rule_triage(title, ext, collection, folder_path, source)[1])
+                collection: str | None, folder_path: str | None, dated: date | None = None, linked: bool = False) -> None:
+    set_triage(conn, town_slug, source, item_id,
+               **rule_triage(title, ext, collection, folder_path, source, dated=dated, linked=linked)[1])
 
 
 def upsert_listed(conn, town_slug: str, doc: ListedDoc, *, url: str, folder_id: int, folder_path: str) -> str:
@@ -416,7 +513,7 @@ def upsert_listed(conn, town_slug: str, doc: ListedDoc, *, url: str, folder_id: 
     Rule-sorted (or unsorted) rows are re-sorted when the name or folder changes; model and human triage is kept,
     except that a row with no board takes its folder's."""
     prev = conn.execute(
-        """SELECT title, slug_title, triage_by, folder_path, description, file_ext, status FROM doc_catalog
+        """SELECT title, slug_title, triage_by, folder_path, description, file_ext, status, linked_at FROM doc_catalog
             WHERE town_slug=%s AND source='documentcenter' AND item_id=%s""", (town_slug, doc.item_id)).fetchone()
     conn.execute(
         """INSERT INTO doc_catalog (town_slug, source, item_id, url, slug_title, title, file_ext, description, folder_id,
@@ -433,7 +530,7 @@ def upsert_listed(conn, town_slug: str, doc: ListedDoc, *, url: str, folder_id: 
     changed = not prev or prev["title"] != doc.title or prev["folder_path"] != folder_path
     if changed and (by is None or by.startswith("rule:")):
         apply_rules(conn, town_slug, "documentcenter", doc.item_id, title=doc.title, ext=doc.ext, collection=None,
-                    folder_path=folder_path)
+                    folder_path=folder_path, dated=doc.modified_on, linked=bool(prev and prev["linked_at"]))
     elif by != "human" and (board := board_from_folder(folder_path)):
         conn.execute("""UPDATE doc_catalog SET board=%s WHERE town_slug=%s AND source='documentcenter' AND item_id=%s
                           AND board IS NULL""", (board, town_slug, doc.item_id))
@@ -478,15 +575,17 @@ SAME_TEXT = 0.8         # share of words two versions have in common
 def link_from_post(conn, town_slug: str, item_id: int, post_id: int) -> list[int]:
     """The town linked this file from a post: read it first, and treat it as the current copy. Staff often upload a
     file several times while fixing it, so earlier uploads with the same name are set aside. Returns their IDs.
-    An unsorted file is kept; one the rules leave out (flyer, map, agenda) stays out."""
-    conn.execute(
-        """UPDATE doc_catalog SET linked_by=%s, linked_at=now(), superseded_by=NULL,
-                  keep = CASE WHEN keep IS NULL AND doc_type IS NULL THEN true ELSE keep END
-            WHERE town_slug=%s AND source='documentcenter' AND item_id=%s""", (post_id, town_slug, item_id))
-    me = conn.execute("""SELECT title, file_ext FROM doc_catalog
+    An unsorted file is kept, and so is a policy, decision, contract or letter the rules leave out as routine
+    (LINKED_TYPES); a flyer, map or agenda stays out, and so does anything a person or a model left out."""
+    me = conn.execute("""SELECT title, file_ext, doc_type, keep, triage_by FROM doc_catalog
                           WHERE town_slug=%s AND source='documentcenter' AND item_id=%s""", (town_slug, item_id)).fetchone()
     if me is None:
         return []
+    by = me["triage_by"] or "rule:"
+    keep = me["keep"] or (by.startswith("rule:") and read_if_linked(me["doc_type"], by[5:])) or me["keep"]
+    conn.execute(
+        """UPDATE doc_catalog SET linked_by=%s, linked_at=now(), superseded_by=NULL, keep=%s
+            WHERE town_slug=%s AND source='documentcenter' AND item_id=%s""", (post_id, keep, town_slug, item_id))
     rows = conn.execute(
         """SELECT item_id, title FROM doc_catalog
             WHERE town_slug=%s AND source='documentcenter' AND status='live' AND keep IS NOT FALSE
@@ -562,12 +661,26 @@ policy (policies, bylaws, regulations, procedures), decision (board decisions, p
 warrant (Town Meeting warrants, motions, results), minutes, agenda, packet (meeting packets), bid (RFPs, bids, addenda), contract (contracts and agreements), legal_notice,
 map (maps, site/subdivision plans), form (applications, checklists), flyer (events, announcements), newsletter,
 log (police/daily logs), tax_record (commitments, abatement lists), image, other.
-keep = worth downloading and reading to understand how the town is governed, what it spends, plans and decides:
-true for plan, report, study, budget, audit, policy, decision, warrant, minutes; usually false for the rest, but
-true for a bid or map that concerns a major project (a school building, water treatment plant, Route 9).
-contract: keep true (employment, union, vendor and intermunicipal contracts); forms residents fill in are form. Employee material (benefits, insurance rates, payroll, job postings) is other, keep false.
-Routine inspection and monitoring reports (landfill rounds, site inspections) and excerpts of state code: keep false.
-Presentations and letters about a zoning change or a large development (40B, Costco, Route 9): keep true.
+keep = worth downloading and reading to follow what the town is deciding, planning and spending now. Be strict: most
+files are not. When unsure, keep false with a note.
+Keep true:
+- plans, studies and final reports the town commissioned or adopted; budgets, capital plans, rates and tax figures; audits;
+  Town Meeting warrants, minutes, and the presentations and handouts for this or last year's articles
+- anything current about a large project or rezoning (a 40B, Costco, MBTA zoning, a school building, a water tank,
+  Route 9): the application, plans and reports that sum it up, peer reviews, traffic studies, the decision, a board's letter
+- a policy, by-law or regulation being changed, or one about money, land or how the town is run; a committee's charge;
+  goals; agreements between towns; housing inventories and counts, latest version
+Keep false:
+- standing rules and staff policies (email, gifts, leave, police procedures, tobacco, wells, permits, state code)
+- union, staff and vendor contracts, benefits, job postings
+- variances, special permits and appeals for one house or business; legal ads; deeds and easements
+- case paperwork: extensions, waiver lists, responses to comments, department or resident comment letters, emails,
+  soil logs, drainage, stormwater and wetland reports, landfill and tree reports, water quality (CCR) reports, MS4 filings
+- agendas, packets, and regional dispatch (RECC) meetings; a date and a board's name alone is an agenda
+- maps, district and mapping-session exhibits, drawings, photos, slides that only announce a meeting
+- old versions: a draft, redline or earlier revision when a final one is likely, "volume 2" and appendices, last year's
+  rate sheets and inventories, handouts for articles two or more years old, paperwork of projects long decided
+Spreadsheets (xls, xlsx) can't be read: keep false.
 high_value = a must-read, to be captured in full: annual reports, master/strategic/long-range plans, budgets and
 capital plans, audits, Town Meeting warrants and results, major studies (feasibility, needs assessments) and
 anything about a large project or a decision that sets policy for years. Only when keep is true; most kept files
@@ -624,17 +737,30 @@ def import_triage(conn, town_slug: str, path: Path, *, by: str) -> dict:
     return {"file": path.name, "imported": done, "skipped_human": skipped, "errors": bad}
 
 
-def retriage(conn, town_slug: str) -> dict:
+def retriage(conn, town_slug: str, *, dry_run: bool = False, today: date | None = None) -> dict:
     """Re-run the rules on rows that rules (or nobody) sorted, e.g. after the rules change. Model and human
-    triage is left alone, unless the rules now match a row nobody sorted."""
+    triage is left alone, unless the rules now match a row nobody sorted. A file already read, or in the read queue,
+    is never left out here: the download is spent, and its topics and pages may rest on it."""
     rows = conn.execute(
-        """SELECT source, item_id, title, file_ext, collection, folder_path, doc_type, triage_by, high_value, board
-             FROM doc_catalog WHERE town_slug=%s AND (triage_by IS NULL OR triage_by LIKE 'rule:%%')""",
+        """SELECT source, item_id, title, file_ext, collection, folder_path, doc_type, keep, triage_by, high_value, board,
+                  modified_on, linked_at, document_id, fetch_status, status
+             FROM doc_catalog WHERE town_slug=%s AND (triage_by IS NULL OR triage_by LIKE 'rule:%%')
+            ORDER BY source, item_id""",
         (town_slug,)).fetchall()
-    changed = 0
+    changed, protected, moves = 0, 0, []
     for r in rows:
-        _, v = rule_triage(r["title"], r["file_ext"], r["collection"], r["folder_path"], r["source"])
-        if (v["doc_type"], v["by"], v["high_value"], v["board"]) != (r["doc_type"], r["triage_by"], r["high_value"], r["board"]):
+        _, v = rule_triage(r["title"], r["file_ext"], r["collection"], r["folder_path"], r["source"],
+                           dated=r["modified_on"], linked=bool(r["linked_at"]), today=today)
+        if r["keep"] and not v["keep"] and (r["document_id"] or r["fetch_status"] == "queued"):
+            protected += 1
+            continue
+        if (v["doc_type"], v["keep"], v["by"], v["high_value"], v["board"]) == (
+                r["doc_type"], r["keep"], r["triage_by"], r["high_value"], r["board"]):
+            continue
+        changed += 1
+        if v["keep"] != r["keep"]:
+            moves.append({"key": f"{r['source']}:{r['item_id']}", "title": r["title"], "was": r["keep"], "now": v["keep"],
+                          "rule": v["by"], "live": r["status"] == "live"})
+        if not dry_run:
             set_triage(conn, town_slug, r["source"], r["item_id"], **v)
-            changed += 1
-    return {"checked": len(rows), "changed": changed}
+    return {"checked": len(rows), "changed": changed, "already_read_left_alone": protected, "keep_changes": moves}

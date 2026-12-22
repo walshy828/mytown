@@ -97,6 +97,7 @@ def main(argv: list[str] | None = None) -> int:
     cat.add_argument("--import", dest="imports", nargs="+", metavar="FILE", help="triage-out JSON files to import")
     cat.add_argument("--by", default="model:claude-haiku", help="triage_by label for imported rows")
     cat.add_argument("--retriage", action="store_true", help="re-run the title rules on rule-sorted and unsorted rows")
+    cat.add_argument("--dry-run", action="store_true", help="with --retriage: list what would change, change nothing")
     cd = sub.add_parser("cards", help="document cards (Pass A): export parts for an agent or external API, validate, import")
     cd.add_argument("--town")
     cd.add_argument("--export", metavar="DIR", help="write card-in-<doc>-<part>.md tasks for parts without a current card")
@@ -511,7 +512,7 @@ def main(argv: list[str] | None = None) -> int:
         with db.connect(settings.database_url) as conn:
             out: dict = {}
             if a.retriage:
-                out["retriage"] = catalog.retriage(conn, a.town)
+                out["retriage"] = catalog.retriage(conn, a.town, dry_run=a.dry_run)
                 conn.commit()
             if a.export:
                 out["exported"] = [str(p) for p in catalog.export_untriaged(conn, a.town, Path(a.export),

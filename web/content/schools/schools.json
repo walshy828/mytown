@@ -1076,6 +1076,18 @@
     }
    },
    {
+    "date": "2027-01-20",
+    "what": "Regional School Committee meets (Algonquin)",
+    "body": "regional-school-committee",
+    "cite": {
+     "doc": 1886,
+     "page": 2,
+     "url": "https://drive.google.com/file/d/1ESVYGH56YfZZQw7Lm_XwkEhpRKGplLqr/view?usp=drive_web#page=2",
+     "label": "Northborough-Southborough Regional School Committee 12/16/2026 \u2014 Linked Agenda RSC 2026_12_16.pdf",
+     "date": "2026-12-16"
+    }
+   },
+   {
     "date": "2027-01-31",
     "what": "Trottier roof: contract awarded (expected)",
     "body": "school-committee",
@@ -1098,9 +1110,33 @@
     "body": "select-board"
    },
    {
+    "date": "2027-02-24",
+    "what": "Regional School Committee votes the FY28 Algonquin budget and each town's assessment",
+    "body": "regional-school-committee",
+    "cite": {
+     "doc": 1886,
+     "page": 74,
+     "url": "https://drive.google.com/file/d/1ESVYGH56YfZZQw7Lm_XwkEhpRKGplLqr/view?usp=drive_web#page=74",
+     "label": "Northborough-Southborough Regional School Committee 12/16/2026 \u2014 Linked Agenda RSC 2026_12_16.pdf",
+     "date": "2026-12-16"
+    }
+   },
+   {
     "date": "2027-03-08",
     "what": "Combined School Committees meet",
     "body": "combined-school-committees"
+   },
+   {
+    "date": "2027-03-17",
+    "what": "Public hearing on the FY28 Algonquin budget",
+    "body": "regional-school-committee",
+    "cite": {
+     "doc": 1886,
+     "page": 74,
+     "url": "https://drive.google.com/file/d/1ESVYGH56YfZZQw7Lm_XwkEhpRKGplLqr/view?usp=drive_web#page=74",
+     "label": "Northborough-Southborough Regional School Committee 12/16/2026 \u2014 Linked Agenda RSC 2026_12_16.pdf",
+     "date": "2026-12-16"
+    }
    },
    {
     "date": "2027-03-20",
@@ -1144,8 +1180,8 @@
   }
  ],
  "algonquin": {
-  "as_of": "2026-11-18",
-  "source_note": "Regional School Committee packet, November 18, 2026 (principal's report, test results, enrollment, October finance reports, FY28 preliminary budget)",
+  "as_of": "2026-12-16",
+  "source_note": "Regional School Committee packet, November 18, 2026 (principal's report, test results, enrollment, October finance reports) and December 16, 2026 (FY28 recommended budget, capital plan)",
   "name": "Algonquin Regional High School",
   "address": "79 Bartlett Street, Northborough",
   "principal": "Sean Bevan",
@@ -1184,7 +1220,7 @@
    "nb_total": 728,
    "sb_total": 480,
    "total": 1209,
-   "note": "\"Post-grad\" is a program for students through age 22. The page also prints 61.52% and 38.48% as the towns' shares, which the headcounts do not reproduce (480 of 1,209 is 39.7%). The district's enrollment memo, not yet released, sets the FY28 split.",
+   "note": "\"Post-grad\" is a program for students through age 22. The page also prints 61.52% and 38.48% as the towns' shares, which the headcounts do not reproduce (480 of 1,209 is 39.7%). The district's FY28 capital and debt tables use 38.98% for Southborough.",
    "june_projection": {
     "nb": 750,
     "sb": 502,
@@ -1596,17 +1632,18 @@
    }
   ],
   "capital_assessment": {
-   "fy": 2027,
-   "nb_pct": 61.26,
-   "sb_pct": 38.74,
-   "total": 477000,
-   "nb": 292210,
-   "sb": 184790,
+   "fy": 2028,
+   "nb_pct": 61.02,
+   "sb_pct": 38.98,
+   "total": 450000,
+   "nb": 274590,
+   "sb": 175410,
    "cite": {
-    "doc": 175,
-    "page": 21,
-    "url": "https://southboroughma.gov/DocumentCenter/View/5662/Regionalfy27budgetbookpdf#page=21",
-    "label": "Regionalfy27budgetbookpdf"
+    "doc": 1886,
+    "page": 94,
+    "url": "https://drive.google.com/file/d/1ESVYGH56YfZZQw7Lm_XwkEhpRKGplLqr/view?usp=drive_web#page=94",
+    "label": "Northborough-Southborough Regional School Committee 12/16/2026 \u2014 Linked Agenda RSC 2026_12_16.pdf",
+    "date": "2026-12-16"
    }
   },
   "fy27_assessment": {
@@ -1632,49 +1669,49 @@
    },
    {
     "fy": 2028,
-    "amount": 32361950,
-    "pct": 3.01,
+    "amount": 31991572,
+    "pct": 1.83,
     "proposed": true
    }
   ],
   "budget_history_cite": {
-   "doc": 66,
-   "page": 145,
-   "url": "https://drive.google.com/file/d/1F_f6DyqkBAc_rB6zJtkfVOQAKq8PqDgd/view?usp=drive_web#page=145",
-   "label": "Northborough-Southborough Regional School Committee 11/18/2026 \u2014 Linked Agenda RSC 2026_11_18.pdf",
-   "date": "2026-11-18"
+   "doc": 1886,
+   "page": 83,
+   "url": "https://drive.google.com/file/d/1ESVYGH56YfZZQw7Lm_XwkEhpRKGplLqr/view?usp=drive_web#page=83",
+   "label": "Northborough-Southborough Regional School Committee 12/16/2026 \u2014 Linked Agenda RSC 2026_12_16.pdf",
+   "date": "2026-12-16"
   },
   "fy28": {
-   "amount": 32361950,
-   "increase": 945663,
-   "pct": 3.01,
-   "stage": "First draft (Nov 18); the revised preliminary comes Dec 16, the recommended budget Jan 20, and the vote Feb 24, 2027.",
+   "amount": 31991572,
+   "increase": 575285,
+   "pct": 1.83,
+   "stage": "Superintendent's recommended budget (Dec 16). The Committee votes the budget and assessments Feb 24, 2027; the public hearing is Mar 17.",
    "cite": {
-    "doc": 66,
-    "page": 145,
-    "url": "https://drive.google.com/file/d/1F_f6DyqkBAc_rB6zJtkfVOQAKq8PqDgd/view?usp=drive_web#page=145",
-    "label": "Northborough-Southborough Regional School Committee 11/18/2026 \u2014 Linked Agenda RSC 2026_11_18.pdf",
-    "date": "2026-11-18"
+    "doc": 1886,
+    "page": 86,
+    "url": "https://drive.google.com/file/d/1ESVYGH56YfZZQw7Lm_XwkEhpRKGplLqr/view?usp=drive_web#page=86",
+    "label": "Northborough-Southborough Regional School Committee 12/16/2026 \u2014 Linked Agenda RSC 2026_12_16.pdf",
+    "date": "2026-12-16"
    },
    "drivers_cite": {
-    "doc": 66,
-    "page": 151,
-    "url": "https://drive.google.com/file/d/1F_f6DyqkBAc_rB6zJtkfVOQAKq8PqDgd/view?usp=drive_web#page=151",
-    "label": "Northborough-Southborough Regional School Committee 11/18/2026 \u2014 Linked Agenda RSC 2026_11_18.pdf",
-    "date": "2026-11-18"
+    "doc": 1886,
+    "page": 88,
+    "url": "https://drive.google.com/file/d/1ESVYGH56YfZZQw7Lm_XwkEhpRKGplLqr/view?usp=drive_web#page=88",
+    "label": "Northborough-Southborough Regional School Committee 12/16/2026 \u2014 Linked Agenda RSC 2026_12_16.pdf",
+    "date": "2026-12-16"
    },
    "drivers": [
-    {
-     "name": "Special education transportation",
-     "fy27": 727911,
-     "fy28": 1046113,
-     "pct": 43.71
-    },
     {
      "name": "Health insurance",
      "fy27": 3438361,
      "fy28": 3718150,
      "pct": 8.14
+    },
+    {
+     "name": "Special education transportation",
+     "fy27": 727911,
+     "fy28": 928120,
+     "pct": 27.5
     },
     {
      "name": "Regular transportation",
@@ -1689,37 +1726,37 @@
      "pct": 10.0
     },
     {
-     "name": "Classroom technology",
-     "fy27": 118550,
-     "fy28": 183834,
-     "pct": 55.07
+     "name": "Maintenance of grounds",
+     "fy27": 210000,
+     "fy28": 250000,
+     "pct": 19.05
     },
     {
-     "name": "School choice and charter tuition",
-     "fy27": 300000,
-     "fy28": 350000,
-     "pct": 16.67
+     "name": "Maintenance of buildings",
+     "fy27": 319110,
+     "fy28": 354500,
+     "pct": 11.09
     }
    ],
    "offset": {
     "amount": 1118063,
-    "text": "The first request was $33,480,013 (+6.57%). Special education state reimbursement (Circuit Breaker) of $1,118,063, $383,809 more than last year, brings it to $32,361,950.",
+    "text": "The first request was $33,480,013 (+6.57%). Special education state reimbursement (Circuit Breaker) of $1,118,063 brought it to $32,361,950 in November. A further $370,378, from more reimbursement and line-item cuts, brought it to $31,991,572 in December.",
     "cite": {
-     "doc": 66,
-     "page": 149,
-     "url": "https://drive.google.com/file/d/1F_f6DyqkBAc_rB6zJtkfVOQAKq8PqDgd/view?usp=drive_web#page=149",
-     "label": "Northborough-Southborough Regional School Committee 11/18/2026 \u2014 Linked Agenda RSC 2026_11_18.pdf",
-     "date": "2026-11-18"
+     "doc": 1886,
+     "page": 86,
+     "url": "https://drive.google.com/file/d/1ESVYGH56YfZZQw7Lm_XwkEhpRKGplLqr/view?usp=drive_web#page=86",
+     "label": "Northborough-Southborough Regional School Committee 12/16/2026 \u2014 Linked Agenda RSC 2026_12_16.pdf",
+     "date": "2026-12-16"
     }
    }
   },
-  "assessment_outlook": "The district's memo with each town's FY28 assessment and enrollment shares is not out yet (the calendar lists it as \"to be determined\"). With 480 of 1,209 students on October 1, 2026, Southborough's share of students is 39.7%, up from the 38.70% that set FY27, so Southborough's share of the assessment is likely to rise. Our arithmetic, not the district's.",
+  "assessment_outlook": "The district's December 16 capital and debt tables split FY28 costs 61.02% to Northborough and 38.98% to Southborough, up from the 38.70% that set Southborough's FY27 operating assessment. The packet's page with each town's FY28 operating assessment is a picture we could not read, so the dollar figure is not shown here.",
   "calendar_cite": {
-   "doc": 66,
-   "page": 136,
-   "url": "https://drive.google.com/file/d/1F_f6DyqkBAc_rB6zJtkfVOQAKq8PqDgd/view?usp=drive_web#page=136",
-   "label": "Northborough-Southborough Regional School Committee 11/18/2026 \u2014 Linked Agenda RSC 2026_11_18.pdf",
-   "date": "2026-11-18"
+   "doc": 1886,
+   "page": 74,
+   "url": "https://drive.google.com/file/d/1ESVYGH56YfZZQw7Lm_XwkEhpRKGplLqr/view?usp=drive_web#page=74",
+   "label": "Northborough-Southborough Regional School Committee 12/16/2026 \u2014 Linked Agenda RSC 2026_12_16.pdf",
+   "date": "2026-12-16"
   },
   "this_year": {
    "as_of": "2026-10-31",
@@ -2106,17 +2143,17 @@
   ],
   "capital": {
    "cite": {
-    "doc": 66,
-    "page": 133,
-    "url": "https://drive.google.com/file/d/1F_f6DyqkBAc_rB6zJtkfVOQAKq8PqDgd/view?usp=drive_web#page=133",
-    "label": "Northborough-Southborough Regional School Committee 11/18/2026 \u2014 Linked Agenda RSC 2026_11_18.pdf",
-    "date": "2026-11-18"
+    "doc": 1886,
+    "page": 70,
+    "url": "https://drive.google.com/file/d/1ESVYGH56YfZZQw7Lm_XwkEhpRKGplLqr/view?usp=drive_web#page=70",
+    "label": "Northborough-Southborough Regional School Committee 12/16/2026 \u2014 Linked Agenda RSC 2026_12_16.pdf",
+    "date": "2026-12-16"
    },
-   "total": 4283000,
-   "fy28": 560000,
+   "total": 3988000,
+   "fy28": 450000,
    "years": {
-    "2028": 560000,
-    "2029": 1248000,
+    "2028": 450000,
+    "2029": 1063000,
     "2030": 1050000,
     "2031": 810000,
     "2032": 430000,
@@ -2179,13 +2216,13 @@
     }
    ],
    "long_term_note": "These larger projects have no funding source yet. Parking lot sealcoating ($450,000) and cafeteria fountains ($60,000) are planned from the parking-fee and food-service revolving accounts.",
-   "sb_share_text": "Capital is split by the same enrollment shares: for FY27's $477,000, Southborough pays $184,790 (38.74%)."
+   "sb_share_text": "Capital is split by the same enrollment shares: of FY28's $450,000, Southborough would pay $175,410 (38.98%)."
   },
   "gaps": [
    "Fall athletics participation and results: the packet's athletics slide lists the topics but no numbers.",
    "Student demographics (race, income, English learners) for the whole school are published by the state, not by town of residence, so there is no Southborough-only breakdown.",
    "Where Southborough eighth-graders who do not attend Algonquin go (other schools, vocational, private).",
-   "Each town's FY28 assessment: the district's memo has not been issued."
+   "Each town's FY28 operating assessment: it was in the December 16, 2026 packet only as a picture we could not read."
   ]
  }
 }

@@ -19,7 +19,7 @@ read queue (ocrqueue, fetch_status 'queued'). OCR workers (`towndigest ocr-worke
 parallel and store each as a document (kind `catalog_doc`), linked from doc_catalog.document_id. Must-read rows keep
 every scanned page image and the original PDF. A file another source already stored (same URL or same bytes) is
 linked, not stored twice. Word and PowerPoint files are turned into PDFs by the reader (office.py); spreadsheets and
-pictures are skipped. Files a News Flash post links to go first, and earlier uploads of the same file are left out
+pictures are skipped, without a download when the listing gives their type (UNREADABLE_EXT). Files a News Flash post links to go first, and earlier uploads of the same file are left out
 (catalog.link_from_post). With `ocr_inline: true` (no OCR service running), each
 file is read right after its download instead.
 
@@ -40,6 +40,8 @@ from ..runctx import RunContext
 from ..textutil import sha256
 
 MAX_FETCH_TRIES = 3
+# Types the reader can't use (office.py): not worth a download just to find that out.
+UNREADABLE_EXT = {"xls", "xlsx", "xlsm", "csv", "msg", "zip", "mp3", "mp4", "htm", "html", "jpg", "jpeg", "png", "gif", "tif", "tiff"}
 
 
 class Stopped(Exception):
@@ -277,7 +279,7 @@ class CivicPlusDocumentsAdapter:
     def _to_fetch(conn, slug: str, limit: int, *, linked_only: bool = False) -> list[dict]:
         """Kept files with no document yet: ones the town linked from a News Flash post first, then must-reads."""
         return conn.execute(
-            """SELECT source, item_id, url, title, doc_type, board, year, collection, high_value, linked_at
+            """SELECT source, item_id, url, title, doc_type, board, year, collection, high_value, linked_at, file_ext
                  FROM doc_catalog
                 WHERE town_slug=%s AND keep AND status='live' AND document_id IS NULL AND superseded_by IS NULL
                   AND (linked_at IS NOT NULL OR NOT %s)
@@ -318,6 +320,10 @@ class CivicPlusDocumentsAdapter:
         """Download one row and record how it went. Raises only when the site may be refusing us."""
         conn, slug, o = ctx.conn, ctx.town.slug, source.options
         base = o.get("base_url", "https://southboroughma.gov").rstrip("/")
+        ext = (r.get("file_ext") or "").lower()
+        if ext in UNREADABLE_EXT:
+            _set_fetch(conn, slug, r, "skipped", f"not downloaded: the reader can't use .{ext} files")
+            return "skipped"
         try:
             return self._fetch_one(ctx, source, base, r, int(o.get("max_file_mb", 80)) * 1024 * 1024)
         except FetchError as e:

@@ -670,12 +670,25 @@
    "expects": [
     "land"
    ],
-   "assets": [],
+   "assets": [
+    {
+     "kind": "land",
+     "name": "Southborough Golf Club",
+     "year": 2017,
+     "what": "Nine-hole public golf course on about 55.7 acres",
+     "notes": "Bought from St. Mark's School. See the Town golf course page.",
+     "cite": {
+      "href": "/documents/199?page=1",
+      "label": "Document 199, page 1"
+     },
+     "missing": []
+    }
+   ],
    "gaps": [
     {
      "kind": "land",
-     "state": "empty",
-     "what": "Fields, parks (Fay Park, Fayville Park), golf course, trails and conservation land (Breakneck Hill Farm)",
+     "state": "partial",
+     "what": "Other fields, parks (Fay Park, Fayville Park), trails and conservation land (Breakneck Hill Farm)",
      "known": [
       {
        "text": "The Recreation Commission schedules all town-owned fields and gyms.",
@@ -701,7 +714,7 @@
   }
  ],
  "totals": {
-  "assets": 29,
+  "assets": 30,
   "gaps": 10,
   "details_needed": 15
  }
