@@ -60,7 +60,14 @@ def printed(value: float, unit: str | None, text: str) -> bool:
 _WORD = re.compile(r"[a-z]{4,}")
 # Words that stand beside numbers everywhere: dates, and the town's own name for itself.
 _VAGUE = {w[:5] for w in "january february march april june july august september october november december town".split()}
+_NOT_A_COUNT = re.compile(r"\s?%|(?:st|nd|rd|th)\b")      # 5%, October 5th
+_VOTE = re.compile(r"\b(\d+)-\s*(\d+)(-\s*\d+)?\b")        # 5-0-0, 5-0; but 24-26 is a range
 NEAR_WORDS = 3      # words either side of a small count that may name what it counts
+
+
+def _is_count(text: str, t: re.Match) -> bool:
+    return not _NOT_A_COUNT.match(text, t.end()) and not any(
+        v.start() <= t.start() < v.end() and (v[3] or int(v[2]) < int(v[1])) for v in _VOTE.finditer(text, max(0, t.start() - 12), t.end() + 12))
 
 
 def _on_page(kn: dict, text: str, doc_title: str | None) -> bool:
@@ -73,7 +80,7 @@ def _on_page(kn: dict, text: str, doc_title: str | None) -> bool:
     stems = {w[:5] for w in _WORD.findall((kn.get("label") or "").lower())}
     stems -= {w[:5] for w in _WORD.findall((doc_title or "").lower())} | _VAGUE
     for t in _TOKEN.finditer(text or ""):
-        if _token_is(t.group(0), value):
+        if _token_is(t.group(0), value) and _is_count(text, t):
             around = text[:t.start()].split()[-NEAR_WORDS:] + text[t.end():].split()[:NEAR_WORDS]
             if stems & {w[:5] for w in _WORD.findall(" ".join(around).lower())}:
                 return True
@@ -85,6 +92,14 @@ def _item_text(it: dict) -> str:
              (it.get("decision") or {}).get("next_step"), (it.get("tax_impact") or {}).get("note"),
              *(it.get("risks") or []), *(it.get("opportunities") or [])]
     return " ".join(p for p in parts if p)
+
+
+def _in_item(kn: dict, text: str) -> bool:
+    """Does the meeting item state the figure? For a count, not when the number there is a percent, a date or a vote."""
+    value, unit = abs(float(kn["value"])), kn.get("unit")
+    if unit != "count":
+        return printed(value, unit, text)
+    return any(_token_is(t.group(0), value) and _is_count(text, t) for t in _TOKEN.finditer(text or ""))
 
 
 def _amount_hit(it: dict, value: float, unit: str | None) -> bool:
@@ -149,7 +164,7 @@ def find_source(conn, town_slug: str, topic_id: str, kn: dict, cache: dict | Non
                 it = None
             if it and _amount_hit(it, value, unit):
                 score = 3
-            elif it and printed(value, unit, _item_text(it)):
+            elif it and _in_item(kn, _item_text(it)):
                 score = 1
             if score:
                 cand = {"kind": "meeting", "meeting_id": mid, "item": idx, "date": row["day"],

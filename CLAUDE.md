@@ -64,7 +64,9 @@ content follows [docs/ai-writing-guide.md](docs/ai-writing-guide.md).
 
 Each key number on a topic page carries `source` in `topics.data.key_numbers[]`: the meeting-summary item (and the packet
 page, when one prints the same figure) or the document page where the topic's evidence prints it. `ai/number_sources.py`
-finds it deterministically (whole-figure match, `as_of` date first) and sets it on every dossier import. The topic page
+finds it deterministically (whole-figure match, `as_of` date first) and sets it on every dossier import. A plain
+count under 1,000 also needs a word of its label beside it on a document page, and never matches a percent, a date or a
+vote (`_on_page`, `_in_item`); single digits can still match the wrong line, so check those. The topic page
 links to `/meetings/<id>?item=N&n=<value>` or `/documents/<id>?page=P&n=<value>` (the in-site reader), which scroll to
 and mark the figure (`web/src/lib/highlight.tsx`; its matcher must stay in step with `_token_is`). Fill in or redo
 existing pages: `towndigest topics sources --town X [--topic ID] [--force]`.

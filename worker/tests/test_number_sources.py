@@ -29,3 +29,19 @@ def test_small_count_needs_its_label_beside_it():
     assert _on_page({"value": 24650, "unit": "usd", "label": "Contract price"}, "a total of $24,650 for it", "Packet")
     assert not _on_page({"value": 17, "unit": "count", "label": "Direct reports (December 15 presentation)"},
                         "the meeting of December 17, 2026", "Packet")
+    five = {"value": 5, "unit": "count", "label": "Resident members appointed, recommendation of the board"}
+    for no in ("Recommendation: Support (5-0-0)", "a 5% recommendation", "the October 5th recommendation"):
+        assert not _on_page(five, no, "Warrant")
+    assert _on_page(five, "shall have 5 resident members", "Warrant")
+
+
+def test_a_count_in_a_meeting_item_is_not_a_percent():
+    from towndigest.ai.number_sources import _in_item
+
+    five = {"value": 5, "unit": "count", "label": "Positions paid below the minimum"}
+    assert not _in_item(five, "The board voted 4-0 to recommend a 5% pay grid increase")
+    assert _in_item(five, "It found 5 positions below the proposed minimum")
+    assert _in_item({"value": 24, "unit": "count", "label": "Boards"}, "reducing 35 boards to 24-26")
+    assert _in_item({"value": 26, "unit": "count", "label": "Boards"}, "reducing 35 boards to 24-26")
+    assert not _in_item(five, "Recommendation: Support (5- 0-0)")
+    assert not _in_item(five, "The board voted 5-0 to accept a state law")
