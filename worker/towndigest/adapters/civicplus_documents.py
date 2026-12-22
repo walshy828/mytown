@@ -18,7 +18,9 @@ Then, download: up to `fetch_per_run` rows marked keep (must-read first, newest 
 read queue (ocrqueue, fetch_status 'queued'). OCR workers (`towndigest ocr-worker`, the `ocr` service) read them in
 parallel and store each as a document (kind `catalog_doc`), linked from doc_catalog.document_id. Must-read rows keep
 every scanned page image and the original PDF. A file another source already stored (same URL or same bytes) is
-linked, not stored twice. Non-PDF files are skipped for now. With `ocr_inline: true` (no OCR service running), each
+linked, not stored twice. Word and PowerPoint files are turned into PDFs by the reader (office.py); spreadsheets and
+pictures are skipped. Files a News Flash post links to go first, and earlier uploads of the same file are left out
+(catalog.link_from_post). With `ocr_inline: true` (no OCR service running), each
 file is read right after its download instead.
 
 Options (towns/<slug>.yaml):
@@ -33,8 +35,9 @@ from datetime import datetime, timedelta, timezone
 from .. import catalog, db, ocrqueue
 from ..config import Source
 from ..http import FetchError
+from ..office import is_readable
 from ..runctx import RunContext
-from ..textutil import is_pdf, sha256
+from ..textutil import sha256
 
 MAX_FETCH_TRIES = 3
 
@@ -125,22 +128,12 @@ class CivicPlusDocumentsAdapter:
         def check(item_id: int) -> str:
             if self._stop(conn, slug, source.id):
                 raise Stopped
-            url = f"{base}/DocumentCenter/View/{item_id}"
-            status, loc = ctx.http.peek(url)
-            hit = catalog.parse_view_location(loc) if status in (301, 302) else None
-            if hit and hit[0] == item_id:
-                title, ext = catalog.clean_title(hit[1])
-                r = catalog.upsert_entry(conn, slug, source="documentcenter", item_id=item_id,
-                                         url=f"{base}/DocumentCenter/View/{item_id}/{hit[1]}", slug=hit[1],
-                                         title=title, ext=ext)
-                if r != "seen":
-                    ctx.item(source_id=source.id, kind="catalog", status=r, title=title, url=url)
-            elif status == 404:
-                r = "gone" if catalog.mark_gone(conn, slug, "documentcenter", item_id) else "missing"
-            else:
-                raise FetchError(f"unexpected answer {status} {loc!r}")
+            r, title = catalog.probe(conn, ctx.http, slug, base, item_id)
+            if r in ("new", "renamed"):
+                ctx.item(source_id=source.id, kind="catalog", status=r, title=title,
+                         url=f"{base}/DocumentCenter/View/{item_id}")
             stats[r] += 1
-            feed.log(item_id, r, title if hit and hit[0] == item_id else None)
+            feed.log(item_id, r, title)
             return r
 
         if o.get("folder_walk", True):
@@ -155,7 +148,10 @@ class CivicPlusDocumentsAdapter:
 
         top = conn.execute("SELECT max(item_id) m, min(item_id) lo FROM doc_catalog WHERE town_slug=%s AND source='documentcenter'",
                            (slug,)).fetchone()
-        highest = max(top["m"] or 0, int(o.get("highest_known_id", 0)))
+        # Where the scan for new files got to. Not simply the highest ID on record: the folder listing and News Flash
+        # links add rows further up, and the files in between would never be looked at.
+        scanned = db.get_state(conn, slug, source.id, "scan_top")
+        highest = max(scanned if scanned is not None else top["m"] or 0, int(o.get("highest_known_id", 0)))
         floor = max(1, int(o.get("min_id", 1)))
         db.set_state(conn, slug, source.id, "backfill_floor", floor)   # for the admin progress panel
         new_gap = int(o.get("new_gap", 30))
@@ -168,6 +164,8 @@ class CivicPlusDocumentsAdapter:
                 r = check(i)
                 gap = gap + 1 if r in ("missing", "gone") else 0
                 found += r == "new"
+                if not gap:
+                    db.set_state(conn, slug, source.id, "scan_top", i)
                 feed.note(empty_run=gap, found=found)
                 i += 1
                 conn.commit()   # each ID as it is done, so the admin page shows live progress
@@ -213,7 +211,7 @@ class CivicPlusDocumentsAdapter:
             self._archive(ctx, source, base, stats)
         conn.commit()
         if int(o.get("fetch_per_run", 0)) > 0:
-            self._fetch(ctx, source, base, int(o["fetch_per_run"]), stats)
+            self._fetch(ctx, source, int(o["fetch_per_run"]), stats)
         db.set_state(conn, slug, source.id, "last_stats", stats)
         _stage(conn, slug, source.id, "idle")
 
@@ -275,17 +273,35 @@ class CivicPlusDocumentsAdapter:
             db.set_state(conn, slug, source.id, "folder_walk_last", {k: walk[k] for k in ("folders", "files")})
         conn.commit()
 
-    def _fetch(self, ctx: RunContext, source: Source, base: str, limit: int, stats: dict) -> None:
+    @staticmethod
+    def _to_fetch(conn, slug: str, limit: int, *, linked_only: bool = False) -> list[dict]:
+        """Kept files with no document yet: ones the town linked from a News Flash post first, then must-reads."""
+        return conn.execute(
+            """SELECT source, item_id, url, title, doc_type, board, year, collection, high_value, linked_at
+                 FROM doc_catalog
+                WHERE town_slug=%s AND keep AND status='live' AND document_id IS NULL AND superseded_by IS NULL
+                  AND (linked_at IS NOT NULL OR NOT %s)
+                  AND (fetch_status IS NULL OR (fetch_status='error' AND fetch_tries < %s))
+                ORDER BY linked_at DESC NULLS LAST, high_value IS TRUE DESC, year DESC NULLS LAST, item_id DESC LIMIT %s""",
+            (slug, linked_only, MAX_FETCH_TRIES, limit)).fetchall()
+
+    def fetch_linked(self, ctx: RunContext, source: Source, limit: int) -> dict[str, int]:
+        """Download files that News Flash posts link to (adapters/civicplus_newsflash.py) without waiting for the
+        catalog's own turn. `source` is the catalog source. Returns counts by result."""
+        out: dict[str, int] = {}
+        for r in self._to_fetch(ctx.conn, ctx.town.slug, limit, linked_only=True):
+            if ctx.should_stop():
+                break
+            ctx.step(f"File linked from News Flash: {r['title']}")
+            status = self._fetch_row(ctx, source, r)
+            ctx.conn.commit()
+            out[status] = out.get(status, 0) + 1
+        return out
+
+    def _fetch(self, ctx: RunContext, source: Source, limit: int, stats: dict) -> None:
         """Download catalog rows marked keep that have no document yet, into the read queue."""
         conn, slug = ctx.conn, ctx.town.slug
-        max_bytes = int(source.options.get("max_file_mb", 80)) * 1024 * 1024
-        rows = conn.execute(
-            """SELECT source, item_id, url, title, doc_type, board, year, collection, high_value
-                 FROM doc_catalog
-                WHERE town_slug=%s AND keep AND status='live' AND document_id IS NULL
-                  AND (fetch_status IS NULL OR (fetch_status='error' AND fetch_tries < %s))
-                ORDER BY high_value IS TRUE DESC, year DESC NULLS LAST, item_id DESC LIMIT %s""",
-            (slug, MAX_FETCH_TRIES, limit)).fetchall()
+        rows = self._to_fetch(conn, slug, limit)
         if rows:
             self.feed.stage("downloading", total=len(rows), done=0)
         for n, r in enumerate(rows):
@@ -293,28 +309,33 @@ class CivicPlusDocumentsAdapter:
                 raise Stopped
             self.feed.note(current=r["title"], done=n)
             conn.commit()
-            try:
-                status = self._fetch_one(ctx, source, base, r, max_bytes)
-            except FetchError as e:
-                msg = str(e)
-                if "HTTP 404" in msg or "HTTP 410" in msg:
-                    catalog.mark_gone(conn, slug, r["source"], r["item_id"])
-                    status = "gone"
-                elif "too large" in msg or "HTTP 4" in msg:
-                    _set_fetch(conn, slug, r, "skipped", msg)
-                    status = "skipped"
-                else:
-                    _set_fetch(conn, slug, r, "error", msg)
-                    conn.commit()
-                    raise   # the site may be refusing: let the runner report it and pause the source
-            except Exception as e:  # noqa: BLE001 - a broken file must not stop the rest
-                conn.rollback()
-                _set_fetch(conn, slug, r, "error", f"{type(e).__name__}: {e}"[:500])
-                ctx.error(source.id, f"could not read {r['title']}: {e}", r["url"])
-                status = "error"
+            status = self._fetch_row(ctx, source, r)
             self.feed.log(r["item_id"] if r["source"] == "documentcenter" else "archive", status, r["title"], done=n + 1, current=None)
             conn.commit()
             stats[f"fetch:{status}"] = stats.get(f"fetch:{status}", 0) + 1
+
+    def _fetch_row(self, ctx: RunContext, source: Source, r: dict) -> str:
+        """Download one row and record how it went. Raises only when the site may be refusing us."""
+        conn, slug, o = ctx.conn, ctx.town.slug, source.options
+        base = o.get("base_url", "https://southboroughma.gov").rstrip("/")
+        try:
+            return self._fetch_one(ctx, source, base, r, int(o.get("max_file_mb", 80)) * 1024 * 1024)
+        except FetchError as e:
+            msg = str(e)
+            if "HTTP 404" in msg or "HTTP 410" in msg:
+                catalog.mark_gone(conn, slug, r["source"], r["item_id"])
+                return "gone"
+            if "too large" in msg or "HTTP 4" in msg:
+                _set_fetch(conn, slug, r, "skipped", msg)
+                return "skipped"
+            _set_fetch(conn, slug, r, "error", msg)
+            conn.commit()
+            raise   # the site may be refusing: let the runner report it and pause the source
+        except Exception as e:  # noqa: BLE001 - a broken file must not stop the rest
+            conn.rollback()
+            _set_fetch(conn, slug, r, "error", f"{type(e).__name__}: {e}"[:500])
+            ctx.error(source.id, f"could not read {r['title']}: {e}", r["url"])
+            return "error"
 
     def _fetch_one(self, ctx: RunContext, source: Source, base: str, r: dict, max_bytes: int) -> str:
         conn, slug = ctx.conn, ctx.town.slug
@@ -326,8 +347,8 @@ class CivicPlusDocumentsAdapter:
             if prev:
                 return _link(conn, slug, r, prev["id"], "already stored from the same URL")
         f = ctx.http.get(r["url"], max_bytes=max_bytes)
-        if not is_pdf(f.content_type, f.content):
-            _set_fetch(conn, slug, r, "skipped", f"not a PDF ({f.content_type or 'unknown type'})")
+        if not is_readable(f.content_type, f.content):
+            _set_fetch(conn, slug, r, "skipped", f"not a PDF, Word or PowerPoint file ({f.content_type or 'unknown type'})")
             ctx.item(source_id=source.id, kind="catalog_doc", status="skipped", title=r["title"], url=r["url"])
             return "skipped"
         h = sha256(f.content)
@@ -340,7 +361,7 @@ class CivicPlusDocumentsAdapter:
         job = ocrqueue.enqueue(conn, ctx.data_dir, slug, source_id=source.id, ref_source=r["source"],
                                ref_item_id=r["item_id"], data=f.content, content_hash=h, url=f.url or r["url"],
                                content_type=f.content_type, title=r["title"], high_value=bool(r["high_value"]),
-                               meta=catalog_meta)
+                               meta=catalog_meta, first=bool(r.get("linked_at")))
         ctx.item(source_id=source.id, kind="catalog_doc", status="queued", title=r["title"], url=r["url"],
                  chars=None)
         if source.options.get("ocr_inline"):
@@ -390,4 +411,6 @@ def _set_fetch(conn, slug: str, r: dict, status: str, note: str | None) -> None:
 def _link(conn, slug: str, r: dict, doc_id: int, note: str) -> str:
     conn.execute("""UPDATE doc_catalog SET document_id=%s, fetch_status='linked', fetch_note=%s, fetched_at=now()
                      WHERE town_slug=%s AND source=%s AND item_id=%s""", (doc_id, note, slug, r["source"], r["item_id"]))
+    if r["source"] == "documentcenter":
+        catalog.settle_copies(conn, slug, r["item_id"])
     return "linked"

@@ -22,12 +22,12 @@ export type KeyDocument = {
 };
 
 /** What kinds of file are not worth a reader's time as a document (meeting paperwork and records of events). */
-export const SKIP_KINDS = ["agenda", "minutes", "notice", "transcript", "school_post", "roster", "vacancies", "watch"];
+export const SKIP_KINDS = ["agenda", "minutes", "notice", "transcript", "school_post", "town_post", "roster", "vacancies", "watch"];
 export const SKIP_TYPES = ["agenda", "minutes", "form", "image", "flyer", "log", "tax_record"];
 
 const TYPE_WORD: Record<string, string> = {
   plan: "Plan", report: "Report", study: "Study", budget: "Budget", audit: "Audit", policy: "Policy", decision: "Decision",
-  warrant: "Warrant", contract: "Contract", bid: "Bid", packet: "Meeting packet", news: "News", town_doc: "Town document",
+  warrant: "Warrant", contract: "Contract", bid: "Bid", packet: "Meeting packet", news: "News", town_post: "Town post", town_doc: "Town document",
   legal_notice: "Legal notice", map: "Map", newsletter: "Newsletter", catalog_doc: "Document", other: "Document",
 };
 /** "251003_PreK8_SchoolBuildingCommittee_ProgressReport_v3" → "PreK8 School Building Committee Progress Report":

@@ -65,7 +65,7 @@ export async function getGoalCounts() {
     `SELECT g.goal_id, count(d.id)::int AS docs, count(DISTINCT d.meeting_id)::int AS meetings,
             to_char(max(m.meeting_date) FILTER (WHERE m.meeting_date <= current_date),'YYYY-MM-DD') AS last_date
        FROM goals g
-       JOIN documents d ON d.town_slug=g.town_slug AND d.kind <> 'news' AND d.search @@ websearch_to_tsquery('english', g.search)
+       JOIN documents d ON d.town_slug=g.town_slug AND d.kind NOT IN ('news','town_post') AND d.search @@ websearch_to_tsquery('english', g.search)
                       AND d.url NOT IN (SELECT source_url FROM goal_plans WHERE town_slug=$1 AND source_url IS NOT NULL)
        LEFT JOIN meetings m ON m.id=d.meeting_id
       WHERE g.town_slug=$1 AND g.search IS NOT NULL
@@ -85,7 +85,7 @@ export async function getGoalHits(perGoal = 4) {
      ), ranked AS (
        SELECT g.goal_id, g.query, d.id AS doc_id, d.kind, d.title, d.url, d.meeting_id, m.meeting_date, b.name AS board,
               row_number() OVER (PARTITION BY g.goal_id ORDER BY ts_rank_cd(d.search, g.query) DESC, m.meeting_date DESC NULLS LAST) AS rn
-         FROM g JOIN documents d ON d.town_slug=$1 AND d.kind <> 'news' AND d.search @@ g.query
+         FROM g JOIN documents d ON d.town_slug=$1 AND d.kind NOT IN ('news','town_post') AND d.search @@ g.query
                AND d.url NOT IN (SELECT source_url FROM goal_plans WHERE town_slug=$1 AND source_url IS NOT NULL)
          LEFT JOIN meetings m ON m.id=d.meeting_id LEFT JOIN boards b ON b.id=m.board_id
      )
@@ -150,7 +150,7 @@ export async function getGoalActivity() {
     `WITH hit AS (
        SELECT g.goal_id, m.id AS mid, m.meeting_date
          FROM goals g
-         JOIN documents d ON d.town_slug=g.town_slug AND d.kind <> 'news' AND d.search @@ websearch_to_tsquery('english', g.search)
+         JOIN documents d ON d.town_slug=g.town_slug AND d.kind NOT IN ('news','town_post') AND d.search @@ websearch_to_tsquery('english', g.search)
                         AND d.url NOT IN (SELECT source_url FROM goal_plans WHERE town_slug=$1 AND source_url IS NOT NULL)
          JOIN meetings m ON m.id=d.meeting_id AND m.meeting_date <= current_date
         WHERE g.town_slug=$1 AND g.search IS NOT NULL

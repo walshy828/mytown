@@ -273,7 +273,7 @@ def _docs(conn, town_slug: str, *, doc_ids: list[int] | None, doc_type: str | No
     if high_value:
         where.append("(c.high_value OR (d.meta->>'high_value')::boolean)")
     if not doc_ids:
-        where.append("d.kind IN ('catalog_doc', 'town_doc')")
+        where.append("d.kind IN ('catalog_doc', 'town_doc') AND NOT (d.meta ? 'superseded_by')")
     sql = f"""SELECT d.id, d.title, d.url, d.content_hash, d.body, d.meta FROM documents d
                 LEFT JOIN doc_catalog c ON c.document_id=d.id
                WHERE {' AND '.join(where)} ORDER BY d.id""" + (" LIMIT %s" if limit else "")

@@ -16,7 +16,8 @@ from psycopg.types.json import Jsonb
 
 from .http import PoliteClient
 from .notices import classify, sync_meeting
-from .textutil import PdfText, extract_pdf, is_garbled, is_pdf, page_image_dir, readable_words, sha256, write_raw
+from .office import as_pdf, is_readable
+from .textutil import PdfText, extract_pdf, is_garbled, page_image_dir, readable_words, sha256, write_raw
 
 log = logging.getLogger(__name__)
 
@@ -37,9 +38,9 @@ def extract_target(target: str, http: PoliteClient | None = None) -> dict:
                 http.close()
     else:
         data = Path(target).read_bytes()
-    if not is_pdf("", data):
-        raise ValueError(f"{target}: not a PDF")
-    r = extract_pdf(data)
+    if not is_readable("", data):
+        raise ValueError(f"{target}: not a PDF, Word or PowerPoint file")
+    r = extract_pdf(as_pdf("", data)[0])
     return {"source": target, **r.meta(),
             "pages": [vars(p) for p in r.pages], "text": r.text}
 
@@ -108,9 +109,9 @@ def reextract_document(conn, http: PoliteClient, data_dir: Path, town_slug: str,
     # A must-read file was first read with every scanned page; a re-read must not lower that limit.
     high_value = high_value or bool(meta_before.get("high_value") or meta_before.get("original_pdf"))
     f = http.get(doc["url"])
-    if not is_pdf(f.content_type, f.content):
+    if not is_readable(f.content_type, f.content):
         return {"id": doc["id"], "status": "error", "error": f"not a PDF ({f.content_type})"}
-    r: PdfText = extract_pdf(f.content, image_dir=None if dry_run else page_image_dir(data_dir, town_slug, sha256(f.content)),
+    r: PdfText = extract_pdf(as_pdf(f.content_type, f.content)[0], image_dir=None if dry_run else page_image_dir(data_dir, town_slug, sha256(f.content)),
                              high_value=high_value)
     before, after = word_count(doc["body"]), word_count(r.text)
     res = {"id": doc["id"], "title": doc["title"], "meeting_id": doc["meeting_id"], "words_before": before,

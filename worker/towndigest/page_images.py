@@ -16,6 +16,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from .http import FetchError, PoliteClient
+from .office import as_pdf, is_readable
 from .textutil import page_image_dir, sha256
 
 log = logging.getLogger(__name__)
@@ -84,7 +85,7 @@ def find_pdf(conn, data_dir: Path, town_slug: str, doc: dict, *, fetch: bool = T
             f = http.get(download_url(doc["url"]), max_bytes=MAX_PDF_BYTES)
     except FetchError as e:
         raise ValueError(f"couldn't download document {doc['id']}'s PDF: {e}") from e
-    if not f.content.startswith(b"%PDF-"):
+    if not is_readable(f.content_type, f.content):
         raise ValueError(f"couldn't get document {doc['id']} as a PDF: the site sent {f.content_type or 'something else'} "
                          "(a file too large for Drive's direct download comes back as a web page)")
     if sha256(f.content) != doc["content_hash"]:
@@ -92,7 +93,7 @@ def find_pdf(conn, data_dir: Path, town_slug: str, doc: dict, *, fetch: bool = T
         raise ValueError(f"document {doc['id']} has changed on the town site since it was read; wait for the next "
                          "collection run to re-read it, then pick the slides")
     keep.parent.mkdir(parents=True, exist_ok=True)
-    keep.write_bytes(f.content)
+    keep.write_bytes(as_pdf(f.content_type, f.content)[0])
     return keep
 
 

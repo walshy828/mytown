@@ -1,4 +1,7 @@
-"""The read queue: downloaded PDFs waiting for text extraction (OCR for scanned pages).
+"""The read queue: downloaded files waiting for text extraction (OCR for scanned pages).
+
+Mostly PDFs; Word and PowerPoint files are turned into one first (office.py) and that PDF is kept as original.pdf
+beside the page images, so page numbers and slide pictures work. The queue's file name always ends in .pdf.
 
 The documents source downloads kept catalog files at the town site's pace and calls `enqueue`. OCR workers
 (`towndigest ocr-worker`, the `ocr` service in docker-compose) take jobs with `claim`, which uses
@@ -19,8 +22,9 @@ import threading
 import time
 from pathlib import Path
 
-from . import db
+from . import catalog, db
 from .config import Settings
+from .office import as_pdf
 from .textutil import extract_pdf, page_image_dir, write_raw
 
 log = logging.getLogger(__name__)
@@ -28,6 +32,7 @@ log = logging.getLogger(__name__)
 MAX_ATTEMPTS = 3
 LEASE = "15 minutes"           # renewed after every page; a 120 s page timeout x 2 tools fits many times over
 HIGH_VALUE_PRIORITY = 10
+FIRST_PRIORITY = 20            # files the town just linked from a News Flash post
 IDLE_POLL_SECONDS = 5
 
 
@@ -37,7 +42,8 @@ def queue_path(town_slug: str, content_hash: str) -> str:
 
 
 def enqueue(conn, data_dir: Path, town_slug: str, *, source_id: str, ref_source: str, ref_item_id: int, data: bytes,
-            content_hash: str, url: str, content_type: str | None, title: str, high_value: bool, meta: dict) -> int:
+            content_hash: str, url: str, content_type: str | None, title: str, high_value: bool, meta: dict,
+            first: bool = False) -> int:
     """Save the PDF and queue it; mark the catalog row 'queued'. Returns the job id (the open one, if already queued)."""
     rel = queue_path(town_slug, content_hash)
     path = data_dir / rel
@@ -53,7 +59,7 @@ def enqueue(conn, data_dir: Path, town_slug: str, *, source_id: str, ref_source:
            ON CONFLICT (town_slug, ref_source, ref_item_id) WHERE status IN ('queued', 'running') DO NOTHING
            RETURNING id""",
         (town_slug, source_id, ref_source, ref_item_id, rel, content_hash, url, content_type, len(data), title,
-         high_value, db.Jsonb(meta), HIGH_VALUE_PRIORITY if high_value else 0)).fetchone()
+         high_value, db.Jsonb(meta), FIRST_PRIORITY if first else HIGH_VALUE_PRIORITY if high_value else 0)).fetchone()
     if row is None:
         row = conn.execute("""SELECT id FROM ocr_jobs WHERE town_slug=%s AND ref_source=%s AND ref_item_id=%s
                                AND status IN ('queued', 'running')""", (town_slug, ref_source, ref_item_id)).fetchone()
@@ -113,7 +119,7 @@ def process(conn, data_dir: Path, job: dict, *, page_threads: int = 1) -> str:
             _drop(pdf, conn, job)
             return "linked"
 
-        data = pdf.read_bytes()
+        data, converted = as_pdf(job["content_type"], pdf.read_bytes())
         last = [0.0]
 
         def progress(done: int, total: int) -> None:
@@ -127,17 +133,26 @@ def process(conn, data_dir: Path, job: dict, *, page_threads: int = 1) -> str:
         text = extract_pdf(data, image_dir=page_image_dir(data_dir, slug, h), high_value=job["high_value"],
                            page_threads=page_threads, progress=progress)
         meta = job["meta"] or {}
+        extra = text.meta(data_dir)
+        if converted:   # the site's own file is not a PDF: keep the one the page numbers belong to
+            kept = page_image_dir(data_dir, slug, h) / "original.pdf"
+            kept.parent.mkdir(parents=True, exist_ok=True)
+            kept.write_bytes(data)
+            extra |= {"converted_from": converted, "original_pdf": str(kept.relative_to(data_dir))}
         path = write_raw(data_dir, slug, f"catalog/{job['ref_source']}/{job['ref_item_id']}_{h[:8]}.txt", text.text,
                          {"title": job["title"], "source_url": job["url"], **meta})
         doc_id, _ = db.upsert_document(
             conn, slug, source_id=job["source_id"], kind="catalog_doc",
             external_key=f"catalog:{job['ref_source']}:{job['ref_item_id']}", url=job["url"], content_hash=h,
             body=text.text, title=job["title"], content_type=job["content_type"], bytes_=job["bytes"], text_path=path,
-            meta={"catalog": meta, "high_value": job["high_value"], **text.meta(data_dir)})
+            meta={"catalog": meta, "high_value": job["high_value"], **extra})
         conn.execute("""UPDATE doc_catalog SET document_id=%s, fetch_status='read', fetch_note=NULL,
                                fetch_tries=fetch_tries+1, fetched_at=now()
                          WHERE town_slug=%s AND source=%s AND item_id=%s""",
                      (doc_id, slug, job["ref_source"], job["ref_item_id"]))
+        if job["ref_source"] == "documentcenter":
+            catalog.settle_copies(conn, slug, job["ref_item_id"])
+            catalog.date_from_post(conn, slug, job["ref_item_id"])
         conn.execute("UPDATE ocr_jobs SET pages_total=coalesce(pages_total, %s) WHERE id=%s", (len(text.pages), job["id"]))
         _finish(conn, job, "done")
         _drop(pdf, conn, job)

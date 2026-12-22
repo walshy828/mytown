@@ -392,6 +392,25 @@ never written and profiles 3+ summarized meetings behind. Seats, meetings, vote 
 else" and members over time (annual-report names by year + roster) are live/rules in `web/src/lib/boards.ts`.
 /government tiles and /who-serves link to the board pages.
 
+## News Flash posts and the files they link to
+
+- Source `news-flash` (`adapters/civicplus_newsflash.py`, runs after `documents`) reads every post on the town's News Flash
+  page daily (the RSS feed leaves some out) and stores it as kind `town_post`: text, date, department, `meta.links` (kind
+  document / agenda / town_page / outside). A post the town takes down stays, with `meta.archived_on`. Posts taken down
+  since `archive_since` are read once, a few a run. Nothing outside the town's site is fetched.
+- A linked Document Center file (viewer links are unwrapped) gets `doc_catalog.linked_by` / `linked_at` (migration 0057) and is
+  downloaded in the same run, ahead of the queue, if triage keeps it. The linked copy is the current one: earlier uploads with
+  the same name are set aside (`superseded_by`; `catalog.link_from_post`), and ones already read leave search and the AI
+  steps (`settle_copies`, only when the text really matches). A file that was new when posted and has no date takes the
+  post's date (`date_from_post`).
+- Posts are searchable but not topic evidence yet (`sweep.match_topics` skips them). Next: sort posts by type so reports,
+  decisions, hearings and rates count and closures and events don't; "From the town" on the site.
+- Word and PowerPoint files are read by turning them into PDFs (`worker/towndigest/office.py`, LibreOffice in the worker
+  image); the PDF is kept as `original.pdf` so page cites and slides work (`meta.converted_from`). Page numbers can differ by
+  a page or two from Word's. Spreadsheets are still skipped. Without LibreOffice (worker venv on the Mac) that one test skips.
+- The catalog downloads `fetch_per_run` kept files a night (25). Its scan for new IDs resumes from `source_state scan_top`,
+  not the highest ID on record, so files added by a folder listing or a post don't hide the ones between.
+
 ## Police activity page (/police, Reference → Records)
 
 - Source `police-logs` (`adapters/police_logs.py`, runs after `documents`) downloads the log PDFs the document catalog lists

@@ -106,7 +106,8 @@ def test_catalog_lists_triages_and_hands_off(settings, tmp_path):  # noqa: F811
 def test_backfill_stops_at_min_id(settings):  # noqa: F811
     town = load_town(ROOT / "towns" / "southborough-ma.yaml")
     src = next(s for s in town.sources if s.id == "documents")
-    src.__pydantic_extra__.update({"highest_known_id": 6, "new_gap": 3, "backfill_per_run": 10, "min_id": 4, "archive": False})
+    src.__pydantic_extra__.update({"highest_known_id": 6, "new_gap": 3, "backfill_per_run": 10, "min_id": 4, "archive": False,
+                                   "fetch_per_run": 0})
     site = FakeSite(dict(TITLES))
     run_town(settings, town, http=site, today=date(2026, 12, 8), sources=["documents"])
     assert site.peeks == [7, 8, 9, 10, 11, 6, 5, 4]

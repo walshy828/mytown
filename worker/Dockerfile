@@ -14,6 +14,13 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-eng tesseract-ocr-osd \
  && rm -rf /var/lib/apt/lists/*
 
+# Word and PowerPoint files are turned into PDFs before reading (towndigest/office.py). Writer and Impress only, no
+# desktop; Carlito and Caladea have the same widths as Calibri and Cambria, so page breaks stay close to Word's.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libreoffice-writer-nogui libreoffice-impress-nogui \
+      fonts-liberation fonts-crosextra-carlito fonts-crosextra-caladea \
+ && rm -rf /var/lib/apt/lists/*
+
 # Build context is the repo root (so towns/ and db/migrations/ are baked in and a GitHub URL context works).
 COPY worker/pyproject.toml ./
 COPY worker/towndigest ./towndigest

@@ -193,12 +193,23 @@ sources:
     new_gap: 30                 # stop looking for new IDs after 30 missing in a row
     backfill_per_run: 600       # ~30 minutes a night until min_id is reached
     min_id: 1500                # about mid-2020: covers the last 5 years with margin. Lower it to list older files.
-    # Reading: download and read rows marked "worth reading" (must-read first, newest first). Off until the
-    # sorted catalog has been reviewed; then ~100 a night, or all at once with --set documents.fetch_per_run=2000
-    fetch_per_run: 0
+    # Reading: download and read rows marked "worth reading" (linked from a News Flash post first, then must-read,
+    # newest first): PDF, Word and PowerPoint. More at once: --set documents.fetch_per_run=2000
+    fetch_per_run: 25
     max_file_mb: 80
     recheck_per_run: 50
     archive: true
+
+  # After the catalog, so the files its posts link to are usually listed already.
+  - id: news-flash
+    label: "News Flash (posts on the town's home page)"
+    type: civicplus_newsflash
+    # Stores each post, and reads the Document Center files it links to first: the linked copy is the current one.
+    base_url: https://www.southboroughma.gov
+    documents_source: documents
+    max_documents_per_run: 10
+    archive_since: 2026-06-01     # posts already taken down, read once, a few a run
+    archive_per_run: 15
 
   - id: police-logs
     label: "Police daily logs"

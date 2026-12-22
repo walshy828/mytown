@@ -23,6 +23,7 @@ def registry() -> dict[str, Adapter]:
     from .census_permits import CensusPermitsAdapter
     from .civicplus_agendacenter import AgendaCenterAdapter
     from .civicplus_documents import CivicPlusDocumentsAdapter
+    from .civicplus_newsflash import CivicPlusNewsFlashAdapter
     from .cthru_payments import CthruPaymentsAdapter
     from .dese_open_data import DeseOpenDataAdapter
     from .dese_profiles import DeseProfilesAdapter
@@ -45,5 +46,5 @@ def registry() -> dict[str, Adapter]:
                 PageWatchAdapter(), RssAdapter(), DriveMeetingFoldersAdapter(), BudgetDocumentsAdapter(),
                 SchoolBudgetBooksAdapter(), SchoolExpenditureReportsAdapter(), DeseProfilesAdapter(), DeseOpenDataAdapter(), CthruPaymentsAdapter(), CensusAdapter(), CensusPermitsAdapter(), ShiImportAdapter(),
                 CivicPlusDocumentsAdapter(), ZoomMeetingsAdapter(), BoardRosterAdapter(), RosterPdfAdapter(),
-                SmartSiteFeedAdapter(), PoliceLogsAdapter()]
+                SmartSiteFeedAdapter(), PoliceLogsAdapter(), CivicPlusNewsFlashAdapter()]
     return {a.type: a for a in adapters}

@@ -171,7 +171,8 @@ def match_topics(conn, town_slug: str, *, topic_ids: list[str] | None = None, do
                  WHERE c.nth <= {PER_DOC}
                    -- school newsletters stay searchable but never become topic evidence: they must not move the
                    -- town-wide ranking (docs/school-updates-design.md §3); their cards carry their own topic_ids
-                   AND NOT EXISTS (SELECT 1 FROM documents sp WHERE sp.id=c.document_id AND sp.kind='school_post')
+                   AND NOT EXISTS (SELECT 1 FROM documents sp WHERE sp.id=c.document_id AND sp.kind IN ('school_post', 'town_post'))
+                   -- News Flash posts wait for sorting by type: road closures and events are not evidence
                    -- documents an editor marked not worth reading (doc_catalog.keep = false) never go to the judge
                    AND NOT EXISTS (SELECT 1 FROM doc_catalog dc WHERE dc.document_id=c.document_id AND dc.keep IS FALSE)
                    AND NOT EXISTS (SELECT 1 FROM topic_mentions o WHERE o.topic_id=%s AND o.document_id=c.document_id

@@ -534,3 +534,20 @@ See the design doc §6.
 ## Inbox
 
 - _(drop ideas here, one line each)_
+
+---
+
+## 21. News Flash: what the town announces
+
+`building` · added 2026-12-22.
+
+**Built (steps 1-3):** nightly downloads of kept catalog files (25 a night), Word and PowerPoint reading, the `news-flash`
+source with link following, and the linked copy winning over earlier uploads (CLAUDE.md, "News Flash posts").
+
+**Open**
+1. **Sort posts by type** (report, decision, hearing, rates / closure, outage, event), so the first group can be topic evidence
+   and the second shows as notices that expire. Check a week of posts first.
+2. **Topic updates:** a newly posted report makes its topic page due, and figures from a final report replace ones heard at a
+   meeting (governance study: 41 vacancies, not 48; $400,000 to $1,000,000, not $750,000).
+3. **On the site:** "Town posted the final report" under The latest, and a small "From the town" list on Home or Headlines.
+4. **Spreadsheets:** 42 kept Excel files (mostly FY2011 and FY2014 budgets) are still unread.

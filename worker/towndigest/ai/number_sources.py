@@ -57,6 +57,29 @@ def printed(value: float, unit: str | None, text: str) -> bool:
     return bool(text) and any(_token_is(t.group(0), v) for t in _TOKEN.finditer(text))
 
 
+_WORD = re.compile(r"[a-z]{4,}")
+# Words that stand beside numbers everywhere: dates, and the town's own name for itself.
+_VAGUE = {w[:5] for w in "january february march april june july august september october november december town".split()}
+NEAR_WORDS = 3      # words either side of a small count that may name what it counts
+
+
+def _on_page(kn: dict, text: str, doc_title: str | None) -> bool:
+    """Does this page print the figure as this figure? Dollars, percents and large numbers speak for themselves. A small
+    count (24 boards) is also a page number, a date and a tally of something else, so a word of its label has to stand
+    next to it; words of the document's own title don't count (they are in its running footer)."""
+    value, unit = abs(float(kn["value"])), kn.get("unit")
+    if unit in ("usd", "pct", "usd_per_1000") or value >= 1000:
+        return printed(value, unit, text)
+    stems = {w[:5] for w in _WORD.findall((kn.get("label") or "").lower())}
+    stems -= {w[:5] for w in _WORD.findall((doc_title or "").lower())} | _VAGUE
+    for t in _TOKEN.finditer(text or ""):
+        if _token_is(t.group(0), value):
+            around = text[:t.start()].split()[-NEAR_WORDS:] + text[t.end():].split()[:NEAR_WORDS]
+            if stems & {w[:5] for w in _WORD.findall(" ".join(around).lower())}:
+                return True
+    return False
+
+
 def _item_text(it: dict) -> str:
     parts = [it.get("title"), it.get("summary"), (it.get("decision") or {}).get("outcome"),
              (it.get("decision") or {}).get("next_step"), (it.get("tax_impact") or {}).get("note"),
@@ -88,14 +111,14 @@ def _short_date(d: str | None) -> str:
     return f"{x:%b} {x.day}" if x else ""
 
 
-def _doc_page(conn, document_id: int, value: float, unit: str | None) -> tuple[int, str, str] | None:
+def _doc_page(conn, document_id: int, kn: dict) -> tuple[int, str, str] | None:
     """The first page of a document that prints the number: (page, document title, document date)."""
     d = conn.execute("SELECT title, body, to_char(published_at,'YYYY-MM-DD') AS day FROM documents WHERE id=%s",
                      (document_id,)).fetchone()
     if not d or not d["body"]:
         return None
     for n, text in sorted(split_pages(d["body"]).items()):
-        if printed(value, unit, text):
+        if _on_page(kn, text, d["title"]):
             return n, d["title"] or "Document", d["day"] or ""
     return None
 
@@ -136,7 +159,7 @@ def find_source(conn, town_slug: str, topic_id: str, kn: dict, cache: dict | Non
             if doc is None:
                 doc = cache[("doc", m["document_id"])] = conn.execute(
                     "SELECT title, body FROM documents WHERE id=%s", (m["document_id"],)).fetchone() or {}
-            if printed(value, unit, split_pages(doc.get("body") or "").get(m["page"], "")):
+            if _on_page(kn, split_pages(doc.get("body") or "").get(m["page"], ""), doc.get("title")):
                 score = 4
                 cand = {"kind": "document", "document_id": m["document_id"], "page": m["page"], "date": m["day"],
                         "label": doc.get("title") or "Document"}
@@ -154,7 +177,7 @@ def find_source(conn, town_slug: str, topic_id: str, kn: dict, cache: dict | Non
             """SELECT id FROM documents WHERE meeting_id=%s AND kind = ANY(%s) AND body IS NOT NULL
                 ORDER BY (kind='packet') DESC, id""", (src["meeting_id"], list(PACKET_KINDS))).fetchall()
         for d in docs:
-            if hit := _doc_page(conn, d["id"], value, unit):
+            if hit := _doc_page(conn, d["id"], kn):
                 src["doc"] = {"document_id": d["id"], "page": hit[0], "title": hit[1]}
                 break
     return src

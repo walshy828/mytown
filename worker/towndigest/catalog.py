@@ -11,9 +11,10 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
 
-from psycopg.types.json import Jsonb  # noqa: F401 - kept for callers that store notes as JSON later
+from psycopg.types.json import Jsonb
 
 from .boards import slugify
+from .http import FetchError
 
 DOC_TYPES = ("plan", "report", "study", "budget", "audit", "policy", "decision", "warrant", "minutes", "agenda", "packet",
              "bid", "contract", "legal_notice", "map", "form", "flyer", "newsletter", "log", "tax_record", "image", "other")
@@ -449,7 +450,93 @@ def mark_gone(conn, town_slug: str, source: str, item_id: int) -> bool:
     n = conn.execute(
         """UPDATE doc_catalog SET status='gone', gone_since=COALESCE(gone_since, now()), last_checked=now()
             WHERE town_slug=%s AND source=%s AND item_id=%s AND status='live'""", (town_slug, source, item_id)).rowcount
+    if n:   # the copies set aside for it can be read again
+        conn.execute("UPDATE doc_catalog SET superseded_by=NULL WHERE town_slug=%s AND source=%s AND superseded_by=%s",
+                     (town_slug, source, item_id))
     return bool(n)
+
+
+def probe(conn, http, town_slug: str, base: str, item_id: int) -> tuple[str, str | None]:
+    """Ask the Document Center about one ID and record the answer: (new | renamed | seen | gone | missing, title)."""
+    status, loc = http.peek(f"{base}/DocumentCenter/View/{item_id}")
+    hit = parse_view_location(loc) if status in (301, 302) else None
+    if hit and hit[0] == item_id:
+        title, ext = clean_title(hit[1])
+        return upsert_entry(conn, town_slug, source="documentcenter", item_id=item_id, slug=hit[1], title=title, ext=ext,
+                            url=f"{base}/DocumentCenter/View/{item_id}/{hit[1]}"), title
+    if status == 404:
+        return ("gone" if mark_gone(conn, town_slug, "documentcenter", item_id) else "missing"), None
+    raise FetchError(f"unexpected answer {status} {loc!r}")
+
+
+# ---------------- files the town's News Flash posts link to ----------------
+
+COPY_WINDOW = 50        # an earlier upload of the same file is at most this many IDs back
+SAME_TEXT = 0.8         # share of words two versions have in common
+
+
+def link_from_post(conn, town_slug: str, item_id: int, post_id: int) -> list[int]:
+    """The town linked this file from a post: read it first, and treat it as the current copy. Staff often upload a
+    file several times while fixing it, so earlier uploads with the same name are set aside. Returns their IDs.
+    An unsorted file is kept; one the rules leave out (flyer, map, agenda) stays out."""
+    conn.execute(
+        """UPDATE doc_catalog SET linked_by=%s, linked_at=now(), superseded_by=NULL,
+                  keep = CASE WHEN keep IS NULL AND doc_type IS NULL THEN true ELSE keep END
+            WHERE town_slug=%s AND source='documentcenter' AND item_id=%s""", (post_id, town_slug, item_id))
+    me = conn.execute("""SELECT title, file_ext FROM doc_catalog
+                          WHERE town_slug=%s AND source='documentcenter' AND item_id=%s""", (town_slug, item_id)).fetchone()
+    if me is None:
+        return []
+    rows = conn.execute(
+        """SELECT item_id, title FROM doc_catalog
+            WHERE town_slug=%s AND source='documentcenter' AND status='live' AND keep IS NOT FALSE
+              AND item_id BETWEEN %s AND %s AND file_ext IS NOT DISTINCT FROM %s
+              AND triage_by IS DISTINCT FROM 'human'""",
+        (town_slug, item_id - COPY_WINDOW, item_id - 1, me["file_ext"])).fetchall()
+    name = me["title"].casefold()
+    aside = [r["item_id"] for r in rows if r["title"].casefold() == name]
+    if aside:
+        conn.execute("""UPDATE doc_catalog SET superseded_by=%s WHERE town_slug=%s AND source='documentcenter'
+                         AND item_id = ANY(%s)""", (item_id, town_slug, aside))
+        settle_copies(conn, town_slug, item_id)
+    return aside
+
+
+def date_from_post(conn, town_slug: str, item_id: int) -> None:
+    """A linked file with no date of its own takes the post's, so topics see it as news rather than undated. Only a file
+    that was new when the post went up: posts also link to old policies and forms."""
+    conn.execute(
+        """UPDATE documents d SET published_at=p.published_at
+             FROM doc_catalog c JOIN documents p ON p.id=c.linked_by
+            WHERE c.town_slug=%s AND c.source='documentcenter' AND c.item_id=%s AND d.id=c.document_id
+              AND d.published_at IS NULL AND c.first_seen >= p.published_at - interval '14 days'
+              AND (c.year IS NULL OR c.year = extract(year FROM p.published_at))""", (town_slug, item_id))
+
+
+def same_text(a: str, b: str) -> bool:
+    x, y = (set(re.findall(r"\w{3,}", t.casefold())) for t in (a, b))
+    return bool(x and y) and len(x & y) / len(x | y) >= SAME_TEXT
+
+
+def settle_copies(conn, town_slug: str, item_id: int) -> None:
+    """Once the linked copy has been read, take the earlier copies that were read before it out of search and the AI
+    steps (meta.superseded_by, as for replaced transcripts). One whose text turns out to be different is put back."""
+    rows = conn.execute(
+        """SELECT o.item_id, o.document_id AS old_id, od.body AS old_body, n.document_id AS new_id, nd.body AS new_body
+             FROM doc_catalog o
+             JOIN doc_catalog n ON n.town_slug=o.town_slug AND n.source=o.source AND n.item_id=o.superseded_by
+             JOIN documents od ON od.id=o.document_id JOIN documents nd ON nd.id=n.document_id
+            WHERE o.town_slug=%s AND o.source='documentcenter' AND o.superseded_by=%s AND od.id <> nd.id""",
+        (town_slug, item_id)).fetchall()
+    for r in rows:
+        if same_text(r["old_body"] or "", r["new_body"] or ""):
+            conn.execute("UPDATE documents SET meta = meta || %s WHERE id=%s",
+                         (Jsonb({"superseded_by": r["new_id"]}), r["old_id"]))
+            conn.execute("DELETE FROM doc_chunks WHERE document_id=%s", (r["old_id"],))
+            conn.execute("DELETE FROM doc_chunk_state WHERE document_id=%s", (r["old_id"],))
+        else:
+            conn.execute("""UPDATE doc_catalog SET superseded_by=NULL WHERE town_slug=%s AND source='documentcenter'
+                             AND item_id=%s""", (town_slug, r["item_id"]))
 
 
 def set_triage(conn, town_slug: str, source: str, item_id: int, *, doc_type, keep, board, year, by, note,

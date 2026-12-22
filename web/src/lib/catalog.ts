@@ -107,7 +107,7 @@ export async function getCatalogProgress(): Promise<CatalogProgress> {
               count(*) FILTER (WHERE fetch_status='read')::int AS read, count(*) FILTER (WHERE fetch_status='linked')::int AS linked,
               count(*) FILTER (WHERE fetch_status='skipped')::int AS skipped, count(*) FILTER (WHERE fetch_status='error')::int AS errors,
               count(*) FILTER (WHERE fetch_status='queued')::int AS queued,
-              count(*) FILTER (WHERE status='live' AND keep AND document_id IS NULL
+              count(*) FILTER (WHERE status='live' AND keep AND document_id IS NULL AND superseded_by IS NULL
                                  AND (fetch_status IS NULL OR (fetch_status='error' AND fetch_tries < 3)))::int AS to_read,
               max(last_checked)::text AS last_listed, max(fetched_at)::text AS last_read
          FROM doc_catalog WHERE town_slug=$1`, [TOWN]),

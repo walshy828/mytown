@@ -154,7 +154,8 @@ def card_docs(conn, town_slug: str, *, today: date | None = None, only_pending: 
     today = today or date.today()
     ranks = topic_ranks(conn, town_slug)
     links = _doc_links(conn, town_slug)
-    where = ["d.town_slug=%s", "length(coalesce(d.body,'')) > 200", "d.kind IN ('catalog_doc', 'town_doc')"]
+    where = ["d.town_slug=%s", "length(coalesce(d.body,'')) > 200", "d.kind IN ('catalog_doc', 'town_doc')",
+             "NOT (d.meta ? 'superseded_by')"]   # an earlier upload of a file the town linked
     args: list = [town_slug]
     if only_pending:
         where.append("NOT EXISTS (SELECT 1 FROM document_cards k WHERE k.document_id=d.id)")
