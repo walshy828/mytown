@@ -283,3 +283,30 @@ that answers "what's next". Editor controls show for editors in both views.
 - A server-component spot with no `research` prop at hand: wrap it in `<ResearchOnly>` (`web/src/components/view.tsx`).
 - End each page with `<SimpleFoot research={research} />`, the one line pointing to Research view. Nothing in Research.
 - New list or card components that carry sources, scores or timestamps get a `research` prop from the start.
+
+## 10. Condense and expand (added 2026-12-22)
+
+**The rule: show the current or newest thing, and put the rest one tap away, in place.** A reader sees what is happening
+now without scrolling past history, and never has to switch to Research to read on. Built on the topics list and topic pages.
+
+One control in three sizes, all native `<details>`:
+
+| Size | Component | Looks like | Use for |
+|---|---|---|---|
+| Section | `Fold` (`components/fold.tsx`) | chevron on the left, heading, and a *gist* on the right | a whole section below the first screen |
+| Line | `FoldLine` (`components/fold.tsx`) | chevron on the left, one line | a list line with detail, or "The points for and against" |
+| Rest of a list | `More` (`components/more.tsx`) | "Show 4 earlier updates ▾" | the items after the first few |
+
+- **A folded section says what is in it.** The gist is counts, dates or the main figure ("8 boards, 4 recorded votes"), never
+  "click to expand".
+- **Simple starts folded, Research starts open** (`open={research || editing}`). Same sections, same order, same control.
+- **Newest first.** The latest shows one entry in Simple, then "Show N earlier updates". Say *earlier*, not *more recent*.
+- **Steps to a decision:** `PathNow` shows Last done, Next (the focus, in brand blue) and After that, with `StepBar`
+  ("Step 5 of 7") under them. The other steps fold. Don't draw the whole plan by default.
+- **Links open folds.** Give the fold the section's id and put `<OpenOnHash />` on the page.
+- **Filters** with more than about five choices are one `FilterMenu` button ("Board: All ▾"), not a row of chips.
+
+**A topic in a list** (`components/topic-row.tsx`): rank and places moved this week, title, one sentence, Last done / Next,
+`StepBar`. Ranked by activity, never grouped by area; area and board are filters. Hot and warm topics are cards, steady ones a
+line, quiet ones folded. Movement (`RankMove`) is ink, not green and red: moving up the list is neither good nor bad. No
+Select Board goal tag here: two thirds of topics carry one, so it tells them apart from nothing.

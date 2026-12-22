@@ -22,8 +22,30 @@ export function OpenOnHash() {
       setTimeout(() => { el.style.outline = ""; el.style.outlineOffset = ""; el.style.borderRadius = ""; }, 2000);
     };
     go();
+    // On a fresh load the target can still be hidden (streamed in, not revealed yet) or move as the page above it
+    // settles: keep checking until it sits still near the top, unless the reader has already moved.
+    let moved = false, still = 0, tries = 0;
+    const move = () => { moved = true; };
+    const settle = setInterval(() => {
+      const el = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+      if (!el || moved || still >= 3 || tries > 40) { clearInterval(settle); return; }
+      const box = el.getBoundingClientRect();
+      if (!box.height) return;
+      tries++;
+      const end = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      if (box.top >= 60 && (box.top <= 200 || end)) still++;
+      else { still = 0; el.scrollIntoView({ block: "start" }); }
+    }, 200);
+    const inputs = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
+    inputs.forEach((e) => window.addEventListener(e, move, { once: true, passive: true }));
     window.addEventListener("hashchange", go);
-    return () => window.removeEventListener("hashchange", go);
+    // The same link clicked again (its section folded in between) changes no hash, so no event comes.
+    const again = (e: MouseEvent) => {
+      const a = (e.target as Element).closest?.('a[href^="#"]');
+      if (a && a.getAttribute("href") === location.hash) go();
+    };
+    document.addEventListener("click", again);
+    return () => { clearInterval(settle); inputs.forEach((e) => window.removeEventListener(e, move)); window.removeEventListener("hashchange", go); document.removeEventListener("click", again); };
   }, []);
   return null;
 }

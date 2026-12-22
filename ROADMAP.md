@@ -393,12 +393,13 @@ more widely than Simple readers need.
    radar** (drop sourcing and the meetings it was heard in). The numbers still link to their sources in Research. Keep the
    `seekLink` and `Source` behavior unchanged.
 2. **Topics page (`/topics`).**
-   - Make **Most active the default** (it is `by=area` today, `web/src/app/topics/page.tsx`); keep "By area" as the second option.
+   - Built 2026-12-22: always ranked by activity, area and board as filter menus, one card per row with last done / next / step bar,
+     weekly rank movement (docs/visual-language.md §10). "By area" is gone; the area filter replaces it.
    - Condense the intro text, the search bar and the area buttons into one tidy row; shorter description.
    - Same card in Simple, table in Research (already so).
 3. Check against [docs/visual-language.md](docs/visual-language.md); this is removal, not new icons.
 
-Open: should "More info" be a per-card fold or one page-level toggle?
+Settled 2026-12-22: folds in place, one control in three sizes (docs/visual-language.md §10). Next: use it on meeting pages.
 
 ---
 

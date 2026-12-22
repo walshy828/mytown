@@ -175,7 +175,8 @@ Home's Five cards and the topic page's decision path draw the same stages: `topi
 current round, each with the meeting items behind it), written by the roadmap pass (`worker/towndigest/ai/roadmap.py`,
 `topics export --roadmap DIR`, `town-writer`, validate, import; dossier imports keep it). Done / next is worked out at
 render time from today, the linked items and `next_deadline` (`roadmapPath` in `web/src/lib/decision-path.ts`), so the
-rail and "What happens next" agree. The topic page's rail links to `#stage-N` cards; Home's dots link there too. Topics
+rail and "What happens next" agree. The topic page condenses it (`components/path-now.tsx`: Last done, Next, After that, then
+"See all N steps", folded); Home's dots link to its `#stage-N` cards, which opens the fold. Topics
 without a roadmap fall back to `decisionPath` (steps read off meeting items). `by = 'human'` roadmaps are never overwritten.
 
 ## Freshness: links live, writing on a schedule
@@ -196,6 +197,14 @@ stores `story.latest`, `story.latest_at`, `next_deadline`). Rule links (`links.p
 0054, enrich step `links`, no AI): board → board referrals, addresses, warrant articles, case numbers; view `links` joins
 every edge (AI tags, agenda rule, schedule, rules). Board pages show "Works with", topic pages "Also in the record"
 (`web/src/lib/links.ts`).
+
+## Topics list and folding
+
+`/topics` is ranked by activity in both views (`?area=`, `?board=`, `?sort=soon`); cards and lines are `components/topic-row.tsx`,
+last done / next per topic comes from `lib/topic-cards.ts` (roadmap stage, else newest vote, else a posted agenda). Rank movement
+(`trail`, `moved`, `week` in `lib/priority.ts`) is recomputed with today's formula for each past week, not read from
+`topic_score_history`: the number of topics tracked changes, which moves saved ranks on its own. Sections fold with `Fold` / `FoldLine` /
+`More`: Simple starts folded, Research open (docs/visual-language.md §10). Use the same on new pages.
 
 ## Topic areas (grouping)
 

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { shortBoardName } from "@/lib/board-order";
 import { dayOf } from "@/lib/dates";
 import { BOARD_WEIGHT_NOTE, BOOST_LABEL, HALF_LIFE_DAYS, HEAT_LABEL, type Heat, INTEREST_MAX, INTEREST_MIN_READERS, TOP_N, type TopicScore } from "@/lib/priority";
 import { usd } from "@/lib/fmt";
@@ -86,6 +87,8 @@ export function ScoreHelp({ align = "left" }: { align?: "left" | "right" }) {
       <span className="mt-1 block"><strong>How recent:</strong> a mention counts half as much every {HALF_LIFE_DAYS} days.</span>
       <span className="mt-1 block">Topics tied to a <strong>Select Board goal</strong> get up to +50%, and topics with <strong>big dollars</strong> at stake up to +50% more.
         The top topic is 100; the rest are scaled to it.</span>
+      <span className="mt-1 block"><strong>Up or down this week:</strong> the places a topic moved since a week ago, using the same rules on what was on record then.
+        A topic also slips when others are discussed more.</span>
       <span className="mt-1 block"><strong>Documents</strong> (reports, plans) that discuss a topic count half as much as a meeting.</span>
       <span className="mt-1 block"><strong>Reader interest:</strong> once at least {INTEREST_MIN_READERS} people have read a topic&apos;s page in two weeks, it can earn
         up to +{INTEREST_MAX} points. Readers are counted anonymously (a random id, scrambled differently each day; no IP addresses),
@@ -102,7 +105,7 @@ export function Bodies({ t, max = 3 }: { t: TopicScore; max?: number }) {
   const rest = t.bodies.length - max;
   return (
     <span className="text-xs text-stone-500">
-      {t.bodies.slice(0, max).map((b) => b.name).join(" · ")}{rest > 0 ? ` +${rest} more` : ""}
+      {t.bodies.slice(0, max).map((b) => shortBoardName(b.name)).join(" · ")}{rest > 0 ? ` +${rest} more` : ""}
     </span>
   );
 }

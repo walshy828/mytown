@@ -4,10 +4,11 @@ import type { TopicScore } from "@/lib/priority";
 /** First clause of "who decides", without the parenthetical detail: "Town Meeting (…); Select Board (…)" → "Town Meeting, then Select Board". */
 export function shortDecider(s: string | null | undefined, max = 3) {
   if (!s) return null;
-  const parts = s.split(/;\s*/).map((p) => p.replace(/\s*\([^)]*\)/g, "").replace(/^(the|and)\s+/i, "").trim()).filter(Boolean);
+  // "Capital Improvement and Planning Committee" is one body, not two.
+  const parts = s.replace(/Improvement and Planning/g, "Improvement & Planning").split(/;\s*/).map((p) => p.replace(/\s*\([^)]*\)/g, "").replace(/^(the|and)\s+/i, "").trim()).filter(Boolean);
   // Keep pieces that read like a body's name ("Select Board", "Town Meeting"), not clauses.
   const uniq = [...new Set(parts.flatMap((p) => p.split(/,\s*(?:then\s+)?|\s+then\s+|\s+and\s+/))
-    .map((p) => p.trim().replace(/[.:]$/, "")).filter((p) => /^[A-Z]/.test(p) && p.length <= 40 && p.split(" ").length <= 6))];
+    .map((p) => p.trim().replace(/[.:]$/, "").replace(/\s+(recommends?|votes?|decides?|approves?|reviews?)$/, "")).filter((p) => /^[A-Z]/.test(p) && p.length <= 40 && p.split(" ").length <= 6))];
   return uniq.slice(0, max).join(" → ") || null;
 }
 

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ItemRow } from "@/lib/dashboard";
 import { CONSENSUS, itemRef, refHref, STANCE, type Story, type StoryIssue, type StoryShift, type StoryStance } from "@/lib/story";
 import { fmtDate } from "./ui";
+import { FoldLine } from "./fold";
 import { More } from "./more";
 import { BodyIcon, BodyName, Icon, Legend, StatusPill, VoteDots } from "./visual";
 
@@ -31,50 +32,60 @@ function Refs({ refs, max = 3 }: { refs: string[]; max?: number }) {
   );
 }
 
-/** "The latest": the story's newest developments, then any meeting since it was written, marked New. */
-export function StoryLatestList({ story, newer }: { story: Story; newer: ItemRow[] }) {
+/**
+ * "The latest": any meeting since the story was written (marked New), then the story's newest developments. Simple shows
+ * the newest one and folds the rest.
+ */
+export function StoryLatestList({ story, newer, research }: { story: Story; newer: ItemRow[]; research: boolean }) {
   const rows = [
     ...newer.map((r) => ({ date: r.meeting_date, body: r.board, text: r.item.title + (r.item.summary ? `: ${r.item.summary}` : ""),
       items: [itemRef(r)], fresh: true })),
     ...story.latest.map((l) => ({ ...l, fresh: false })),
   ];
+  const row = (e: (typeof rows)[number], i: number) => {
+    const href = refHref(e.items[0]);
+    const head = `${short(e.date)} · ${e.body}`;
+    return (
+      <li key={i} className="flex gap-3">
+        <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full border border-stone-200 bg-stone-50" aria-hidden><BodyIcon name={e.body} size={14} /></span>
+        <div className="min-w-0">
+          <p className="flex flex-wrap items-center gap-x-2 text-sm text-stone-500">
+            {href ? <Link href={href} className="font-medium text-stone-700 hover:underline">{head}</Link> : <span className="font-medium text-stone-700">{head}</span>}
+            {e.fresh && <span className="rounded-full bg-[var(--accent)]/25 px-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--brand-ink)]">New</span>}
+          </p>
+          <p className="leading-relaxed text-stone-800">{e.text}{research && <Refs refs={e.items} />}</p>
+        </div>
+      </li>
+    );
+  };
+  const first = research ? rows.length : 1;
   return (
     <>
-      <ul className="mt-3 space-y-3">
-        {rows.map((e, i) => (
-          <li key={i} className="flex gap-3">
-            <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full border border-stone-200 bg-stone-50" aria-hidden><BodyIcon name={e.body} size={14} /></span>
-            <div className="min-w-0">
-              <p className="flex flex-wrap items-center gap-x-2 text-sm text-stone-500">
-                <span className="font-medium text-stone-700">{short(e.date)} · {e.body}</span>
-                {e.fresh && <span className="rounded-full bg-[var(--accent)]/25 px-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--brand-ink)]">New</span>}
-              </p>
-              <p className="leading-relaxed text-stone-800">{e.text}<Refs refs={e.items} /></p>
-            </div>
-          </li>
-        ))}
-      </ul>
-      {newer.length > 0 && <p className="mt-4 text-xs text-stone-500">&ldquo;New&rdquo; marks meetings since this story was last written.</p>}
+      <ul className="mt-3 space-y-3">{rows.slice(0, first).map(row)}</ul>
+      <More count={rows.length - first} noun="" label={`Show ${rows.length - first} earlier update${rows.length - first === 1 ? "" : "s"}`}><ul className="space-y-3">{rows.slice(first).map(row)}</ul></More>
+      {research && newer.length > 0 && <p className="mt-4 text-xs text-stone-500">&ldquo;New&rdquo; marks meetings since this story was last written.</p>}
     </>
   );
 }
 
-/** What's driving it: the forces behind the change, under The latest. */
-export function StoryDrivers({ story }: { story: Story }) {
+/** What's driving it: the forces behind the change, one line each; the detail opens under it. */
+export function StoryDrivers({ story, research }: { story: Story; research: boolean }) {
   if (!story.drivers.length) return null;
   return (
-    <div className="mt-5 border-t border-stone-100 pt-4">
-      <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-stone-500"><Icon name="TrendingUp" size={14} />What&apos;s driving it</p>
-      <ul className="mt-2 space-y-1.5 text-sm">
+    <>
+      <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-stone-500"><Icon name="TrendingUp" size={14} />What&apos;s driving it</p>
+      <ul className="mt-3 space-y-1.5 text-sm">
         {story.drivers.map((d, i) => (
-          <li key={i}><span className="font-medium text-stone-900">{d.what}</span><span className="text-stone-600"> — {d.effect}</span><Refs refs={d.items} max={2} /></li>
+          <li key={i}><FoldLine open={research} line={<span className="font-medium text-stone-900">{d.what}</span>}>
+            <p className="text-stone-600">{d.effect}{research && <Refs refs={d.items} max={2} />}</p>
+          </FoldLine></li>
         ))}
       </ul>
-    </div>
+    </>
   );
 }
 
-function Shift({ s }: { s: StoryShift }) {
+function Shift({ s, research }: { s: StoryShift; research: boolean }) {
   return (
     <li className="text-sm">
       <span className="font-medium text-stone-900">{s.who}</span><span className="text-stone-500"> · {short(s.date)}</span>
@@ -83,7 +94,7 @@ function Shift({ s }: { s: StoryShift }) {
         <Icon name="ArrowRight" size={13} className="text-stone-400" />
         <span>{s.to}</span>
       </span>
-      {s.because && s.because !== "not stated" && <span className="block text-stone-600">Why: {s.because}<Refs refs={s.items} max={2} /></span>}
+      {s.because && s.because !== "not stated" && <span className="block text-stone-600">Why: {s.because}{research && <Refs refs={s.items} max={2} />}</span>}
     </li>
   );
 }
@@ -93,17 +104,9 @@ function IssueCard({ issue, shifts, research }: { issue: StoryIssue; shifts: Sto
   const per = (o: string, side: "for" | "against") => issue.points.filter((p) => p.option === o && p.side === side);
   const options = issue.options.filter((o) => issue.points.some((p) => p.option === o));
   const cap = research ? 8 : 2;
-  return (
-    <article className="rounded-2xl border border-stone-200 bg-white p-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 className="font-display text-lg font-semibold text-stone-900">{issue.question}</h3>
-      </div>
-      <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-stone-600">
-        {issue.status === "open" ? <StatusPill kind="active">Open</StatusPill> : <StatusPill kind="done">Settled</StatusPill>}
-        <StatusPill kind={c.kind} icon={issue.consensus === "split" ? "Scale" : issue.consensus === "broad" ? "Users" : undefined}>{c.word}</StatusPill>
-        {issue.decided_by.length > 0 && <span>Decides: {issue.decided_by.join(" → ")}</span>}
-      </p>
-      <p className="mt-2 text-sm text-stone-600">{issue.consensus_note}</p>
+  const hasDetail = options.length > 0 || !!issue.agreement || shifts.length > 0 || issue.still_open.length > 0;
+  const detail = (
+    <>
       {options.length > 0 && (
         <div className={`mt-4 grid gap-4 ${options.length > 1 ? "md:grid-cols-2" : ""}`}>
           {options.map((o) => (
@@ -115,7 +118,7 @@ function IssueCard({ issue, shifts, research }: { issue: StoryIssue; shifts: Sto
                     <span className="mt-0.5 inline-flex w-16 shrink-0 items-center gap-1 text-xs text-stone-500">
                       <Icon name={side === "for" ? "Check" : "X"} size={13} />{side === "for" ? "For" : "Against"}
                     </span>
-                    <span className="text-stone-800">{p.point} <span className="text-stone-500">({p.who})</span><Refs refs={p.items} max={2} /></span>
+                    <span className="text-stone-800">{p.point} <span className="text-stone-500">({p.who})</span>{research && <Refs refs={p.items} max={2} />}</span>
                   </li>
                 )))}
               </ul>
@@ -127,7 +130,7 @@ function IssueCard({ issue, shifts, research }: { issue: StoryIssue; shifts: Sto
       {shifts.length > 0 && (research || issue.status === "open") && (
         <div className="mt-4">
           <p className="flex items-center gap-1.5 text-sm font-medium text-stone-900"><Icon name="History" size={14} className="text-stone-500" />How positions moved</p>
-          <ul className="mt-1.5 space-y-2">{shifts.map((s, i) => <Shift key={i} s={s} />)}</ul>
+          <ul className="mt-1.5 space-y-2">{shifts.map((s, i) => <Shift key={i} s={s} research={research} />)}</ul>
         </div>
       )}
       {issue.still_open.length > 0 && (
@@ -135,6 +138,24 @@ function IssueCard({ issue, shifts, research }: { issue: StoryIssue; shifts: Sto
           <p className="flex items-center gap-1.5 font-medium text-stone-900"><Icon name="CircleHelp" size={14} className="text-stone-500" />Still open</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-5 text-stone-700">{issue.still_open.slice(0, research ? 4 : 2).map((q, i) => <li key={i}>{q}</li>)}</ul>
         </div>
+      )}
+    </>
+  );
+  return (
+    <article className="rounded-2xl border border-stone-200 bg-white p-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="font-display text-lg font-semibold text-stone-900">{issue.question}</h3>
+      </div>
+      <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-stone-600">
+        {issue.status === "open" ? <StatusPill kind="active">Open</StatusPill> : <StatusPill kind="done">Settled</StatusPill>}
+        <StatusPill kind={c.kind} icon={issue.consensus === "split" ? "Scale" : issue.consensus === "broad" ? "Users" : undefined}>{c.word}</StatusPill>
+        {issue.decided_by.length > 0 && <span>Decides: {issue.decided_by.join(" → ")}</span>}
+      </p>
+      <p className="mt-2 text-sm text-stone-600">{issue.consensus_note}</p>
+      {research ? detail : hasDetail && (
+        <FoldLine className="mt-2" line={<span className="text-sm font-medium text-[var(--brand)]">{options.length > 0 ? "The points for and against" : "More on this choice"}</span>}>
+          <div className="-ml-[21px]">{detail}</div>
+        </FoldLine>
       )}
     </article>
   );
@@ -156,7 +177,7 @@ export function StoryIssues({ story, research }: { story: Story; research: boole
       {loose.length > 0 && (
         <div className="rounded-2xl border border-stone-200 bg-white p-5">
           <p className="flex items-center gap-1.5 text-sm font-medium text-stone-900"><Icon name="History" size={14} className="text-stone-500" />How positions moved</p>
-          <ul className="mt-2 space-y-2">{loose.map((s, i) => <Shift key={i} s={s} />)}</ul>
+          <ul className="mt-2 space-y-2">{loose.map((s, i) => <Shift key={i} s={s} research={research} />)}</ul>
         </div>
       )}
     </div>
@@ -213,26 +234,28 @@ export function StanceGridView({ story, research }: { story: Story; research: bo
 /** How we got here, as chapters: the past told forwards, each with its milestones. */
 export function StoryChapters({ story, stageLabels, research }: { story: Story; stageLabels: string[]; research: boolean }) {
   return (
-    <ol className="space-y-4">
+    <ol className="divide-y divide-stone-100 rounded-2xl border border-stone-200 bg-white px-5">
       {story.chapters.map((c, i) => (
-        <li key={i} className="rounded-2xl border border-stone-200 bg-white p-5">
-          <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">
-            {i + 1} · {span(c.start)}{c.end.slice(0, 7) !== c.start.slice(0, 7) ? ` – ${span(c.end)}` : ""}
-          </p>
-          <h3 className="mt-1 font-display text-lg font-semibold text-stone-900">{c.title}</h3>
-          <p className="mt-1.5 leading-relaxed text-stone-700">{c.text}</p>
-          {c.milestones.length > 0 && (
-            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-              <span className="inline-flex items-center gap-1 text-stone-500"><Icon name="Milestone" size={14} />Milestones</span>
-              {c.milestones.map((m, j) => {
-                const href = refHref(m);
-                return href ? <Link key={m} href={href} className="text-[var(--brand)] hover:underline">Record {j + 1}</Link> : null;
-              })}
-            </p>
-          )}
-          {research && c.stages.length > 0 && stageLabels.length > 0 && (
-            <p className="mt-1 text-xs text-stone-500">Decision path: {c.stages.map((s) => stageLabels[s]).filter(Boolean).join(" · ")}</p>
-          )}
+        <li key={i} className="py-3">
+          <FoldLine open={research} line={
+            <span className="flex flex-wrap items-baseline gap-x-3">
+              <span className="font-display text-lg font-semibold text-stone-900">{c.title}</span>
+              <span className="text-sm text-stone-500">{span(c.start)}{c.end.slice(0, 7) !== c.start.slice(0, 7) ? ` – ${span(c.end)}` : ""}</span>
+            </span>}>
+            <p className="leading-relaxed text-stone-700">{c.text}</p>
+            {research && c.milestones.length > 0 && (
+              <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                <span className="inline-flex items-center gap-1 text-stone-500"><Icon name="Milestone" size={14} />Milestones</span>
+                {c.milestones.map((m, j) => {
+                  const href = refHref(m);
+                  return href ? <Link key={m} href={href} className="text-[var(--brand)] hover:underline">Record {j + 1}</Link> : null;
+                })}
+              </p>
+            )}
+            {research && c.stages.length > 0 && stageLabels.length > 0 && (
+              <p className="mt-1 text-xs text-stone-500">Decision path: {c.stages.map((s) => stageLabels[s]).filter(Boolean).join(" · ")}</p>
+            )}
+          </FoldLine>
         </li>
       ))}
     </ol>

@@ -25,7 +25,7 @@ export function WrittenNote({ what, date, since, noun = "meeting", href, classNa
   return (
     <p className={`flex flex-wrap items-center gap-x-1.5 text-xs text-stone-500 ${className}`}>
       <Icon name="PencilLine" size={12} className="shrink-0" />
-      <span>{what} was written {day(date)}.</span>
+      <span>{what} {/^These\b/.test(what) ? "were" : "was"} written {day(date)}.</span>
       {since > 0 ? (
         <span className="inline-flex items-center gap-1 font-medium text-[var(--status-active)]">
           <Icon name="Sparkles" size={12} />

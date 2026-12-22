@@ -93,6 +93,13 @@ export type TopicScore = {
   first_date: string | null;
   last_date: string | null;
   weekly: number[];       // mentions per week, oldest first, last 16 weeks
+  /** Rank at each of the last TRAIL_WEEKS weeks, oldest first, today last (null: nothing on record yet). See `trailOf`. */
+  trail: (number | null)[];
+  /** Places moved in the ranking since a week ago (+ = up); null when it wasn't on record then. */
+  moved: number | null;
+  /** This week's new evidence: meeting items by board, most first, and pages found in documents. */
+  week: { boards: { name: string; n: number }[]; documents: number };
+  boards_30d: number;     // boards that took it up in the last 30 days
   heat: Heat;
   trend: "rising" | "falling" | "flat" | "new";
   tax_level: "high" | "medium" | null;
@@ -120,6 +127,9 @@ export const usdKey = (m: { document_id: number | null; meeting_id: number | nul
 /** A topic's "biggest dollar figure" only counts evidence from the last ~13 months: older annual reports carry
  *  whole-section totals from years ago that say nothing about what is at stake now. Keep in step with worker rank.py. */
 export const FIGURE_MAX_AGE_DAYS = 400;
+
+/** How far back the rank trail goes. */
+export const TRAIL_WEEKS = 12;
 
 const DAY = 86_400_000;
 const today = () => new Date(new Date().toISOString().slice(0, 10) + "T12:00:00").getTime();
@@ -170,12 +180,18 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
     const weekly = Array(16).fill(0) as number[];
     let m30 = 0, mPrev = 0, biggest: number | null = null, tax: "high" | "medium" | null = null;
     const goals = new Set<string>();
+    const past = Array(TRAIL_WEEKS + 1).fill(0) as number[];   // activity as it stood k weeks ago
+    const week = new Map<string, number>(), boards30 = new Set<string>();
+    let weekDocs = 0;
     for (const m of ms) {
       const a = age(m.meeting_date);
       const bw = boardWeight(m.board, m.priority);
       const sw = m.source === "sweep" && m.relevance === "mention" ? 0.2 : SOURCE_WEIGHT[m.source] ?? 0.5;
       const w = (CATEGORY_WEIGHT[m.category] ?? 0.7) * (TAX_WEIGHT[m.tax_level ?? ""] ?? 1) * sw;
       activity += bw * w * Math.pow(0.5, a / HALF_LIFE_DAYS);
+      for (let k = 0; k <= TRAIL_WEEKS && k * 7 <= a; k++) past[k] += bw * w * Math.pow(0.5, (a - k * 7) / HALF_LIFE_DAYS);
+      if (a < 7) { if (m.source === "meeting_item") week.set(m.board, (week.get(m.board) ?? 0) + 1); else weekDocs += 1; }
+      if (a <= 30 && m.source === "meeting_item") boards30.add(m.board);
       if (m.source === "meeting_item") {
         const b = bodies.get(m.board) ?? { n: 0, weight: bw };
         b.n += 1; bodies.set(m.board, b);
@@ -198,7 +214,8 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
     const moneyUsd = headline && (headline.role === "total" || headline.role === "cost") ? headline.value : biggest;
     const money = moneyFactor(moneyUsd);
     const strategic = goals.size > 0;
-    const raw = activity * (1 + 0.5 * (strategic ? 1 : 0) + 0.5 * money);
+    const lift = 1 + 0.5 * (strategic ? 1 : 0) + 0.5 * money;
+    const raw = activity * lift;
     const dates = ms.map((m) => m.meeting_date).sort();
     const docs = new Set(ms.filter((m) => m.document_id).map((m) => m.document_id));
     const ev = evBy.get(t.topic_id);
@@ -216,7 +233,10 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
       mentions: ms.length, documents: docs.size, mentions_30d: m30, mentions_prev_30d: mPrev,
       meetings: new Set(ms.filter((m) => m.meeting_id).map((m) => m.meeting_id)).size,
       bodies: bodyList, top_body: bodyList[0]?.name ?? null,
-      first_date: first, last_date: last, weekly, heat: "quiet" as Heat,
+      first_date: first, last_date: last, weekly,
+      past: past.map((x) => x * lift), trail: [] as (number | null)[], moved: null as number | null, boards_30d: boards30.size,
+      week: { boards: [...week].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n), documents: weekDocs },
+      heat: "quiet" as Heat,
       trend: (firstAge <= 30 ? "new" : m30 > mPrev * 1.25 ? "rising" : m30 < mPrev * 0.75 ? "falling" : "flat") as TopicScore["trend"],
       tax_level: tax, area_id: t.area_id, also_area_ids: t.also_area_ids ?? [], parent_topic_id: t.parent_topic_id,
     };
@@ -233,8 +253,28 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
   const f = rows.findIndex((r) => r.featured && r.status !== "closed");
   if (f >= TOP_N) rows.splice(TOP_N - 1, 0, ...rows.splice(f, 1));
   rows.forEach((r, i) => { r.rank = i + 1; });
-  return rows;
+  setTrails(rows);
+  return rows.map(({ past: _past, ...r }) => r);
 });
+
+/**
+ * Where each topic ranked in past weeks: today's formula, run on what was on record by then, over the topics tracked
+ * now. The saved daily ranks (topic_score_history) can't be compared week to week for this: the number of topics
+ * tracked went from 54 to 125 in December 2026, which moves every rank without anything happening in town.
+ * An editor's points and reader interest are left out, so a move always means the record changed.
+ */
+function setTrails(rows: { status: string; past: number[]; trail: (number | null)[]; moved: number | null }[]) {
+  const open = rows.filter((r) => r.status !== "closed");
+  for (let k = TRAIL_WEEKS; k >= 0; k--) {
+    const order = open.filter((r) => r.past[k] > 0).sort((a, b) => b.past[k] - a.past[k]);
+    const at = new Map(order.map((r, i) => [r, i + 1]));
+    for (const r of open) r.trail.push(at.get(r) ?? null);
+  }
+  for (const r of open) {
+    const now = r.trail[TRAIL_WEEKS], was = r.trail[TRAIL_WEEKS - 1];
+    r.moved = now != null && was != null ? was - now : null;
+  }
+}
 
 /**
  * Rank history from the daily snapshots (topic_score_history, written by the worker's enrichment run):
@@ -247,13 +287,6 @@ export const getRankHistory = cache(async () => {
     [TOWN]);
   return { weekAgo: new Map(rows.map((r) => [r.topic_id, r.rank])), known: rows.length > 0 };
 });
-
-/** One topic's rank over time (newest last), for the Research view. */
-export async function getTopicRankHistory(topicId: string, days = 90) {
-  return q<{ day: string; rank: number; score: number }>(
-    `SELECT to_char(day,'YYYY-MM-DD') AS day, rank, score FROM topic_score_history
-      WHERE town_slug=$1 AND topic_id=$2 AND day >= current_date - $3::int ORDER BY day`, [TOWN, topicId, days]);
-}
 
 /** Ids a model made up that were merged into a topic: alias → topic. */
 export const getTopicAliases = cache(async () => {

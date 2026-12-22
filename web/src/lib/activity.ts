@@ -107,6 +107,12 @@ export function byBoard(list: Activity[], topicId: string, today: string, skipBo
 }
 
 /** A date n days from an ISO day. */
+/** "What's next" for a topic with no step of its own: the soonest posted agenda it is on. */
+export function agendaStep(activity: Activity[], today: string) {
+  const a = activity.filter((x) => x.kind === "agenda" && x.date >= today).sort((x, y) => x.date.localeCompare(y.date))[0];
+  return a ? { date: a.date, body: a.board, what: a.title ? `On the agenda: ${a.title}` : "On the agenda", past: false } : null;
+}
+
 export const shiftDay = (iso: string, days: number) => {
   const d = new Date(iso + "T12:00:00Z");
   d.setUTCDate(d.getUTCDate() + days);
