@@ -276,18 +276,6 @@ function setTrails(rows: { status: string; past: number[]; trail: (number | null
   }
 }
 
-/**
- * Rank history from the daily snapshots (topic_score_history, written by the worker's enrichment run):
- * each topic's rank a week ago, and whether it is new to the Five since then.
- */
-export const getRankHistory = cache(async () => {
-  const rows = await q<{ topic_id: string; rank: number }>(
-    `SELECT topic_id, rank FROM topic_score_history
-      WHERE town_slug=$1 AND day = (SELECT max(day) FROM topic_score_history WHERE town_slug=$1 AND day <= current_date - 7)`,
-    [TOWN]);
-  return { weekAgo: new Map(rows.map((r) => [r.topic_id, r.rank])), known: rows.length > 0 };
-});
-
 /** Ids a model made up that were merged into a topic: alias → topic. */
 export const getTopicAliases = cache(async () => {
   const rows = await q<{ alias_id: string; topic_id: string }>(

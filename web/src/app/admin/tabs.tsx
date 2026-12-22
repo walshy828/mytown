@@ -7,6 +7,7 @@ export const TABS = [
   { href: "/admin", label: "Overview", note: "What's running, what needs you" },
   { href: "/admin/pipeline", label: "Pipeline", note: "Every stage, what is waiting, who moves it on" },
   { href: "/admin/collection", label: "Collection", note: "Run now, custom runs, sources" },
+  { href: "/admin/youtube", label: "YouTube", note: "The transcript queue: what's next, pauses, what got stuck" },
   { href: "/admin/schedule", label: "Schedule", note: "When the timed jobs run, pause them, which instance runs them" },
   { href: "/admin/runs", label: "Run history", note: "Every run and what it found" },
   { href: "/admin/topics", label: "Topics", note: "Ranking, editor's priority, new topics, review queue" },

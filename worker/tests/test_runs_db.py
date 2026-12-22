@@ -65,7 +65,8 @@ def test_oversized_file_is_noted_once_not_retried(settings):
 
 def test_youtube_cooldown_is_shared_and_escalates(settings):  # noqa: F811
     town, yt = _town(), FakeYouTube()
-    yt.rate_limit_on = {"RGynYhVqyEE"}
+    bot = RuntimeError("Sign in to confirm you're not a bot.")
+    yt.fail = {"RGynYhVqyEE": bot}
     run_town(settings, town, sources=["youtube"], http=FakeHttp({}), today=TODAY, youtube=yt)
 
     class Counting(FakeYouTube):
@@ -81,13 +82,13 @@ def test_youtube_cooldown_is_shared_and_escalates(settings):  # noqa: F811
     assert [n["source"] for n in r["notices"]] == ["sam-youtube", "nmc-youtube"]
     assert all("rate-limiting" in n["error"] for n in r["notices"])
 
-    with db.connect(settings.database_url) as conn:            # the cool-down ends; YouTube says 429 again
+    with db.connect(settings.database_url) as conn:            # the cool-down ends; YouTube objects again
         cd = db.get_state(conn, town.slug, "_youtube", "rate_limited")
         cd["until"] = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
         db.set_state(conn, town.slug, "_youtube", "rate_limited", cd)
         conn.commit()
     r = run_town(settings, town, sources=["youtube"], http=FakeHttp({}), today=TODAY, youtube=yt)
-    assert "6 hours" in r["notices"][0]["error"]
+    assert "4 hours" in r["notices"][0]["error"]
 
 
 def test_youtube_listing_429_starts_cooldown(settings):  # noqa: F811

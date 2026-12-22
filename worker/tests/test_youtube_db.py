@@ -6,10 +6,13 @@ from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import pytest
 from test_collect_db import ROOT, FakeHttp, settings  # noqa: F401  (pytest fixture)
 
 from towndigest import db
+from towndigest import youtube_queue as yq
 from towndigest.adapters.youtube_channel import is_rate_limit, waiting
+from towndigest.boards import resolve_board, slugify
 from towndigest.config import load_town
 from towndigest.runner import run_town
 from towndigest.youtube import CaptionsRateLimited, ListedVideo, VideoDetails
@@ -33,13 +36,18 @@ class FakeYouTube:
         ]
         self.captioned = {"RGynYhVqyEE", "Ga1M-0Ym1Dc", "_ChYxpYu5e8", "KATF-_ujRos"}
         self.rate_limit_on: set[str] = set()
+        self.fail: dict[str, Exception] = {}
         self.detail_calls: list[str] = []
+        self.limits: list[int] = []
 
     def list_tab(self, channel_url, tab, limit):
+        self.limits.append(limit)
         return {"streams": self.streams, "videos": self.videos}[tab]
 
     def details(self, vid):
         self.detail_calls.append(vid)
+        if vid in self.fail:
+            raise self.fail[vid]
         # Governance Study streamed Nov 30 at 7pm Eastern = Dec 1 00:00 UTC
         ts = int(datetime(2026, 11, 30, 19, 0, tzinfo=ZoneInfo("America/New_York")).timestamp()) if vid == "Ga1M-0Ym1Dc" else None
         has = vid in self.captioned
@@ -57,7 +65,7 @@ def _town():
     town = load_town(ROOT / "towns" / "southborough-ma.yaml")
     for s in town.sources:
         if s.type == "youtube_channel":
-            s.options["seconds_between_videos"] = 0
+            s.model_extra["seconds_between_videos"] = 0      # `options` is a copy
     return town
 
 
@@ -105,34 +113,160 @@ def test_youtube_collect(settings):  # noqa: F811
         assert m["video_urls"] == ["https://www.youtube.com/watch?v=XhMoNcaxPzc"]
 
 
-def test_youtube_rate_limit_stops_run(settings):  # noqa: F811
+BOT = RuntimeError("Sign in to confirm you\u2019re not a bot.")
+
+
+def _run(settings, town, yt, drain=False, **kw):  # noqa: F811
+    kw.setdefault("today", date(2026, 12, 5))
+    return run_town(settings, town, trigger="queue" if drain else "cli", sources=["youtube"], http=FakeHttp({}),
+                    youtube=yt, drain=drain, **kw)
+
+
+def _end_pause(conn, town):
+    cd = db.get_state(conn, town.slug, *yq.COOLDOWN_KEY)
+    db.set_state(conn, town.slug, *yq.COOLDOWN_KEY, {**cd, "until": "2026-01-01T00:00:00+00:00"})
+    conn.commit()
+
+
+def test_one_refused_video_does_not_stop_the_rest(settings):  # noqa: F811
     town, yt = _town(), FakeYouTube()
     yt.rate_limit_on = {"RGynYhVqyEE"}
-    r = run_town(settings, town, sources=["youtube"], http=FakeHttp({}), today=date(2026, 12, 5), youtube=yt)
-    assert r["errors"] == [] and r["status"] == "ok"   # a rate limit is waited out: a notice, not an error
-    assert len(r["notices"]) == 1 and "429" in r["notices"][0]["error"] and "2 hours" in r["notices"][0]["error"]
-    assert yt.detail_calls == ["RGynYhVqyEE"]          # stopped after the 429
-
-
-def test_rate_limited_videos_stay_queued_and_drain_later(settings):  # noqa: F811
-    town, yt = _town(), FakeYouTube()
-    yt.rate_limit_on = {"RGynYhVqyEE"}                  # the first video listed
-    run_town(settings, town, sources=["youtube"], http=FakeHttp({}), today=date(2026, 12, 5), youtube=yt)
+    r = _run(settings, town, yt)
+    assert r["errors"] == [] and r["status"] == "ok"
+    assert r["counts"]["transcript:new"] == 3 and r["counts"]["youtube:captions_refused"] == 1
     with db.connect(settings.database_url) as conn:
-        assert {r["video_id"] for r in waiting(conn, town.slug)} >= {"RGynYhVqyEE", "Ga1M-0Ym1Dc", "_ChYxpYu5e8"}
-        conn.execute("DELETE FROM source_state WHERE town_slug=%s AND source_id='_youtube'", (town.slug,))
-        conn.commit()
+        assert yq.cooldown(conn, town.slug) is None
+        st = db.get_state(conn, town.slug, "youtube", "yt:RGynYhVqyEE")
+        assert st["status"] == "queued" and st["refusals"] == 1
+        assert "RGynYhVqyEE" not in {x["video_id"] for x in waiting(conn, town.slug)}      # set aside for a day
+        for _ in range(2):
+            assert not yq.captions_refused(conn, town.slug, "youtube", "RGynYhVqyEE", "x", "429")
+        assert db.get_state(conn, town.slug, "youtube", "yt:RGynYhVqyEE")["status"] == "failed"
 
-    yt.rate_limit_on = set()
+
+def test_two_refused_videos_in_a_row_pause(settings):  # noqa: F811
+    town, yt = _town(), FakeYouTube()
+    yt.rate_limit_on = {"RGynYhVqyEE", "Ga1M-0Ym1Dc"}
+    r = _run(settings, town, yt)
+    assert r["errors"] == [] and r["status"] == "ok"   # a rate limit is waited out: a notice, not an error
+    assert "2 hours" in r["notices"][-1]["error"]
+    assert yt.detail_calls == ["RGynYhVqyEE", "Ga1M-0Ym1Dc"]
+
+
+def test_pause_then_one_video_then_faster(settings):  # noqa: F811
+    town, yt = _town(), FakeYouTube()
+    yt.fail = {"RGynYhVqyEE": BOT}
+    _run(settings, town, yt)
+    assert yt.detail_calls == ["RGynYhVqyEE"]
+    _run(settings, town, yt, drain=True)
+    assert yt.detail_calls == ["RGynYhVqyEE"]           # paused: nothing asked
+    with db.connect(settings.database_url) as conn:
+        assert len(waiting(conn, town.slug)) == 5
+        _end_pause(conn, town)
+
+    yt.detail_calls.clear()
     yt.streams = yt.videos = []                         # a queue run never lists the channel
-    r = run_town(settings, town, trigger="queue", sources=["youtube"], http=FakeHttp({}), youtube=yt, drain=True,
-                 today=date(2027, 3, 1))                # long past the look-back window
+    _run(settings, town, yt, drain=True)
+    assert len(yt.detail_calls) == 1 and yt.detail_calls != ["RGynYhVqyEE"]     # one try, on another video
+    _run(settings, town, yt, drain=True)
+    assert len(yt.detail_calls) == 3                    # then two
+    yt.fail = {}
+    r = _run(settings, town, yt, drain=True, today=date(2027, 3, 1))            # long past the look-back window
     assert r["errors"] == []
-    assert r["counts"]["transcript:new"] == 4
     with db.connect(settings.database_url) as conn:
         assert not [x for x in waiting(conn, town.slug) if x["value"]["status"] == "queued"]
+        assert yq.batch_size(conn, town.slug) == 6
+        assert db.get_state(conn, town.slug, *yq.COOLDOWN_KEY)["strikes"] == 1
+        yq.clean_batch(conn, town.slug)
+        assert db.get_state(conn, town.slug, *yq.COOLDOWN_KEY)["strikes"] == 0
+        assert yq.start_cooldown(conn, town.slug, "x")["hours"] == 2
+        assert yq.start_cooldown(conn, town.slug, "x")["hours"] == 4
+
+
+def test_old_video_without_captions_is_settled_at_once(settings):  # noqa: F811
+    town, yt = _town(), FakeYouTube()
+    r = _run(settings, town, yt, today=date(2026, 12, 30))
+    assert r["counts"]["transcript:no_captions"] == 1   # Trails, Dec 3: 27 days on, first time asked
+
+
+def test_not_started_yet_is_not_an_error(settings):  # noqa: F811
+    town, yt = _town(), FakeYouTube()
+    yt.fail = {"RGynYhVqyEE": RuntimeError("This live event will begin in a few moments.")}
+    r = _run(settings, town, yt)
+    assert r["errors"] == []
+    with db.connect(settings.database_url) as conn:
+        assert db.get_state(conn, town.slug, "youtube", "yt:RGynYhVqyEE")["status"] == "pending"
+
+
+def test_deep_listing_only_queues_and_is_not_repeated(settings):  # noqa: F811
+    town, yt = _town(), FakeYouTube()
+    window = {"since": date(2026, 1, 1), "until": date(2026, 12, 5)}
+    r = _run(settings, town, yt, **window)
+    assert yt.detail_calls == [] and r["counts"]["youtube:deferred"] == 5
+    assert max(yt.limits) > 120
+    yt.limits.clear()
+    _run(settings, town, yt, **window)
+    assert set(yt.limits) == {60}
+    yt.limits.clear()
+    _run(settings, town, yt, since=date(2025, 1, 1), until=date(2026, 12, 5))
+    assert max(yt.limits) > 120                          # further back than before: listed again
+
+
+def test_status_and_edits(settings):  # noqa: F811
+    town, yt = _town(), FakeYouTube()
+    _run(settings, town, yt, since=date(2026, 1, 1), until=date(2026, 12, 5))
+    with db.connect(settings.database_url) as conn:
+        s = yq.status(conn, town)
+        json.dumps(s, default=str)
+        assert s["due"] == 5 and s["cooldown"] is None and s["batch"] == 6
+        last = s["queue"][-1]["video_id"]
+        yq.act(conn, town, {"action": "first", "source_id": "youtube", "video_id": last})
+        assert yq.status(conn, town)["queue"][0]["video_id"] == last
+        yq.act(conn, town, {"action": "skip", "source_id": "youtube", "video_id": last})
+        s = yq.status(conn, town)
+        assert s["due"] == 4 and s["stuck"][0]["status"] == "skipped"
+        yq.act(conn, town, {"action": "retry", "source_id": "youtube", "video_id": last})
+        assert yq.status(conn, town)["due"] == 5
+        with pytest.raises(ValueError):
+            yq.act(conn, town, {"action": "resume"})
+        yq.start_cooldown(conn, town.slug, "bot check")
+        yq.act(conn, town, {"action": "resume"})
+        s = yq.status(conn, town)
+        assert s["cooldown"] is None and s["batch"] == 1
+
+
+def test_only_one_process_asks_at_a_time(settings):  # noqa: F811
+    town = _town()
+    with db.connect(settings.database_url) as a, db.connect(settings.database_url) as b:
+        q = "SELECT pg_try_advisory_lock(hashtext(%s)) AS got"
+        with yq.one_at_a_time(a, town.slug):
+            assert not b.execute(q, (f"youtube:{town.slug}",)).fetchone()["got"]
+        a.commit()
+        assert b.execute(q, (f"youtube:{town.slug}",)).fetchone()["got"]
 
 
 def test_bot_check_counts_as_rate_limit():
     assert is_rate_limit(RuntimeError("Sign in to confirm you\u2019re not a bot."))
     assert not is_rate_limit(RuntimeError("Private video"))
+
+
+def test_video_title_board_variants():
+    town = _town()
+    index = {slugify(n): slug for slug, b in town.boards.items() for n in (slug, b.name, *b.aliases)}
+    for raw, want in [("Board of Trustees of the Affordable Housing Trust (AHT)", "affordable-housing-trust"),
+                      ("Capital Improvement & Planning Committee (CIPC)", "cipc"),
+                      ("Master Plan Implementation Committee (MPIC)", "master-plan-implementation-committee"),
+                      ("Select Board Meeting", "select-board")]:
+        assert resolve_board(index, raw) == want
+    assert resolve_board({slugify("Community Preservation Committee"): 1}, "Community Preservation Committee Pt 2") == 1
+
+
+def test_old_undated_videos_stay_out_of_a_window(settings):  # noqa: F811
+    town, yt = _town(), FakeYouTube()
+    old = int(datetime(2022, 3, 1, tzinfo=ZoneInfo("America/New_York")).timestamp())
+    yt.streams = [ListedVideo("OLDUNDATED1", "Select Board", 100, "was_live", old)]
+    yt.videos = []
+    run_town(settings, town, sources=["youtube"], http=FakeHttp({}), today=date(2026, 12, 5), youtube=yt)
+    assert yt.detail_calls == []
+    with db.connect(settings.database_url) as conn:
+        assert db.get_state(conn, town.slug, "youtube", "yt:OLDUNDATED1") is None

@@ -160,7 +160,7 @@ Not yet: a nightly step, and a cheaper refresh of `latest` alone.
   next decision date, residents who spoke), board / time / Votes-only filters and full-text search, and a Today card from
   the day's agendas and previews (no AI). `/decisions` is retired: `/calendar` has the meetings, dated decisions on their
   day and undated decisions; `/decisions?q=` goes to `/headlines?q=`. The meeting archive (`/meetings`) is under Reference.
-  Home shows the newest stories under the Five (`components/latest-headlines.tsx`: lead story + four, routine ones left out). Design and next steps: [docs/headlines-and-navigation-design.md](docs/headlines-and-navigation-design.md).
+  Home shows the newest four beside the Five (`components/latest-headlines.tsx`, routine ones left out). Design and next steps: [docs/headlines-and-navigation-design.md](docs/headlines-and-navigation-design.md).
 
 ## Town Meeting article by article
 
@@ -186,12 +186,12 @@ topic's quote is about it (`topics.initiative_usd`); `topics sync` re-reads stor
 
 ## Topic roadmaps (decision path)
 
-Home's Five cards and the topic page's decision path draw the same stages: `topics.data.roadmap` (3-7 stages of the
+Home's Five and the topic page's decision path read the same stages: `topics.data.roadmap` (3-7 stages of the
 current round, each with the meeting items behind it), written by the roadmap pass (`worker/towndigest/ai/roadmap.py`,
 `topics export --roadmap DIR`, `town-writer`, validate, import; dossier imports keep it). Done / next is worked out at
 render time from today, the linked items and `next_deadline` (`roadmapPath` in `web/src/lib/decision-path.ts`), so the
 rail and "What happens next" agree. The topic page condenses it (`components/path-now.tsx`: Last done, Next, After that, then
-"See all N steps", folded); Home's dots link to its `#stage-N` cards, which opens the fold. Topics
+"See all N steps", folded); a link to a `#stage-N` card opens the fold. Home and `/topics` show Last, Next and "Step 5 of 7" (`lib/topic-cards.ts`). Topics
 without a roadmap fall back to `decisionPath` (steps read off meeting items). `by = 'human'` roadmaps are never overwritten.
 
 ## Freshness: links live, writing on a schedule
@@ -212,6 +212,17 @@ stores `story.latest`, `story.latest_at`, `next_deadline`). Rule links (`links.p
 0054, enrich step `links`, no AI): board → board referrals, addresses, warrant articles, case numbers; view `links` joins
 every edge (AI tags, agenda rule, schedule, rules). Board pages show "Works with", topic pages "Also in the record"
 (`web/src/lib/links.ts`).
+
+## Home page
+
+Design: [docs/home-page-design.md](docs/home-page-design.md). `web/src/app/page.tsx`; no AI, everything is read from data other
+pages show. First screen on desktop: the Five as one list (`components/home-five.tsx`: Last / Next / step bar per topic), This week
+(`home-week.tsx`: seven day tiles, that day's meetings and steps due, then dates to watch) and Latest headlines. Phones stack them
+in that order with jump buttons on top. Below: "Get to know your town" (`learn-deck.tsx`), Under the radar, decisions and ways to
+help, "Look something up". A lesson is a function in `learn-deck.tsx` returning question, answer, picture and link from the
+page's own data (null when the data is missing); the open lesson and the word of the day (`GLOSSARY`) turn over daily by date.
+`PickOne` (`pick-one.tsx`) is the pick-one-see-it-in-place control. The `short:` CSS variant trims lines on short laptop screens:
+check 1440x900, 1280x720, 1024x768 and 375x812 after changing the first screen.
 
 ## Topics list and folding
 
@@ -581,8 +592,8 @@ else" and members over time (annual-report names by year + roster) are live/rule
   canceled (kept that way by `db.upsert_meeting`) unless it has a transcript. The Agenda Center asks for a notice's
   link again in case real minutes replace it. Stored ones: `python -m towndigest.notices [--apply]`.
 - Notices (`errors[].level = "notice"`) are things the worker handles on its own: a file over `max_pdf_mb` (noted once in
-  `source_state too_large:<key>`, not retried until the limit is raised) and the shared YouTube cool-down after a 429
-  (`source_state _youtube/rate_limited`: 2, 6, then 24 hours). They don't make a run partial or send an alert.
+  `source_state too_large:<key>`, not retried until the limit is raised) and the shared YouTube cool-down
+  (`source_state _youtube/rate_limited`; see "YouTube: queue and pacing"). They don't make a run partial or send an alert.
 - Zoom details (link, webinar ID, passcode) come from the `zoom` source (the town's Virtual Meetings page) and are stored on
   the meeting as `source_refs.zoom`; the meeting page and list show them for upcoming, non-canceled meetings.
 - Board rosters come from the `board_roster` source (the Select Board page): current members, chair and emails go in
@@ -617,11 +628,18 @@ Every new or changed page follows [docs/visual-language.md](docs/visual-language
 
 ## YouTube: queue and pacing
 
-A listing saves every video it finds (`source_state yt:<id>`, `queued`), takes `max_videos_per_run` (8) and leaves the rest
-to the queue: the scheduler runs a `queue` run every 20 minutes (`scheduler.drain_youtube`; 6 videos of one channel, board
-priority then newest, no listing, gaps of 30 s varied), only on the system of record, never beside another run, and not
-during a cool-down (429 or "not a bot": 2, 6, 24 h). So a backfill is one custom run; the queue finishes it. No cookies or
-proxies. Don't raise the pace without a week of runs with no cool-down.
+A listing saves every video it finds (`source_state yt:<id>`, `queued`); the scheduler's `queue` run takes up to 6 every 20
+minutes, only on the system of record and not during a pause. `worker/towndigest/youtube_queue.py` holds the order, pause and
+pace (no network); `adapters/youtube_channel.py` asks. Every answer is a row in `youtube_log` (migration 0060). **Admin →
+YouTube** (`/admin/youtube`, worker GET/POST `/youtube`) shows and changes all of it.
+
+- Pause: a bot check, or a caption 429 on two different videos in a row: 2, 4, 8, 12 h. The next batch is one video (never
+  the one that tripped it first), doubling per clean batch; a full clean batch clears the count. A 429 on one video sets only
+  that video aside for a day (some always answer 429).
+- A deep listing (over 120 per tab) only fills the queue, and its dates aren't listed deep again for 7 days: both bot checks on
+  2026-12-22 came right after listings of 700-1,400 videos. One process asks at a time (Postgres advisory lock).
+- `mac-transcribe` audio downloads and a second copy of the site share the network's allowance.
+- No cookies, proxies or PO tokens. Don't raise the pace without a week of runs with no pause.
 
 ## Working notes
 

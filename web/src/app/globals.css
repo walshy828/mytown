@@ -19,6 +19,10 @@
   --heat-quiet: var(--status-quiet);
 }
 
+/* `short:` a wide but short screen (most laptops, once the browser's own bars are counted). Home trims a line here and
+   there so the Five, this week and the headlines still share the first screen. */
+@custom-variant short (@media (min-width: 64rem) and (max-height: 820px));
+
 @theme {
   /* Headings: a book serif that every platform has, so nothing is downloaded. */
   --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;

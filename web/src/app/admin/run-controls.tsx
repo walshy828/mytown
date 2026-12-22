@@ -145,10 +145,10 @@ export function CustomRunForm({ sources, busy }: { sources: SourceInfo[]; busy: 
         {dated > 0 && days > 120 && (
           <p className="text-amber-800">
             Long ranges are slow: every meeting in range is one or more requests at the town site&apos;s 3-second pace, and each
-            YouTube channel reads at most 20–40 videos a run (the rest wait for the next run).
+            long YouTube window only fills the queue; the videos are fetched over the next hours (Admin → YouTube).
           </p>
         )}
-        {yt > 0 && <p>If YouTube answers 429 (too many requests), all YouTube sources pause for a few hours on their own.</p>}
+        {yt > 0 && <p>If YouTube asks us to slow down, all YouTube sources pause for a few hours on their own.</p>}
         <p>Runs in the worker beside the document catalog; one collection run at a time. You can stop it from the progress panel.</p>
       </div>
 

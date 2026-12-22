@@ -382,6 +382,14 @@ For a backup of everything (database + data folder) see "Backup, restore and mov
 ## Backfilling YouTube transcripts
 
 Run one custom run over the dates (Admin → Collection, or `towndigest run --town X --sources youtube --since ... --until ...`).
-It lists the channel, takes a few videos and queues the rest; the worker fetches them over the following hours (Admin →
-Overview shows how many are waiting; Pause in Admin → Schedule stops it). If YouTube refuses, the pause is automatic.
-A video that fails three times is left out (`source_state` status `failed`).
+It lists the channel and fills the queue; the worker fetches the videos over the following hours, up to 6 every 20 minutes.
+**Admin → YouTube** shows what is next, what YouTube answered, any pause and why, and the videos that got stuck (Try again /
+Skip / Move to front). Pause in Admin → Schedule stops it. Asking for the same dates again within a week doesn't list the
+channel again.
+
+- **YouTube paused us** (bot check, or captions refused on two videos in a row): nothing to do. It waits 2 hours (then 4, 8,
+  12), tries one video, and doubles each clean batch back to 6. "End the pause now" tries one video early.
+- **One video's captions refused (429)**: that video waits a day; the rest go on. After three days it is left out.
+- **No captions**: a meeting older than 10 days that YouTube made no captions for is settled the first time it is asked.
+- **Don't add to the load during a backfill**: `mac-transcribe` downloads a meeting's whole audio from the same network, and a
+  second copy of the site with its schedules on has its own queue. YouTube counts all of it together.

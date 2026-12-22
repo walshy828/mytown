@@ -77,25 +77,30 @@ export async function getStoryBoards() {
 }
 
 export type TodayMeeting = {
-  id: number; board: string; board_slug: string; priority: number; zoom_time: string | null; zoom_url: string | null;
+  id: number; meeting_date: string; status: string; board: string; board_slug: string; priority: number; zoom_time: string | null; zoom_url: string | null;
   preview: Pick<MeetingPreview, "headline" | "start_time" | "location"> & { items: Pick<PrepItem, "title" | "kind" | "public_input">[] } | null;
   has_agenda: boolean;
+  /** What happened, once the meeting is summarized. */
+  news: string | null;
 };
 
-/** Meetings on one day (the Today card), with the preview's one-line "what it's about" and its votes and hearings. */
-export async function getDayMeetings(date: string) {
+/** Meetings on one day (the Today card), or from `date` to `until` (Home's week), with the preview's one-line "what
+ *  it's about" and its votes and hearings. */
+export async function getDayMeetings(date: string, until: string = date) {
   return q<TodayMeeting>(
-    `SELECT m.id, b.name AS board, b.slug AS board_slug, b.priority,
+    `SELECT m.id, to_char(m.meeting_date,'YYYY-MM-DD') AS meeting_date, m.status, b.name AS board, b.slug AS board_slug, b.priority,
             m.source_refs->'zoom'->>'time' AS zoom_time, m.source_refs->'zoom'->>'url' AS zoom_url,
             CASE WHEN p.meeting_id IS NULL THEN NULL ELSE jsonb_build_object(
               'headline', p.preview->'headline', 'start_time', p.preview->'start_time', 'location', p.preview->'location',
               'items', coalesce((SELECT jsonb_agg(jsonb_build_object('title', i->'title', 'kind', i->'kind', 'public_input', i->'public_input'))
                                    FROM jsonb_array_elements(p.preview->'items') i), '[]'::jsonb)) END AS preview,
-            EXISTS (SELECT 1 FROM documents d WHERE d.meeting_id = m.id AND d.kind = 'agenda') AS has_agenda
+            EXISTS (SELECT 1 FROM documents d WHERE d.meeting_id = m.id AND d.kind = 'agenda') AS has_agenda,
+            coalesce(s.summary->>'news_headline', s.summary->>'headline') AS news
        FROM meetings m JOIN boards b ON b.id = m.board_id LEFT JOIN meeting_previews p ON p.meeting_id = m.id
-      WHERE m.town_slug = $1 AND m.meeting_date = $2::date AND m.status <> 'canceled'
-      ORDER BY b.priority, b.name`,
-    [TOWN, date],
+       LEFT JOIN meeting_summaries s ON s.meeting_id = m.id
+      WHERE m.town_slug = $1 AND m.meeting_date BETWEEN $2::date AND $3::date AND m.status <> 'canceled'
+      ORDER BY m.meeting_date, b.priority, b.name`,
+    [TOWN, date, until],
   );
 }
 

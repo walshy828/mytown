@@ -41,12 +41,13 @@ async function Overview() {
   }
   for (const h of holds) {
     items.push(h.kind === "youtube_cooldown"
-      ? { tone: "amber", title: `YouTube is cooling down until ${fmtWhen(h.until)}`, body: explain("429")?.todo }
+      ? { tone: "amber", title: `YouTube is cooling down until ${fmtWhen(h.until)}`, body: explain("429")?.todo, href: "/admin/youtube", link: "See the queue" }
       : { tone: "amber", title: `${labelFor(sources, h.source_id)} is paused until ${fmtWhen(h.until)}`, body: h.reason });
   }
   if (queued > 0) {
     items.push({ tone: "stone", title: `${queued.toLocaleString()} YouTube video${queued > 1 ? "s" : ""} waiting to be fetched`,
-                 body: "The worker takes a few every 20 minutes, the most important boards first. Nothing to do." });
+                 body: "The worker takes a few every 20 minutes, the most important boards first. Nothing to do.",
+                 href: "/admin/youtube", link: "See the queue" });
   }
   if (tooLarge.length) {
     items.push({ tone: "amber", title: `${tooLarge.length} file${tooLarge.length > 1 ? "s are" : " is"} too large to download`,

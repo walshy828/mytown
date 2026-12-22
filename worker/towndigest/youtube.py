@@ -21,6 +21,7 @@ class ListedVideo:
     title: str
     duration: int | None
     live_status: str | None
+    timestamp: int | None = None    # roughly when it was uploaded ("2 years ago"), from the listing
 
 
 @dataclass
@@ -34,6 +35,27 @@ class VideoDetails:
     caption_kind: str | None         # manual | auto
     caption_url: str | None          # json3 URL
     embeddable: bool | None = None   # False = YouTube won't play it on other sites
+    captions_withheld: bool = False  # it has captions, but YouTube won't give them to this kind of client
+
+
+class _Notes:
+    """yt-dlp's messages for the video being read. It only says in a debug line that it dropped caption tracks YouTube
+    won't hand out, which otherwise looks the same as a video with no captions."""
+
+    def __init__(self):
+        self.lines: list[str] = []
+
+    def debug(self, msg):
+        if "PO Token" in msg:
+            self.lines.append(msg)
+
+    def info(self, msg):
+        pass
+
+    def warning(self, msg):
+        log.debug("yt-dlp: %s", msg)
+
+    error = warning      # raised as an exception too
 
 
 def choose_caption(info: dict) -> tuple[str | None, str | None, str | None]:
@@ -60,8 +82,11 @@ class YtDlpClient:
         import yt_dlp
 
         self._yt_dlp = yt_dlp
-        self._ydl = yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True, "skip_download": True, "noprogress": True,
-                                      "sleep_interval_requests": 1})
+        self._notes = _Notes()
+        # Captions only: the stream manifests are extra requests per video for formats we never download.
+        self._ydl = yt_dlp.YoutubeDL({"quiet": True, "verbose": True, "logger": self._notes, "skip_download": True,
+                                      "noprogress": True, "sleep_interval_requests": 1,
+                                      "extractor_args": {"youtube": {"skip": ["hls", "dash", "translated_subs"]}}})
 
     def close(self):
         self._ydl.close()
@@ -69,17 +94,20 @@ class YtDlpClient:
     def list_tab(self, channel_url: str, tab: str, limit: int) -> list[ListedVideo]:
         with self._yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True, "extract_flat": "in_playlist",
                                      "playlist_items": f"1:{limit}", "skip_download": True,
-                                     "sleep_interval_requests": 1}) as y:
+                                     "sleep_interval_requests": 1,
+                                     "extractor_args": {"youtubetab": {"approximate_date": [""]}}}) as y:
             info = y.extract_info(f"{channel_url.rstrip('/')}/{tab}", download=False)
-        return [ListedVideo(e["id"], e.get("title") or "", e.get("duration"), e.get("live_status"))
+        return [ListedVideo(e["id"], e.get("title") or "", e.get("duration"), e.get("live_status"),
+                            e.get("timestamp"))
                 for e in (info.get("entries") or []) if e.get("id")]
 
     def details(self, video_id: str) -> VideoDetails:
+        self._notes.lines.clear()
         info = self._ydl.extract_info(f"https://www.youtube.com/watch?v={video_id}", download=False, process=False)
         lang, kind, url = choose_caption(info)
         return VideoDetails(video_id, info.get("title") or "", info.get("duration"), info.get("upload_date"),
                             info.get("release_timestamp") or info.get("timestamp"), lang, kind, url,
-                            info.get("playable_in_embed"))
+                            info.get("playable_in_embed"), url is None and bool(self._notes.lines))
 
     def caption_json3(self, url: str) -> dict:
         try:

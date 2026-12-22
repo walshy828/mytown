@@ -10,6 +10,9 @@
   GET  /schedules?town=<slug>          -> the timed jobs (collect, enrich, digest), this instance and next times
   POST /schedules?town=<slug>          body: the whole settings object (towndigest.schedules) -> the saved status
        (both need x-api-token)
+  GET  /youtube?town=<slug>            -> the YouTube queue, pause, pace and recent answers (towndigest.youtube_queue)
+  POST /youtube?town=<slug>            body {"action": "first"|"retry"|"skip", "source_id", "video_id"} or {"action": "resume"}
+       (both need x-api-token)
   POST /enrich?town=<slug>&steps=summaries,match,judge,rank[&topic=<id>]   start an enrichment run (default: nightly steps)
   POST /ai?town=<slug>&task=summarize|digest
   POST /catalog?town=<slug>&list=<IDs to list>&read=<files to read>   run the document catalog source alone
@@ -73,6 +76,8 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
                 return self._page_image(u)
             if u.path == "/schedules":
                 return self._schedules(u, None)
+            if u.path == "/youtube":
+                return self._youtube(u, None)
             if u.path in ("/transcribe/candidates", "/transcribe/job"):
                 return self._transcribe_get(u)
             if u.path in ("/transcribe/outputs", "/transcribe/output"):
@@ -106,6 +111,25 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
             out["scheduler"] = scheduler is not None
             return self._json(200, out)
 
+        def _youtube(self, u, body: bytes | None):
+            """The YouTube queue (GET), or an editor's change to it (POST): towndigest.youtube_queue."""
+            from . import db, youtube_queue
+
+            token = self.headers.get("x-api-token", "")
+            if not settings.worker_api_token or not hmac.compare_digest(token, settings.worker_api_token):
+                return self._json(401, {"error": "bad or missing x-api-token"})
+            town = towns.get({k: v[0] for k, v in parse_qs(u.query).items()}.get("town", ""))
+            if town is None:
+                return self._json(400, {"error": f"unknown town; one of {list(towns)}"})
+            with db.connect(settings.database_url) as conn:
+                if body is not None:
+                    try:
+                        return self._json(200, youtube_queue.act(conn, town, json.loads(body)))
+                    except ValueError as e:
+                        return self._json(400, {"error": str(e)})
+                out = youtube_queue.status(conn, town)
+            return self._json(200, {**out, "scheduler": scheduler is not None})
+
         def _page_image(self, u):
             from . import db, page_images
 
@@ -131,11 +155,11 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
 
         def do_POST(self):
             u = urlsplit(self.path)
-            if u.path == "/schedules":
+            if u.path in ("/schedules", "/youtube"):
                 size = int(self.headers.get("content-length") or 0)
                 if not 0 < size <= 100_000:
                     return self._json(400, {"error": "send a JSON body"})
-                return self._schedules(u, self.rfile.read(size))
+                return (self._schedules if u.path == "/schedules" else self._youtube)(u, self.rfile.read(size))
             if u.path not in ("/run", "/run/stop", "/ai", "/upload", "/catalog", "/catalog/stop", "/topics", "/enrich",
                               "/transcribe/import"):
                 return self._json(404, {"error": "not found"})

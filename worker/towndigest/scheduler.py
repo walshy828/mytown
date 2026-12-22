@@ -19,7 +19,6 @@ from .runner import AlreadyRunning, run_town
 log = logging.getLogger(__name__)
 
 TICK = 30
-QUEUE_EVERY_MIN = 20      # between YouTube queue runs: about 18 videos an hour, well under what gets refused
 
 
 class Scheduler:
@@ -87,20 +86,21 @@ class Scheduler:
         return started
 
     def drain_youtube(self) -> list[str]:
-        """Start a queue run for each town with videos waiting, unless YouTube is cooling down, something else is
-        running, or the last one started under QUEUE_EVERY_MIN ago. Returns the towns started."""
-        from .adapters.youtube_channel import cooldown, rank_waiting, waiting
+        """Start a queue run for each town with videos waiting, unless YouTube is cooling down, a run that asks YouTube is
+        going, or the last one started under QUEUE_EVERY_MIN ago. Returns the towns started."""
+        from .youtube_queue import QUEUE_EVERY_MIN, cooldown, rank_waiting, waiting
 
         started = []
         with db.connect(self.settings.database_url) as conn:
             for t in self.towns.values():
                 if not schedules.active_here(schedules.load(conn, t))[0] or cooldown(conn, t.slug):
                     continue
+                channels = [s.id for s in t.sources if s.type == "youtube_channel"]
                 busy = conn.execute(
                     """SELECT 1 FROM runs WHERE town_slug=%s AND (
-                         (status='running' AND started_at > now() - interval '3 hours')
+                         (status='running' AND sources && %s::text[] AND started_at > now() - interval '3 hours')
                          OR (trigger='queue' AND started_at > now() - make_interval(mins => %s))) LIMIT 1""",
-                    (t.slug, QUEUE_EVERY_MIN)).fetchone()
+                    (t.slug, channels, QUEUE_EVERY_MIN)).fetchone()
                 if busy:
                     continue
                 rows = rank_waiting(conn, t, waiting(conn, t.slug))

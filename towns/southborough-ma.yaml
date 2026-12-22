@@ -82,7 +82,7 @@ sources:
     channel_url: https://www.youtube.com/channel/UCs0DhUSnY9VXN3gfsNEhvuw
     tabs: [streams, videos]
     title_date_regex: '(\d{1,2})/(\d{1,2})/(\d{2,4})'
-    skip_title_regex: '^test\b'           # "Test", "Test Webinar" livestream checks
+    skip_title_regex: '^(view )?test\b'           # "Test", "Test Webinar" livestream checks
     lookback_days: 45              # some uploads land weeks after the meeting
     caption_retry_days: 10         # captions can appear days after a livestream
     seconds_between_videos: 30     # varied ±; YouTube refuses rapid caption fetches
@@ -391,7 +391,8 @@ boards:
   zba: {name: "Zoning Board of Appeals", aliases: ["ZBA"], priority: 2}
   esbc: {name: "Elementary School Building Committee", aliases: ["ESBC"], priority: 2}
   board-of-health: {name: "Board of Health", priority: 2}
-  affordable-housing-trust: {name: "Affordable Housing Trust", aliases: ["Affordable Housing Trust (AHT)", "AHT"], priority: 2}
+  affordable-housing-trust: {name: "Affordable Housing Trust", aliases: ["Affordable Housing Trust (AHT)", "AHT", "Board of Trustees of the Affordable Housing Trust"], priority: 2}
+  master-plan-implementation-committee: {name: "Master Plan Implementation Committee", aliases: ["MPIC"], priority: 3}
   governance-study: {name: "Governance Study", aliases: ["Governance Study Committee"], priority: 2}
 
 explainer_pack: massachusetts

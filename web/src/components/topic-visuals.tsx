@@ -1,8 +1,4 @@
-import Link from "next/link";
-import { stepDate, type Step } from "@/lib/decision-path";
-import { fmtDate, usd } from "./ui";
-import { Help } from "./help";
-import { BodyIcon, BodyName, Icon } from "./visual";
+import { BodyIcon } from "./visual";
 
 /**
  * Small pictures for a topic page (docs/visual-language.md: amounts as shapes with the number beside them, identity in
@@ -148,81 +144,5 @@ export function AmountBars({ items }: { items: { label: string; value: string; r
         ))}
       </div>
     </figure>
-  );
-}
-
-/**
- * Where a topic is on its way to a decision, as a rail of dots (Home's Five cards): votes already taken (check), the
- * step that comes next (filled, ringed) and the ones after it (hollow), each with its board's icon. The words are
- * written under the rail, so the picture only helps you scan. With a roadmap (steps carry `anchor`) every stage is
- * shown, the same rail as the topic page's, and each dot's card links to that stage there.
- */
-export function MiniPath({ steps, max = 5, topicId, className = "" }: { steps: Step[]; max?: number; topicId?: string; className?: string }) {
-  if (!steps.length) return null;
-  const roadmap = steps.some((s) => s.anchor);
-  const doneN = steps.filter((s) => s.done).length;
-  const nowAt = steps.findIndex((s) => !s.done);
-  // A roadmap is short and shown whole. Otherwise keep the latest done step and what's ahead; older votes fold into "+N".
-  const from = roadmap ? 0 : Math.max(0, Math.min(doneN - 1, nowAt < 0 ? steps.length - 1 : nowAt - 1));
-  const shown = steps.slice(from, from + (roadmap ? 8 : max)), hidden = steps.length - from - shown.length;
-  const now = nowAt >= 0 ? steps[nowAt] : null;
-  const name = (s: Step) => s.label ?? s.who ?? "step";
-  const label = (s: Step) => `${s.done ? "Done" : s === now ? "Next" : "Later"}: ${name(s)}${s.date ? `, ${stepDate(s)}` : ""}. ${s.what}`;
-  return (
-    <div className={className}>
-      <ol className="flex items-center" aria-label={roadmap ? "Roadmap" : "Decision path"}>
-        {from > 0 && <li className="mr-1.5 text-[11px] text-stone-500" title={`${from} earlier step${from === 1 ? "" : "s"}`}>+{from}</li>}
-        {shown.map((s, i) => {
-          const isNow = s === now;
-          const look = s.done ? "border-[var(--status-done)] bg-white text-[var(--status-done)]"
-            : isNow ? "border-[var(--brand)] bg-[var(--brand)] text-white ring-2 ring-[var(--accent)] ring-offset-1"
-            : "border-dashed border-stone-300 bg-white text-stone-500";
-          return (
-            <li key={i} className="flex items-center">
-              {i > 0 && <span aria-hidden className={`h-px w-4 sm:w-6 ${s.done ? "bg-[var(--status-done)]" : "bg-stone-300"}`} />}
-              <Help label={label(s)} trigger={
-                <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full border ${look}`}>
-                  {s.done ? <Icon name="Check" size={13} /> : <BodyIcon name={s.who} size={13} className="" />}
-                </span>
-              }>
-                <span className="block text-[11px] font-semibold uppercase tracking-wide text-stone-500">
-                  {roadmap ? `Step ${from + i + 1} of ${steps.length} · ` : ""}{s.done ? "Done" : isNow ? "Next step" : "Later"}{s.date ? ` · ${stepDate(s, true)}` : " · no date yet"}
-                </span>
-                {s.label && <span className="mt-0.5 block font-semibold text-stone-900">{s.label}</span>}
-                {s.who && <span className={`mt-0.5 block ${s.label ? "text-stone-600" : "font-semibold text-stone-900"}`}><BodyName name={s.who} /></span>}
-                <span className="mt-1 block text-stone-700">{s.what}</span>
-                {s.anchor && topicId && (
-                  <a href={`/topics/${encodeURIComponent(topicId)}#${s.anchor}`} className="mt-1.5 inline-block font-medium text-[var(--brand)] hover:underline">
-                    See this step on the topic page →
-                  </a>
-                )}
-              </Help>
-            </li>
-          );
-        })}
-        {hidden > 0 && <li className="ml-1.5 text-[11px] text-stone-500" title={`${hidden} more step${hidden === 1 ? "" : "s"} after these`}>+{hidden}</li>}
-      </ol>
-      <p className="mt-1 text-xs text-stone-600">
-        {now ? <><span className="font-medium text-stone-800">Next: </span>{name(now)}{now.date ? `, ${stepDate(now)}` : ""}
-          {roadmap && <span className="text-stone-500"> · step {steps.indexOf(now) + 1} of {steps.length}</span>}</>
-          : <span>{doneN} step{doneN === 1 ? "" : "s"} done, none scheduled</span>}
-      </p>
-    </div>
-  );
-}
-
-/** Money at stake: a `$` glyph, a bar sized by the topic's money weight (0–1 against the other topics), the amount. */
-export function MoneyBar({ usd: amount, weight, href, className = "" }: { usd: number; weight: number; /** Where the figure is printed. */ href?: string | null; className?: string }) {
-  return (
-    <div className={`flex items-center gap-2 ${className}`}>
-      <Icon name="Banknote" size={16} className="shrink-0 text-stone-500" />
-      <span className="h-2 flex-1 rounded-full bg-stone-100" aria-hidden>
-        <span className="block h-full rounded-full bg-[var(--brand-ink)]" style={{ width: `${Math.max(6, Math.min(100, Math.round(weight * 100)))}%` }} />
-      </span>
-      {href
-        ? <Link href={href} title="See where this figure is printed" aria-label={`${usd(amount)}: see where this figure is printed`}
-            className="relative z-10 font-display text-sm font-semibold tabular-nums text-stone-900 underline decoration-stone-400 decoration-dotted underline-offset-4 hover:text-[var(--brand)] hover:decoration-solid">{usd(amount)}</Link>
-        : <span className="font-display text-sm font-semibold tabular-nums text-stone-900">{usd(amount)}</span>}
-    </div>
   );
 }

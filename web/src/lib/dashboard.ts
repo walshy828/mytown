@@ -268,18 +268,6 @@ export async function getProposedFiscal() {
   return by;
 }
 
-export async function getCounts() {
-  const [r] = await q<{ meetings_30d: number; summaries: number; transcripts: number; open_seats: number | null; boards_with_vacancies: number | null }>(
-    `SELECT (SELECT count(*)::int FROM meetings WHERE town_slug=$1 AND status='held' AND meeting_date >= current_date - 30) AS meetings_30d,
-            (SELECT count(*)::int FROM meeting_summaries WHERE town_slug=$1) AS summaries,
-            (SELECT count(*)::int FROM documents WHERE town_slug=$1 AND kind='transcript') AS transcripts,
-            (SELECT total_open FROM vacancy_snapshots WHERE town_slug=$1 ORDER BY captured_at DESC LIMIT 1) AS open_seats,
-            (SELECT count(*)::int FROM vacancies WHERE snapshot_id=(SELECT id FROM vacancy_snapshots WHERE town_slug=$1 ORDER BY captured_at DESC LIMIT 1)) AS boards_with_vacancies`,
-    [TOWN],
-  );
-  return r;
-}
-
 export type { Decision, TaxImpact };
 
 // ---------------- school line items ----------------

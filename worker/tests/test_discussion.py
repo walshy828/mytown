@@ -77,3 +77,18 @@ def test_long_slice_keeps_start_and_end(monkeypatch):
     out = d.slice_text(body, [(0, 3600)], set())
     assert out.startswith("[0:00:00] Point 0") and "Point 59" in out and "left out for length" in out
     assert len(out) <= 2100
+
+
+def test_hidden_name_is_matched_in_the_text_only_by_whole_word():
+    src = {"slice": "[0:01:00] What about the timing?", "segments": [(0, 120)]}
+
+    def notes(point):
+        return d.ItemNotes.model_validate({
+            "item": 0, "consensus": "unclear", "consensus_note": "Nobody answered.",
+            "positions": [{"who": "a member", "who_kind": "member", "on": "timing", "stance": "question", "point": point,
+                           "quote": "what about the timing", "time": "0:01:00"}],
+            "reasons": [], "changes": [], "public": None, "still_open": []})
+
+    assert d.check_item(notes("Asked about the timing."), src, ["Tim"]) == []      # not the "time" key, not "timing"
+    for point in ("Asked Tim about it.", "Repeated tim's question."):
+        assert any("without a role" in p for p in d.check_item(notes(point), src, ["Tim"]))

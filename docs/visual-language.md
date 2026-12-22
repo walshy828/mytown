@@ -310,3 +310,16 @@ One control in three sizes, all native `<details>`:
 `StepBar`. Ranked by activity, never grouped by area; area and board are filters. Hot and warm topics are cards, steady ones a
 line, quiet ones folded. Movement (`RankMove`) is ink, not green and red: moving up the list is neither good nor bad. No
 Select Board goal tag here: two thirds of topics carry one, so it tells them apart from nothing.
+
+## 11. Pick one, see it in place (added 2026-12-22)
+
+`PickOne` (`components/pick-one.tsx`): a row of choices with one panel under it. Use it when a reader wants one of a few
+equal things (a day of the week, a subject), not for a list to scan (§10) or a filter (`FilterMenu`).
+
+- **Two looks:** `tiles` for days (equal columns), `pills` for subjects (icon + word; scrolls sideways on phones).
+- **It opens on something useful** (today, the lesson of the day) and never moves on its own.
+- A choice with nothing in it stays in the row, greyed out, so an empty day reads as empty.
+- Day tiles: a filled gold dot is a meeting, a ring is a step due; the count is in the label for screen readers.
+
+**Learning pictures** (Home's lessons): brand color only, the first or newest bar solid and the rest lighter, the number beside
+every shape, and one caption line saying what is counted and for when.

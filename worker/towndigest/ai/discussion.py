@@ -359,6 +359,17 @@ def _time_ok(t: str | None, segs: list) -> bool:
     return s is not None and any(a - TIME_SLACK_S <= s <= b + TIME_SLACK_S for a, b in segs)
 
 
+def _strings(v) -> list[str]:
+    """Every text value in a dumped model (not its keys)."""
+    if isinstance(v, str):
+        return [v]
+    if isinstance(v, dict):
+        return [t for x in v.values() for t in _strings(x)]
+    if isinstance(v, list):
+        return [t for x in v for t in _strings(x)]
+    return []
+
+
 def check_item(n: ItemNotes, src: dict, hidden: list[str]) -> list[str]:
     problems: list[str] = []
     slice_, segs = src["slice"], src["segments"]
@@ -377,9 +388,10 @@ def check_item(n: ItemNotes, src: dict, hidden: list[str]) -> list[str]:
     for p in n.positions:
         if p.who_kind == "resident" and p.who.strip().lower() not in ("resident", "a resident"):
             problems.append(f"a resident is written as {p.who!r}; write 'Resident'")
-    text = n.model_dump_json()
+    # The written text only, by whole word: "Tim" must not match the "time" key or "timing".
+    text = "\n".join(_strings(n.model_dump()))
     for name in hidden:
-        if re.search(re.escape(name), text, re.I):
+        if re.search(rf"(?<!\w){re.escape(name)}(?!\w)", text, re.I):
             problems.append("names a speaker without a role on record (a resident or unidentified speaker); leave the name out")
             break
     if n.consensus == "none" and (n.positions or n.reasons):

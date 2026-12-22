@@ -25,7 +25,9 @@ def clean_board_name(raw: str) -> str:
 
 def resolve_board(index: dict[str, int], raw: str) -> int | None:
     """Return a board id for a raw name using the alias index (keys are slugified)."""
-    for candidate in (raw, clean_board_name(raw)):
+    # Video titles add an acronym or a part number: "... Committee (CIPC)", "... Committee Pt 2".
+    plain = re.sub(r"\s*\([^)]*\)|\b(pt\.?|part)\s*\d+\b", " ", raw, flags=re.I).strip()
+    for candidate in (raw, clean_board_name(raw), plain, clean_board_name(plain)):
         bid = index.get(slugify(candidate))
         if bid:
             return bid

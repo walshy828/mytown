@@ -43,7 +43,7 @@ export function StepBar({ steps, className = "" }: { steps: Step[]; className?: 
 }
 
 /** "Jan 20", with the year only when it isn't the obvious one (more than six months away). */
-const when = (s: CardStep) => (s.date ? stepDate({ date: s.date, month: s.month }, Math.abs(daysUntil(s.date)) > 183) : "");
+export const when = (s: CardStep) => (s.date ? stepDate({ date: s.date, month: s.month }, Math.abs(daysUntil(s.date)) > 183) : "");
 
 /** "Last done" or "Next": a glyph, the date, and a few words. */
 function StepLine({ kind, s, overdue }: { kind: "done" | "talk" | "next"; s: CardStep; overdue?: boolean }) {

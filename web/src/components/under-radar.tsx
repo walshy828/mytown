@@ -25,7 +25,7 @@ export async function UnderRadar({ research }: { research: boolean }) {
           <p className="mt-0.5 text-sm text-stone-600">Easy to miss this week: worth a look before it reaches a vote.</p>
         </div>
       </div>
-      <ul className="grid gap-3 md:grid-cols-3">
+      <ul className={`grid gap-3 ${r.items.length === 2 ? "md:grid-cols-2" : r.items.length > 2 ? "md:grid-cols-3" : ""}`}>
         {r.items.map((c) => <li key={c.ref}><RadarItem c={c} research={research} /></li>)}
       </ul>
       {research && r.candidates.length > r.items.length && (

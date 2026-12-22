@@ -2,7 +2,7 @@ import "server-only";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { q, TOWN } from "@/lib/db";
-import { type CallRow, cornerKey, dayOf, type MapData, type PoliceData } from "@/lib/police-shared";
+import { type CallRow, CATEGORY, cornerKey, dayOf, GROUPS, type MapData, type PoliceData } from "@/lib/police-shared";
 
 export type YearFigures = {
   year: number; doc: number; page: number; trafficPage: number;
@@ -75,4 +75,15 @@ export async function getPolice(): Promise<{ data: PoliceData; map: MapData; fil
     map: { boundary: geo.boundary, streets: geo.streets, corners, source: geo.source },
     files,
   };
+}
+
+/** Calls by group over the latest `days` of the public log, for a small chart (Home). Counts only, no map work. */
+export async function getPoliceMix(days = 90) {
+  const rows = await q<{ category: string; n: number; last: string }>(
+    `WITH l AS (SELECT max(occurred_at)::date AS d FROM police_calls WHERE town_slug = $1)
+     SELECT category, count(*)::int AS n, to_char(l.d, 'YYYY-MM-DD') AS last
+       FROM police_calls, l WHERE town_slug = $1 AND occurred_at >= l.d - $2::int GROUP BY category, l.d`, [TOWN, days]);
+  if (!rows.length) return null;
+  const by = GROUPS.map((g) => ({ ...g, n: rows.filter((r) => (CATEGORY[r.category]?.group ?? "community") === g.key).reduce((a, r) => a + r.n, 0) }));
+  return { groups: by, total: rows.reduce((a, r) => a + r.n, 0), last: rows[0].last, days };
 }
