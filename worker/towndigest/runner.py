@@ -41,7 +41,7 @@ def _local(iso: str, town: Town) -> str:
 def run_town(settings: Settings, town: Town, *, trigger: str = "cli", sources: list[str] | None = None,
              since_days: int | None = None, ahead_days: int | None = None, since: date | None = None,
              until: date | None = None, label: str | None = None, http=None, today=None, youtube=None,
-             lock_key: str | None = None) -> dict:
+             lock_key: str | None = None, drain: bool = False) -> dict:
     """Collect from the town's enabled sources (or only `sources`) and record the run.
 
     The window is `since_days` back and `ahead_days` ahead of today (defaults: the Agenda Center's lookback and
@@ -54,13 +54,13 @@ def run_town(settings: Settings, town: Town, *, trigger: str = "cli", sources: l
         raise AlreadyRunning(f"{town.slug}: a run is already in progress")
     try:
         return _run(settings, town, trigger, sources, since_days, ahead_days, since, until, label,
-                    http, today, youtube)
+                    http, today, youtube, drain)
     finally:
         lock.release()
 
 
 def _run(settings, town, trigger, sources, since_days, ahead_days, since, until, label, http_override, today,
-         youtube) -> dict:
+         youtube, drain=False) -> dict:
     today = today or datetime.now(ZoneInfo(town.timezone)).date()
     agenda_opts = next((s.options for s in town.sources if s.type == "civicplus_agendacenter"), {})
     explicit = since is not None or until is not None
@@ -89,7 +89,7 @@ def _run(settings, town, trigger, sources, since_days, ahead_days, since, until,
         progress = Progress(pconn, run_id, [s.id for s in selected])
         progress.flush(force=True)
         ctx = RunContext(town=town, conn=conn, http=http, data_dir=settings.data_dir, since=since, until=until,
-                         today=today, youtube=youtube, explicit_window=explicit, progress=progress)
+                         today=today, youtube=youtube, explicit_window=explicit, progress=progress, drain=drain)
         stopped = False
         for src in selected:
             if stopped or progress.stop_requested():
@@ -162,7 +162,8 @@ def _run(settings, town, trigger, sources, since_days, ahead_days, since, until,
     result = {"run_id": run_id, "town": town.slug, "status": status, "window": [str(since), str(until)],
               "new_items": len(ctx.items), "counts": dict(ctx.counts), "errors": real,
               "notices": [e for e in ctx.errors if is_notice(e)], "items": ctx.items}
-    _notify(settings, town, result, ctx.items)
+    if not drain or result["errors"]:       # a queue run every 20 minutes would flood the log topic
+        _notify(settings, town, result, ctx.items)
     result["topic_search"] = _topic_search(settings, town)
     return result
 

@@ -3,6 +3,7 @@
 import { actionEditor, SIGNED_OUT } from "@/lib/auth";
 
 import { refresh } from "next/cache";
+import { redirect, RedirectType } from "next/navigation";
 import { TOWN } from "@/lib/db";
 
 export type TopicState = { message: string; ok: boolean } | null;
@@ -62,8 +63,17 @@ export async function mergeTopic(_prev: TopicState, f: FormData): Promise<TopicS
 
 export async function decideProposal(_prev: TopicState, f: FormData): Promise<TopicState> {
   if (!(await actionEditor())) return { ok: false, message: SIGNED_OUT };
-  return send({ action: "decide", id: Number(str(f, "id")), decision: str(f, "decision"), into: str(f, "into"), title: str(f, "title") },
-    (r) => r.merged ? `Merged into ${r.into}.` : r.created ? `Created ${r.created}.` : "Rejected.");
+  const res = await send({ action: "decide", id: Number(str(f, "id")), decision: str(f, "decision"), into: str(f, "into"), title: str(f, "title") },
+    (r) => r.merged ? `Merged ${r.merged} into ${r.into}.` : r.created ? `Created ${r.created}.` : "Marked as not a topic.");
+  // The review moves on here, to the destination the page worked out before the decision: afterwards the decided item
+  // has lost its evidence or its place in the queue, so "next" can't be worked out from it any more.
+  const next = str(f, "next");
+  if (res?.ok && /^\/admin\/topics(\?|$)/.test(next)) {
+    const u = new URL(next, "http://local");
+    u.searchParams.set("done", res.message);
+    redirect(u.pathname + u.search, RedirectType.replace);
+  }
+  return res;
 }
 
 export async function matchTopic(_prev: TopicState, f: FormData): Promise<TopicState> {

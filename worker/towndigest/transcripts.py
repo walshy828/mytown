@@ -14,7 +14,9 @@ MONTH_DATE_RE = re.compile(
     r"\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|"
     r"oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(\d{1,2}),?\s+(\d{4})\b", re.I)
 # "2026_12_09", "2026-12-09"
-ISO_DATE_RE = re.compile(r"\b(20\d{2})[_-](\d{2})[_-](\d{2})\b")
+# File names run dates into words ("Minutes_2026_03_11_Approved") and drop zeros ("2026_9_16"), so no \b here:
+# an underscore counts as a word character.
+ISO_DATE_RE = re.compile(r"(?<!\d)(20\d{2})([_-])(\d{1,2})\2(\d{1,2})(?!\d)")
 
 
 @dataclass
@@ -32,7 +34,7 @@ def find_date(text: str, date_regex: str | None = None) -> tuple[date | None, re
     elif (m := MONTH_DATE_RE.search(text)):
         mm, dd, yy = MONTHS[m.group(1)[:3].lower()], int(m.group(2)), int(m.group(3))
     elif (m := ISO_DATE_RE.search(text)):
-        yy, mm, dd = (int(x) for x in m.groups())
+        yy, mm, dd = (int(m.group(i)) for i in (1, 3, 4))
     else:
         return None, None
     try:

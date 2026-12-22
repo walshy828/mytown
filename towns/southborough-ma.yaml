@@ -85,8 +85,8 @@ sources:
     skip_title_regex: '^test\b'           # "Test", "Test Webinar" livestream checks
     lookback_days: 45              # some uploads land weeks after the meeting
     caption_retry_days: 10         # captions can appear days after a livestream
-    seconds_between_videos: 20     # YouTube returns 429 on rapid caption fetches
-    max_videos_per_run: 40         # the rest wait for the next run
+    seconds_between_videos: 30     # varied ±; YouTube refuses rapid caption fetches
+    max_videos_per_run: 8          # a collection takes this many; the rest are queued
 
   # ---- Schools (Northborough-Southborough school district) ----
   # Videos: Southborough Access Media (K-8 committee) and Northborough Media Connection (Regional/Combined).
@@ -96,29 +96,36 @@ sources:
     type: youtube_channel
     channel_url: https://www.youtube.com/channel/UCs4MKkThBjpiU4LnmlP37Bg
     tabs: [videos, streams]
-    include_title_regex: '(Southborough|K-8|Regional|Combined).*School Committee'
+    # Subcommittee uploads shorten it to "School Com." / "School Comm.".
+    include_title_regex: '(Southborough|K-8|Regional|Combined).*School Com(m(ittee)?)?\b'
+    title_date_regex: '(\d{1,2})[/-](\d{1,2})[/-](\d{4})'   # some titles say 12-7-2026
     board_rules:
+      - {match: 'Operational Budget', board: rsc-operational-budget}
+      - {match: 'Regional.*Capital Planning', board: rsc-capital-planning}
       - {match: 'Combined', board: combined-school-committees}
       - {match: 'Regional', board: regional-school-committee}
-      - {match: 'School Committee', board: school-committee}
+      - {match: 'School Com', board: school-committee}
     lookback_days: 60
     caption_retry_days: 10
-    seconds_between_videos: 20
-    max_videos_per_run: 20
+    seconds_between_videos: 30     # varied ±; YouTube refuses rapid caption fetches
+    max_videos_per_run: 8          # a collection takes this many; the rest are queued
 
   - id: nmc-youtube
     label: "YouTube: Northborough Media Connection"
     type: youtube_channel
     channel_url: https://www.youtube.com/channel/UCWOnY_sfze_J5tIE6lkVy7w
     tabs: [videos, streams]
-    include_title_regex: '(Regional|Combined).*School Committee'
+    # Subcommittee uploads shorten it to "School Com." / "School Comm.".
+    include_title_regex: '(Regional|Combined).*School Com(m(ittee)?)?\b'
     board_rules:
+      - {match: 'Operational Budget', board: rsc-operational-budget}
+      - {match: 'Regional.*Capital Planning', board: rsc-capital-planning}
       - {match: 'Combined', board: combined-school-committees}
       - {match: 'Regional', board: regional-school-committee}
     lookback_days: 60
     caption_retry_days: 10
-    seconds_between_videos: 20
-    max_videos_per_run: 20
+    seconds_between_videos: 30     # varied ±; YouTube refuses rapid caption fetches
+    max_videos_per_run: 8          # a collection takes this many; the rest are queued
 
   # Packets and minutes: the district's public Google Drive folders (linked from nsboro.k12.ma.us).
   - id: ssc-drive

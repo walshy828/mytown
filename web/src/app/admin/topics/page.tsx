@@ -12,7 +12,7 @@ import { StatusBadge } from "../run-views";
 import { getAreas } from "@/lib/areas";
 import { AddTopicButton } from "./add-topic";
 import { EditableRow, TopicList } from "./forms";
-import { ReviewModal, reviewHref } from "./review-modal";
+import { Done, ReviewModal, reviewHref } from "./review-modal";
 import { JumpBar, SectionHeader } from "./sections";
 import { TopicsSubnav } from "./subnav";
 
@@ -33,6 +33,7 @@ async function TopicsAdmin({ searchParams }: { searchParams: PageProps<"/admin/t
   const sort = (QUEUE_SORTS.find((o) => o.v === sp.sort)?.v ?? "default") as QueueSort;
   const reviewId = typeof sp.review === "string" && /^\d+$/.test(sp.review) ? Number(sp.review) : null;
   const query = typeof sp.q === "string" && sp.q.trim() ? sp.q : null;
+  const done = typeof sp.done === "string" ? sp.done : null;
   const [topics, { rows: proposals, total }, ev, runs, areas] = await Promise.all([getAdminTopics(), getQueue(1000, sort),
     getEvidenceCounts(), getEnrichRuns(), getAreas()]);
   const areaOpts = areas.map((a) => ({ area_id: a.area_id, title: a.title }));
@@ -130,9 +131,10 @@ async function TopicsAdmin({ searchParams }: { searchParams: PageProps<"/admin/t
   return (
     <div className="space-y-8">
       <TopicList options={options} />
+      {done && reviewId === null && <Done message={done} />}
       {reviewId !== null && (
         <Suspense fallback={<RouteModal closeHref={reviewHref(null, sort)} title="Opening the review…"><p className="text-sm text-stone-500">Gathering the research…</p></RouteModal>}>
-          <ReviewModal id={reviewId} sort={sort} query={query} />
+          <ReviewModal id={reviewId} sort={sort} query={query} done={done} />
         </Suspense>
       )}
 

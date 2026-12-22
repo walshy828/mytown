@@ -1,23 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { decideProposal, type TopicState } from "./actions";
 import { TOPIC_LIST } from "./forms";
 
 type Rec = { action: "merge" | "create" | "reject"; into: string | null; title: string | null } | null;
 
 const input = "rounded-md border border-stone-300 bg-white px-2 py-1.5 text-sm";
-
-/** After a successful decision, move on by itself: a beat to read what happened, then the next item (or back to the queue). */
-function useAdvance(ok: boolean | undefined, to: string) {
-  const router = useRouter();
-  useEffect(() => {
-    if (!ok) return;
-    const t = setTimeout(() => router.replace(to, { scroll: false }), 900);
-    return () => clearTimeout(t);
-  }, [ok, to, router]);
-}
 
 /**
  * The decision bar pinned to the bottom of the review modal: three outcomes side by side, the one the AI
@@ -31,14 +21,6 @@ export function DecisionBar({ id, title, mergeInto, rec, next, skipHref, hasNext
   const [state, action, pending] = useActionState<TopicState, FormData>(decideProposal, null);
   const router = useRouter();
   const [into, setInto] = useState(mergeInto ?? "");
-  useAdvance(state?.ok, next);
-  if (state?.ok) {
-    return (
-      <p role="status" className="flex items-center gap-2 text-sm text-emerald-800">
-        <span aria-hidden>✓</span> {state.message} <span className="text-stone-500">{hasNext ? "Opening the next item…" : "That was the last one."}</span>
-      </p>
-    );
-  }
   const mark = (a: "merge" | "create" | "reject") => rec?.action === a
     ? <span className="rounded bg-sky-100 px-1.5 text-[11px] font-medium text-sky-900">AI suggests</span> : null;
   if (decided) {
@@ -54,6 +36,7 @@ export function DecisionBar({ id, title, mergeInto, rec, next, skipHref, hasNext
   return (
     <form action={action} className="space-y-2">
       <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="next" value={next} />
       <div className="grid gap-2 md:grid-cols-[1.3fr_1.3fr_auto]">
         <div className={card("merge")}>
           <p className="flex items-center justify-between gap-2 text-xs font-semibold text-sky-900">Merge into an existing topic {mark("merge")}</p>
@@ -89,14 +72,13 @@ export function DecisionBar({ id, title, mergeInto, rec, next, skipHref, hasNext
   );
 }
 
-/** One-click merge from a candidate topic card; then on to the next item. */
-export function MergeIntoButton({ id, into, next, hasNext }: { id: number; into: string; next: string; hasNext: boolean }) {
+/** One-click merge from a candidate topic card; then on to the next item (the action redirects). */
+export function MergeIntoButton({ id, into, next }: { id: number; into: string; next: string }) {
   const [state, action, pending] = useActionState<TopicState, FormData>(decideProposal, null);
-  useAdvance(state?.ok, next);
-  if (state?.ok) return <span role="status" className="text-sm text-emerald-800">✓ {state.message} {hasNext ? "Opening the next item…" : ""}</span>;
   return (
     <form action={action} className="flex items-center gap-2">
       <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="next" value={next} />
       <input type="hidden" name="into" value={into} />
       <button name="decision" value="merge" disabled={pending}
         className="rounded-md bg-sky-700 px-2.5 py-1 text-sm font-medium text-white disabled:opacity-50">{pending ? "Merging…" : "Merge into this one"}</button>

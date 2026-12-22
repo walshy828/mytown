@@ -1,10 +1,13 @@
 import json
+import re
 from datetime import date
 from pathlib import Path
 
-from towndigest.transcripts import json3_to_transcript, parse_title
+from towndigest.config import load_town
+from towndigest.transcripts import find_date, json3_to_transcript, parse_title
 
 FX = Path(__file__).parent / "fixtures"
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_parse_titles():
@@ -31,3 +34,24 @@ def test_json3_transcript():
         assert ln.startswith("[0:0")
     # lines stay reasonably short (≈ every 30–60 s or at speaker changes)
     assert max(len(ln) for ln in lines) < 1400
+
+
+def test_dates_in_drive_file_names():
+    for name, want in [("CSC Meeting Minutes 2026_03_11_Approved.pdf", date(2026, 3, 11)),
+                       ("Policy Subcommittee Meeting Minutes_2026_04_07 Approved.pdf", date(2026, 4, 7)),
+                       ("RSC Open Meeting 2026_9_16 Approved .pdf", date(2026, 9, 16))]:
+        assert find_date(name)[0] == want
+    assert find_date("Parcel 12026_03_11")[0] is None
+
+
+def test_school_video_titles_with_short_committee():
+    town = load_town(ROOT / "towns" / "southborough-ma.yaml")
+    sources = {s.id: s for s in town.sources}
+    sam = sources["sam-youtube"].options
+    title = "Northborough Southborough Regional School Comm. Operational Budget and Capital Planning 12-7-2026"
+    assert re.search(sam["include_title_regex"], title, re.I)
+    assert find_date(title, sam["title_date_regex"])[0] == date(2026, 12, 7)
+    assert find_date("Southborough K-8 School Committee May 13, 2026", sam["title_date_regex"])[0] == date(2026, 5, 13)
+    nmc = sources["nmc-youtube"].options["include_title_regex"]
+    assert re.search(nmc, "Regional School Com. Operational Budget Subcom. Meeting / October 7, 2026", re.I)
+    assert not re.search(nmc, "Northborough School Committee Meeting / May 6, 2026", re.I)

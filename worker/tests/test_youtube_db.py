@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 from test_collect_db import ROOT, FakeHttp, settings  # noqa: F401  (pytest fixture)
 
 from towndigest import db
+from towndigest.adapters.youtube_channel import is_rate_limit, waiting
 from towndigest.config import load_town
 from towndigest.runner import run_town
 from towndigest.youtube import CaptionsRateLimited, ListedVideo, VideoDetails
@@ -56,7 +57,7 @@ def _town():
     town = load_town(ROOT / "towns" / "southborough-ma.yaml")
     for s in town.sources:
         if s.type == "youtube_channel":
-            s.seconds_between_videos = 0
+            s.options["seconds_between_videos"] = 0
     return town
 
 
@@ -111,3 +112,27 @@ def test_youtube_rate_limit_stops_run(settings):  # noqa: F811
     assert r["errors"] == [] and r["status"] == "ok"   # a rate limit is waited out: a notice, not an error
     assert len(r["notices"]) == 1 and "429" in r["notices"][0]["error"] and "2 hours" in r["notices"][0]["error"]
     assert yt.detail_calls == ["RGynYhVqyEE"]          # stopped after the 429
+
+
+def test_rate_limited_videos_stay_queued_and_drain_later(settings):  # noqa: F811
+    town, yt = _town(), FakeYouTube()
+    yt.rate_limit_on = {"RGynYhVqyEE"}                  # the first video listed
+    run_town(settings, town, sources=["youtube"], http=FakeHttp({}), today=date(2026, 12, 5), youtube=yt)
+    with db.connect(settings.database_url) as conn:
+        assert {r["video_id"] for r in waiting(conn, town.slug)} >= {"RGynYhVqyEE", "Ga1M-0Ym1Dc", "_ChYxpYu5e8"}
+        conn.execute("DELETE FROM source_state WHERE town_slug=%s AND source_id='_youtube'", (town.slug,))
+        conn.commit()
+
+    yt.rate_limit_on = set()
+    yt.streams = yt.videos = []                         # a queue run never lists the channel
+    r = run_town(settings, town, trigger="queue", sources=["youtube"], http=FakeHttp({}), youtube=yt, drain=True,
+                 today=date(2027, 3, 1))                # long past the look-back window
+    assert r["errors"] == []
+    assert r["counts"]["transcript:new"] == 4
+    with db.connect(settings.database_url) as conn:
+        assert not [x for x in waiting(conn, town.slug) if x["value"]["status"] == "queued"]
+
+
+def test_bot_check_counts_as_rate_limit():
+    assert is_rate_limit(RuntimeError("Sign in to confirm you\u2019re not a bot."))
+    assert not is_rate_limit(RuntimeError("Private video"))

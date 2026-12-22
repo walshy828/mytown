@@ -20,7 +20,7 @@ export const reviewHref = (id: number | null, sort: QueueSort, q?: string | null
  * Review one queued topic id in a modal. Research comes first (what the record says, the topics it could belong to,
  * what else uses its words); the decision bar stays pinned at the bottom, and deciding moves on to the next item.
  */
-export async function ReviewModal({ id, sort, query }: { id: number; sort: QueueSort; query: string | null }) {
+export async function ReviewModal({ id, sort, query, done }: { id: number; sort: QueueSort; query: string | null; done: string | null }) {
   const [r, topics] = await Promise.all([getProposalResearch(id, query, sort), getAdminTopics()]);
   const close = reviewHref(null, sort);
   if (!r) {
@@ -42,6 +42,7 @@ export async function ReviewModal({ id, sort, query }: { id: number; sort: Queue
 
   const head = (
     <div className="space-y-1">
+      {done && <Done message={done} />}
       <div className="flex flex-wrap items-center gap-3 text-xs">
         <span className="rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-900">Review queue</span>
         {nav && <span className="tabular-nums text-stone-600">Item {nav.pos} of {nav.total}</span>}
@@ -130,7 +131,7 @@ export async function ReviewModal({ id, sort, query }: { id: number; sort: Queue
                 </p>
                 {t.why.length > 0 && <p className="text-xs text-emerald-800">{t.why.join(" · ")}</p>}
                 {t.brief && <p className="line-clamp-3 text-sm text-stone-600">{t.brief}</p>}
-                {pending && <MergeIntoButton id={p.id} into={t.topic_id} next={next} hasNext={!!nav?.next} />}
+                {pending && <MergeIntoButton key={p.id} id={p.id} into={t.topic_id} next={next} />}
               </article>
             )) : <p className="text-sm text-stone-500">No topic shares its documents. If the search below finds nothing filed elsewhere either, it is new or not a topic.</p>}
           </section>
@@ -138,7 +139,7 @@ export async function ReviewModal({ id, sort, query }: { id: number; sort: Queue
 
         <section className="space-y-2">
           <h3 className={h3}>Search everything for it</h3>
-          <form className="flex flex-wrap items-center gap-2" action="/admin/topics">
+          <form key={p.id} className="flex flex-wrap items-center gap-2" action="/admin/topics">
             <input type="hidden" name="review" value={p.id} />
             {sort !== "default" && <input type="hidden" name="sort" value={sort} />}
             <input name="q" defaultValue={r.terms} className="w-full max-w-md rounded-md border border-stone-300 bg-white px-2 py-1.5 text-sm" aria-label="Search words" />
@@ -185,6 +186,11 @@ export async function ReviewModal({ id, sort, query }: { id: number; sort: Queue
       </div>
     </RouteModal>
   );
+}
+
+/** What the last decision did, shown on whatever opens next. */
+export function Done({ message }: { message: string }) {
+  return <p role="status" className="text-sm text-emerald-800"><span aria-hidden>✓</span> {message}</p>;
 }
 
 /** A development project found on land-use agendas: what the agendas print, and what Create will set up. */

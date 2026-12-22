@@ -615,6 +615,14 @@ Every new or changed page follows [docs/visual-language.md](docs/visual-language
 - Tooltips explain but never carry what you need to read the page; use `Help` / `Term` (popover, opens on tap).
 - Amounts as small shapes (bars, seat grids, vote dots) with the number beside them. No stock photos.
 
+## YouTube: queue and pacing
+
+A listing saves every video it finds (`source_state yt:<id>`, `queued`), takes `max_videos_per_run` (8) and leaves the rest
+to the queue: the scheduler runs a `queue` run every 20 minutes (`scheduler.drain_youtube`; 6 videos of one channel, board
+priority then newest, no listing, gaps of 30 s varied), only on the system of record, never beside another run, and not
+during a cool-down (429 or "not a bot": 2, 6, 24 h). So a backfill is one custom run; the queue finishes it. No cookies or
+proxies. Don't raise the pace without a week of runs with no cool-down.
+
 ## Working notes
 
 - The town site needs a 3-second request pace (`PoliteClient`). Don't burst it.

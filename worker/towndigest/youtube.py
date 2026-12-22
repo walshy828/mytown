@@ -60,14 +60,16 @@ class YtDlpClient:
         import yt_dlp
 
         self._yt_dlp = yt_dlp
-        self._ydl = yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True, "skip_download": True, "noprogress": True})
+        self._ydl = yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True, "skip_download": True, "noprogress": True,
+                                      "sleep_interval_requests": 1})
 
     def close(self):
         self._ydl.close()
 
     def list_tab(self, channel_url: str, tab: str, limit: int) -> list[ListedVideo]:
         with self._yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True, "extract_flat": "in_playlist",
-                                     "playlist_items": f"1:{limit}", "skip_download": True}) as y:
+                                     "playlist_items": f"1:{limit}", "skip_download": True,
+                                     "sleep_interval_requests": 1}) as y:
             info = y.extract_info(f"{channel_url.rstrip('/')}/{tab}", download=False)
         return [ListedVideo(e["id"], e.get("title") or "", e.get("duration"), e.get("live_status"))
                 for e in (info.get("entries") or []) if e.get("id")]

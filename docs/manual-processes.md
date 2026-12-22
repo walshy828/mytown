@@ -378,3 +378,10 @@ back; ask before deleting and I'll do it.
 
 For a backup of everything (database + data folder) see "Backup, restore and moving to another site" in
 [CLAUDE.md](../CLAUDE.md) (`scripts/backup.sh`).
+
+## Backfilling YouTube transcripts
+
+Run one custom run over the dates (Admin → Collection, or `towndigest run --town X --sources youtube --since ... --until ...`).
+It lists the channel, takes a few videos and queues the rest; the worker fetches them over the following hours (Admin →
+Overview shows how many are waiting; Pause in Admin → Schedule stops it). If YouTube refuses, the pause is automatic.
+A video that fails three times is left out (`source_state` status `failed`).

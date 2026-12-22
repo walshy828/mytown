@@ -19,6 +19,7 @@ from .runner import AlreadyRunning, run_town
 log = logging.getLogger(__name__)
 
 TICK = 30
+QUEUE_EVERY_MIN = 20      # between YouTube queue runs: about 18 videos an hour, well under what gets refused
 
 
 class Scheduler:
@@ -48,6 +49,7 @@ class Scheduler:
         while not self._stop.is_set():
             try:
                 self.tick()
+                self.drain_youtube()
             except Exception:  # noqa: BLE001  (a database hiccup must not end the scheduler)
                 log.exception("scheduler: tick failed")
             self._stop.wait(TICK)
@@ -83,6 +85,41 @@ class Scheduler:
                     after = {**jc, "next_at": None}
                     st["next"] = schedules.next_time(after, tz, at)
         return started
+
+    def drain_youtube(self) -> list[str]:
+        """Start a queue run for each town with videos waiting, unless YouTube is cooling down, something else is
+        running, or the last one started under QUEUE_EVERY_MIN ago. Returns the towns started."""
+        from .adapters.youtube_channel import cooldown, rank_waiting, waiting
+
+        started = []
+        with db.connect(self.settings.database_url) as conn:
+            for t in self.towns.values():
+                if not schedules.active_here(schedules.load(conn, t))[0] or cooldown(conn, t.slug):
+                    continue
+                busy = conn.execute(
+                    """SELECT 1 FROM runs WHERE town_slug=%s AND (
+                         (status='running' AND started_at > now() - interval '3 hours')
+                         OR (trigger='queue' AND started_at > now() - make_interval(mins => %s))) LIMIT 1""",
+                    (t.slug, QUEUE_EVERY_MIN)).fetchone()
+                if busy:
+                    continue
+                rows = rank_waiting(conn, t, waiting(conn, t.slug))
+                if not rows:
+                    continue
+                threading.Thread(target=self._drain, args=(t, rows[0]["source_id"]), daemon=True,
+                                 name=f"youtube-queue-{t.slug}").start()
+                started.append(t.slug)
+        return started
+
+    def _drain(self, town: Town, source_id: str) -> None:
+        try:
+            # Its own lock: the daily collection must never be skipped because the queue was busy.
+            run_town(self.settings, town, trigger="queue", sources=[source_id], drain=True,
+                     lock_key=f"{town.slug}:youtube")
+        except AlreadyRunning:
+            pass
+        except Exception:  # noqa: BLE001
+            log.exception("youtube queue run failed for %s", town.slug)
 
     def _start(self, town: Town, job: str, cfg: dict) -> None:
         target = {"collect": self._collect, "enrich": self._enrich, "digest": self._digest}[job]

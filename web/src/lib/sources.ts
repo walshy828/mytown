@@ -89,7 +89,7 @@ export function explain(message: string): { what: string; todo?: string } | null
   }
   if (/429|rate-limit/i.test(message)) {
     return { what: "YouTube is limiting how fast this network can ask for captions.",
-             todo: "Nothing to do. All YouTube sources wait out a cool-down (2, then 6, then 24 hours) and the queued videos are checked on later runs." };
+             todo: "Nothing to do. All YouTube sources wait out a cool-down (2, then 6, then 24 hours) then the queued videos are fetched a few at a time." };
   }
   if (/refusing connections|Paused until/.test(message)) {
     return { what: "The town site dropped our connections, which usually means a short firewall block.",

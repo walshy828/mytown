@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { getHolds, getLiveRuns, getNextRun, getRunHistory, getSources, type RunSummary } from "@/lib/admin";
+import { getHolds, getLiveRuns, getNextRun, getRunHistory, getSources, getYouTubeQueue, type RunSummary } from "@/lib/admin";
 import { currentFiscalYear, DATABANK_REPORTS } from "@/lib/budget-sources";
 import { getCatalogProgress, getOcrQueue } from "@/lib/catalog";
 import { getDatabankStatus } from "@/lib/data";
@@ -25,9 +25,9 @@ type Attention = { tone: "red" | "amber" | "stone"; title: string; body?: React.
 
 async function Overview() {
   const sources = await getSources();
-  const [live, recent, nextRun, { holds, tooLarge }, catalog, ocr, databank] = await Promise.all([
+  const [live, recent, nextRun, { holds, tooLarge }, catalog, ocr, databank, queued] = await Promise.all([
     getLiveRuns(sources), getRunHistory(sources, { limit: 8 }), getNextRun(), getHolds(), getCatalogProgress(), getOcrQueue(),
-    getDatabankStatus(),
+    getDatabankStatus(), getYouTubeQueue(),
   ]);
   const lastDaily = recent.find((r) => r.kind === "daily" && r.status !== "running")
     ?? (await getRunHistory(sources, { kind: "daily", limit: 1 }))[0];
@@ -43,6 +43,10 @@ async function Overview() {
     items.push(h.kind === "youtube_cooldown"
       ? { tone: "amber", title: `YouTube is cooling down until ${fmtWhen(h.until)}`, body: explain("429")?.todo }
       : { tone: "amber", title: `${labelFor(sources, h.source_id)} is paused until ${fmtWhen(h.until)}`, body: h.reason });
+  }
+  if (queued > 0) {
+    items.push({ tone: "stone", title: `${queued.toLocaleString()} YouTube video${queued > 1 ? "s" : ""} waiting to be fetched`,
+                 body: "The worker takes a few every 20 minutes, the most important boards first. Nothing to do." });
   }
   if (tooLarge.length) {
     items.push({ tone: "amber", title: `${tooLarge.length} file${tooLarge.length > 1 ? "s are" : " is"} too large to download`,

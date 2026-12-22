@@ -7,6 +7,9 @@
   on later runs for `caption_retry_days` before being marked "no captions".
 - The same meeting is sometimes uploaded twice: both transcripts attach to the meeting, which is
   flagged `multiple-videos`.
+- The queue: every video a listing finds and doesn't get to is saved (source_state `yt:<id>`, status `queued`),
+  so a rate limit or the per-run cap never loses one, however old it is. The scheduler takes a few of them at a time
+  (`scheduler.drain_youtube`), newest of the most important boards first, without listing the channel again.
 - YouTube rate-limits by network, not by channel. A 429 puts every YouTube source of the town on a cool-down
   (source_state `_youtube` / `rate_limited`): 2 hours, then 6, then 24 if it keeps happening within two days.
   Until it ends the sources skip YouTube entirely (a run notice, not an error); queued videos wait their turn.
@@ -14,7 +17,9 @@
 from __future__ import annotations
 
 import logging
+import random
 import re
+import threading
 import time
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -25,7 +30,7 @@ from ..config import Source
 from ..runctx import RunContext
 from ..textutil import sha256, write_raw
 from ..transcripts import json3_to_transcript, parse_title, watch_url
-from ..youtube import CaptionsRateLimited, VideoDetails, YtDlpClient
+from ..youtube import CaptionsRateLimited, ListedVideo, VideoDetails, YtDlpClient
 
 log = logging.getLogger(__name__)
 
@@ -34,8 +39,43 @@ COOLDOWN_HOURS = (2, 6, 24)                   # after the 1st, 2nd, 3rd+ rate li
 STRIKE_WINDOW = timedelta(hours=48)
 
 
+# How YouTube says "slow down": a 429, the bot check, or (yt-dlp wiki) the guest session's hourly limit.
+_LIMITED = ("429", "Too Many Requests", "not a bot", "content isn't available, try again later")
+
+QUEUE_BATCH = 6          # videos per queue run (source option `queue_batch`)
+MAX_ATTEMPTS = 3         # a video that fails this often (not a rate limit) is set aside
+PENDING_RETRY = timedelta(hours=20)   # captions not there yet: ask again about once a day
+_ONE_AT_A_TIME = threading.Lock()     # a collection and a queue run never ask YouTube side by side
+
+
 def is_rate_limit(e: Exception) -> bool:
-    return isinstance(e, CaptionsRateLimited) or "429" in str(e) or "Too Many Requests" in str(e)
+    return isinstance(e, CaptionsRateLimited) or any(s in str(e).replace("\u2019", "'") for s in _LIMITED)
+
+
+def waiting(conn, slug: str) -> list[dict]:
+    """Videos still to fetch: queued ones, and ones without captions yet that haven't been asked about today."""
+    rows = conn.execute(
+        """SELECT source_id, substr(key, 4) AS video_id, value FROM source_state
+            WHERE town_slug=%s AND key LIKE 'yt:%%' AND value->>'status' IN ('queued','pending')""", (slug,)).fetchall()
+    stale = (datetime.now(timezone.utc) - PENDING_RETRY).isoformat()
+    return [r for r in rows if r["value"]["status"] == "queued" or r["value"].get("checked_at", "") < stale]
+
+
+def rank_waiting(conn, town, rows: list[dict]) -> list[dict]:
+    """The most important boards first (boards.priority, 1 = highest), newest meetings first within each. A row with `first` set (by hand) goes ahead of all."""
+    boards = db.board_index(conn, town.slug)
+    priority = {r["id"]: r["priority"] for r in conn.execute("SELECT id, priority FROM boards WHERE town_slug=%s", (town.slug,))}
+    sources = {s.id: s for s in town.sources}
+
+    def key(r):
+        o = sources[r["source_id"]].options
+        title = r["value"].get("title") or ""
+        t = parse_title(title, town.name, o.get("title_date_regex"))
+        bid = board_from_rules(o.get("board_rules") or [], title, boards) or resolve_board(boards, t.board_raw)
+        d = t.meeting_date or date.min
+        return not r["value"].get("first"), priority.get(bid, 3), -d.toordinal()
+
+    return sorted((r for r in rows if r["source_id"] in sources and sources[r["source_id"]].enabled), key=key)
 
 
 def cooldown(conn, slug: str) -> dict | None:
@@ -79,6 +119,10 @@ class YouTubeChannelAdapter:
         self.sleep = sleep
 
     def collect(self, ctx: RunContext, source: Source) -> None:
+        with _ONE_AT_A_TIME:
+            (self._drain if ctx.drain else self._collect)(ctx, source)
+
+    def _collect(self, ctx: RunContext, source: Source) -> None:
         o = source.options
         channel = o["channel_url"]
         tabs = o.get("tabs", ["streams", "videos"])
@@ -94,7 +138,7 @@ class YouTubeChannelAdapter:
         limit = max(int(o.get("list_limit", 60)), (ctx.today - since).days * 2)
         max_videos = int(o.get("max_videos_per_run", 40))
         retry_days = int(o.get("caption_retry_days", 10))
-        gap = float(o.get("seconds_between_videos", 20))
+        gap = float(o.get("seconds_between_videos", 30))
         date_rx = o.get("title_date_regex")
 
         cd = cooldown(ctx.conn, ctx.town.slug)
@@ -126,7 +170,7 @@ class YouTubeChannelAdapter:
                 if (include_rx and not include_rx.search(v.title)) or (exclude_rx and exclude_rx.search(v.title)):
                     continue
                 st = db.get_state(ctx.conn, ctx.town.slug, source.id, f"yt:{v.id}")
-                if st and st.get("status") in ("ok", "no_captions"):
+                if st and st.get("status") in ("ok", "no_captions", "failed"):
                     continue
                 t = parse_title(v.title, ctx.town.name, date_rx)
                 if t.meeting_date and t.meeting_date < since and (ctx.explicit_window or not st):
@@ -136,35 +180,79 @@ class YouTubeChannelAdapter:
                 todo.append((v, t, st))
             ctx.counts["youtube:to_check"] = len(todo)
 
-            batch = todo[:max_videos]
-            for n, (v, t, st) in enumerate(batch):
-                if ctx.should_stop():
-                    ctx.counts["youtube:stopped_early"] = len(batch) - n
-                    break
-                ctx.step(f"Video {n + 1} of {len(batch)}: {v.title}")
-                if n:
-                    self.sleep(gap)
-                try:
-                    self._video(ctx, source, client, v, t, st, retry_days)
-                    ctx.conn.commit()
-                except Exception as e:  # noqa: BLE001
-                    ctx.conn.rollback()
-                    if is_rate_limit(e):
-                        self._rate_limited(ctx, source, e, watch_url(v.id))
-                        break
-                    log.exception("video %s", v.id)
-                    ctx.error(source.id, f"{type(e).__name__}: {e}", watch_url(v.id))
+            # Saved before any is fetched: whatever this run doesn't reach, the queue will.
+            for v, t, st in todo:
+                if not st:
+                    db.set_state(ctx.conn, ctx.town.slug, source.id, f"yt:{v.id}", {
+                        "status": "queued", "first_seen": ctx.today.isoformat(), "title": v.title,
+                        "meeting_date": t.meeting_date.isoformat() if t.meeting_date else None,
+                        "live_status": v.live_status})
+            ctx.conn.commit()
+
+            self._fetch(ctx, source, client, todo[:max_videos], gap, retry_days)
             if len(todo) > max_videos:
                 ctx.counts["youtube:deferred"] = len(todo) - max_videos
         finally:
             if ctx.youtube is None and hasattr(client, "close"):
                 client.close()
 
+    def _drain(self, ctx: RunContext, source: Source) -> None:
+        """A few videos from the queue. No channel listing: the titles were saved when they were queued."""
+        o = source.options
+        self._rules = o.get("board_rules") or []
+        if cooldown(ctx.conn, ctx.town.slug):
+            ctx.counts["youtube:cooling_down"] += 1
+            return
+        mine = [r for r in rank_waiting(ctx.conn, ctx.town, waiting(ctx.conn, ctx.town.slug)) if r["source_id"] == source.id]
+        batch = []
+        for r in mine[: int(o.get("queue_batch", QUEUE_BATCH))]:
+            st = r["value"]
+            v = ListedVideo(r["video_id"], st.get("title") or "", None, st.get("live_status"))
+            batch.append((v, parse_title(v.title, ctx.town.name, o.get("title_date_regex")), st))
+        client = ctx.youtube or self.client_factory()
+        try:
+            self._fetch(ctx, source, client, batch, float(o.get("seconds_between_videos", 30)),
+                        int(o.get("caption_retry_days", 10)))
+        finally:
+            if ctx.youtube is None and hasattr(client, "close"):
+                client.close()
+        ctx.counts["youtube:still_queued"] = sum(r["source_id"] == source.id for r in waiting(ctx.conn, ctx.town.slug))
+
+    def _fetch(self, ctx, source, client, batch, gap: float, retry_days: int) -> None:
+        for n, (v, t, st) in enumerate(batch):
+            if ctx.should_stop():
+                ctx.counts["youtube:stopped_early"] = len(batch) - n
+                break
+            ctx.step(f"Video {n + 1} of {len(batch)}: {v.title}")
+            if n:
+                self.sleep(gap * random.uniform(0.7, 1.5))      # an even beat looks like a machine
+            try:
+                self._video(ctx, source, client, v, t, st, retry_days)
+                ctx.conn.commit()
+            except Exception as e:  # noqa: BLE001
+                ctx.conn.rollback()
+                if is_rate_limit(e):
+                    self._rate_limited(ctx, source, e, watch_url(v.id))
+                    break
+                log.exception("video %s", v.id)
+                ctx.error(source.id, f"{type(e).__name__}: {e}", watch_url(v.id))
+                self._failed(ctx, source, v)
+
+    def _failed(self, ctx, source, v) -> None:
+        st = db.get_state(ctx.conn, ctx.town.slug, source.id, f"yt:{v.id}")
+        if not st:
+            return
+        st["attempts"] = st.get("attempts", 0) + 1
+        if st["attempts"] >= MAX_ATTEMPTS:
+            st["status"] = "failed"
+        db.set_state(ctx.conn, ctx.town.slug, source.id, f"yt:{v.id}", st)
+        ctx.conn.commit()
+
     def _rate_limited(self, ctx, source, e: Exception, url: str) -> None:
         cd = start_cooldown(ctx.conn, ctx.town.slug, str(e))
         ctx.conn.commit()
         ctx.counts["youtube:rate_limited"] += 1
-        ctx.notice(source.id, f"YouTube answered 429 (too many requests). All YouTube sources pause for {cd['hours']} hours, "
+        ctx.notice(source.id, f"YouTube asked us to slow down (429 or bot check). All YouTube sources pause for {cd['hours']} hours, "
                               f"until {_local(cd['until'], ctx.town.timezone)}; the videos still to check wait for a later run.", url)
 
     def _video(self, ctx, source, client, v, t, st, retry_days) -> None:
@@ -179,6 +267,7 @@ class YouTubeChannelAdapter:
             db.set_state(ctx.conn, ctx.town.slug, source.id, key, {
                 "status": status, "first_seen": first_seen, "title": v.title,
                 "meeting_date": meeting_date.isoformat() if meeting_date else None,
+                "checked_at": datetime.now(timezone.utc).isoformat(), "live_status": v.live_status,
             })
             ctx.counts[f"transcript:{status}"] += 1
             if status == "no_captions":

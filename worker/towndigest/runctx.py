@@ -188,6 +188,7 @@ class RunContext:
     # widening it with their own look-back settings.
     explicit_window: bool = False
     progress: Progress | None = None
+    drain: bool = False                # a queue run: YouTube fetches queued videos instead of listing
     counts: Counter = field(default_factory=Counter)
     items: list[dict] = field(default_factory=list)
     errors: list[dict] = field(default_factory=list)

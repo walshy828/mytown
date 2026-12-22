@@ -114,6 +114,13 @@ export async function getSourceStatus(): Promise<Map<string, SourceStatus>> {
 export type Hold = { source_id: string; kind: "paused" | "youtube_cooldown"; until: string; reason: string };
 export type TooLarge = { source_id: string; key: string; url: string; title: string; bytes: number | null; limit_mb: number; meeting_date: string | null; first_seen: string };
 
+/** YouTube videos found but not fetched yet; the worker takes a few every 20 minutes. */
+export async function getYouTubeQueue(): Promise<number> {
+  const rows = await q<{ n: number }>(
+    `SELECT count(*)::int AS n FROM source_state WHERE town_slug=$1 AND key LIKE 'yt:%' AND value->>'status' = 'queued'`, [TOWN]);
+  return rows[0]?.n ?? 0;
+}
+
 /** Things the worker is waiting out (a source paused after a block, the YouTube cool-down) and files it won't fetch. */
 export async function getHolds(): Promise<{ holds: Hold[]; tooLarge: TooLarge[] }> {
   const rows = await q<{ source_id: string; key: string; value: Record<string, unknown> }>(
