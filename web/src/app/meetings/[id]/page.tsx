@@ -11,7 +11,7 @@ import { parseN } from "@/lib/highlight";
 import { Icon, StatusPill } from "@/components/visual";
 import { ScrollTo } from "@/components/scroll-to";
 import { MeetingVideo, type Chapter, type VideoPart } from "@/components/meeting-video";
-import { seekLink, toSeconds, youtubeId } from "@/lib/video";
+import { seekLink, toSeconds, meetingVideos, youtubeId } from "@/lib/video";
 import { safeFrom } from "@/lib/source";
 import { getEditor } from "@/lib/auth";
 import { getMeetingCorrections, type Correction } from "@/lib/corrections";
@@ -98,7 +98,9 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
     weekday: "long", month: "long", day: "numeric", year: "numeric",
   });
   // YouTube captions that an enhanced (Whisper) transcript replaced are kept in the database but not shown
-  const transcripts = m.docs.filter((d) => d.kind === "transcript" && !d.meta?.superseded_by);
+  const { parts, clips } = meetingVideos(m.video_urls, m.docs);
+  const videoLinks = m.video_urls.filter((u) => !clips.has(youtubeId(u) ?? ""));
+  const transcripts = m.docs.filter((d) => d.kind === "transcript" && !d.meta?.superseded_by && !clips.has(String(d.meta?.video_id ?? "")));
   const others = m.docs.filter((d) => d.kind !== "transcript");
   // An editor can flag a meeting for an enhanced transcript while it only has YouTube captions (Admin → Transcripts)
   const canEnhance = m.docs.some((d) => d.kind === "transcript" && d.meta?.video_id && d.meta?.caption_kind !== "whisper")
@@ -132,10 +134,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
     ? Object.fromEntries([...itemWindows(ai.summary.items, endSec)].map(([i, ws]) => [i, mainVoices(speakerLines, ws, endSec, roles)])) : undefined;
   // The video in the page (components/meeting-video.tsx): every YouTube video of the meeting, and the summary's items
   // as chapters on the video its transcript came from. Links that aren't YouTube stay plain links in the header.
-  const videos: VideoPart[] = !before && stage !== "canceled"
-    ? m.video_urls.map((u) => youtubeId(u)).filter((v): v is string => !!v).filter((v, i, a) => a.indexOf(v) === i)
-        .map((v, i, a) => ({ id: v, label: a.length > 1 ? `Part ${i + 1}` : "Video" }))
-    : [];
+  const videos: VideoPart[] = !before && stage !== "canceled" ? parts : [];
   const summaryVideo = tr ? String(tr.meta?.video_id ?? "") || null : null;
   const chapters: Chapter[] = ai && summaryVideo ? ai.summary.items.flatMap((it, i) => {
     const at = Math.min(...it.transcript_times.map(toSeconds).filter((t) => t > 0));
@@ -238,9 +237,9 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
                 )}
               </a>
             ))}
-            {m.video_urls.map((v, i) => (
+            {videoLinks.map((v, i) => (
               <a key={v} href={videos.some((x) => x.id === youtubeId(v)) ? "#video" : v} className={docBtn}>
-                <Icon name="Video" size={15} className="text-stone-500" />Video{m.video_urls.length > 1 ? ` ${i + 1}` : ""}
+                <Icon name="Video" size={15} className="text-stone-500" />Video{videoLinks.length > 1 ? ` ${i + 1}` : ""}
               </a>
             ))}
             {editor && canEnhance && <FlagTranscript meetingId={m.id} flagged={flagged} />}
@@ -291,9 +290,9 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
         </>
       ) : (
         <>
-          {research && m.flags.includes("multiple-videos") && (
+          {research && m.flags.includes("multiple-videos") && transcripts.length > 1 && (
             <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
-              This meeting was uploaded more than once; both transcripts are shown.
+              This meeting was uploaded more than once; each transcript is shown.
             </p>
           )}
 

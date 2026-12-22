@@ -92,7 +92,7 @@ export async function getMeeting(id: number) {
   const rows = await q<MeetingDetail>(
     `SELECT m.id, to_char(m.meeting_date,'YYYY-MM-DD') AS meeting_date, m.status, m.title, m.flags, m.video_urls, m.source_refs->'zoom' AS zoom, b.name AS board,
             coalesce((SELECT json_agg(json_build_object('id',d.id,'kind',d.kind,'url',d.url,'title',d.title,'chars',d.chars,'meta',d.meta,
-                        'body', CASE WHEN d.kind IN ('transcript','agenda') THEN d.body END) ORDER BY d.kind)
+                        'body', CASE WHEN d.kind IN ('transcript','agenda') THEN d.body END) ORDER BY d.kind, d.id)
                       FROM documents d WHERE d.meeting_id=m.id), '[]') AS docs
        FROM meetings m JOIN boards b ON b.id=m.board_id WHERE m.town_slug=$1 AND m.id=$2`,
     [TOWN, id],

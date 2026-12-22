@@ -15,7 +15,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "./visual";
 import { clockOf, watchUrl } from "@/lib/video";
 
-export type VideoPart = { id: string; label: string };
+/** `embed: false`: YouTube won't play it on other sites, so it and its time links open on YouTube. */
+export type VideoPart = { id: string; label: string; embed?: boolean };
 export type Chapter = { at: number; num: number; title: string; item: string; video: string };
 
 // The YouTube IFrame API ships no types.
@@ -48,6 +49,8 @@ export function MeetingVideo({ videos, chapters }: { videos: VideoPart[]; chapte
   const [inView, setInView] = useState(true);
   const [desktop, setDesktop] = useState(false);
   const [now, setNow] = useState(0);
+  const [failed, setFailed] = useState<string[]>([]);   // videos the player refused after the page was built
+  const blocked = useCallback((id: string) => failed.includes(id) || videos.some((v) => v.id === id && v.embed === false), [failed, videos]);
 
   const slot = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
@@ -85,13 +88,15 @@ export function MeetingVideo({ videos, chapters }: { videos: VideoPart[]; chapte
           else { if (q && q.secs !== Math.floor(secs)) e.target.seekTo(q.secs, true); e.target.playVideo(); }
         },
         onStateChange: (e: any) => setPlaying(e.data === 1),
+        // 100: removed or private; 101 / 150: the owner doesn't allow playing it on other sites.
+        onError: (e: any) => { if ([100, 101, 150].includes(e.data)) setFailed((f) => [...f, loaded.current]); },
       },
     });
   }, []);
 
   // Time links anywhere on the page play here.
   useEffect(() => {
-    const ids = new Set(videos.map((v) => v.id));
+    const ids = new Set(videos.map((v) => v.id).filter((id) => !blocked(id)));
     const onClick = (e: MouseEvent) => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as Element | null)?.closest?.("a[data-seek]") as HTMLAnchorElement | null;
@@ -105,7 +110,7 @@ export function MeetingVideo({ videos, chapters }: { videos: VideoPart[]; chapte
     // Capture: some links stop the click on its way up (the speaker editor's, inside a <summary>).
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
-  }, [videos, play]);
+  }, [videos, play, blocked]);
 
   useEffect(() => {
     const mq = window.matchMedia(DESKTOP);
@@ -137,7 +142,10 @@ export function MeetingVideo({ videos, chapters }: { videos: VideoPart[]; chapte
   const close = () => { player.current?.pauseVideo?.(); setEngaged(false); setLarge(false); };
   const backTo = () => { setLarge(false); slot.current?.scrollIntoView({ behavior: "smooth", block: "center" }); };
 
-  const mode = large ? "large" : started && engaged && desktop && !inView ? "mini" : "inline";
+  const off = blocked(active);
+  useEffect(() => { if (off) player.current?.pauseVideo?.(); }, [off]);
+
+  const mode = off ? "inline" : large ? "large" : started && engaged && desktop && !inView ? "mini" : "inline";
   const mine = chapters.filter((c) => c.video === active);
   const current = started ? [...mine].reverse().find((c) => c.at <= now + 1) ?? null : null;
   const part = videos.length > 1 ? videos.find((v) => v.id === active)?.label : null;
@@ -171,7 +179,18 @@ export function MeetingVideo({ videos, chapters }: { videos: VideoPart[]; chapte
             </div>
             <div className="relative aspect-video">
               <div ref={host} className="absolute inset-0 [&>iframe]:h-full [&>iframe]:w-full" />
-              {!started && (
+              {off && (
+                <a href={watchUrl(active)} target="_blank" rel="noreferrer" className="group absolute inset-0 overflow-hidden bg-stone-900">
+                  <img src={`https://i.ytimg.com/vi/${active}/hqdefault.jpg`} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40" />
+                  <span className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center">
+                    <span className="rounded bg-black/70 px-3 py-1 text-sm text-white">This video can&apos;t be played here. It plays on YouTube.</span>
+                    <span className="inline-flex items-center gap-2 rounded-full bg-[var(--brand)] px-4 py-2 text-sm font-medium text-white shadow-lg group-hover:brightness-110">
+                      <Icon name="ExternalLink" size={16} />Watch on YouTube{part ? ` (${part})` : ""}
+                    </span>
+                  </span>
+                </a>
+              )}
+              {!started && !off && (
                 <button type="button" onClick={() => play(active, 0)} className="group absolute inset-0 overflow-hidden">
                   {/* YouTube's own thumbnail, sized by the box */}
                   <img src={`https://i.ytimg.com/vi/${active}/hqdefault.jpg`} alt="" className="absolute inset-0 h-full w-full object-cover opacity-80 transition-opacity group-hover:opacity-100" />
@@ -191,22 +210,22 @@ export function MeetingVideo({ videos, chapters }: { videos: VideoPart[]; chapte
             <span className="inline-flex gap-1" role="group" aria-label="Video parts">
               {videos.map((v) => (
                 <button key={v.id} type="button" aria-pressed={v.id === active}
-                  onClick={() => (started ? play(v.id, 0) : setActive(v.id))}
+                  onClick={() => (started && !blocked(v.id) ? play(v.id, 0) : setActive(v.id))}
                   className={`rounded-full px-2.5 py-0.5 ${v.id === active ? "bg-[var(--brand)] text-white" : "border border-stone-300 bg-white text-stone-700 hover:bg-stone-100"}`}>
                   {v.label}
                 </button>
               ))}
             </span>
           )}
-          {started && desktop && mode === "inline" && (
+          {started && !off && desktop && mode === "inline" && (
             <button type="button" onClick={() => setLarge(true)} className="inline-flex items-center gap-1 text-stone-600 hover:text-[var(--brand)]">
               <Icon name="Maximize2" size={14} />Bigger
             </button>
           )}
-          <a href={watchUrl(active, started ? now : 0)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-stone-600 hover:text-[var(--brand)]">
+          <a href={watchUrl(active, started && !off ? now : 0)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-stone-600 hover:text-[var(--brand)]">
             <Icon name="ExternalLink" size={14} />Watch on YouTube
           </a>
-          {desktop && <span className="text-xs text-stone-400">Keeps playing in the corner as you scroll.</span>}
+          {desktop && !off && <span className="text-xs text-stone-400">Keeps playing in the corner as you scroll.</span>}
         </div>
       </div>
 
@@ -214,21 +233,27 @@ export function MeetingVideo({ videos, chapters }: { videos: VideoPart[]; chapte
         <div className="min-w-0 lg:relative">
           <div className="flex max-h-72 flex-col overflow-hidden rounded-lg border border-stone-200 bg-white lg:absolute lg:inset-0 lg:max-h-none">
             <p className="flex items-center gap-1.5 border-b border-stone-100 px-3 py-2 text-xs text-stone-500">
-              <Icon name="ListChecks" size={13} />In the video: tap an item to watch it
+              <Icon name="ListChecks" size={13} />{off ? "In the video: each item opens on YouTube" : "In the video: tap an item to watch it"}
             </p>
             <ol className="flex-1 overflow-y-auto py-1 text-sm">
               {mine.map((c) => {
-                const on = current?.item === c.item;
+                const on = !off && current?.item === c.item;
+                const row = `flex w-full items-start gap-2 px-3 py-1.5 text-left hover:bg-stone-50 ${on ? "bg-[var(--brand)]/10" : ""}`;
+                const body = (
+                  <>
+                    <span className="mt-0.5 grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-[var(--brand)]/10 px-1 text-[11px] font-semibold tabular-nums text-[var(--brand-ink)]">{c.num}</span>
+                    <span className={`min-w-0 flex-1 ${on ? "font-medium text-stone-900" : "text-stone-700"}`}>{c.title}</span>
+                    <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 text-xs tabular-nums text-stone-500">
+                      {on && playing ? <Icon name="Play" size={11} className="text-[var(--brand)]" /> : null}
+                      {off ? <Icon name="ExternalLink" size={11} /> : null}{clockOf(c.at)}
+                    </span>
+                  </>
+                );
                 return (
                   <li key={c.item}>
-                    <button type="button" onClick={() => play(c.video, c.at)} aria-current={on ? "true" : undefined}
-                      className={`flex w-full items-start gap-2 px-3 py-1.5 text-left hover:bg-stone-50 ${on ? "bg-[var(--brand)]/10" : ""}`}>
-                      <span className="mt-0.5 grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-[var(--brand)]/10 px-1 text-[11px] font-semibold tabular-nums text-[var(--brand-ink)]">{c.num}</span>
-                      <span className={`min-w-0 flex-1 ${on ? "font-medium text-stone-900" : "text-stone-700"}`}>{c.title}</span>
-                      <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 text-xs tabular-nums text-stone-500">
-                        {on && playing ? <Icon name="Play" size={11} className="text-[var(--brand)]" /> : null}{clockOf(c.at)}
-                      </span>
-                    </button>
+                    {off
+                      ? <a href={watchUrl(c.video, c.at)} target="_blank" rel="noreferrer" className={row}>{body}</a>
+                      : <button type="button" onClick={() => play(c.video, c.at)} aria-current={on ? "true" : undefined} className={row}>{body}</button>}
                   </li>
                 );
               })}

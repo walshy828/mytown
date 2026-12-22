@@ -33,6 +33,7 @@ class VideoDetails:
     caption_lang: str | None         # chosen track, e.g. "en" (manual) or "en-orig" (auto)
     caption_kind: str | None         # manual | auto
     caption_url: str | None          # json3 URL
+    embeddable: bool | None = None   # False = YouTube won't play it on other sites
 
 
 def choose_caption(info: dict) -> tuple[str | None, str | None, str | None]:
@@ -75,7 +76,8 @@ class YtDlpClient:
         info = self._ydl.extract_info(f"https://www.youtube.com/watch?v={video_id}", download=False, process=False)
         lang, kind, url = choose_caption(info)
         return VideoDetails(video_id, info.get("title") or "", info.get("duration"), info.get("upload_date"),
-                            info.get("release_timestamp") or info.get("timestamp"), lang, kind, url)
+                            info.get("release_timestamp") or info.get("timestamp"), lang, kind, url,
+                            info.get("playable_in_embed"))
 
     def caption_json3(self, url: str) -> dict:
         try:

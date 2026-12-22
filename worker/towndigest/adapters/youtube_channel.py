@@ -215,7 +215,8 @@ class YouTubeChannelAdapter:
             content_hash=sha256(body), body=body, title=d.title or v.title, meeting_id=meeting_id,
             published_at=published, content_type="text/plain", text_path=path,
             meta={"video_id": v.id, "duration_s": d.duration, "caption_kind": d.caption_kind,
-                  "caption_lang": d.caption_lang, "live_status": v.live_status},
+                  "caption_lang": d.caption_lang, "live_status": v.live_status,
+                  **({"embeddable": d.embeddable} if d.embeddable is not None else {})},
         )
         db.set_state(ctx.conn, ctx.town.slug, source.id, key, {
             "status": "ok", "first_seen": first_seen, "title": v.title,

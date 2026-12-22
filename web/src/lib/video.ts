@@ -10,6 +10,29 @@ export function youtubeId(url: string): string | null {
   return m ? m[1] : null;
 }
 
+/** A video this short, beside a longer one of the same meeting, is a false start of the stream, not a part. */
+const CLIP_SECONDS = 60;
+
+/**
+ * A meeting's YouTube videos as the page shows them: stray clips left out, and `embed: false` for one YouTube won't
+ * play on other sites. Read from the meeting's transcript documents (`meta.video_id`, `duration_s`, `embeddable`).
+ */
+export function meetingVideos(urls: string[], docs: { meta?: Record<string, unknown> | null }[]) {
+  const metaOf = (id: string) => docs.filter((d) => d.meta?.video_id === id).map((d) => d.meta!);
+  const all = urls.map(youtubeId).filter((v, i, a): v is string => !!v && a.indexOf(v) === i).map((id) => {
+    const metas = metaOf(id);
+    return {
+      id,
+      seconds: Math.max(0, ...metas.map((m) => Number(m.duration_s) || 0)),
+      embed: !metas.some((m) => m.embeddable === false),
+    };
+  });
+  const full = all.some((v) => v.seconds >= CLIP_SECONDS);
+  const clips = new Set(full ? all.filter((v) => v.seconds > 0 && v.seconds < CLIP_SECONDS).map((v) => v.id) : []);
+  const kept = all.filter((v) => !clips.has(v.id));
+  return { clips, parts: kept.map((v, i) => ({ id: v.id, embed: v.embed, label: kept.length > 1 ? `Part ${i + 1}` : "Video" })) };
+}
+
 export const watchUrl = (videoId: string, secs = 0) =>
   `https://www.youtube.com/watch?v=${videoId}${secs > 0 ? `&t=${Math.floor(secs)}s` : ""}`;
 

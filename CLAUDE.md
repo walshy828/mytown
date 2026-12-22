@@ -103,6 +103,9 @@ doesn't print.
 - Video in the page (`components/meeting-video.tsx`): "Watch the meeting" between the summary and the outcomes, chapters from the
   summary items, and every time link built with `seekLink` (`web/src/lib/video.ts`) plays there instead of opening
   YouTube; on desktop it floats as a mini player while you scroll. New time links must use `seekLink`.
+  A video YouTube won't play on other sites (`documents.meta.embeddable = false`, else the player's own error) shows a
+  "Watch on YouTube" box and its time links open there; clips under 60 s beside a longer video are left out
+  (`meetingVideos`, `web/src/lib/video.ts`).
 
 ## Discussion notes (Pass N): who argued what, and why
 
