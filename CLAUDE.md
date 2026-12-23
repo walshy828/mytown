@@ -51,6 +51,11 @@ rules left out (`LINKED_TYPES`). After changing rules: `towndigest catalog --tow
 (`doc_chunks`) and the MCP server's `get_document` use `clean.compact_text`: padding dropped, table columns split by " | " (an
 empty cell leaves no mark). When `sweep.chunks_of` cuts differently, raise `CHUNK_VERSION` (and the number in
 `web/src/lib/pipeline.ts`): documents are indexed again and topic verdicts move to the new passages, so nothing is judged twice.
+`doc_chunks` is the only document index (`documents.search` was dropped in 0063; goals pages use passages, `HITS` in
+`web/src/lib/goals.ts`). The same text is indexed once (`sweep.mark_copies`, `meta.copy_of`), within one meeting or among files
+of no meeting. Files the catalog leaves out but that were read stay searchable at 0.3 of their score (`doc_catalog_main.kept`, 0062).
+A migration file in `db/migrations/` is applied to the live database by the next `towndigest` command or MCP server start on this
+Mac: write one that removes or renames something only when the code that no longer needs it is ready to deploy.
 
 ## Document cards (Pass A)
 

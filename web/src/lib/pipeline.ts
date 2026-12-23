@@ -83,7 +83,7 @@ export async function getPipeline(): Promise<Pipeline> {
     // school newsletters and replaced captions are never indexed (worker sweep.chunk_documents)
     one(`SELECT count(*) AS n FROM documents d LEFT JOIN doc_chunk_state s ON s.document_id=d.id
           WHERE d.town_slug=$1 AND length(coalesce(d.body,'')) >= 40 AND d.kind <> 'school_post' AND NOT (d.meta ? 'superseded_by')
-            AND (s.document_id IS NULL OR s.body_md5 <> md5(d.body) OR s.version < 2)`),
+            AND NOT (d.meta ? 'copy_of') AND (s.document_id IS NULL OR s.body_md5 <> md5(d.body) OR s.version < 2)`),
     one(`SELECT count(*) AS n FROM doc_catalog c JOIN documents d ON d.id=c.document_id
           WHERE c.town_slug=$1 AND c.keep AND NOT c.search_only AND length(coalesce(d.body,'')) > 200
             AND NOT EXISTS (SELECT 1 FROM document_cards k WHERE k.document_id=d.id)`),

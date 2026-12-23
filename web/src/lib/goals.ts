@@ -1,6 +1,27 @@
 import "server-only";
 import { q, TOWN } from "./db";
 
+/**
+ * WITH parts shared by the goal queries. `g`: goals with search terms, and their query. `hit`: goal × document pairs, where
+ * the terms are in the document's search passages (n of them) or in its title. News is left out,
+ * and so are school newsletters, replaced transcripts and exact copies, which have no passages of their own.
+ */
+const HITS = `g AS MATERIALIZED (
+       SELECT goal_id, websearch_to_tsquery('english', search) AS query FROM goals WHERE town_slug=$1 AND search IS NOT NULL
+     ), titles AS MATERIALIZED (
+       SELECT id, to_tsvector('english', coalesce(title,'')) AS tsv FROM documents WHERE town_slug=$1
+     ), found AS (
+       SELECT g.goal_id, c.document_id, 1 AS n FROM g JOIN doc_chunks c ON c.town_slug=$1 AND c.tsv @@ g.query
+       UNION ALL
+       SELECT g.goal_id, t.id, 0 FROM g JOIN titles t ON t.tsv @@ g.query
+     ), hit AS MATERIALIZED (
+       SELECT f.goal_id, f.document_id, sum(f.n)::int AS n
+         FROM found f JOIN documents d ON d.id=f.document_id AND d.kind NOT IN ('news','town_post','school_post')
+               AND NOT (d.meta ? 'superseded_by') AND NOT (d.meta ? 'copy_of')
+               AND d.url NOT IN (SELECT source_url FROM goal_plans WHERE town_slug=$1 AND source_url IS NOT NULL)
+        GROUP BY 1, 2
+     )`;
+
 export type GoalPlan = {
   plan_id: string; title: string; body: string | null; fiscal_year: number | null; source_url: string | null;
   note_as_of: string | null; members: string | null;
@@ -62,37 +83,37 @@ export async function getGoals() {
 /** How often each goal's search terms appear in collected documents (news and the goals PDF itself excluded). */
 export async function getGoalCounts() {
   return q<GoalCounts>(
-    `SELECT g.goal_id, count(d.id)::int AS docs, count(DISTINCT d.meeting_id)::int AS meetings,
+    `WITH ${HITS}
+     SELECT h.goal_id, count(*)::int AS docs, count(DISTINCT d.meeting_id)::int AS meetings,
             to_char(max(m.meeting_date) FILTER (WHERE m.meeting_date <= current_date),'YYYY-MM-DD') AS last_date
-       FROM goals g
-       JOIN documents d ON d.town_slug=g.town_slug AND d.kind NOT IN ('news','town_post') AND d.search @@ websearch_to_tsquery('english', g.search)
-                      AND d.url NOT IN (SELECT source_url FROM goal_plans WHERE town_slug=$1 AND source_url IS NOT NULL)
-       LEFT JOIN meetings m ON m.id=d.meeting_id
-      WHERE g.town_slug=$1 AND g.search IS NOT NULL
-      GROUP BY g.goal_id`,
+       FROM hit h JOIN documents d ON d.id=h.document_id LEFT JOIN meetings m ON m.id=d.meeting_id
+      GROUP BY h.goal_id`,
     [TOWN],
   );
 }
 
 /**
  * The best-matching documents per goal, newest meetings first among equals, with a short highlighted excerpt.
- * Excerpts are cut from the first 150,000 characters so long packets and annual reports stay fast.
+ * The excerpt comes from the document's best-matching passage.
  */
 export async function getGoalHits(perGoal = 4) {
   return q<GoalHit>(
-    `WITH g AS (
-       SELECT goal_id, websearch_to_tsquery('english', search) AS query FROM goals WHERE town_slug=$1 AND search IS NOT NULL
+    `WITH ${HITS}, short AS (   -- scoring every passage is slow: only the documents with the most matching passages are scored
+       SELECT * FROM (SELECT h.*, row_number() OVER (PARTITION BY goal_id ORDER BY n DESC, document_id DESC) AS pos FROM hit h WHERE n > 0) x WHERE pos <= 12
+     ), scored AS (
+       SELECT s.goal_id, s.document_id, sum(ts_rank_cd(c.tsv, g.query)) AS rank
+         FROM short s JOIN g ON g.goal_id=s.goal_id JOIN doc_chunks c ON c.document_id=s.document_id AND c.tsv @@ g.query GROUP BY 1, 2
      ), ranked AS (
        SELECT g.goal_id, g.query, d.id AS doc_id, d.kind, d.title, d.url, d.meeting_id, m.meeting_date, b.name AS board,
-              row_number() OVER (PARTITION BY g.goal_id ORDER BY ts_rank_cd(d.search, g.query) DESC, m.meeting_date DESC NULLS LAST) AS rn
-         FROM g JOIN documents d ON d.town_slug=$1 AND d.kind NOT IN ('news','town_post') AND d.search @@ g.query
-               AND d.url NOT IN (SELECT source_url FROM goal_plans WHERE town_slug=$1 AND source_url IS NOT NULL)
+              row_number() OVER (PARTITION BY g.goal_id ORDER BY h.rank DESC, m.meeting_date DESC NULLS LAST) AS rn
+         FROM scored h JOIN g ON g.goal_id=h.goal_id JOIN documents d ON d.id=h.document_id
          LEFT JOIN meetings m ON m.id=d.meeting_id LEFT JOIN boards b ON b.id=m.board_id
      )
      SELECT r.goal_id, r.doc_id, r.kind, r.title, r.url, r.meeting_id, to_char(r.meeting_date,'YYYY-MM-DD') AS meeting_date, r.board,
-            regexp_replace(ts_headline('english', left(d.body, 150000), r.query,
+            regexp_replace(ts_headline('english', p.text, r.query,
               'MaxFragments=2, MaxWords=28, MinWords=12, StartSel=<<, StopSel=>>, FragmentDelimiter=" … "'), '\\s+', ' ', 'g') AS snippet
-       FROM ranked r JOIN documents d ON d.id=r.doc_id
+       FROM ranked r CROSS JOIN LATERAL (SELECT c.text FROM doc_chunks c WHERE c.document_id=r.doc_id AND c.tsv @@ r.query
+                                          ORDER BY ts_rank_cd(c.tsv, r.query) DESC, c.seq LIMIT 1) p
       WHERE r.rn <= $2
       ORDER BY r.goal_id, r.rn`,
     [TOWN, perGoal],
@@ -147,14 +168,10 @@ export type GoalActivity = {
  */
 export async function getGoalActivity() {
   return q<GoalActivity>(
-    `WITH hit AS (
-       SELECT g.goal_id, m.id AS mid, m.meeting_date
-         FROM goals g
-         JOIN documents d ON d.town_slug=g.town_slug AND d.kind NOT IN ('news','town_post') AND d.search @@ websearch_to_tsquery('english', g.search)
-                        AND d.url NOT IN (SELECT source_url FROM goal_plans WHERE town_slug=$1 AND source_url IS NOT NULL)
-         JOIN meetings m ON m.id=d.meeting_id AND m.meeting_date <= current_date
-        WHERE g.town_slug=$1 AND g.search IS NOT NULL
-        GROUP BY g.goal_id, m.id, m.meeting_date
+    `WITH ${HITS}, met AS (
+       SELECT h.goal_id, m.id AS mid, m.meeting_date
+         FROM hit h JOIN documents d ON d.id=h.document_id JOIN meetings m ON m.id=d.meeting_id AND m.meeting_date <= current_date
+        GROUP BY h.goal_id, m.id, m.meeting_date
      )
      SELECT g.goal_id,
             count(*) FILTER (WHERE h.meeting_date > current_date-30)::int AS m30,
@@ -162,9 +179,9 @@ export async function getGoalActivity() {
             count(h.mid)::int AS total,
             to_char(max(h.meeting_date),'YYYY-MM-DD') AS last_date,
             ARRAY(SELECT count(h2.mid)::int FROM generate_series(11,0,-1) w
-                    LEFT JOIN hit h2 ON h2.goal_id=g.goal_id AND h2.meeting_date > current_date-(w+1)*7 AND h2.meeting_date <= current_date-w*7
+                    LEFT JOIN met h2 ON h2.goal_id=g.goal_id AND h2.meeting_date > current_date-(w+1)*7 AND h2.meeting_date <= current_date-w*7
                    GROUP BY w ORDER BY w DESC) AS weeks
-       FROM goals g LEFT JOIN hit h ON h.goal_id=g.goal_id
+       FROM goals g LEFT JOIN met h ON h.goal_id=g.goal_id
       WHERE g.town_slug=$1
       GROUP BY g.goal_id`,
     [TOWN],

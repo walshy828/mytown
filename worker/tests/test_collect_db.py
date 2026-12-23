@@ -110,7 +110,8 @@ def test_collect_agendas_vacancies_databank(settings):
         rate = conn.execute("SELECT value, unit FROM fiscal_metrics WHERE fiscal_year=2026 AND metric='tax-rates-by-class:residential'").fetchone()
         assert float(rate["value"]) == 15.92 and rate["unit"] == "usd_per_1000"
 
-        search = conn.execute("SELECT external_key FROM documents WHERE search @@ plainto_tsquery('english','levy shortfall')").fetchall()
+        search = conn.execute("SELECT external_key FROM documents d WHERE EXISTS (SELECT 1 FROM doc_chunks c "
+                              "WHERE c.document_id=d.id AND c.tsv @@ plainto_tsquery('english','levy shortfall'))").fetchall()
         assert [s["external_key"] for s in search] == ["agendacenter:12022026-2088:packet"]
 
     assert (settings.data_dir / town.slug / "inbox" / "databank" / "imported" / "tax-rates-by-class.csv").exists()

@@ -75,7 +75,8 @@ def chunks_of(body: str) -> list[tuple[int | None, str | None, str]]:
 # Which documents get search passages (the Pipeline page repeats this in web/src/lib/pipeline.ts). School newsletters are
 # not indexed: search snippets would show their text (and students' names); their summaries are what the site shows
 # (docs/school-updates-design.md §5). Superseded: YouTube captions replaced by an enhanced transcript.
-INDEXABLE = "length(coalesce(d.body,'')) >= 40 AND d.kind <> 'school_post' AND NOT (d.meta ? 'superseded_by')"
+# Copies: the same text is indexed once (mark_copies).
+INDEXABLE = "length(coalesce(d.body,'')) >= 40 AND d.kind <> 'school_post' AND NOT (d.meta ? 'superseded_by') AND NOT (d.meta ? 'copy_of')"
 # new text, text changed since it was indexed, or passages cut an older way (needs doc_chunk_state joined as s)
 STALE = f"(s.document_id IS NULL OR s.body_md5 <> md5(d.body) OR s.version < {CHUNK_VERSION})"
 
@@ -100,6 +101,64 @@ def _carry_over(cands: list[dict], new: list[tuple[int, int | None, str]]) -> li
     return [(k, i) for (_, i), k in out.items()]
 
 
+def _put_candidate(conn, k: dict, chunk_id: int, document_id: int) -> None:
+    conn.execute("""INSERT INTO topic_candidates (id, town_slug, topic_id, chunk_id, document_id, terms, rank,
+                                                  status, confidence, judged_by, judged_at, created_at)
+                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT (topic_id, chunk_id) DO NOTHING""",
+                 (k["id"], k["town_slug"], k["topic_id"], chunk_id, document_id, k["terms"], k["rank"],
+                  k["status"], k["confidence"], k["judged_by"], k["judged_at"], k["created_at"]))
+
+
+def _candidates(conn, document_id: int) -> list[dict]:
+    return conn.execute("""SELECT k.*, c.page, c.text FROM topic_candidates k JOIN doc_chunks c ON c.id=k.chunk_id
+                            WHERE k.document_id=%s""", (document_id,)).fetchall()
+
+
+def _passages(conn, document_id: int) -> list[tuple[int, int | None, str]]:
+    return [(c["id"], c["page"], c["text"]) for c in conn.execute(
+        "SELECT id, page, text FROM doc_chunks WHERE document_id=%s ORDER BY seq", (document_id,)).fetchall()]
+
+
+def mark_copies(conn, town_slug: str) -> int:
+    """Index the same text once: of documents with exactly the same text, one keeps its passages and the others get
+    meta.copy_of = its id and lose theirs. Topic verdicts on a copy's passages move to the one kept; the copy's own page
+    and its evidence stay. Only within one meeting, or among files that belong to no meeting: a joint meeting's minutes,
+    or the same "no meeting" notice, are filed under each board on purpose. A copy with accepted evidence for a topic the
+    kept one has none for keeps its passages, so a search within that topic still finds them.
+    Kept first: a file the catalog doesn't leave out, one already kept here, the most evidence, the oldest.
+    A copy whose text has changed is let go (indexed on the next run). Returns how many are newly marked."""
+    rows = conn.execute(
+        """WITH d AS (
+             SELECT d.id, md5(d.body) AS h, coalesce(d.meeting_id, 0) AS place, (d.meta->>'copy_of')::bigint AS copy_of,
+                    EXISTS (SELECT 1 FROM doc_catalog c WHERE c.document_id=d.id)
+                      AND NOT EXISTS (SELECT 1 FROM doc_catalog c WHERE c.document_id=d.id AND c.keep IS DISTINCT FROM false) AS left_out,
+                    ARRAY(SELECT DISTINCT topic_id FROM topic_mentions m WHERE m.document_id=d.id AND m.status='accepted') AS topics
+               FROM documents d
+              WHERE d.town_slug=%s AND length(coalesce(d.body,'')) >= 200 AND d.kind <> 'school_post'
+                AND NOT (d.meta ? 'superseded_by')),
+           w AS (SELECT *, first_value(id) OVER o AS main, first_value(topics) OVER o AS main_topics FROM d
+                 WINDOW o AS (PARTITION BY h, place ORDER BY left_out, copy_of IS NOT NULL, cardinality(topics) DESC, id))
+           SELECT id, copy_of, CASE WHEN id <> main AND topics <@ main_topics THEN main END AS main FROM w
+            WHERE copy_of IS DISTINCT FROM CASE WHEN id <> main AND topics <@ main_topics THEN main END""",
+        (town_slug,)).fetchall()
+    n = 0
+    for r in rows:
+        if r["main"] is None:
+            conn.execute("UPDATE documents SET meta = meta - 'copy_of' WHERE id=%s", (r["id"],))
+            continue
+        passages = _passages(conn, r["main"])
+        if not passages:
+            continue        # the one to keep was a copy until now: it is indexed on the next run, then this one goes
+        moving = _carry_over(_candidates(conn, r["id"]), passages)
+        conn.execute("DELETE FROM doc_chunks WHERE document_id=%s", (r["id"],))
+        conn.execute("DELETE FROM doc_chunk_state WHERE document_id=%s", (r["id"],))
+        for k, chunk_id in moving:
+            _put_candidate(conn, k, chunk_id, r["main"])
+        conn.execute("UPDATE documents SET meta = meta || jsonb_build_object('copy_of', %s::bigint) WHERE id=%s", (r["main"], r["id"]))
+        n += 1
+    return n
+
+
 def chunk_documents(conn, town_slug: str, *, limit: int | None = None, commit: bool = True) -> dict:
     """(Re)build doc_chunks for documents whose text is new or changed. Returns counts.
 
@@ -116,22 +175,15 @@ def chunk_documents(conn, town_slug: str, *, limit: int | None = None, commit: b
     for r in rows:
         body = conn.execute("SELECT body FROM documents WHERE id=%s", (r["id"],)).fetchone()["body"]
         parts = chunks_of(body)
-        cands = conn.execute("""SELECT k.*, c.page, c.text FROM topic_candidates k JOIN doc_chunks c ON c.id=k.chunk_id
-                                 WHERE k.document_id=%s""", (r["id"],)).fetchall() if r["same_text"] else []
+        cands = _candidates(conn, r["id"]) if r["same_text"] else []
         conn.execute("DELETE FROM doc_chunks WHERE document_id=%s", (r["id"],))     # takes its candidates with it
         with conn.cursor() as cur:
             cur.executemany(
                 "INSERT INTO doc_chunks (town_slug, document_id, seq, page, locator, text) VALUES (%s,%s,%s,%s,%s,%s)",
                 [(town_slug, r["id"], i, p, loc, t) for i, (p, loc, t) in enumerate(parts)])
         if cands:
-            new = [(c["id"], c["page"], c["text"]) for c in conn.execute(
-                "SELECT id, page, text FROM doc_chunks WHERE document_id=%s ORDER BY seq", (r["id"],)).fetchall()]
-            for k, chunk_id in _carry_over(cands, new):
-                conn.execute("""INSERT INTO topic_candidates (id, town_slug, topic_id, chunk_id, document_id, terms, rank,
-                                                              status, confidence, judged_by, judged_at, created_at)
-                                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
-                             (k["id"], k["town_slug"], k["topic_id"], chunk_id, k["document_id"], k["terms"], k["rank"],
-                              k["status"], k["confidence"], k["judged_by"], k["judged_at"], k["created_at"]))
+            for k, chunk_id in _carry_over(cands, _passages(conn, r["id"])):
+                _put_candidate(conn, k, chunk_id, r["id"])
         conn.execute("""INSERT INTO doc_chunk_state (document_id, body_md5, chunks, version) VALUES (%s,%s,%s,%s)
                         ON CONFLICT (document_id) DO UPDATE SET body_md5=EXCLUDED.body_md5, chunks=EXCLUDED.chunks,
                           version=EXCLUDED.version, chunked_at=now()""", (r["id"], r["h"], len(parts), CHUNK_VERSION))
@@ -140,7 +192,10 @@ def chunk_documents(conn, town_slug: str, *, limit: int | None = None, commit: b
         n_chunks += len(parts)
     out = {"documents": len(rows), "chunks": n_chunks, "document_ids": [r["id"] for r in rows if not r["same_text"]]}
     redone = len(rows) - len(out["document_ids"])
-    return {**out, "reindexed": redone} if redone else out
+    copies = mark_copies(conn, town_slug)
+    if commit:
+        conn.commit()
+    return {**out, **({"reindexed": redone} if redone else {}), **({"copies": copies} if copies else {})}
 
 
 # ---------------- match ----------------

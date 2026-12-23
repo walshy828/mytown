@@ -529,3 +529,36 @@ def test_reindexing_the_same_text_keeps_verdicts(settings, monkeypatch):  # noqa
 
         conn.execute("UPDATE documents SET body = body || ' More on Costco.' WHERE id=%s", (doc_id,))   # new text: judged afresh
         assert "reindexed" not in sweep.index_new(conn, town.slug)
+
+
+def test_exact_copies_are_indexed_once(settings):  # noqa: F811
+    with db.connect(settings.database_url) as conn:
+        town = _town(conn)
+        topics.create_topic(conn, town.slug, {"title": "Costco", "topic_id": "costco", "search_terms": ["Costco"]})
+        body = "--- page 1 ---\nThe Costco traffic study was reviewed. " + "It covers the Route 9 ramps in detail. " * 8
+        def add(key, text=body, meeting=None):
+            return db.upsert_document(conn, town.slug, source_id="town_docs", kind="town_doc", external_key=key,
+                                      url=f"https://x/{key}", content_hash=key, body=text, meta={}, meeting_id=meeting)[0]
+        first, copy, other = add("a"), add("b"), add("c", body + " And more.")
+        out = sweep.index_new(conn, town.slug)
+        assert out["copies"] == 1
+        have = lambda: {r["document_id"] for r in conn.execute("SELECT document_id FROM doc_chunks")}  # noqa: E731
+        assert have() == {first, other}
+        assert conn.execute("SELECT meta->>'copy_of' c FROM documents WHERE id=%s", (copy,)).fetchone()["c"] == str(first)
+        assert sweep.index_new(conn, town.slug) == {"documents": 0, "chunks": 0, "match": {"new_candidates": 0}}
+
+        # a verdict on a copy indexed before this rule moves to the one kept
+        conn.execute("UPDATE documents SET meta = meta - 'copy_of' WHERE id=%s", (copy,))
+        chunk = conn.execute("INSERT INTO doc_chunks (town_slug, document_id, seq, page, text) VALUES (%s,%s,0,1,%s) RETURNING id",
+                             (town.slug, copy, body)).fetchone()["id"]
+        conn.execute("DELETE FROM topic_candidates WHERE document_id=%s", (first,))
+        conn.execute("""INSERT INTO topic_candidates (town_slug, topic_id, chunk_id, document_id, terms, status)
+                        VALUES (%s,'costco',%s,%s,'{Costco}','not')""", (town.slug, chunk, copy))
+        assert sweep.mark_copies(conn, town.slug) == 1
+        assert [tuple(r.values()) for r in conn.execute("SELECT document_id, status FROM topic_candidates WHERE status='not'")] == [(first, "not")]
+
+        # its text changes: it is its own document again
+        conn.execute("UPDATE documents SET body = body || ' Revised.' WHERE id=%s", (copy,))
+        sweep.mark_copies(conn, town.slug)
+        sweep.index_new(conn, town.slug)
+        assert have() == {first, copy, other}
