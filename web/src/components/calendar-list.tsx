@@ -4,15 +4,14 @@
  * look alike. Smaller boards' and canceled meetings share one line a day in Simple.
  */
 import Link from "next/link";
-import { shiftDay } from "@/lib/activity";
 import { type AgendaEntry, type AgendaItem, tallyWords } from "@/lib/agenda";
 import { shortBoardName } from "@/lib/board-order";
-import { otherTown, weekOf } from "@/lib/calendar";
+import { otherTown, weekOf, weekTitle } from "@/lib/calendar";
 import { tidy } from "@/lib/dates";
 import { DayGroup } from "./date-leaf";
 import { Fold } from "./fold";
 import { More } from "./more";
-import { Empty, fmtDate } from "./ui";
+import { Empty } from "./ui";
 import { BodyIcon, Icon, StatusPill } from "./visual";
 
 /** Weeks open in Simple, and items shown per board before "Show N more". */
@@ -51,13 +50,13 @@ function Due({ items }: { items: AgendaItem[] }) {
 function Entry({ e }: { e: AgendaEntry }) {
   const m = e.meeting;
   if (!m) return (
-    <li className="px-3.5 py-2.5">
+    <li className="px-4 md:px-5 py-2.5">
       <p className="mb-1 pl-[22px] text-xs font-semibold text-stone-500">{board(e.body)}<Northborough body={e.body} /></p>
       <Due items={e.items} />
     </li>
   );
   return (
-    <li className="flex gap-2.5 px-3.5 py-3">
+    <li className="flex gap-2.5 px-4 md:px-5 py-3">
       <BodyIcon name={e.body} size={18} className={`mt-0.5 ${m.canceled ? "text-stone-400" : "text-[var(--brand)]"}`} />
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 leading-snug">
@@ -79,28 +78,26 @@ function Day({ date, today, list, research }: { date: string; today: string; lis
   const rows = list.filter((e) => !small(e)), also = list.filter(small);
   return (
     <DayGroup id={`d-${date}`} date={date} today={today}>
-      <div className="overflow-hidden rounded-xl border border-stone-200 bg-white">
-        {rows.length > 0 && <ul className="divide-y divide-stone-100">{rows.map((e, i) => <Entry key={i} e={e} />)}</ul>}
-        {also.length > 0 && (
-          <ul className={`flex flex-wrap gap-x-4 gap-y-1 px-3.5 py-2.5 text-sm ${rows.length ? "border-t border-stone-100 bg-stone-50" : ""}`} aria-label="Smaller boards and canceled meetings">
-            {also.map((e, i) => (
-              <li key={i} className="flex items-center gap-1.5 text-stone-600">
-                <BodyIcon name={e.body} size={15} className="text-stone-500" />
-                <Link href={e.meeting!.href} className={`hover:underline ${e.meeting!.canceled ? "line-through" : "text-stone-800"}`}>{board(e.body)}</Link>
-                {e.meeting!.canceled ? <span className="text-xs">canceled</span> : e.meeting!.time && <span className="tabular-nums">{e.meeting!.time}</span>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      {rows.length > 0 && <ul className="divide-y divide-stone-100">{rows.map((e, i) => <Entry key={i} e={e} />)}</ul>}
+      {also.length > 0 && (
+        <ul className={`flex flex-wrap gap-x-4 gap-y-1 px-4 md:px-5 py-2.5 text-sm ${rows.length ? "border-t border-stone-100 bg-stone-50" : ""}`} aria-label="Smaller boards and canceled meetings">
+          {also.map((e, i) => (
+            <li key={i} className="flex items-center gap-1.5 text-stone-600">
+              <BodyIcon name={e.body} size={15} className="text-stone-500" />
+              <Link href={e.meeting!.href} className={`hover:underline ${e.meeting!.canceled ? "line-through" : "text-stone-800"}`}>{board(e.body)}</Link>
+              {e.meeting!.canceled ? <span className="text-xs">canceled</span> : e.meeting!.time && <span className="tabular-nums">{e.meeting!.time}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
     </DayGroup>
   );
 }
 
 export function CalendarList({ entries, today, research }: { entries: AgendaEntry[]; today: string; research: boolean }) {
   if (!entries.length) return <Empty>Nothing posted yet for the coming weeks.</Empty>;
-  const weeks = [...new Set(entries.map((e) => weekOf(e.date)))], now = weekOf(today);
-  const title = (w: string) => (w === now ? "This week" : w === shiftDay(now, 7) ? "Next week" : `Week of ${fmtDate(w, { month: "long", day: "numeric" })}`);
+  const weeks = [...new Set(entries.map((e) => weekOf(e.date)))];
+  const title = (w: string) => weekTitle(w, today);
   const days = (w: string) => {
     const list = entries.filter((e) => weekOf(e.date) === w);
     return <div className="space-y-4">{[...new Set(list.map((e) => e.date))].map((d) => <Day key={d} date={d} today={today} list={list.filter((e) => e.date === d)} research={research} />)}</div>;

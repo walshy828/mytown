@@ -369,8 +369,9 @@ For a page that covers a whole subject (`/schools`, each school). Pieces: `web/s
 
 For a page that runs by date (`/calendar`, `/headlines`). Pieces: `components/date-leaf.tsx`, `calendar-month.tsx`, `calendar-list.tsx`.
 
-- **One leaf per day, not a date per row.** `DayGroup` puts a `DateLeaf` (month band, number, day of the week) on the left edge and keeps it
-  in view while its day scrolls by; on a phone it sits beside the day's name. Use `weekday` wherever the day of the week matters.
+- **One card per day, with its date inside.** `DayGroup` is the card: a `DateLeaf` (month band, number, day of the week) in a narrow left
+  column, staying in view while a long day scrolls by, and the day's rows beside it with hairlines between. On a phone the leaf and the day's name
+  head the card. Never put a leaf outside a card: it lines up with nothing. A card above the list (Meeting today) uses the same columns.
 - **A meeting and a due date never look alike.** A meeting row leads with the board's icon, its name in bold, the time and what it is about. A
   day with only something due leads with `Gavel` (decision) or `Clock` (deadline) under the board's name in small grey. On the board grid a
   meeting is a solid navy tile and a due date an outlined one.
@@ -378,5 +379,6 @@ For a page that runs by date (`/calendar`, `/headlines`). Pieces: `components/da
   `#d-YYYY-MM-DD` in the list; empty days stay in the grid, greyed.
 - **Weeks fold, days don't.** Simple opens three weeks and folds the later ones with their counts; smaller boards' and canceled meetings share
   one line in their day.
-- **Story facts (`/headlines`)** sit in a pale foot under each story, figure first (vote dots, dollars, next date), then what it was. Lead stories take
-  the full width, the others go two by two.
+- **Stories (`/headlines`) all look the same.** Importance sets the order within a day, never the border, size or width. The story is on the
+  left and its facts in one column on the right (under it on a phone): the figure in bold (vote dots, dollars, next date), what it was below.
+- **Group days by week** under "This week", "Last week", "Week of ..." (`weekTitle`, `lib/calendar.ts`).

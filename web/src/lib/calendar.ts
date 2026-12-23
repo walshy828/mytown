@@ -25,3 +25,10 @@ export function weekOf(date: string) {
 
 /** "7:30 p.m." and "7:30 pm" both read "7:30 PM". */
 export const clockTime = (t: string | null | undefined) => t?.replace(/\b([ap])\.?m\b\.?/i, (_, x: string) => `${x.toUpperCase()}M`) ?? null;
+
+/** "This week", "Last week", "Next week", else "Week of January 11". `monday` as `weekOf` gives it. */
+export function weekTitle(monday: string, today: string) {
+  const n = Math.round((Date.parse(monday) - Date.parse(weekOf(today))) / (7 * 864e5));
+  return n === 0 ? "This week" : n === -1 ? "Last week" : n === 1 ? "Next week"
+    : `Week of ${new Date(monday + "T12:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric" })}`;
+}

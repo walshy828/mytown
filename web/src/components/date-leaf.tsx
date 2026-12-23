@@ -22,19 +22,20 @@ export function dayName(date: string, today: string) {
 }
 
 /**
- * One day of a list by date (/calendar, /headlines): the leaf holds the left edge and stays in view while its day
- * scrolls by. On a phone it sits beside the day's name instead, so the rows below keep the full width.
+ * One day of a list by date (/calendar, /headlines) as one card: the leaf inside it on the left, staying in view while
+ * a long day scrolls by, and the day's rows beside it. On a phone the leaf and the day's name head the card instead.
+ * `overflow-clip`, not hidden: it rounds the corners without stopping the leaf from sticking.
  */
 export function DayGroup({ date, today, id, children }: { date: string; today: string; id?: string; children: ReactNode }) {
   const name = dayName(date, today), near = name === "Today" || name === "Tomorrow";
   return (
     <section id={id} aria-label={fmtDate(date, { weekday: "long", month: "long", day: "numeric" })}
-      className="scroll-mt-28 gap-3.5 sm:grid sm:grid-cols-[3.5rem_minmax(0,1fr)]">
-      <div className="flex items-center gap-2.5 max-sm:mb-2 sm:sticky sm:top-20 sm:flex-col sm:gap-1 sm:self-start">
+      className="scroll-mt-28 overflow-clip rounded-2xl border border-stone-200 bg-white shadow-sm sm:grid sm:grid-cols-[5.25rem_minmax(0,1fr)]">
+      <div className="flex items-center gap-3 max-sm:border-b max-sm:border-stone-100 max-sm:px-4 max-sm:py-2.5 sm:sticky sm:top-16 sm:flex-col sm:gap-1 sm:self-start sm:py-4">
         <DateLeaf date={date} weekday className="sm:self-center" />
         <span className={`text-sm font-semibold sm:text-xs ${near ? "text-[var(--brand)]" : "text-stone-700 sm:hidden"}`}>{name}</span>
       </div>
-      <div className="min-w-0">{children}</div>
+      <div className="flex min-w-0 flex-col justify-center sm:border-l sm:border-stone-100">{children}</div>
     </section>
   );
 }

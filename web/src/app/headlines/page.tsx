@@ -9,10 +9,10 @@ import { SearchBox } from "@/components/search-box";
 import { More } from "@/components/more";
 import { BodyIcon, Icon, VoteDots } from "@/components/visual";
 import { shortBoardName } from "@/lib/board-order";
-import { clockTime } from "@/lib/calendar";
+import { clockTime, weekOf, weekTitle } from "@/lib/calendar";
 import { tidy } from "@/lib/dates";
 import {
-  getDayMeetings, getNextMeetingDay, getStories, getStoryBoards, lede, namesBoard, type StoryRow, storyFacts, type When, WHEN_DAYS,
+  getDayMeetings, getNextMeetingDay, getStories, getStoryBoards, lede, namesBoard, type StoryFacts, type StoryRow, storyFacts, type When, WHEN_DAYS,
 } from "@/lib/headlines";
 import { getTopicAliases, getTopicScores } from "@/lib/priority";
 import { getView } from "@/lib/view";
@@ -92,6 +92,8 @@ async function Headlines({ searchParams }: { searchParams: PageProps<"/headlines
   const days = new Map<string, StoryRow[]>();
   for (const r of stories) days.set(r.meeting_date, [...(days.get(r.meeting_date) ?? []), r]);
 
+  const weeks = [...new Set([...days.keys()].map(weekOf))];
+
   return (
     <div className="space-y-4">
       {/* One row on a desktop: title, filters, search. On a phone the title shares its line with the search box and the
@@ -129,8 +131,15 @@ async function Headlines({ searchParams }: { searchParams: PageProps<"/headlines
       {stories.length === 0 ? (
         <Empty>No meetings match{p.q ? ` "${p.q}"` : ""}. Try another word or <Link href="/headlines" className="underline">clear the filters</Link>.</Empty>
       ) : (
-        <div className="space-y-6">
-          {[...days.entries()].map(([d, list]) => <Day key={d} date={d} list={list} today={today} research={research} topicOf={topicOf} />)}
+        <div className="space-y-7">
+          {weeks.map((w) => (
+            <section key={w} aria-label={weekTitle(w, today)}>
+              <h2 className="mb-3 font-display text-lg font-semibold text-[var(--brand-ink)]">{weekTitle(w, today)}</h2>
+              <div className="space-y-4">
+                {[...days.entries()].filter(([d]) => weekOf(d) === w).map(([d, list]) => <Day key={d} date={d} list={list} today={today} research={research} topicOf={topicOf} />)}
+              </div>
+            </section>
+          ))}
         </div>
       )}
 
@@ -150,59 +159,51 @@ async function Headlines({ searchParams }: { searchParams: PageProps<"/headlines
 
 type TopicOf = (id: string) => { id: string; title: string } | null;
 
+/**
+ * One day as one card. Every story in it looks the same, the most important first. In Simple small meetings fold into
+ * one line; meetings still waiting for a summary share another.
+ */
 function Day({ date, list, today, research, topicOf }: { date: string; list: StoryRow[]; today: string; research: boolean; topicOf: TopicOf }) {
   const facts = new Map(list.map((r) => [r.id, storyFacts(r, today)]));
-  // Simple: high and medium stories are cards; small meetings fold into "N smaller meetings". Meetings still waiting
-  // for a summary share one line per day.
   const pending = list.filter((r) => !facts.get(r.id));
   const done = list.filter((r) => facts.get(r.id));
-  const small = (r: StoryRow) => facts.get(r.id)?.size === "line";
-  const big = research ? done : done.filter((r) => !small(r));
-  const rest = research ? [] : done.filter(small);
-  const isLead = (r: StoryRow) => facts.get(r.id)?.size === "lead";
-  const leads = big.filter(isLead), cards = big.filter((r) => !isLead(r));
-  const lines = (rows: StoryRow[]) => (
-    <ul className="divide-y divide-stone-100 rounded-xl border border-stone-200 bg-white">{rows.map((r) => <Line key={r.id} r={r} f={facts.get(r.id) ?? null} />)}</ul>
-  );
+  const rank = { lead: 0, card: 1, line: 2 }, size = (r: StoryRow) => facts.get(r.id)!.size;
+  const big = done.filter((r) => research || size(r) !== "line").sort((a, b) => rank[size(a)] - rank[size(b)]);
+  const rest = done.filter((r) => !big.includes(r));
+  const lines = <ul className="divide-y divide-stone-100">{rest.map((r) => <Line key={r.id} r={r} f={facts.get(r.id) ?? null} />)}</ul>;
   return (
     <DayGroup date={date} today={today}>
-      {/* Lead stories take the full width; the others sit two by two, an odd last one filling its row. */}
-      {big.length > 0 && (
-        <ul className="grid gap-3 lg:grid-cols-2 [&>*]:min-w-0">
-          {leads.map((r) => <Story key={r.id} r={r} f={facts.get(r.id) ?? null} topicOf={topicOf} research={research} wide />)}
-          {cards.map((r, i) => <Story key={r.id} r={r} f={facts.get(r.id) ?? null} topicOf={topicOf} research={research} wide={cards.length % 2 === 1 && i === cards.length - 1} />)}
-        </ul>
-      )}
-      {rest.length > 0 && (big.length === 0 ? lines(rest)
-        : <More count={rest.length} noun="" label={`${rest.length} smaller meeting${rest.length === 1 ? "" : "s"}`} className="mt-2 text-sm">{lines(rest)}</More>)}
-      {pending.length > 0 && (
-        <p className="mt-2 flex items-start gap-1.5 text-sm text-stone-500">
-          <Icon name="Hourglass" size={14} className="mt-[3px] text-stone-400" />
-          <span>Summary coming for{" "}
-            {pending.map((r, k) => <span key={r.id}>{k > 0 && (k === pending.length - 1 ? " and " : ", ")}<Link href={`/meetings/${r.id}`} className="text-stone-700 hover:underline">{shortBoardName(r.board)}</Link></span>)}
-          </span>
-        </p>
-      )}
+      <div className="divide-y divide-stone-100">
+        {big.map((r) => <Story key={r.id} r={r} f={facts.get(r.id)!} topicOf={topicOf} />)}
+        {rest.length > 0 && (big.length === 0 ? lines
+          : <More count={rest.length} noun="" label={`${rest.length} smaller meeting${rest.length === 1 ? "" : "s"}`} className="!mt-0 px-4 py-2 md:px-5"><div className="-mx-4 md:-mx-5">{lines}</div></More>)}
+        {pending.length > 0 && (
+          <p className="flex items-start gap-1.5 px-4 py-3 text-sm text-stone-500 md:px-5">
+            <Icon name="Hourglass" size={15} className="mt-0.5 text-stone-400" />
+            <span>Summary coming for{" "}
+              {pending.map((r, k) => <span key={r.id}>{k > 0 && (k === pending.length - 1 ? " and " : ", ")}<Link href={`/meetings/${r.id}`} className="text-stone-700 hover:underline">{shortBoardName(r.board)}</Link></span>)}
+            </span>
+          </p>
+        )}
+      </div>
     </DayGroup>
   );
 }
 
-/** One meeting as a story: board, headline, the start of its summary, its topics, and at most four facts along the foot. */
-function Story({ r, f, topicOf, research, wide }: { r: StoryRow; f: ReturnType<typeof storyFacts>; topicOf: TopicOf; research: boolean; /** Across both columns. */ wide: boolean }) {
-  if (!f) return <Line r={r} f={null} />;
-  const lead = f.size === "lead";
+/** One meeting as a story: board, headline, the start of its summary and its topics, with its facts in a column on the right. */
+function Story({ r, f, topicOf }: { r: StoryRow; f: StoryFacts; topicOf: TopicOf }) {
   const topics = f.topics.map(topicOf).filter((t): t is { id: string; title: string } => !!t)
     .filter((t, i, a) => a.findIndex((x) => x.id === t.id) === i).slice(0, 2);
   return (
-    <li className={`flex flex-col overflow-hidden rounded-2xl border bg-white transition-shadow hover:shadow-md ${lead ? "border-stone-300 shadow-sm" : "border-stone-200"} ${wide ? "lg:col-span-2" : ""}`}>
-      <div className="flex-1 px-4 py-3.5 md:px-5">
+    <article className="grid gap-x-8 gap-y-3 px-4 py-4 md:px-5 lg:grid-cols-[minmax(0,1fr)_19rem] [&>*]:min-w-0">
+      <div>
         <p className="flex items-center gap-1.5 text-xs font-semibold text-stone-600"><BodyIcon slug={r.board_slug} name={r.board} size={15} className="text-[var(--brand)]" />{shortBoardName(r.board)}</p>
-        <h3 className={`mt-1 font-display font-semibold leading-snug text-[var(--brand-ink)] ${lead ? "text-xl" : "text-lg"}`}>
+        <h3 className="mt-1 font-display text-lg font-semibold leading-snug text-[var(--brand-ink)]">
           <Link href={`/meetings/${r.id}`} className="hover:underline">{f.title}</Link>
         </h3>
-        {(lead || research) && f.dek && <p className="mt-1.5 text-[15px] leading-relaxed text-stone-700">{lede(f.dek)}</p>}
+        {f.dek && <p className="mt-1 text-sm leading-relaxed text-stone-700">{lede(f.dek)}</p>}
         {topics.length > 0 && (
-          <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm">
+          <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
             {topics.map((t) => (
               <Link key={t.id} href={`/topics/${t.id}`} className="inline-flex items-start gap-1 text-[var(--brand)] hover:underline">
                 <Icon name="Tag" size={13} className="mt-1 text-stone-400" />{t.title}
@@ -211,30 +212,32 @@ function Story({ r, f, topicOf, research, wide }: { r: StoryRow; f: ReturnType<t
           </p>
         )}
       </div>
-      <Facts f={f} wide={wide} />
-    </li>
+      <Facts f={f} />
+    </article>
   );
 }
 
-/** Votes, money, the next date and public comment, each with its icon and its figure first, so the eye can run down them. */
-function Facts({ f, wide }: { f: NonNullable<ReturnType<typeof storyFacts>>; wide: boolean }) {
-  const bits: { icon: IconName; head: React.ReactNode; text?: string; more?: string }[] = [];
+/** Votes, money, the next date and public comment: the figure in bold, what it was under it, so the column reads straight down. */
+function Facts({ f }: { f: StoryFacts }) {
+  const bits: { icon: IconName; head: React.ReactNode; text?: string }[] = [];
   if (f.vote) bits.push({
-    icon: "Gavel", head: <><span className={f.vote.count ? "sr-only" : ""}>Voted</span>{f.vote.count && <VoteDots vote={f.vote.count} />}</>,
-    text: tidy(f.vote.title), more: f.votes > 1 ? `+${f.votes - 1} more vote${f.votes > 2 ? "s" : ""}` : undefined,
+    icon: "Gavel", text: tidy(f.vote.title),
+    head: <><span className={f.vote.count ? "sr-only" : ""}>Voted</span>{f.vote.count && <VoteDots vote={f.vote.count} />}
+      {f.votes > 1 && <span className="ml-2 text-xs font-normal text-stone-500">+{f.votes - 1} more vote{f.votes > 2 ? "s" : ""}</span>}</>,
   });
   if (f.money) bits.push({ icon: "Banknote", head: `${f.money.estimate ? "~" : ""}${usd(f.money.amount)}`, text: tidy(f.money.label) });
   if (f.next) bits.push({ icon: "CalendarClock", head: `Next ${fmtDate(f.next.date, { month: "short", day: "numeric" })}`, text: tidy(f.next.what).replace(/^next (?=\S)(.)/i, (_, c: string) => c.toUpperCase()) });
   if (f.spoke > 0) bits.push({ icon: "MessagesSquare", head: `${f.spoke} resident${f.spoke === 1 ? "" : "s"} spoke` });
   if (!bits.length) return null;
   return (
-    <ul className={`grid gap-x-6 gap-y-1.5 border-t border-stone-100 bg-stone-50 px-4 py-2.5 text-sm md:px-5 [&>*]:min-w-0 ${wide && bits.length > 1 ? "lg:grid-cols-2" : ""}`}>
+    <ul className="space-y-2 text-sm leading-snug">
       {bits.map((b) => (
-        <li key={b.icon} className="flex items-start gap-2 leading-snug">
+        <li key={b.icon} className="flex items-start gap-2">
           <Icon name={b.icon} size={15} className="mt-0.5 text-[var(--brand)]" />
-          <span className="shrink-0 font-semibold text-stone-900">{b.head}</span>
-          {b.text && <span className="line-clamp-2 min-w-0 text-stone-600" title={b.text}>{b.text}</span>}
-          {b.more && <span className="ml-auto shrink-0 whitespace-nowrap text-xs leading-5 text-stone-500">{b.more}</span>}
+          <span className="min-w-0">
+            <span className="block font-semibold text-stone-900">{b.head}</span>
+            {b.text && <span className="line-clamp-2 text-stone-600" title={b.text}>{b.text}</span>}
+          </span>
         </li>
       ))}
     </ul>
@@ -244,7 +247,7 @@ function Facts({ f, wide }: { f: NonNullable<ReturnType<typeof storyFacts>>; wid
 /** A small meeting: board and headline on one line. */
 function Line({ r, f }: { r: StoryRow; f: ReturnType<typeof storyFacts> }) {
   return (
-    <li className="flex items-start gap-2 px-3 py-2 text-sm">
+    <li className="flex items-start gap-2 px-4 py-2.5 text-sm md:px-5">
       <BodyIcon name={r.board} size={15} className="mt-0.5 text-stone-500" />
       <span className="min-w-0">
         {!(f && namesBoard(r.board, f.title)) && <>
@@ -276,7 +279,7 @@ async function Today({ today, research }: { today: string; research: boolean }) 
     if (!next) return null;
     const names = next.boards.map(shortBoardName);
     return (
-      <section aria-label="Next meetings" className="flex items-center gap-3.5 rounded-2xl border border-stone-200 bg-white px-4 py-3 text-sm shadow-sm">
+      <section aria-label="Next meetings" className="flex items-center gap-4 rounded-2xl border border-stone-200 bg-white px-4 py-3 text-sm shadow-sm">
         <DateLeaf date={next.d} weekday />
         <p className="min-w-0 flex-1 text-stone-700"><span className="block font-display text-base font-semibold text-[var(--brand-ink)]">No meetings today</span>
           Next, {fmtDate(next.d, { weekday: "long" })}: {names.slice(0, 3).join(", ")}{names.length > 3 ? ` and ${names.length - 3} more` : ""}.</p>
@@ -292,9 +295,9 @@ async function Today({ today, research }: { today: string; research: boolean }) 
         <h2 id="today-h" className="flex items-center gap-2 font-display text-lg font-semibold leading-tight"><Icon name="CalendarDays" size={18} className="text-[var(--accent)]" />{meetings.length === 1 ? "Meeting" : `${meetings.length} meetings`} today</h2>
         <Link href="/calendar" className="shrink-0 whitespace-nowrap rounded-full border border-white/30 px-3 py-0.5 hover:bg-white/10">Calendar →</Link>
       </div>
-      <div className="flex gap-3.5 px-4 py-3 md:px-5">
-        <DateLeaf date={today} weekday className="max-sm:hidden" />
-        <div className="min-w-0 flex-1">
+      <div className="sm:grid sm:grid-cols-[5.25rem_minmax(0,1fr)]">
+        <div className="flex justify-center py-4 max-sm:hidden"><DateLeaf date={today} weekday /></div>
+        <div className="min-w-0 px-4 py-4 sm:border-l sm:border-stone-100 md:px-5">
           <ul className="space-y-2">
             {shown.map((m) => {
               const time = clockTime(m.preview?.start_time ?? m.zoom_time);

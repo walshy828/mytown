@@ -713,6 +713,16 @@ def _iter_jsonl_lines(text: str):
         yield line_no, s
 
 
+def _line_label(line_no: int, raw: str) -> str:
+    """"2 (41-1)": the line and, when it can be read, its task, so a line that fails to parse still says which card to redo."""
+    try:
+        obj = json.loads(raw)
+    except json.JSONDecodeError:
+        return str(line_no)
+    name = (obj.get("id") or obj.get("key") or obj.get("custom_id")) if isinstance(obj, dict) else None
+    return f"{line_no} ({name})" if isinstance(name, str) else str(line_no)
+
+
 def _chunk_pages_from_dir(folder: Path) -> dict[str, dict[int, str]]:
     """Read cleaned part pages from cards-chunk*.jsonl in `folder` for offline JSONL validation."""
     out: dict[str, dict[int, str]] = {}
@@ -753,7 +763,7 @@ def validate_file(path: Path, *, manifest_path: Path | None = None) -> list[str]
             try:
                 name, card, _ = parse_jsonl_line(raw)
             except (ValueError, ValidationError, json.JSONDecodeError) as e:
-                problems.append(f"line {line_no}: {type(e).__name__}: {e}")
+                problems.append(f"line {_line_label(line_no, raw)}: {type(e).__name__}: {e}")
                 continue
             entry = manifest.get(name)
             if entry is None:
@@ -836,10 +846,9 @@ def import_cards(conn, town_slug: str, paths: list[Path], *, model: str | None =
                 rejected.append({"file": path.name, "error": f"{type(e).__name__}: {str(e)[:500]}"})
                 continue
             for line_no, raw in lines:
-                label = f"{path.name}:{line_no}"
+                label = f"{path.name}:{_line_label(line_no, raw)}"
                 try:
                     name, card, meta = parse_jsonl_line(raw, default_provider=provider, default_model=model)
-                    label = f"{path.name}:{line_no} ({name})"
                     _store_checked_card(
                         conn, town_slug, goal_ids, manifest, name, card,
                         source=source or meta["source"] or "external_api",
