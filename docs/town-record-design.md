@@ -1,6 +1,6 @@
 # The town's voting record: articles, ballots, money
 
-_Proposal, 2026-12-23. Step 1 and the `/town-meeting` list (with CSV) built the same day; money fields, elections and the story pages are not. Extends [town-meeting-design.md](town-meeting-design.md) (article by
+_Proposal, 2026-12-23. Step 1 and the `/town-meeting` list (with CSV) built the same day; Money fields built the same day (below); elections and the story pages are not. Extends [town-meeting-design.md](town-meeting-design.md) (article by
 article, steps 1-3 built) from two meetings with results to the whole record._
 
 ## Two goals
@@ -114,3 +114,19 @@ sit under the piece they belong to.
 - Elections: ballot questions only, or office races too? (Proposed: both.)
 - Public from the start, or editor-only until the back-fill is checked? (Proposed: the table by year as each year is
   checked; the analysis only when all are.)
+
+## Money, as built (2026-12-23)
+
+`tm_money` (migration 0065): the lines the voted motion names, each with `use` (spend, save, limit, rescind), `source`
+(levy, free cash, borrowing, CPA, enterprise, stabilization, other, unstated) and a quote. `tm_articles.money_by` says who
+read the article: rules 333, agents (Haiku) 263, corrected by hand 7, not read 3 (atm-2022-05-04 arts 13 and 14 and
+atm-2023-03-25 art 10: their item tables are not in the report's text).
+
+- Lines are what was voted on. They count as approved only when the article passed.
+- Operating budgets: ten match the printed total to within $18. April 2013 is $9,608 over and April 2026 $9,075 over the
+  printed total, because the report's own transfers and balance add to more than it. 2014 and 2022 print no total to check.
+- Not counted twice: the water budget's overhead paid to the general fund, money re-used from earlier borrowing, and the
+  town's approval of a regional school district borrowing.
+- Not built: tax effect (a borrowing vote doesn't say whether a debt exclusion passed: that needs the town ballots),
+  2020's budget result (missing from the minutes read), and any totals by year on the site. Before totals: decide how to
+  treat transfers between budget accounts (`source = other`), which are not new money.

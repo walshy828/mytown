@@ -31,6 +31,8 @@ from typing import Any
 import yaml
 from psycopg.types.json import Jsonb
 
+from . import tm_money
+
 # ---------------------------------------------------------------- text helpers
 
 PAGE = re.compile(r"^--- page (\d+)[^\n]*---[ \t]*$", re.M)
@@ -476,7 +478,7 @@ def load(conn, town_slug: str, towns_dir: Path, *, only: str | None = None, chec
     for tm in meetings:
         if only and tm["id"] != only:
             continue
-        report["meetings"].append(_load_one(conn, town_slug, tm))
+        report["meetings"].append(_load_one(conn, town_slug, tm, towns_dir))
     if not only:
         keys = [tm["id"] for tm in meetings]
         gone = conn.execute("DELETE FROM town_meetings WHERE town_slug=%s AND NOT (tm_key = ANY(%s)) RETURNING tm_key",
@@ -487,7 +489,7 @@ def load(conn, town_slug: str, towns_dir: Path, *, only: str | None = None, chec
     return report
 
 
-def _load_one(conn, town: str, tm: dict) -> dict:
+def _load_one(conn, town: str, tm: dict, towns_dir: Path) -> dict:
     key = tm["id"]
     day = tm["date"] if isinstance(tm["date"], date) else date.fromisoformat(str(tm["date"]))
     sessions = [d if isinstance(d, date) else date.fromisoformat(str(d)) for d in (tm.get("sessions") or [day])]
@@ -582,6 +584,7 @@ def _load_one(conn, town: str, tm: dict) -> dict:
         out["warnings"] += [f"minutes: {w}" for w in mw]
     hand = _apply_hand(conn, town, key, tm, set(nums))
     out["warnings"] += hand
+    out["warnings"] += [f"money: {w}" for w in tm_money.apply(conn, town, towns_dir, key)]
     rows = conn.execute(
         """SELECT count(*) AS articles,
                   (SELECT count(*) FROM tm_recommendations r WHERE r.town_slug=%(t)s AND r.tm_key=%(k)s) AS recs,

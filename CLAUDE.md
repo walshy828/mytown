@@ -203,7 +203,11 @@ tricky: a bare "Motion passed" answers the motion before it (postpone, refer, br
 changing `parse_minutes` diff `tm_outcomes` before and after.
 **The list** (`/town-meeting`, Reference → Records): every article with both boards' latest recommendation and the result,
 filters in the address, CSV at `/town-meeting/download` (`web/src/lib/town-record.ts`, `town-record-shared.ts`). It shows no
-spending totals: amounts are only the first figure printed ([docs/town-record-design.md](docs/town-record-design.md)).
+spending totals ([docs/town-record-design.md](docs/town-record-design.md)).
+**Money** (`worker/towndigest/tm_money.py`, table `tm_money`, migration 0065): rebuilt on every load, by rules for the plain
+cases (one amount, one source, one motion), else from `towns/<slug>/tm_money.yaml` (`by: agent`, or `human` for a fix; each
+line quotes the text and prints its amount). New meetings: `python -m towndigest.tm_money --town X --export DIR` → one
+`town-reader` (Haiku) agent per few files → `--validate` → `--merge` → `town-meeting --load`.
 The meeting page of a Town Meeting session shows "Article by article" (`web/src/lib/town-meeting.ts`, `components/town-meeting.tsx`); Simple folds articles that don't stand out. Debate speakers: Simple shows the role only, Research adds the name, never a house number. Pass T (reading the
 transcripts) waits for enhanced transcripts of the Town Meetings.
 

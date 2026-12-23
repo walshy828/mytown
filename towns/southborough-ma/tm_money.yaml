@@ -1,0 +1,4679 @@
+# Money read from Town Meeting articles the rules can't (worker/towndigest/tm_money.py). Set `by: human` on a
+# corrected entry. Each quote must be in the article's text and print its amount.
+- meeting: atm-2013-04-08
+  num: 3
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2013-04-08
+  num: 4
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2013-04-08
+  num: 5
+  by: agent
+  recurring: true
+  lines:
+  - what: Collective bargaining, AFSCME Council 93
+    use: spend
+    source: levy
+    amount: 17450
+    quote: to raise and appropriate $17,450
+  - what: Collective bargaining, Local 167 police
+    use: spend
+    source: levy
+    amount: 17270
+    quote: to raise and appropriate $17,270
+  - what: Collective bargaining, Southborough Permanent Firefighters Local 3129
+    use: spend
+    source: levy
+    amount: 19509
+    quote: to raise and appropriate $19,509
+- meeting: atm-2013-04-08
+  num: 7
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2013-04-08
+  num: 10
+  by: agent
+  recurring: true
+  lines:
+  - what: Operating budget from Cemetery Perpetual care
+    use: spend
+    source: other
+    amount: 15000
+    quote: Transfer from the Cemetery Perpetual care 15,000.00
+  - what: Operating budget paid from free cash
+    use: spend
+    source: free_cash
+    amount: 1401153
+    quote: Transfer from Free Cash 1,401,153.00
+  - what: Operating budget from Overlay Reserve
+    use: spend
+    source: other
+    amount: 278700
+    quote: Transfer from Overlay Reserve 278,700.00
+  - what: Operating budget from Ambulance Fund receipts reserved
+    use: spend
+    source: other
+    amount: 200000
+    quote: Transfer from Ambulance Fund, Receipts Reserved (Fund 23) 200,000.00
+  - what: Operating budget from Aerial Ladder Donation Fund
+    use: spend
+    source: other
+    amount: 32000
+    quote: Transfer from Aerial Ladder Donation Fund 32,000.00
+  - what: Operating budget from Septic Betterment Fund
+    use: spend
+    source: other
+    amount: 62870
+    quote: Transfer from Septic Betterment Fund 62,870.00
+  - what: Operating budget from Premium Reserve
+    use: spend
+    source: other
+    amount: 218
+    quote: Transfer from Premium Reserve 218.00
+  - what: Operating budget from Reserve SBAB Fund Balance
+    use: spend
+    source: other
+    amount: 19644
+    quote: Transfer from Reserve SBAB Fund Balance 19,644.00
+  - what: Operating budget from Water Reserve
+    use: spend
+    source: enterprise
+    amount: 65000
+    quote: Transfer from Water Reserve 65,000.00
+  - what: Operating budget raised and appropriated (balance)
+    use: spend
+    source: levy
+    amount: 43056785
+    quote: the balance of $43,056,785 be raised and appropriated
+- meeting: atm-2013-04-08
+  num: 11
+  by: agent
+  recurring: false
+  lines:
+  - what: Senior Center generator
+    use: spend
+    source: levy
+    amount: 152000
+    quote: $152,000 for the Senior Center generator
+  - what: Electrical work at Trottier School
+    use: spend
+    source: levy
+    amount: 30000
+    quote: $30,000 for electrical work at Trottier School
+  - what: 2 police cruisers and associated equipment
+    use: spend
+    source: levy
+    amount: 76800
+    quote: $76,800 for 2 police cruisers and associated equipment
+  - what: Police Department lockers
+    use: spend
+    source: levy
+    amount: 28828
+    quote: $28,828 for lockers at the Police Department
+  - what: New phone system
+    use: spend
+    source: levy
+    amount: 17600
+    quote: $17,600 for the new phone system
+  - what: DPW equipment
+    use: spend
+    source: levy
+    amount: 207500
+    quote: $207,500 for DPW equipment
+  - what: Maintenance of Town roads
+    use: spend
+    source: levy
+    amount: 300000
+    quote: $300,000 for maintenance of Town roads
+  - what: Assessors' re-inspection program, from overlay surplus
+    use: spend
+    source: other
+    amount: 62200
+    quote: to transfer from overlay surplus $62,200
+  - what: Fire Department equipment, from Ambulance receipts reserve
+    use: spend
+    source: other
+    amount: 99036
+    quote: $99,036 for Fire Department equipment
+  - what: Fire Department ambulance, from Ambulance receipts reserve
+    use: spend
+    source: other
+    amount: 200000
+    quote: $200,000 for Fire Department ambulance
+- meeting: atm-2013-04-08
+  num: 12
+  by: agent
+  recurring: true
+  lines:
+  - what: Immunization/emergency dispensing clinic revolving fund (Board of Health)
+    use: limit
+    source: other
+    amount: 12000
+    quote: a maximum of $12,000
+  - what: Sealer of Weights, Plumbing and Wiring inspection services revolving fund
+    use: limit
+    source: other
+    amount: 100000
+    quote: receipts to a maximum of $100,000
+  - what: DPW 9-11 Field maintenance and DCR fee revolving fund
+    use: limit
+    source: other
+    amount: 50000
+    quote: maximum of $50,000
+  - what: Conservation Commission wetland filing fees revolving fund
+    use: limit
+    source: other
+    amount: 30000
+    quote: projects to a maximum of $30,000
+  - what: Hazardous material incident response revolving fund
+    use: limit
+    source: other
+    amount: 75000
+    quote: material to a maximum of $75,000
+  - what: CPR classes revolving fund (Fire Department)
+    use: limit
+    source: other
+    amount: 6500
+    quote: running CPR classes to a maximum of $6,500
+  - what: Community garden revolving fund (Conservation Commission)
+    use: limit
+    source: other
+    amount: 1500
+    quote: community garden to a maximum of $1,500
+  - what: Recreation program costs revolving fund
+    use: limit
+    source: other
+    amount: 342094
+    quote: program costs to a maximum of $342,094
+  - what: Tobacco Control compliance checks revolving fund (new)
+    use: limit
+    source: other
+    amount: 4000
+    quote: vendors to a maximum of $4,000
+- meeting: atm-2013-04-08
+  num: 17
+  by: agent
+  recurring: true
+  lines:
+  - what: CPF set aside, Open Space reserve
+    use: save
+    source: cpa
+    amount: 34012.74
+    quote: Set Aside- Open Space $34,012.74
+  - what: CPF set aside, Historic Preservation reserve
+    use: save
+    source: cpa
+    amount: 34012.74
+    quote: Set Aside – Historic Preservation $34,012.74
+  - what: CPF set aside, Community Housing reserve
+    use: save
+    source: cpa
+    amount: 34012.74
+    quote: Set Aside – Community Housing $34,012.74
+  - what: CPC administrative costs
+    use: spend
+    source: cpa
+    amount: 17006.37
+    quote: Administrative Costs – Community Preservation Committee $17,006.37
+  - what: FY12 interest set aside, Open Space reserve (10%)
+    use: save
+    source: cpa
+    amount: 2400
+    quote: $ 2,400.00 Set Aside – Open Space
+  - what: FY12 interest set aside, Community Housing reserve (10%)
+    use: save
+    source: cpa
+    amount: 2400
+    quote: $ 2,400.00 Set Aside – Community Housing
+  - what: FY12 interest set aside, Historic Preservation reserve (10%)
+    use: save
+    source: cpa
+    amount: 2400
+    quote: $ 2,400.00 Set Aside – Historic Preservation
+  - what: CPF budgeted reserve/discretionary (FY13 interest, 70%)
+    use: save
+    source: cpa
+    amount: 16800
+    quote: $ 16,800 – CPF (Budgeted Reserve/Discretionary)
+- meeting: atm-2013-04-08
+  num: 18
+  by: agent
+  recurring: null
+  lines:
+  - what: Chestnut Hill Bond (open space), from CPA Open Space Reserve
+    use: spend
+    source: cpa
+    amount: 36412.74
+    quote: of which $36,412.74 will be from the Open Space Reserve Fund
+  - what: Chestnut Hill Bond (open space), from CPA General Unreserved
+    use: spend
+    source: cpa
+    amount: 167663.67
+    quote: $167,663.67 will be from the CPA General Unreserved/Fund Balance
+- meeting: atm-2013-04-08
+  num: 19
+  by: agent
+  recurring: false
+  lines:
+  - what: Town House records preservation (postponed; amount asked)
+    use: spend
+    source: cpa
+    amount: 51062
+    quote: appropriate the sum of $51,062 from the CPA Historic
+- meeting: atm-2013-04-08
+  num: 20
+  by: agent
+  recurring: false
+  lines:
+  - what: Library brick pathway restoration
+    use: spend
+    source: cpa
+    amount: 8600
+    quote: appropriate $8,600 from the CPA Historic Preservation Fund
+- meeting: atm-2013-04-08
+  num: 21
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2013-04-08
+  num: 24
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2014-04-16
+  num: 3
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2014-04-16
+  num: 4
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2014-04-16
+  num: 5
+  by: agent
+  recurring: null
+  lines:
+  - what: Deposit into OPEB trust fund
+    use: save
+    source: levy
+    amount: 272500
+    quote: raise, appropriate and deposit the sum of $272,500
+- meeting: atm-2014-04-16
+  num: 8
+  by: agent
+  recurring: true
+  lines:
+  - what: Operating budget from Cemetery Perpetual care
+    use: spend
+    source: other
+    amount: 15000
+    quote: Transfer from the Cemetery Perpetual care 15,000.00
+  - what: Operating budget paid from free cash
+    use: spend
+    source: free_cash
+    amount: 1345561
+    quote: Transfer from Free Cash 1,345,561.00
+  - what: Operating budget from Overlay Reserve
+    use: spend
+    source: other
+    amount: 250000
+    quote: Transfer from Overlay Reserve 250 ,000.00
+  - what: Operating budget from Ambulance Fund receipts reserved
+    use: spend
+    source: other
+    amount: 412500
+    quote: Transfer from Ambulance Fund, Receipts Reserved (Fund 23) 412,500.00
+  - what: Operating budget from Aerial Ladder Donation Fund
+    use: spend
+    source: other
+    amount: 32000
+    quote: Transfer from Aerial Ladder Donation Fund 32,000.00
+  - what: Operating budget from Septic Betterment Fund
+    use: spend
+    source: other
+    amount: 62888
+    quote: Transfer from Septic Betterment Fund 62,888.00
+  - what: Operating budget from Premium Reserve
+    use: spend
+    source: other
+    amount: 177
+    quote: Transfer from Premium Reserve 177.00
+  - what: Operating budget from Reserve SBAB Fund Balance
+    use: spend
+    source: other
+    amount: 17691
+    quote: Transfer from Reserve SBAB Fund Balance 17,691.00
+  - what: Operating budget from Water Reserve
+    use: spend
+    source: enterprise
+    amount: 84200
+    quote: Transfer from Water Reserve 84,200.00
+  - what: Operating budget raised and appropriated (balance)
+    use: spend
+    source: levy
+    amount: 44619513
+    quote: That the Balance of $44,619,513 be raised and appropriated
+- meeting: atm-2014-04-16
+  num: 9
+  by: agent
+  recurring: false
+  lines:
+  - what: Heavy duty truck lifts (DPW)
+    use: spend
+    source: levy
+    amount: 30000
+    quote: $30,000 for the Public Works truck lifts
+  - what: Senior Center renovations
+    use: spend
+    source: levy
+    amount: 50000
+    quote: $50,000 for renovations to the Senior Center
+  - what: Large truck body work (DPW)
+    use: spend
+    source: levy
+    amount: 10000
+    quote: $10,000 for Public Works large truck body work
+  - what: Maintenance of Town roads
+    use: spend
+    source: levy
+    amount: 300000
+    quote: $300,000 for maintenance of Town roads
+  - what: Public safety zone beacons (DPW)
+    use: spend
+    source: levy
+    amount: 45000
+    quote: $45,000 for Public Works public safety zone beacons
+  - what: Transfer station paving and improvements
+    use: spend
+    source: levy
+    amount: 110000
+    quote: $110,000 for paving/improvements to the Transfer Station
+  - what: Diesel pickup for the Water Department
+    use: spend
+    source: enterprise
+    amount: 48000
+    quote: $48,000 for a diesel pickup for the Water Department
+  - what: Route 9 water main replacement (borrowing, repaid first from water receipts)
+    use: spend
+    source: borrowing
+    amount: 3600000
+    quote: 'raise by borrowing: $3,600,000 for Route 9 water main'
+- meeting: atm-2014-04-16
+  num: 10
+  by: agent
+  recurring: true
+  lines:
+  - what: Immunization/emergency dispensing clinic revolving fund (Board of Health)
+    use: limit
+    source: other
+    amount: 12000
+    quote: a maximum of $12,000
+  - what: Sealer of Weights, Plumbing and Wiring inspection services revolving fund
+    use: limit
+    source: other
+    amount: 100000
+    quote: receipts to a maximum of $100,000
+  - what: DPW 9-11 Field maintenance and DCR fee revolving fund (motion amount; warrant printed $50,000)
+    use: limit
+    source: other
+    amount: 100000
+    quote: maximum of $100,000
+  - what: Conservation Commission wetland filing fees revolving fund
+    use: limit
+    source: other
+    amount: 30000
+    quote: projects to a maximum of $30,000
+  - what: Hazardous material incident response revolving fund
+    use: limit
+    source: other
+    amount: 75000
+    quote: material to a maximum of $75,000
+  - what: CPR classes revolving fund (Fire Department)
+    use: limit
+    source: other
+    amount: 6500
+    quote: running CPR classes to a maximum of $6,500
+  - what: Community garden revolving fund (Conservation Commission)
+    use: limit
+    source: other
+    amount: 1500
+    quote: to a maximum of $1,500
+  - what: Recreation program costs revolving fund
+    use: limit
+    source: other
+    amount: 342094
+    quote: program costs to a maximum of $342,094
+  - what: Tobacco Control compliance checks revolving fund
+    use: limit
+    source: other
+    amount: 4000
+    quote: vendors to a maximum of $4,000
+  - what: Technology fee from permits revolving fund (software)
+    use: limit
+    source: other
+    amount: 40000
+    quote: maximum of $40,000
+- meeting: atm-2014-04-16
+  num: 12
+  by: agent
+  recurring: true
+  lines:
+  - what: CPF set aside, Open Space reserve
+    use: save
+    source: cpa
+    amount: 35887
+    quote: Set Aside- Open Space $35,887.00
+  - what: CPF set aside, Historic Preservation reserve
+    use: save
+    source: cpa
+    amount: 35887
+    quote: Set Aside – Historic Preservation $35,887.00
+  - what: CPF set aside, Community Housing reserve
+    use: save
+    source: cpa
+    amount: 35887
+    quote: Set Aside – Community Housing $35,887.00
+  - what: CPC administrative costs
+    use: spend
+    source: cpa
+    amount: 17943
+    quote: Administrative Costs – Community Preservation Committee $17,943.00
+  - what: CPF budgeted reserve/discretionary (FY15)
+    use: save
+    source: cpa
+    amount: 233266
+    quote: (Undesignated Budgeted Reserve) $233,266.00
+  - what: FY13 interest set aside, Open Space reserve (10%)
+    use: save
+    source: cpa
+    amount: 13481.15
+    quote: $ 13,481.15 Set Aside – Open Space
+  - what: FY13 interest set aside, Community Housing reserve (10%)
+    use: save
+    source: cpa
+    amount: 13481.15
+    quote: $ 13,481.15 Set Aside – Community Housing
+  - what: FY13 interest set aside, Historic Preservation reserve (10%)
+    use: save
+    source: cpa
+    amount: 13481.15
+    quote: $ 13,481.15 Set Aside – Historic Preservation
+  - what: FY13 interest, CPF budgeted reserve/discretionary (70%)
+    use: save
+    source: cpa
+    amount: 94368.08
+    quote: $ 94,368.08 – CPF (Budgeted Reserve/Discretionary)
+- meeting: atm-2014-04-16
+  num: 13
+  by: agent
+  recurring: null
+  lines:
+  - what: Chestnut Hill Bond (open space), from CPA Open Space Reserve
+    use: spend
+    source: cpa
+    amount: 49368.15
+    quote: appropriate $49,368.15 from the CPA Open Space Reserve
+  - what: Chestnut Hill Bond (open space), from CPA General Unreserved
+    use: spend
+    source: cpa
+    amount: 154131.85
+    quote: $154,131.85 from the CPA General Unreserved/Fund Balance
+- meeting: atm-2014-04-16
+  num: 14
+  by: agent
+  recurring: false
+  lines:
+  - what: Fire and Police Department memorial project
+    use: spend
+    source: cpa
+    amount: 33943.65
+    quote: appropriate $33,943.65 from the CPA General Unreserved
+- meeting: atm-2014-04-16
+  num: 17
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2014-04-16
+  num: 22
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2014-04-16
+  num: 23
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2014-04-16
+  num: 24
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2014-04-16
+  num: 27
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2014-04-16
+  num: 28
+  by: agent
+  recurring: false
+  lines:
+  - what: Main Street Reconstruction Review Committee work (postponed; amount asked)
+    use: spend
+    source: levy
+    amount: 15000
+    quote: raise and appropriate the sum of $15,000
+- meeting: atm-2014-04-16
+  num: 29
+  by: agent
+  recurring: false
+  lines:
+  - what: Renovation of 9/11 Field (artificial turf)
+    use: spend
+    source: borrowing
+    amount: 600000
+    quote: raise and appropriate by borrowing the sum of $600,000
+- meeting: atm-2015-04-13
+  num: 3
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2015-04-13
+  num: 4
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2015-04-13
+  num: 5
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2015-04-13
+  num: 6
+  by: agent
+  recurring: true
+  lines:
+  - what: Pay and Classification Plan implementation (salary grades)
+    use: spend
+    source: levy
+    amount: 39338
+    quote: raise the sum of $39,338
+- meeting: atm-2015-04-13
+  num: 7
+  by: agent
+  recurring: null
+  lines:
+  - what: Health Reimbursement Account, transferred from FY15 Employee Benefits
+    use: spend
+    source: other
+    amount: 115000
+    quote: the amount of $115,000
+- meeting: atm-2015-04-13
+  num: 8
+  by: agent
+  recurring: null
+  lines:
+  - what: Transfer from health insurance to In Lieu Vacation/Sick
+    use: spend
+    source: other
+    amount: 35920
+    quote: In Lieu Vacation/Sick $35,920
+  - what: Transfer from health insurance to Liability Insurance
+    use: spend
+    source: other
+    amount: 1480
+    quote: Liability Insurance $ 1,480
+  - what: Transfer from health insurance to DPW Salary
+    use: spend
+    source: other
+    amount: 54198
+    quote: DPW Salary $54,198
+  - what: Transfer from health insurance to Inspectional Services
+    use: spend
+    source: other
+    amount: 2640
+    quote: Inspectional Services $ 2,640
+- meeting: atm-2015-04-13
+  num: 9
+  by: agent
+  recurring: true
+  lines:
+  - what: Operating budget from Cemetery Perpetual care
+    use: spend
+    source: other
+    amount: 15000
+    quote: Transfer from the Cemetery Perpetual care 15,000
+  - what: Operating budget paid from free cash
+    use: spend
+    source: free_cash
+    amount: 1592138
+    quote: Transfer from Free Cash 1,592,138
+  - what: Operating budget from Overlay Reserve
+    use: spend
+    source: other
+    amount: 296246
+    quote: Transfer from Overlay Reserve 296,246
+  - what: Operating budget from Ambulance Fund receipts reserved
+    use: spend
+    source: other
+    amount: 209000
+    quote: Transfer from Ambulance Fund, Receipts Reserved (Fund 23) 209,000
+  - what: Operating budget from Aerial Ladder Donation Fund
+    use: spend
+    source: other
+    amount: 32000
+    quote: Transfer from Aerial Ladder Donation Fund 32,000
+  - what: Operating budget from Septic Betterment Fund
+    use: spend
+    source: other
+    amount: 62888
+    quote: Transfer from Septic Betterment Fund 62,888
+  - what: Operating budget from Premium Reserve
+    use: spend
+    source: other
+    amount: 136
+    quote: Transfer from Premium Reserve 136
+  - what: Operating budget from Reserve SBAB Fund Balance
+    use: spend
+    source: other
+    amount: 15737
+    quote: Transfer from Reserve SBAB Fund Balance 15,737
+  - what: Operating budget from Water Reserve
+    use: spend
+    source: enterprise
+    amount: 65000
+    quote: Transfer from Water Reserve 65,000
+  - what: Operating budget raised and appropriated (balance)
+    use: spend
+    source: levy
+    amount: 46273891
+    quote: AND that the Balance of $46,273,891 be raised and appropriated
+- meeting: atm-2015-04-13
+  num: 10
+  by: agent
+  recurring: false
+  lines:
+  - what: Police Department DVR surveillance equipment
+    use: spend
+    source: levy
+    amount: 3300
+    quote: $3,300 for Police Department DVR surveillance equipment
+  - what: Public Works large truck and equipment body work
+    use: spend
+    source: levy
+    amount: 10000
+    quote: $10,000 for Public Works large truck and equipment body work
+  - what: Maintenance of Town roads
+    use: spend
+    source: levy
+    amount: 250000
+    quote: $250,000 for maintenance of Town roads
+  - what: New roof engineering for the Fire Department
+    use: spend
+    source: levy
+    amount: 20000
+    quote: $20,000 for new roof engineering for the Fire Department
+  - what: Town Hall Offices document scanning software
+    use: spend
+    source: levy
+    amount: 8350
+    quote: $8,350 for Town Hall Offices document scanning software
+  - what: Utility service diesel for the Water Department
+    use: spend
+    source: enterprise
+    amount: 54000
+    quote: $54,000 for a utility service diesel for the Water Department
+  - what: Hosmer Pump Station roof (water; the motion's 'And' line sits under the water transfer)
+    use: spend
+    source: enterprise
+    amount: 30000
+    quote: And $30,000 for the Hosmer Pump Station roof
+- meeting: atm-2015-04-13
+  num: 11
+  by: agent
+  recurring: false
+  lines:
+  - what: Fire Engine 23 replacement (repaid first from Ambulance Fund)
+    use: spend
+    source: borrowing
+    amount: 550000
+    quote: $550,000 for Fire Department replacement of Engine 23
+- meeting: atm-2015-04-13
+  num: 12
+  by: agent
+  recurring: false
+  lines:
+  - what: Deposit into Stabilization Fund for future capital
+    use: save
+    source: unstated
+    amount: 89038
+    quote: transfer the amount of $89,038 into the Stabilization Fund
+- meeting: atm-2015-04-13
+  num: 13
+  by: agent
+  recurring: true
+  lines:
+  - what: Immunization/emergency dispensing clinic revolving fund (Board of Health)
+    use: limit
+    source: other
+    amount: 12000
+    quote: a maximum of $12,000
+  - what: Sealer of Weights, Plumbing and Wiring inspection services revolving fund
+    use: limit
+    source: other
+    amount: 100000
+    quote: receipts to a maximum of $100,000
+  - what: DPW 9-11 Field maintenance and DCR fee revolving fund
+    use: limit
+    source: other
+    amount: 50000
+    quote: maximum of $50,000
+  - what: Conservation Commission wetland filing fees revolving fund
+    use: limit
+    source: other
+    amount: 30000
+    quote: projects to a maximum of $30,000
+  - what: Hazardous material incident response revolving fund
+    use: limit
+    source: other
+    amount: 75000
+    quote: material to a maximum of $75,000
+  - what: CPR classes revolving fund (Fire Department)
+    use: limit
+    source: other
+    amount: 6500
+    quote: running CPR classes to a maximum of $6,500
+  - what: Community garden revolving fund (Conservation Commission)
+    use: limit
+    source: other
+    amount: 1500
+    quote: to a maximum of $1,500
+  - what: Recreation program costs revolving fund
+    use: limit
+    source: other
+    amount: 342094
+    quote: program costs to a maximum of $342,094
+  - what: Tobacco Control compliance checks revolving fund
+    use: limit
+    source: other
+    amount: 4000
+    quote: vendors to a maximum of $4,000
+  - what: Technology fee from permits revolving fund (software)
+    use: limit
+    source: other
+    amount: 40000
+    quote: maximum of $40,000
+- meeting: atm-2015-04-13
+  num: 16
+  by: agent
+  recurring: null
+  lines:
+  - what: Accrued vacation and sick pay for retirees
+    use: spend
+    source: levy
+    amount: 47842
+    quote: raise and appropriate the sum of $47,842
+- meeting: atm-2015-04-13
+  num: 17
+  by: agent
+  recurring: true
+  lines:
+  - what: CPF set aside, Open Space reserve
+    use: save
+    source: cpa
+    amount: 35736
+    quote: Set Aside- Open Space $35,736.00
+  - what: CPF set aside, Historic Preservation reserve
+    use: save
+    source: cpa
+    amount: 35736
+    quote: Set Aside – Historic Preservation $35,736.00
+  - what: CPF set aside, Community Housing reserve
+    use: save
+    source: cpa
+    amount: 35736
+    quote: Set Aside – Community Housing $35,736.00
+  - what: CPC administrative costs
+    use: spend
+    source: cpa
+    amount: 17868
+    quote: Administrative Costs – Community Preservation Committee $17,868.00
+  - what: CPF budgeted reserve/discretionary (FY16)
+    use: save
+    source: cpa
+    amount: 232292
+    quote: (Undesignated Budgeted Reserve) $232,292.00
+- meeting: atm-2015-04-13
+  num: 18
+  by: agent
+  recurring: null
+  lines:
+  - what: Chestnut Hill Bond (open space), from CPA Open Space Reserve
+    use: spend
+    source: cpa
+    amount: 35736
+    quote: appropriate $35,736.00 from the CPA Open Space Reserve
+  - what: Chestnut Hill Bond (open space), from CPA General Unreserved
+    use: spend
+    source: cpa
+    amount: 160364
+    quote: $160,364 from the CPA General Unreserved/Fund Balance
+- meeting: atm-2015-04-13
+  num: 19
+  by: agent
+  recurring: false
+  lines:
+  - what: Tennis Court Restoration Project
+    use: spend
+    source: cpa
+    amount: 62000
+    quote: appropriate $62,000.00 from the CPA General Unreserved
+- meeting: atm-2015-04-13
+  num: 20
+  by: agent
+  recurring: false
+  lines:
+  - what: Stony Brook Museum, transfer to Historical Reserve Fund (source not named)
+    use: spend
+    source: unstated
+    amount: 33561.76
+    quote: of which $33,561.76 will transfer to the Historical Reserve Fund
+  - what: Stony Brook Museum, transfer to CPA General Unreserved Fund (source not named)
+    use: spend
+    source: unstated
+    amount: 16438.24
+    quote: $16,438.24 will transfer to the CPA General Unreserved Fund
+- meeting: atm-2015-04-13
+  num: 21
+  by: agent
+  recurring: false
+  lines:
+  - what: Recreation Field Assessment Project, transfer to CPA General Unreserved (source not named)
+    use: spend
+    source: unstated
+    amount: 6000
+    quote: transfer the sum of $6,000.00 to the CPA General Unreserved
+- meeting: atm-2015-04-13
+  num: 22
+  by: agent
+  recurring: false
+  lines:
+  - what: Historical Society curator/consultant, transfer to CPA General Unreserved (source not named)
+    use: spend
+    source: unstated
+    amount: 12000
+    quote: transfer the sum of $12,000.00 to the CPA General Unreserved
+- meeting: atm-2015-04-13
+  num: 31
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2015-04-13
+  num: 32
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2016-04-11
+  num: 3
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2016-04-11
+  num: 4
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2016-04-11
+  num: 6
+  by: agent
+  recurring: true
+  lines:
+  - what: Collective bargaining, AFSCME Council 93
+    use: spend
+    source: levy
+    amount: 17303
+    quote: raise and appropriate $17,303
+  - what: Collective bargaining, Local 167 police
+    use: spend
+    source: levy
+    amount: 39356
+    quote: raise and appropriate $39,356
+- meeting: atm-2016-04-11
+  num: 7
+  by: agent
+  recurring: null
+  lines:
+  - what: Transfer from Norfolk County Assessment to Algonquin Regional Assessment
+    use: spend
+    source: other
+    amount: 33540
+    quote: Norfolk County Assessment Algonquin Regional Assmt $33,540
+  - what: Transfer from Overlay Reserve to Assessors Comp Software
+    use: spend
+    source: other
+    amount: 14000
+    quote: Overlay Reserve Assessors Comp Software $14,000
+- meeting: atm-2016-04-11
+  num: 8
+  by: agent
+  recurring: true
+  lines:
+  - what: Operating budget from Cemetery Perpetual care
+    use: spend
+    source: other
+    amount: 15000
+    quote: Transfer from the Cemetery Perpetual care 15,000
+  - what: Operating budget paid from free cash
+    use: spend
+    source: free_cash
+    amount: 1155194
+    quote: Transfer from Free Cash 1,155,194
+  - what: Operating budget from Overlay Reserve
+    use: spend
+    source: other
+    amount: 156000
+    quote: Transfer from Overlay Reserve 156,000
+  - what: Operating budget from Ambulance Fund receipts reserved
+    use: spend
+    source: other
+    amount: 366440
+    quote: Transfer from Ambulance Fund, Receipts Reserved (Fund 23) 366,440
+  - what: Operating budget from Aerial Ladder Donation Fund
+    use: spend
+    source: other
+    amount: 32000
+    quote: Transfer from Aerial Ladder Donation Fund 32,000
+  - what: Operating budget from Septic Betterment Fund
+    use: spend
+    source: other
+    amount: 63123
+    quote: Transfer from Septic Betterment Fund 63,123
+  - what: Operating budget from Premium Reserve
+    use: spend
+    source: other
+    amount: 96
+    quote: Transfer from Premium Reserve 96
+  - what: Operating budget from Reserve SBAB Fund Balance
+    use: spend
+    source: other
+    amount: 13784
+    quote: Transfer from Reserve SBAB Fund Balance 13,784
+  - what: Operating budget from Water Reserve
+    use: spend
+    source: enterprise
+    amount: 65000
+    quote: Transfer from Water Reserve 65,000
+  - what: Operating budget raised and appropriated (balance)
+    use: spend
+    source: levy
+    amount: 48484384
+    quote: AND that the Balance of $48,484,384 be raised and appropriated
+- meeting: atm-2016-04-11
+  num: 9
+  by: agent
+  recurring: false
+  lines:
+  - what: Phone system for Public Works and Cordaville Hall
+    use: spend
+    source: levy
+    amount: 35000
+    quote: $35,000 for a phone system for Public Works and Cordaville Hall
+  - what: Maintenance of Town roads
+    use: spend
+    source: levy
+    amount: 250000
+    quote: $250,000 for maintenance of Town roads
+  - what: Police fingerprinting device
+    use: spend
+    source: levy
+    amount: 19200
+    quote: $19,200 for a new fingerprinting device for the Police Department
+  - what: Public Works mechanical/storage building
+    use: spend
+    source: levy
+    amount: 38000
+    quote: $38,000 for a mechanical/storage building for Public Works
+- meeting: atm-2016-04-11
+  num: 10
+  by: agent
+  recurring: false
+  lines:
+  - what: Replacement of Public Works underground fuel storage tanks
+    use: spend
+    source: borrowing
+    amount: 525000
+    quote: $525,000 for the replacement of the Public Works underground fuel storage tanks
+  - what: Public Works water main cleaning and lining (repaid first from Water Fund)
+    use: spend
+    source: borrowing
+    amount: 800000
+    quote: $800,000 for Public Works cleaning and lining of existing water mains
+- meeting: atm-2016-04-11
+  num: 11
+  by: agent
+  recurring: true
+  lines:
+  - what: Immunization/emergency dispensing clinic revolving fund (Board of Health)
+    use: limit
+    source: other
+    amount: 12000
+    quote: maximum of $12,000
+  - what: Sealer of Weights, Plumbing and Wiring inspection services revolving fund
+    use: limit
+    source: other
+    amount: 100000
+    quote: receipts to a maximum of $100,000
+  - what: DPW 9-11 Field maintenance and DCR fee revolving fund
+    use: limit
+    source: other
+    amount: 50000
+    quote: maximum of $50,000
+  - what: Conservation Commission wetland filing fees revolving fund
+    use: limit
+    source: other
+    amount: 30000
+    quote: projects to a maximum of $30,000
+  - what: Hazardous material incident response revolving fund
+    use: limit
+    source: other
+    amount: 75000
+    quote: maximum of $75,000
+  - what: CPR classes revolving fund (Fire Department)
+    use: limit
+    source: other
+    amount: 6500
+    quote: running CPR classes to a maximum of $6,500
+  - what: Community garden revolving fund (Conservation Commission)
+    use: limit
+    source: other
+    amount: 1500
+    quote: community garden to a maximum of $1,500
+  - what: Recreation program costs revolving fund
+    use: limit
+    source: other
+    amount: 342094
+    quote: program costs to a maximum of $342,094
+  - what: Tobacco Control compliance checks revolving fund
+    use: limit
+    source: other
+    amount: 4000
+    quote: vendors to a maximum of $4,000
+  - what: Technology fee from permits revolving fund (software)
+    use: limit
+    source: other
+    amount: 40000
+    quote: of $40,000.
+- meeting: atm-2016-04-11
+  num: 13
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2016-04-11
+  num: 14
+  by: agent
+  recurring: false
+  lines:
+  - what: Purchase of perpetual Preservation Restriction, 84 Main Street (borrowing, 10-20 years)
+    use: spend
+    source: borrowing
+    amount: 970000
+    quote: to borrow the sum of Nine Hundred and Seventy Thousand ($970,000.00) Dollars
+- meeting: atm-2016-04-11
+  num: 15
+  by: agent
+  recurring: true
+  lines:
+  - what: CPF set aside, Open Space reserve
+    use: save
+    source: cpa
+    amount: 36995
+    quote: Set Aside- Open Space $ 36,995.00
+  - what: CPF set aside, Historic Preservation reserve
+    use: save
+    source: cpa
+    amount: 36995
+    quote: Set Aside – Historic Preservation $ 36,995.00
+  - what: CPF set aside, Community Housing reserve
+    use: save
+    source: cpa
+    amount: 36995
+    quote: Set Aside – Community Housing $ 36,995.00
+  - what: CPC administrative costs
+    use: spend
+    source: cpa
+    amount: 18497
+    quote: Administrative Costs – Community Preservation Committee $ 18,497.00
+  - what: CPF budgeted reserve/discretionary (FY17)
+    use: save
+    source: cpa
+    amount: 88758
+    quote: Set Aside - Budgeted Reserve/Discretionary $ 88,758.00
+- meeting: atm-2016-04-11
+  num: 16
+  by: agent
+  recurring: null
+  lines:
+  - what: Chestnut Hill Bond (open space), from CPA Open Space Reserve
+    use: spend
+    source: cpa
+    amount: 36995
+    quote: appropriate $36,995.00 from the CPA Open Space Reserve Fund
+  - what: Chestnut Hill Bond (open space), from CPA FY17 Receipts
+    use: spend
+    source: cpa
+    amount: 151705
+    quote: $151,705 from the CPA FY17 Receipts
+- meeting: atm-2016-04-11
+  num: 17
+  by: agent
+  recurring: false
+  lines:
+  - what: Fay Memorial Playground Restoration Project
+    use: spend
+    source: cpa
+    amount: 92000
+    quote: of which $92,000 is to fund the Fay Memorial Playground Restoration Project
+  - what: Tennis Courts resurfacing
+    use: spend
+    source: cpa
+    amount: 6200
+    quote: $6,200 is to fund the resurfacing of Tennis Courts
+- meeting: atm-2016-04-11
+  num: 18
+  by: agent
+  recurring: false
+  lines:
+  - what: Restoration/preservation of historical permanent Town records
+    use: spend
+    source: cpa
+    amount: 63778
+    quote: appropriate $63,778. 00 from the CPA Historic Reserve Fund
+- meeting: atm-2016-04-11
+  num: 19
+  by: agent
+  recurring: false
+  lines:
+  - what: Southborough Library historical material archival project
+    use: spend
+    source: cpa
+    amount: 13800
+    quote: appropriate $13,800.00 from the CPA Historic Reserve Fund
+- meeting: atm-2016-04-11
+  num: 31
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2016-04-11
+  num: 32
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2016-04-11
+  num: 33
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2016-04-11
+  num: 34
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2017-04-25
+  num: 3
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2017-04-25
+  num: 4
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2017-04-25
+  num: 6
+  by: agent
+  recurring: true
+  lines:
+  - what: 'Collective bargaining, Local 3229 IAFF: Norfolk County Assessment account'
+    use: spend
+    source: other
+    amount: 43600
+    quote: of which $43,600 from
+  - what: 'Collective bargaining, Local 3229 IAFF: Algonquin Regional Assessment account'
+    use: spend
+    source: other
+    amount: 14135
+    quote: $14,135 from Account 0100-5-302-000-56700
+- meeting: atm-2017-04-25
+  num: 7
+  by: agent
+  recurring: null
+  lines:
+  - what: Algonquin Regional Assessment to Outside Consultants
+    use: spend
+    source: other
+    amount: 17318
+    quote: Algonquin RegionalAssmt Outside Consultants $17,318
+  - what: Algonquin Regional Assessment to Liability Insurance
+    use: spend
+    source: other
+    amount: 14012
+    quote: Algonquin RegionalAssmt Liability Insurance $14,012
+  - what: Court Judgements to Liability Insurance
+    use: spend
+    source: other
+    amount: 4052
+    quote: Court Judgements Liability Insurance $4,052
+- meeting: atm-2017-04-25
+  num: 8
+  by: agent
+  recurring: true
+  lines:
+  - what: 'FY2018 operating budgets: transfer from Cemetery Perpetual care'
+    use: spend
+    source: other
+    amount: 15000
+    quote: Cemetery Perpetual care 15,000
+  - what: 'FY2018 operating budgets: transfer from Free Cash'
+    use: spend
+    source: free_cash
+    amount: 1553963
+    quote: Transfer from Free Cash 1,553,963
+  - what: 'FY2018 operating budgets: transfer from Overlay Reserve'
+    use: spend
+    source: other
+    amount: 240193
+    quote: Transfer from Overlay Reserve 240,193
+  - what: 'FY2018 operating budgets: transfer from Ambulance Fund, Receipts Reserved'
+    use: spend
+    source: other
+    amount: 315977
+    quote: Ambulance Fund, Receipts Reserved (Fund 23) 315,977
+  - what: 'FY2018 operating budgets: transfer from Aerial Ladder Donation Fund'
+    use: spend
+    source: other
+    amount: 32000
+    quote: Aerial Ladder Donation Fund 32,000
+  - what: 'FY2018 operating budgets: transfer from Septic Betterment Fund'
+    use: spend
+    source: other
+    amount: 52042
+    quote: Septic Betterment Fund 52,042
+  - what: 'FY2018 operating budgets: transfer from Premium Reserve'
+    use: spend
+    source: other
+    amount: 56
+    quote: Premium Reserve 56
+  - what: 'FY2018 operating budgets: transfer from Reserve SBAB Fund Balance'
+    use: spend
+    source: other
+    amount: 49318
+    quote: Reserve SBAB Fund Balance 49,318
+  - what: 'FY2018 operating budgets: transfer from Water Reserve'
+    use: spend
+    source: enterprise
+    amount: 90000
+    quote: Water Reserve 90,000
+  - what: 'FY2018 operating budgets: transfer from Recreation Fees'
+    use: spend
+    source: other
+    amount: 25000
+    quote: Recreation Fees 25,000
+  - what: 'FY2018 operating budgets: balance raised and appropriated'
+    use: spend
+    source: levy
+    amount: 49175113
+    quote: the balance of $49,175,113 be raised
+- meeting: atm-2017-04-25
+  num: 9
+  by: agent
+  recurring: false
+  lines:
+  - what: DPW building repairs and upgrades
+    use: spend
+    source: levy
+    amount: 114400
+    quote: $114,400 for DPW building
+  - what: DPW road maintenance
+    use: spend
+    source: levy
+    amount: 250000
+    quote: $250,000 for DPW road maintenance
+  - what: Facilities pickup with plow
+    use: spend
+    source: levy
+    amount: 41000
+    quote: $41,000 for a Facilities pickup
+  - what: DPW tree work for open space and trails
+    use: spend
+    source: levy
+    amount: 15000
+    quote: $15,000 for DPW for tree work
+  - what: Defibrillator units for Town buildings (from Ambulance Fund)
+    use: spend
+    source: other
+    amount: 12000
+    quote: $12,000 for Def brillator units
+  - what: Fire SCBA cylinders (from Ambulance Fund)
+    use: spend
+    source: other
+    amount: 15000
+    quote: $15,000 for Fire replacement SCBA cylinders
+  - what: Fire replacement turnout gear (from Ambulance Fund)
+    use: spend
+    source: other
+    amount: 46000
+    quote: $46,000 for Fire replacement turnout
+  - what: Replacement IV pumps for ambulances (from Ambulance Fund)
+    use: spend
+    source: other
+    amount: 10000
+    quote: $10,000 for replacementIV pumps
+  - what: DPW Water utility body replacement (from Water Fund)
+    use: spend
+    source: enterprise
+    amount: 12000
+    quote: $12,000 for a Utility body replacement
+  - what: DPW Water master plan (from Water Fund)
+    use: spend
+    source: enterprise
+    amount: 50000
+    quote: $50,000 for a Water master plan
+- meeting: atm-2017-04-25
+  num: 10
+  by: agent
+  recurring: null
+  lines:
+  - what: Immunization/emergency dispensing clinic revolving fund, maximum
+    use: limit
+    source: unstated
+    amount: 12000
+    quote: to a maximum of $12,000
+  - what: Inspection services revolving fund (receipts), maximum
+    use: limit
+    source: unstated
+    amount: 100000
+    quote: to a maximum of $100,000
+  - what: 9-11 Field Maintenance revolving fund, maximum
+    use: limit
+    source: unstated
+    amount: 50000
+    quote: to a maximum of $50,000
+  - what: Local wetland filing fees revolving fund, maximum
+    use: limit
+    source: unstated
+    amount: 30000
+    quote: to a maximum of $30,000
+  - what: Hazardous materials response revolving fund, maximum
+    use: limit
+    source: unstated
+    amount: 75000
+    quote: to a maximum of $75,000
+  - what: CPR classes revolving fund, maximum
+    use: limit
+    source: unstated
+    amount: 6500
+    quote: to a maximum of $6,500
+  - what: Conservation Commission community garden revolving fund, maximum
+    use: limit
+    source: unstated
+    amount: 1500
+    quote: to a maximum of $1,500
+  - what: Recreation Commission program costs revolving fund, maximum
+    use: limit
+    source: unstated
+    amount: 342094
+    quote: to a maximum of $342,094
+  - what: Tobacco control program revolving fund, maximum
+    use: limit
+    source: unstated
+    amount: 4000
+    quote: to a maximum of $4,000
+  - what: Technology fee from permits revolving fund, maximum
+    use: limit
+    source: unstated
+    amount: 40000
+    quote: to a maximum of $40,000
+- meeting: atm-2017-04-25
+  num: 12
+  by: agent
+  recurring: true
+  lines:
+  - what: 'CPA set aside: open space'
+    use: save
+    source: cpa
+    amount: 39339
+    quote: Open Space $ 39,339
+  - what: 'CPA set aside: historic preservation'
+    use: save
+    source: cpa
+    amount: 39339
+    quote: $ 39 ,339 to be set aside
+  - what: 'CPA set aside: community housing'
+    use: save
+    source: cpa
+    amount: 39339
+    quote: Community Housing $ 39,339
+  - what: CPA administrative costs of the Community Preservation Committee
+    use: spend
+    source: cpa
+    amount: 19669
+    quote: Community Preservation Committee $ 19,669
+  - what: CPA budgeted reserve (discretionary)
+    use: save
+    source: cpa
+    amount: 255703
+    quote: FY18 CPF (Budgeted Reserve/Discretionary) $ 255,703
+- meeting: atm-2017-04-25
+  num: 13
+  by: agent
+  recurring: false
+  lines:
+  - what: Interest payments, Burnett House preservation restriction (FY17 short-term note)
+    use: spend
+    source: cpa
+    amount: 14166
+    quote: $14,166.00 for FY17 short-term note
+- meeting: atm-2017-04-25
+  num: 14
+  by: agent
+  recurring: false
+  lines:
+  - what: Interest payments, Burnett House preservation restriction (FY18 short-term note)
+    use: spend
+    source: cpa
+    amount: 20600
+    quote: $20,600.00 for FY18 short-term note
+- meeting: atm-2017-04-25
+  num: 15
+  by: agent
+  recurring: false
+  lines:
+  - what: Historic restoration of Flagg School (historical museum)
+    use: spend
+    source: cpa
+    amount: 13059
+    quote: appropriate $ 13,059
+- meeting: atm-2017-04-25
+  num: 16
+  by: agent
+  recurring: false
+  lines:
+  - what: Preserve documents and artifacts, Southborough Historical Society
+    use: spend
+    source: cpa
+    amount: 20650
+    quote: appropriate $ 20,650
+- meeting: atm-2017-04-25
+  num: 17
+  by: agent
+  recurring: false
+  lines:
+  - what: 'Breakneck Hill invasive species removal: CPA Open Space Reserve'
+    use: spend
+    source: cpa
+    amount: 39339
+    quote: $ 39,339.00 from the CPA Open Space Reserve Fund
+  - what: 'Breakneck Hill invasive species removal: CPA General Unreserved'
+    use: spend
+    source: cpa
+    amount: 35411
+    quote: $35,411 from the CPA General Unreserved Fund
+- meeting: atm-2017-04-25
+  num: 18
+  by: agent
+  recurring: false
+  lines:
+  - what: Regulation basketball court near Harold Fay Memorial Playground
+    use: spend
+    source: cpa
+    amount: 68736
+    quote: $68,736 from the CPA General Unreserved Fund
+- meeting: atm-2017-04-25
+  num: 19
+  by: agent
+  recurring: false
+  lines:
+  - what: Richardson Tennis Courts rehabilitation and lighting
+    use: spend
+    source: cpa
+    amount: 153000
+    quote: $153,000 from the CPA General Unreserved Fund
+- meeting: atm-2017-04-25
+  num: 20
+  by: agent
+  recurring: false
+  lines:
+  - what: Mooney Field diamond lighting
+    use: spend
+    source: cpa
+    amount: 220700
+    quote: $220,700 from the CPA General Unreserved Fund
+- meeting: atm-2017-04-25
+  num: 24
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2017-04-25
+  num: 25
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2017-04-25
+  num: 33
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2018-04-09
+  num: 3
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2018-04-09
+  num: 4
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2018-04-09
+  num: 6
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2018-04-09
+  num: 7
+  by: agent
+  recurring: true
+  lines:
+  - what: 'FY2019 operating budget: transfer from Cemetery Perpetual care'
+    use: spend
+    source: other
+    amount: 15000
+    quote: Cemetery Perpetual care $15,000
+  - what: 'FY2019 operating budget: transfer from Free Cash'
+    use: spend
+    source: free_cash
+    amount: 1201684
+    quote: Transfer from Free Cash 1,201,684
+  - what: 'FY2019 operating budget: transfer from Overlay Reserve'
+    use: spend
+    source: other
+    amount: 250000
+    quote: Overlay Reserve 250,000
+  - what: 'FY2019 operating budget: transfer from Ambulance Fund (Receipts Reserved)'
+    use: spend
+    source: other
+    amount: 675625
+    quote: Ambulance Fund (Receipts Reserved) 675,625
+  - what: 'FY2019 operating budget: transfer from Aerial Ladder Donation Fund'
+    use: spend
+    source: other
+    amount: 32000
+    quote: Aerial Ladder Donation Fund 32,000
+  - what: 'FY2019 operating budget: transfer from Septic Betterment Fund'
+    use: spend
+    source: other
+    amount: 52060
+    quote: Septic Betterment Fund 52,060
+  - what: 'FY2019 operating budget: transfer from Reserve SBAB Fund Balance'
+    use: spend
+    source: other
+    amount: 9877
+    quote: SBAB Fund Balance 9,877
+  - what: 'FY2019 operating budget: transfer from Water Reserve'
+    use: spend
+    source: enterprise
+    amount: 90000
+    quote: Water Reserve 90,000
+  - what: 'FY2019 operating budget: transfer from Title V Loan Program Grant'
+    use: spend
+    source: other
+    amount: 41756
+    quote: Title V Loan Program Grant 41,756
+  - what: 'FY2019 operating budget: transfer from Title V Grant'
+    use: spend
+    source: other
+    amount: 4265
+    quote: Title V Grant 4,265
+  - what: 'FY2019 operating budget: balance raised and appropriated'
+    use: spend
+    source: levy
+    amount: 51455986
+    quote: the balance of $ 51,455,986 be raised
+- meeting: atm-2018-04-09
+  num: 8
+  by: agent
+  recurring: false
+  lines:
+  - what: MIS private fiber line to Senior Center
+    use: spend
+    source: levy
+    amount: 30000
+    quote: $30,000 for a private
+  - what: Upgrade Library phone system
+    use: spend
+    source: levy
+    amount: 8000
+    quote: $8,000 to upgrade the Library phone system
+  - what: Replace DPW air compressor unit
+    use: spend
+    source: levy
+    amount: 12500
+    quote: $12,500 to replace an air compressor unit
+  - what: Library drainage engineering
+    use: spend
+    source: levy
+    amount: 15000
+    quote: $15,000 for engineering drainage issues
+  - what: Town House ADA updates
+    use: spend
+    source: levy
+    amount: 25000
+    quote: $25,000 for ADA updates
+  - what: Replace Transfer Station trailer
+    use: spend
+    source: levy
+    amount: 55000
+    quote: $55,000 to replace a Transfer Station trailer
+  - what: Sidewalk plow, snow blower and sweeper unit for DPW
+    use: spend
+    source: levy
+    amount: 160000
+    quote: $160,000 for a Sidewalk Plow
+  - what: Replace DPW radio system (levy share)
+    use: spend
+    source: levy
+    amount: 130000
+    quote: $130,000 to replace the DPW radio system
+  - what: Repave Town House parking lot
+    use: spend
+    source: levy
+    amount: 150000
+    quote: $150,000 to repave the Town House parking lot
+  - what: DPW road maintenance
+    use: spend
+    source: levy
+    amount: 400000
+    quote: $400,000 for DPW road maintenance
+  - what: Emergency Management message board (from Ambulance Fund)
+    use: spend
+    source: other
+    amount: 14500
+    quote: $14,500 for Emergency Management message board
+  - what: DPW radio system (from Water Fund)
+    use: spend
+    source: enterprise
+    amount: 35000
+    quote: $35,000 to replace the DPW radio system
+- meeting: atm-2018-04-09
+  num: 13
+  by: agent
+  recurring: false
+  lines:
+  - what: Pay outstanding RKG Associates invoice, Planning Board (FY2018 budget)
+    use: spend
+    source: unstated
+    amount: 1050
+    quote: from the FY2018 Planning Board budget for $1,050.00
+- meeting: atm-2018-04-09
+  num: 15
+  by: agent
+  recurring: false
+  lines:
+  - what: Golf course repairs and restoration (borrowing, reduced by amendment)
+    use: spend
+    source: borrowing
+    amount: 250000
+    quote: reduce the sum from $300,000 to $250,000
+- meeting: atm-2018-04-09
+  num: 16
+  by: human
+  recurring: false
+  lines:
+  - what: Depietri Field repairs (borrowing)
+    use: spend
+    source: borrowing
+    amount: 197400
+    quote: borrow and appropriate the sum of $197,400
+  - what: Trotter School track repairs (borrowing)
+    use: spend
+    source: borrowing
+    amount: 279500
+    quote: borrow and appropriate the sum of $279,500
+  note: Kallander Field ($267,400) failed; only the two parts that passed are listed.
+- meeting: atm-2018-04-09
+  num: 17
+  by: agent
+  recurring: false
+  lines:
+  - what: 'Neary turf field design and permits (borrowing): motion failed, amount asked'
+    use: spend
+    source: borrowing
+    amount: 200000
+    quote: borrow and appropriate the sum of $200,000
+- meeting: atm-2018-04-09
+  num: 18
+  by: agent
+  recurring: false
+  lines:
+  - what: Lundblad Field design and specialty consultant (borrowing)
+    use: spend
+    source: borrowing
+    amount: 75000
+    quote: borrow and appropriate the sum of $75,000
+- meeting: atm-2018-04-09
+  num: 19
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2018-04-09
+  num: 20
+  by: agent
+  recurring: null
+  lines:
+  - what: 'FY2019 spending limit: immunization/emergency dispensing clinic revolving fund'
+    use: limit
+    source: unstated
+    amount: 12000
+    quote: Immunization/emergency dispensing clinic; $12,000;
+  - what: 'FY2019 spending limit: inspectional services revolving fund'
+    use: limit
+    source: unstated
+    amount: 100000
+    quote: Inspectional services; $100,000;
+  - what: 'FY2019 spending limit: 9-11 Field Maintenance revolving fund'
+    use: limit
+    source: unstated
+    amount: 100000
+    quote: 9-11 Field Maintenance; $100,000;
+  - what: 'FY2019 spending limit: wetland protection revolving fund'
+    use: limit
+    source: unstated
+    amount: 30000
+    quote: Wetland Protection; $30,000;
+  - what: 'FY2019 spending limit: hazardous materials revolving fund'
+    use: limit
+    source: unstated
+    amount: 75000
+    quote: Hazardous materials; $75,000;
+  - what: 'FY2019 spending limit: CPR classes revolving fund'
+    use: limit
+    source: unstated
+    amount: 6500
+    quote: CPR classes; $6,500;
+  - what: 'FY2019 spending limit: community garden revolving fund'
+    use: limit
+    source: unstated
+    amount: 2500
+    quote: Community garden; $2,500;
+  - what: 'FY2019 spending limit: recreation programs revolving fund'
+    use: limit
+    source: unstated
+    amount: 350000
+    quote: Recreation programs; $350,000;
+  - what: 'FY2019 spending limit: tobacco control program revolving fund'
+    use: limit
+    source: unstated
+    amount: 4000
+    quote: Tobacco Control Program; $4,000.
+- meeting: atm-2018-04-09
+  num: 23
+  by: agent
+  recurring: true
+  lines:
+  - what: 'CPA set aside: open space'
+    use: save
+    source: cpa
+    amount: 38079
+    quote: Open Space $ 38,079
+  - what: 'CPA set aside: historic preservation'
+    use: save
+    source: cpa
+    amount: 38079
+    quote: Historic Preservation $ 38,079
+  - what: 'CPA set aside: community housing'
+    use: save
+    source: cpa
+    amount: 38079
+    quote: Community Housing $ 38,079
+  - what: CPA administrative costs of the Community Preservation Committee
+    use: spend
+    source: cpa
+    amount: 19040
+    quote: $ 19,040 to defray
+  - what: CPA budgeted reserve (discretionary)
+    use: save
+    source: cpa
+    amount: 247514
+    quote: FY19 CPF (Budgeted Reserve/Discretionary) $ 247,514
+- meeting: atm-2018-04-09
+  num: 24
+  by: agent
+  recurring: false
+  lines:
+  - what: Burnett House preservation restriction bond payments (FY18 interest and FY19 principal and interest)
+    use: spend
+    source: cpa
+    amount: 109072
+    quote: appropriate $109,072 from the CPA Historic
+- meeting: atm-2018-04-09
+  num: 25
+  by: agent
+  recurring: false
+  lines:
+  - what: Restoration of the Old Burial Ground (Historical Commission)
+    use: spend
+    source: cpa
+    amount: 23000
+    quote: $23,000.00 for the restoration of the Old Burial Ground
+  - what: Old Burial Ground contingency (only after CPC approval)
+    use: spend
+    source: cpa
+    amount: 3450
+    quote: an additional $3,450.00 contingency
+- meeting: atm-2018-04-09
+  num: 26
+  by: agent
+  recurring: false
+  lines:
+  - what: Southborough Library facade restoration
+    use: spend
+    source: cpa
+    amount: 32530
+    quote: appropriate $32,530.00 from the CPA Historic
+- meeting: atm-2018-04-09
+  num: 27
+  by: agent
+  recurring: false
+  lines:
+  - what: 'Rock Point Road land (0 Rock Point Road): legal and acquisition costs (borrowing under CPA)'
+    use: spend
+    source: borrowing
+    amount: 50000
+    quote: $50,000.00 in legal and acquisition costs
+  - what: 'Rock Point Road land (0 Rock Point Road): land purchase (borrowing under CPA)'
+    use: spend
+    source: borrowing
+    amount: 125000
+    quote: $125,000.00 in land purchase expense
+- meeting: atm-2018-04-09
+  num: 28
+  by: agent
+  recurring: false
+  lines:
+  - what: 'Golf course conservation restriction endowment: CPA Open Space Reserve'
+    use: spend
+    source: cpa
+    amount: 38079
+    quote: $38,079 from the CPA Open Space Reserve Fund
+  - what: 'Golf course conservation restriction endowment: CPA FY19 Budgeted Reserve'
+    use: spend
+    source: cpa
+    amount: 11921
+    quote: $11,921 from CPA FY19 Budgeted Reserve
+- meeting: atm-2018-04-09
+  num: 29
+  by: agent
+  recurring: false
+  lines:
+  - what: 'Golf course restoration and parking area: CPA General Unreserved'
+    use: spend
+    source: cpa
+    amount: 571145
+    quote: $571,145 from the CPA General Unreserved Fund
+  - what: 'Golf course restoration and parking area: CPA FY19 Budgeted Reserve'
+    use: spend
+    source: cpa
+    amount: 10571
+    quote: $10,571 from the CPA FY19 Budgeted Reserve
+- meeting: atm-2018-04-09
+  num: 30
+  by: agent
+  recurring: false
+  lines:
+  - what: Audubon International Classic Program at the Golf Course
+    use: spend
+    source: cpa
+    amount: 15000
+    quote: $15,000 from the CPA FY19 Budgeted Reserve
+- meeting: atm-2018-04-09
+  num: 31
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2019-03-23
+  num: 3
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2019-03-23
+  num: 4
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2019-03-23
+  num: 5
+  by: agent
+  recurring: false
+  lines:
+  - what: Bond premium applied to CPA Burnett House debt
+    use: spend
+    source: cpa
+    amount: 37126.09
+    quote: CPA Burnett House $ 37,126.09
+  - what: Bond premium applied to Water Fund debt
+    use: spend
+    source: enterprise
+    amount: 28233.39
+    quote: Water Fund $ 28,233.39
+- meeting: atm-2019-03-23
+  num: 6
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2019-03-23
+  num: 7
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2019-03-23
+  num: 9
+  by: agent
+  recurring: true
+  lines:
+  - what: 'Collective bargaining: AFSCME Council 93'
+    use: spend
+    source: levy
+    amount: 38037
+    quote: to raise and appropriate $38,037
+  - what: 'Collective bargaining: Local 167, Massachusetts Coalition of Police'
+    use: spend
+    source: levy
+    amount: 34353
+    quote: to raise and appropriate $34,353
+  - what: 'Collective bargaining: Local 445, Massachusetts Coalition of Police'
+    use: spend
+    source: levy
+    amount: 7946
+    quote: to raise and appropriate $7,946
+  - what: 'Collective bargaining: Local 3129, Southborough Permanent Firefighters'
+    use: spend
+    source: levy
+    amount: 44789
+    quote: to raise and appropriate $44,789
+- meeting: atm-2019-03-23
+  num: 10
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2019-03-23
+  num: 11
+  by: agent
+  recurring: true
+  lines:
+  - what: 'FY2020 operating budgets: transfer from Cemetery Perpetual care'
+    use: spend
+    source: other
+    amount: 15000
+    quote: Cemetery Perpetual care 15,000.00
+  - what: 'FY2020 operating budgets: transfer from Free Cash'
+    use: spend
+    source: free_cash
+    amount: 1489172
+    quote: Transfer from Free Cash 1,489,172.00
+  - what: 'FY2020 operating budgets: transfer from Overlay Reserve'
+    use: spend
+    source: other
+    amount: 273111
+    quote: Transfer from Overlay Reserve 273,111.00
+  - what: 'FY2020 operating budgets: transfer from Fay PS Donation Account'
+    use: spend
+    source: other
+    amount: 10000
+    quote: Fay PS Donation Account 10,000.00
+  - what: 'FY2020 operating budgets: transfer from Donation Account Harvard'
+    use: spend
+    source: other
+    amount: 10000
+    quote: Donation Account Harvard 10,000.00
+  - what: 'FY2020 operating budgets: transfer from Ambulance Fund, Receipts Reserved'
+    use: spend
+    source: other
+    amount: 407000
+    quote: Ambulance Fund, Receipts Reserved (Fund 23) 407,000.00
+  - what: 'FY2020 operating budgets: transfer from Septic Betterment Fund'
+    use: spend
+    source: other
+    amount: 52079
+    quote: Septic Betterment Fund 52,079.00
+  - what: 'FY2020 operating budgets: transfer from Reserve SBAB Fund Balance'
+    use: spend
+    source: other
+    amount: 30836
+    quote: Reserve SBAB Fund Balance 30,836.00
+  - what: 'FY2020 operating budgets: transfer from Water Enterprise Fund'
+    use: spend
+    source: enterprise
+    amount: 131239
+    quote: Water Enterprise Fund 131,239.00
+  - what: 'FY2020 operating budgets: transfer from 911 Revolving fund'
+    use: spend
+    source: other
+    amount: 45000
+    quote: '"911 Revolving" 45,000.00'
+  - what: 'FY2020 operating budgets: transfer from DPW Fuel Tanks'
+    use: spend
+    source: other
+    amount: 83030
+    quote: DPW Fuel Tanks 83,030.00
+  - what: 'FY2020 operating budgets: transfer from Bond premium reserve fund'
+    use: spend
+    source: other
+    amount: 220789
+    quote: Bond premium reserve fund 220,789.00
+  - what: 'FY2020 operating budgets: balance raised and appropriated'
+    use: spend
+    source: levy
+    amount: 50006378
+    quote: Balance of $50,006,378 be raised
+- meeting: atm-2019-03-23
+  num: 12
+  by: human
+  recurring: true
+  lines:
+  - what: FY2020 Water Enterprise Fund budget
+    use: spend
+    source: enterprise
+    amount: 2070870
+    quote: That $2,070,870 be appropriated for the Water Enterprise fund
+  note: The $131,239 overhead paid to the general fund is counted in the operating budget article.
+- meeting: atm-2019-03-23
+  num: 13
+  by: agent
+  recurring: false
+  lines:
+  - what: Capital items as amended, total printed by the minutes (items and sources not itemised in the record)
+    use: spend
+    source: unstated
+    amount: 887925
+    quote: The new total amount for the article will be $887,925
+- meeting: atm-2019-03-23
+  num: 17
+  by: agent
+  recurring: null
+  lines:
+  - what: 'FY2020 spending limit: immunization/emergency dispensing clinic revolving fund'
+    use: limit
+    source: unstated
+    amount: 12000
+    quote: Immunization/emergency dispensing clinic; $12,000;
+  - what: 'FY2020 spending limit: inspectional services revolving fund'
+    use: limit
+    source: unstated
+    amount: 100000
+    quote: Inspectional services; $100,000;
+  - what: 'FY2020 spending limit: 9-11 Field Maintenance revolving fund'
+    use: limit
+    source: unstated
+    amount: 100000
+    quote: 9-11 Field Maintenance; $100,000;
+  - what: 'FY2020 spending limit: wetland protection revolving fund'
+    use: limit
+    source: unstated
+    amount: 30000
+    quote: Wetland Protection; $30,000;
+  - what: 'FY2020 spending limit: hazardous materials revolving fund'
+    use: limit
+    source: unstated
+    amount: 75000
+    quote: Hazardous materials; $75,000;
+  - what: 'FY2020 spending limit: CPR classes revolving fund'
+    use: limit
+    source: unstated
+    amount: 6500
+    quote: CPR classes; $6,500;
+  - what: 'FY2020 spending limit: community garden revolving fund'
+    use: limit
+    source: unstated
+    amount: 2500
+    quote: Community garden; $2,500;
+  - what: 'FY2020 spending limit: recreation programs revolving fund'
+    use: limit
+    source: unstated
+    amount: 350000
+    quote: Recreation programs; $350,000;
+  - what: 'FY2020 spending limit: tobacco control program revolving fund'
+    use: limit
+    source: unstated
+    amount: 4000
+    quote: Tobacco Control Program; $4,000
+  - what: 'FY2020 spending limit: golf course maintenance revolving fund'
+    use: limit
+    source: unstated
+    amount: 30000
+    quote: Golf Course Maintenance; $30,000.
+- meeting: atm-2019-03-23
+  num: 19
+  by: agent
+  recurring: true
+  lines:
+  - what: 'CPA set aside: open space'
+    use: save
+    source: cpa
+    amount: 41597
+    quote: Open Space $ 41,597
+  - what: 'CPA set aside: historic preservation'
+    use: save
+    source: cpa
+    amount: 41597
+    quote: Historic Preservation $ 41,597
+  - what: 'CPA set aside: community housing'
+    use: save
+    source: cpa
+    amount: 41597
+    quote: Community Housing $ 41,597
+  - what: CPA administrative costs of the Community Preservation Committee
+    use: spend
+    source: cpa
+    amount: 20799
+    quote: $ 20,799 to defray
+  - what: CPA budgeted reserve (discretionary)
+    use: save
+    source: cpa
+    amount: 270378
+    quote: FY20 CPF (Budgeted Reserve/Discretionary) $270,378
+- meeting: atm-2019-03-23
+  num: 20
+  by: agent
+  recurring: false
+  lines:
+  - what: Burnett House preservation restriction bond payment
+    use: spend
+    source: cpa
+    amount: 50812
+    quote: appropriate $50,812 from the CPA Historic
+- meeting: atm-2019-03-23
+  num: 21
+  by: agent
+  recurring: false
+  lines:
+  - what: 'Halloran Property bond (open space): CPA Open Space Reserve'
+    use: spend
+    source: cpa
+    amount: 41597
+    quote: $41,597 from the CPA Open Space Reserve Fund
+  - what: 'Halloran Property bond (open space): CPA General Unreserved'
+    use: spend
+    source: cpa
+    amount: 136807
+    quote: $136,807 from the CPA General
+- meeting: atm-2019-03-23
+  num: 22
+  by: agent
+  recurring: false
+  lines:
+  - what: Southborough Library historic restoration (borrowing, not to exceed)
+    use: spend
+    source: borrowing
+    amount: 886959
+    quote: $886,959 for historic restoration
+  - what: Southborough Library contingency funding (borrowing)
+    use: spend
+    source: borrowing
+    amount: 113081
+    quote: $113,081
+- meeting: atm-2019-03-23
+  num: 23
+  by: agent
+  recurring: false
+  lines:
+  - what: Southborough Historical Society conservation and restoration work
+    use: spend
+    source: cpa
+    amount: 48990
+    quote: $48,990 in project costs
+  - what: 'Southborough Historical Society work: contingency (only after CPC approval)'
+    use: spend
+    source: cpa
+    amount: 2000
+    quote: an additional $2,000
+- meeting: atm-2019-03-23
+  num: 24
+  by: agent
+  recurring: false
+  lines:
+  - what: Invasive species removal and native plantings for pollinators on town conservation land
+    use: spend
+    source: cpa
+    amount: 18300
+    quote: $18,300 for invasive species
+  - what: 'Invasive species project: contingency (only after CPC approval)'
+    use: spend
+    source: cpa
+    amount: 2000
+    quote: There is a $2,000 contingency
+- meeting: atm-2019-03-23
+  num: 33
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2019-03-23
+  num: 34
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2020-06-13
+  num: 3
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2020-06-13
+  num: 4
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2020-06-13
+  num: 7
+  by: agent
+  recurring: true
+  lines:
+  - what: 'FY21 operating budget: Cemetery Perpetual care transfer'
+    use: spend
+    source: other
+    amount: 25000
+    quote: Transfer from the Cemetery Perpetual care $ 25,000
+  - what: 'FY21 operating budget: Free Cash transfer'
+    use: spend
+    source: free_cash
+    amount: 1878069
+    quote: Transfer from Free Cash 1,878,069
+  - what: 'FY21 operating budget: Overlay Reserve transfer'
+    use: spend
+    source: other
+    amount: 262954
+    quote: Transfer from Overlay Reserve 262,954
+  - what: 'FY21 operating budget: Fay PS Donation Account transfer'
+    use: spend
+    source: other
+    amount: 14670
+    quote: Transfer from Fay PS Donation Account 14,670
+  - what: 'FY21 operating budget: Ambulance Fund transfer'
+    use: spend
+    source: other
+    amount: 408250
+    quote: Transfer from Ambulance Fund, Receipts Reserved (Fund 23) 408,250
+  - what: 'FY21 operating budget: Septic Betterment Fund transfer'
+    use: spend
+    source: other
+    amount: 52547
+    quote: Transfer from Septic Betterment Fund 52,547
+  - what: 'FY21 operating budget: SBAB Fund Balance transfer'
+    use: spend
+    source: other
+    amount: 5970
+    quote: Transfer from Reserve SBAB Fund Balance 5,970
+  - what: 'FY21 operating budget: Water Enterprise Fund transfer (indirect costs)'
+    use: spend
+    source: enterprise
+    amount: 160847
+    quote: Transfer from Water Enterprise Fund 160,847
+  - what: 'FY21 operating budget: 911 Revolving transfer'
+    use: spend
+    source: other
+    amount: 40000
+    quote: Transfer from Fund 2261 "911 Revolving" 40,000
+  - what: 'FY21 operating budget: balance raised and appropriated (levy)'
+    use: spend
+    source: levy
+    amount: 51126492
+    quote: AND that the Balance of $51,126,492 be raised and appropriated.
+- meeting: atm-2020-06-13
+  num: 8
+  by: agent
+  recurring: true
+  lines:
+  - what: 'FY21 Water Enterprise Fund: transfer from water premium funds'
+    use: spend
+    source: other
+    amount: 4424
+    quote: Transfer from water premium funds 4,424.00
+  - what: 'FY21 Water Enterprise Fund: FY21 revenues'
+    use: spend
+    source: enterprise
+    amount: 2336268
+    quote: 'FY21 Revenues: 2,336,268.00'
+- meeting: atm-2020-06-13
+  num: 9
+  by: agent
+  recurring: false
+  lines:
+  - what: Capital Committee study
+    use: spend
+    source: levy
+    amount: 35000
+    quote: $35,000 for Capital Committee Study
+  - what: DPW road maintenance
+    use: spend
+    source: levy
+    amount: 325000
+    quote: $325,000 for DPW road maintenance;
+  - what: Repeater site for Public Safety radio system
+    use: spend
+    source: levy
+    amount: 45000
+    quote: $45,000 for a repeater site for Public Safety radio system;
+  - what: Replacement boiler at the Library
+    use: spend
+    source: levy
+    amount: 85000
+    quote: $85,000 for a replacement boiler at the Library;
+  - what: Energy management system at the Library
+    use: spend
+    source: levy
+    amount: 75000
+    quote: $75,000 for an energy management system at the Library;
+  - what: ADA Title II self-evaluation
+    use: spend
+    source: levy
+    amount: 40000
+    quote: $40,000 for an ADA Title II self-evaluation
+  - what: Cordaville Hall renovation (bathroom)
+    use: spend
+    source: levy
+    amount: 25000
+    quote: $25,000 Cordaville Hall renovation-bathroom
+  - what: Lucas devices for ambulances, from the Ambulance Fund
+    use: spend
+    source: other
+    amount: 17000
+    quote: transfer from the Ambulance Fund, $17,000 for Lucas devices for ambulances
+- meeting: atm-2020-06-13
+  num: 10
+  by: agent
+  recurring: false
+  lines:
+  - what: Fire pumper (fire truck), borrowed
+    use: spend
+    source: borrowing
+    amount: 600000
+    quote: That the Town appropriate $600,000 to pay costs of purchasing a fire truck
+- meeting: atm-2020-06-13
+  num: 13
+  by: agent
+  recurring: null
+  lines:
+  - what: Ongoing maintenance of capital equipment and systems in town buildings (as asked in warrant; no motion or result
+      printed)
+    use: spend
+    source: unstated
+    amount: 100000
+    quote: the sum of $100,000 for the ongoing maintenance of capital equipment
+- meeting: atm-2020-06-13
+  num: 15
+  by: agent
+  recurring: true
+  lines:
+  - what: 'Revolving spending limit: immunization / emergency dispensing clinic'
+    use: limit
+    source: other
+    amount: 12000
+    quote: Immunization/emergency dispensing clinic; $12,000.
+  - what: 'Revolving spending limit: inspectional services'
+    use: limit
+    source: other
+    amount: 100000
+    quote: Inspectional services; $100,000.
+  - what: 'Revolving spending limit: 9-11 field maintenance'
+    use: limit
+    source: other
+    amount: 100000
+    quote: 9-11 Field Maintenance; $100,000.
+  - what: 'Revolving spending limit: wetland protection'
+    use: limit
+    source: other
+    amount: 30000
+    quote: Wetland Protection; $30,000.
+  - what: 'Revolving spending limit: hazardous materials'
+    use: limit
+    source: other
+    amount: 75000
+    quote: Hazardous materials; $75,000.
+  - what: 'Revolving spending limit: CPR classes'
+    use: limit
+    source: other
+    amount: 6500
+    quote: CPR classes; $6,500.
+  - what: 'Revolving spending limit: community garden'
+    use: limit
+    source: other
+    amount: 2500
+    quote: Community garden; $2,500.
+  - what: 'Revolving spending limit: recreation programs'
+    use: limit
+    source: other
+    amount: 400000
+    quote: Recreation programs; $400,000.
+  - what: 'Revolving spending limit: tobacco control program'
+    use: limit
+    source: other
+    amount: 4000
+    quote: Tobacco Control Program; $4,000.
+  - what: 'Revolving spending limit: golf course maintenance'
+    use: limit
+    source: other
+    amount: 30000
+    quote: Golf Course maintenance; $30,000.
+- meeting: atm-2020-06-13
+  num: 16
+  by: agent
+  recurring: true
+  lines:
+  - what: 'CPA set aside: open space'
+    use: save
+    source: cpa
+    amount: 46197
+    quote: Set Aside- Open Space $46,197
+  - what: 'CPA set aside: historic preservation'
+    use: save
+    source: cpa
+    amount: 46197
+    quote: Set Aside – Historic Preservation $46,197
+  - what: 'CPA set aside: community housing'
+    use: save
+    source: cpa
+    amount: 46197
+    quote: Set Aside – Community Housing $46,197
+  - what: CPA administrative costs (CPC)
+    use: spend
+    source: cpa
+    amount: 23098
+    quote: Administrative Costs – Community Preservation Committee $23,098
+  - what: CPA budgeted reserve (discretionary)
+    use: save
+    source: cpa
+    amount: 300280
+    quote: Reserved For FY21 CPF (Budgeted Reserve/Discretionary) $300,280
+- meeting: atm-2020-06-13
+  num: 17
+  by: agent
+  recurring: null
+  lines:
+  - what: Burnett House preservation restriction bond payment, from CPA Historic Preservation Reserve
+    use: spend
+    source: cpa
+    amount: 32278
+    quote: $32,278 from the CPA Historic Preservation Reserve Fund
+  - what: Burnett House preservation restriction bond payment, from CPA FY2021 Budgeted Reserve
+    use: spend
+    source: cpa
+    amount: 53159.5
+    quote: $53,159.50 from the CPA FY2021 Budgeted Reserve Fund
+- meeting: atm-2020-06-13
+  num: 18
+  by: agent
+  recurring: null
+  lines:
+  - what: Historic Southborough Library bond (with interest), from CPA Historic Preservation Reserve
+    use: spend
+    source: cpa
+    amount: 32278
+    quote: $32, 278 from the CPA historic Preservation Reserve Fund
+  - what: Historic Southborough Library bond (with interest), from CPA General Unreserved Fund
+    use: spend
+    source: cpa
+    amount: 82475
+    quote: $82,475 from CPA General Unreserved Fund
+- meeting: atm-2020-06-13
+  num: 19
+  by: agent
+  recurring: false
+  lines:
+  - what: Kallander Field renovation (Recreation), from CPA FY2021 Budgeted Reserve
+    use: spend
+    source: cpa
+    amount: 238750
+    quote: appropriate $238,750 from the CPA Fund FY2021 Budgeted Reserve
+- meeting: atm-2020-06-13
+  num: 20
+  by: agent
+  recurring: false
+  lines:
+  - what: St. Mark's Bell Tower restoration, from CPA Historic Preservation Reserve
+    use: spend
+    source: cpa
+    amount: 23061.76
+    quote: $23,061.76 from the CPA Historic Preservation Reserve Fund
+  - what: St. Mark's Bell Tower restoration, from CPA General Unreserved Fund
+    use: spend
+    source: cpa
+    amount: 276938.24
+    quote: $276,938.24 from CPA General Unreserved Fund
+- meeting: atm-2020-06-13
+  num: 29
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2020-06-13
+  num: 32
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2021-05-22
+  num: 3
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2021-05-22
+  num: 4
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2021-05-22
+  num: 6
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2021-05-22
+  num: 7
+  by: agent
+  recurring: true
+  lines:
+  - what: 'FY22 operating budget: Cemetery Perpetual care transfer'
+    use: spend
+    source: other
+    amount: 25000
+    quote: Transfer from the Cemetery Perpetual care $ 25,000.00
+  - what: 'FY22 operating budget: Free Cash transfer'
+    use: spend
+    source: free_cash
+    amount: 1400293
+    quote: Transfer from Free Cash 1,400,293.00
+  - what: 'FY22 operating budget: 911 Revolving transfer'
+    use: spend
+    source: other
+    amount: 25000
+    quote: Transfer from Fund 2261 "911 Revolving" 25,000.00
+  - what: 'FY22 operating budget: Overlay Reserve transfer'
+    use: spend
+    source: other
+    amount: 272031
+    quote: Transfer from Overlay Reserve 272,031.00
+  - what: 'FY22 operating budget: Ambulance Fund transfer'
+    use: spend
+    source: other
+    amount: 411000
+    quote: Transfer from Ambulance Fund, Receipts Reserved (Fund 23) 411,000.00
+  - what: 'FY22 operating budget: Septic Betterment Fund transfer'
+    use: spend
+    source: other
+    amount: 30078
+    quote: Transfer from Septic Betterment Fund 30,078.00
+  - what: 'FY22 operating budget: SBAB Fund Balance transfer'
+    use: spend
+    source: other
+    amount: 4017
+    quote: Transfer from Reserve SBAB Fund Balance 4,017.00
+  - what: 'FY22 operating budget: Water Enterprise Fund transfer (indirect costs)'
+    use: spend
+    source: enterprise
+    amount: 204695
+    quote: Transfer from Water Enterprise Fund 204,695.00
+  - what: 'FY22 operating budget: balance raised and appropriated (levy)'
+    use: spend
+    source: levy
+    amount: 52890242
+    quote: AND that the Balance of $52,890,242 be raised and appropriated.
+- meeting: atm-2021-05-22
+  num: 8
+  by: agent
+  recurring: true
+  lines:
+  - what: FY22 Water Enterprise Fund revenues
+    use: spend
+    source: enterprise
+    amount: 2904951
+    quote: FY22 Revenues $2,904,951.00
+- meeting: atm-2021-05-22
+  num: 10
+  by: agent
+  recurring: false
+  lines:
+  - what: Library interior renovations (floor coverings, painting)
+    use: spend
+    source: levy
+    amount: 115000
+    quote: $115,000 for Library Interior renovations;
+  - what: Town House bathroom renovations
+    use: spend
+    source: levy
+    amount: 40000
+    quote: $40,000 for Town House bathroom renovations;
+  - what: DPW chipper
+    use: spend
+    source: levy
+    amount: 30000
+    quote: $30,000 for a DPW Chipper;
+  - what: DPW equipment trailer
+    use: spend
+    source: levy
+    amount: 12000
+    quote: $12,000 for a DPW Equipment trailer;
+  - what: DPW road maintenance
+    use: spend
+    source: levy
+    amount: 325000
+    quote: $325,000 for DPW Road Maintenance;
+  - what: Fire thermal imaging cameras
+    use: spend
+    source: levy
+    amount: 30000
+    quote: $30,000 for Fire Thermal Imaging cameras;
+  - what: Fire hose and nozzle replacement
+    use: spend
+    source: levy
+    amount: 20000
+    quote: $20,000 for Fire hose & nozzle replacement;
+  - what: Police cruisers
+    use: spend
+    source: levy
+    amount: 101000
+    quote: $101,000 for Police cruisers
+- meeting: atm-2021-05-22
+  num: 13
+  by: agent
+  recurring: null
+  lines:
+  - what: Ongoing maintenance of capital equipment and systems in town buildings (consent list; amount from warrant)
+    use: spend
+    source: unstated
+    amount: 100000
+    quote: the sum of $100,000 for the ongoing maintenance of capital equipment
+- meeting: atm-2021-05-22
+  num: 14
+  by: agent
+  recurring: true
+  lines:
+  - what: 'Revolving spending limit: immunization / emergency dispensing clinic'
+    use: limit
+    source: other
+    amount: 12000
+    quote: Immunization/ emergency dispensing clinic; $12,000.
+  - what: 'Revolving spending limit: inspectional services'
+    use: limit
+    source: other
+    amount: 100000
+    quote: Inspectional services; $100,000.
+  - what: 'Revolving spending limit: 9-11 field maintenance'
+    use: limit
+    source: other
+    amount: 100000
+    quote: 9-11 Field Maintenance; $100,000.
+  - what: 'Revolving spending limit: wetland protection'
+    use: limit
+    source: other
+    amount: 30000
+    quote: Wetland Protection; $30,000.
+  - what: 'Revolving spending limit: hazardous materials'
+    use: limit
+    source: other
+    amount: 75000
+    quote: Hazardous materials; $75,000.
+  - what: 'Revolving spending limit: CPR classes'
+    use: limit
+    source: other
+    amount: 6500
+    quote: CPR classes; $6,500.
+  - what: 'Revolving spending limit: community garden'
+    use: limit
+    source: other
+    amount: 2500
+    quote: Community garden; $2,500.
+  - what: 'Revolving spending limit: recreation programs'
+    use: limit
+    source: other
+    amount: 400000
+    quote: Recreation programs; $400,000.
+  - what: 'Revolving spending limit: tobacco control program'
+    use: limit
+    source: other
+    amount: 4000
+    quote: Tobacco Control Program; $4,000.
+  - what: 'Revolving spending limit: golf course maintenance'
+    use: limit
+    source: other
+    amount: 30000
+    quote: Golf Course maintenance; $30,000.
+- meeting: atm-2021-05-22
+  num: 15
+  by: agent
+  recurring: true
+  lines:
+  - what: 'CPA set aside: open space'
+    use: save
+    source: cpa
+    amount: 51155
+    quote: Set Aside- Open Space $51,155
+  - what: 'CPA set aside: historic preservation'
+    use: save
+    source: cpa
+    amount: 51155
+    quote: Set Aside – Historic Preservation $51,155
+  - what: 'CPA set aside: community housing'
+    use: save
+    source: cpa
+    amount: 51155
+    quote: Set Aside – Community Housing $51,155
+  - what: CPA administrative costs (CPC)
+    use: spend
+    source: cpa
+    amount: 25578
+    quote: Administrative Costs – Community Preservation Committee $25,578
+- meeting: atm-2021-05-22
+  num: 16
+  by: agent
+  recurring: null
+  lines:
+  - what: Burnett House preservation restriction bond payment, from FY22 estimated CPA revenue
+    use: spend
+    source: cpa
+    amount: 82938
+    quote: appropriate $82,938 to be applied towards the bond
+- meeting: atm-2021-05-22
+  num: 17
+  by: agent
+  recurring: null
+  lines:
+  - what: 'Historic Southborough Library: FY21 interest, from Historic Reserve Fund'
+    use: spend
+    source: cpa
+    amount: 13033
+    quote: appropriate $13,033 towards FY21 Interest
+  - what: Historic Southborough Library bond payment, from CPA Historic Preservation Reserve Fund
+    use: spend
+    source: cpa
+    amount: 38122
+    quote: $38,122 from the CPA Historic Preservation Reserve Fund
+  - what: Historic Southborough Library bond payment, from FY21 CPA Fund Balance
+    use: spend
+    source: cpa
+    amount: 33583
+    quote: $33,583 from the FY21 CPA Fund Balance
+- meeting: atm-2021-05-22
+  num: 18
+  by: agent
+  recurring: false
+  lines:
+  - what: Kallander Field renovation (Recreation), from CPA FY2021 Budgeted Reserve
+    use: spend
+    source: cpa
+    amount: 238750
+    quote: appropriate $238,750 from the CPA Fund FY2021 Budgeted Reserve
+- meeting: atm-2021-05-22
+  num: 19
+  by: agent
+  recurring: false
+  lines:
+  - what: St. Mark's Bell Tower restoration, from CPA Historic Preservation Reserve Fund
+    use: spend
+    source: cpa
+    amount: 23061.76
+    quote: $23,061.76 from the CPA Historic Preservation Reserve Fund
+  - what: St. Mark's Bell Tower restoration, from FY21 CPA Fund Balance
+    use: spend
+    source: cpa
+    amount: 276938.24
+    quote: $276,938.24 from FY21 CPA Fund Balance
+- meeting: atm-2021-05-22
+  num: 20
+  by: agent
+  recurring: false
+  lines:
+  - what: 'Town House exterior restoration: borrowing (not to exceed)'
+    use: spend
+    source: borrowing
+    amount: 2030000
+    quote: not to exceed the amount of two million, thirty thousand dollars ($2,030,000)
+  - what: 'Town House exterior restoration: from FY22 estimated CPA annual revenues'
+    use: spend
+    source: cpa
+    amount: 192609
+    quote: dollars ($192,609) from the FY22 estimated CPA annual revenues
+  - what: 'Town House exterior restoration: from 2021 CPA Fund Balance'
+    use: spend
+    source: cpa
+    amount: 15675
+    quote: dollars ($15,675) from the 2021 CPA Fund Balance
+- meeting: atm-2021-05-22
+  num: 21
+  by: agent
+  recurring: false
+  lines:
+  - what: Southborough History Museum condition assessment, from FY22 estimated CPA revenue
+    use: spend
+    source: cpa
+    amount: 9950
+    quote: appropriate $9,950 from the FY22 estimated CPA annual revenue
+- meeting: atm-2021-05-22
+  num: 22
+  by: agent
+  recurring: false
+  lines:
+  - what: Peninsula Trail (1.6 mile), from FY22 estimated CPA revenue
+    use: spend
+    source: cpa
+    amount: 47011
+    quote: appropriate $47,011 from the FY22 estimated CPA annual revenue
+- meeting: atm-2021-05-22
+  num: 23
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2021-05-22
+  num: 24
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2021-05-22
+  num: 26
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2021-05-22
+  num: 32
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2021-05-22
+  num: 33
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2021-05-22
+  num: 35
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2021-05-22
+  num: 38
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2022-05-04
+  num: 3
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2022-05-04
+  num: 4
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2022-05-04
+  num: 7
+  by: agent
+  recurring: true
+  lines:
+  - what: AFSCME Council 93 contract economic terms (raise and appropriate)
+    use: spend
+    source: levy
+    amount: 21854
+    quote: raise and appropriate $21,854
+  - what: AFSCME Council 93 contract economic terms (transfer from Water Enterprise reserves)
+    use: spend
+    source: enterprise
+    amount: 7113
+    quote: transfer $7,113 from the Water Enterprise Fund reserves
+  - what: Local 167 Massachusetts Coalition of Police contract economic terms
+    use: spend
+    source: levy
+    amount: 28540
+    quote: raise and appropriate $28,540
+  - what: Local 445 Massachusetts Coalition of Police contract economic terms
+    use: spend
+    source: levy
+    amount: 18703
+    quote: raise and appropriate $18,703
+- meeting: atm-2022-05-04
+  num: 8
+  by: agent
+  recurring: true
+  lines:
+  - what: FY22 Water budget, transfer from Water Retained Earnings
+    use: spend
+    source: enterprise
+    amount: 583708
+    quote: transfer the sum of $583,708 of money out of Water Retained Earnings
+- meeting: atm-2022-05-04
+  num: 9
+  by: agent
+  recurring: true
+  lines:
+  - what: 'FY23 operating budget: Cemetery Perpetual care transfer'
+    use: spend
+    source: other
+    amount: 25000
+    quote: Transfer from the Cemetery Perpetual care of $25,000.00
+  - what: 'FY23 operating budget: Free Cash transfer'
+    use: spend
+    source: free_cash
+    amount: 1633791
+    quote: Transfer from Free Cash of $1,633,791.00
+  - what: 'FY23 operating budget: closed capital articles transferred'
+    use: spend
+    source: other
+    amount: 131466
+    quote: Transfer from Capital Articles to Close $131,466.00
+  - what: 'FY23 operating budget: Overlay Reserve transfer'
+    use: spend
+    source: other
+    amount: 279201
+    quote: Transfer from Overlay Reserve of $279,201.00
+  - what: 'FY23 operating budget: Ambulance Fund transfer'
+    use: spend
+    source: other
+    amount: 407300
+    quote: Transfer from Ambulance Fund, Receipts Reserved of $407,300.00
+  - what: 'FY23 operating budget: Septic Betterment Fund transfer'
+    use: spend
+    source: other
+    amount: 30097
+    quote: Transfer from Septic Betterment Fund of $30,097.00
+  - what: 'FY23 operating budget: SBAB Fund Balance transfer'
+    use: spend
+    source: other
+    amount: 2014
+    quote: Transfer from Reserve SBAB Fund Balance of $2,014.00
+  - what: 'FY23 operating budget: Water Enterprise Fund transfer (indirect costs)'
+    use: spend
+    source: enterprise
+    amount: 216133
+    quote: Transfer from Water Enterprise Fund of $216,133.00
+  - what: 'FY23 operating budget: balance raised and appropriated (levy)'
+    use: spend
+    source: levy
+    amount: 54258267
+    quote: the balance of $54,258,267 be raised
+- meeting: atm-2022-05-04
+  num: 10
+  by: agent
+  recurring: true
+  lines:
+  - what: 'FY23 Water Enterprise Fund: FY23 enterprise revenue'
+    use: spend
+    source: enterprise
+    amount: 2189623
+    quote: 'FY23 Enterprise Revenue: $2,189,623'
+  - what: 'FY23 Water Enterprise Fund: FY22 retained earnings'
+    use: spend
+    source: enterprise
+    amount: 325000
+    quote: 'FY22 Retained Earnings: $ 325,000'
+- meeting: atm-2022-05-04
+  num: 15
+  by: human
+  recurring: false
+  lines:
+  - what: 'Newton Street / Main Street water improvements: borrowing'
+    use: spend
+    source: borrowing
+    amount: 1023406
+    quote: authorized to borrow $1,023,406
+  - what: Money already borrowed under an earlier article, used again here
+    use: spend
+    source: other
+    amount: 51136
+    quote: $51,136 shall be transferred from borrowed funds remaining
+  - what: Money already borrowed under an earlier article, used again here
+    use: spend
+    source: other
+    amount: 925458
+    quote: $925,458 shall be transferred from borrowed funds remaining
+  note: Amounts moved from earlier borrowing are not new borrowing.
+- meeting: atm-2022-05-04
+  num: 19
+  by: agent
+  recurring: null
+  lines:
+  - what: Ongoing maintenance of capital equipment and systems in town buildings (consent list; amount from warrant)
+    use: spend
+    source: unstated
+    amount: 100000
+    quote: the sum of $100,000 for the ongoing maintenance of capital equipment
+- meeting: atm-2022-05-04
+  num: 21
+  by: agent
+  recurring: true
+  lines:
+  - what: 'CPA set aside: open space'
+    use: save
+    source: cpa
+    amount: 61681
+    quote: Set Aside- Open Space $61,681
+  - what: 'CPA set aside: historic preservation'
+    use: save
+    source: cpa
+    amount: 61681
+    quote: Set Aside – Historic Preservation $61,681
+  - what: 'CPA set aside: community housing'
+    use: save
+    source: cpa
+    amount: 61681
+    quote: Set Aside – Community Housing $61,681
+  - what: CPA administrative costs (CPC)
+    use: spend
+    source: cpa
+    amount: 30840
+    quote: Administrative Costs – Community Preservation Committee $30,840
+  - what: CPA budgeted reserve (discretionary)
+    use: save
+    source: cpa
+    amount: 400928
+    quote: Set Aside - Budgeted Reserve/Discretionary $ 400,928
+- meeting: atm-2022-05-04
+  num: 22
+  by: agent
+  recurring: null
+  lines:
+  - what: Burnett House preservation restriction bond payment, from CPA Historic Preservation Reserve FY2023
+    use: spend
+    source: cpa
+    amount: 61681
+    quote: $61,681.00 from the CPA Historic Preservation Reserve Fund FY2023
+  - what: Burnett House preservation restriction bond payment, from CPA FY2022 Fund Balance
+    use: spend
+    source: cpa
+    amount: 18792.5
+    quote: $18,792.50 from the CPA FY2022 Fund Balance
+- meeting: atm-2022-05-04
+  num: 23
+  by: agent
+  recurring: null
+  lines:
+  - what: Historic Southborough Library bond, from CPA FY2022 Fund Balance
+    use: spend
+    source: cpa
+    amount: 70275
+    quote: $70,275.00 from the CPA FY2022 Fund Balance
+- meeting: atm-2022-05-04
+  num: 24
+  by: agent
+  recurring: false
+  lines:
+  - what: Mooney Tennis Courts rehabilitation, from CPA FY2022 Fund Balance
+    use: spend
+    source: cpa
+    amount: 61820
+    quote: appropriate $61,820 from the CPA FY2022 Fund Balance
+- meeting: atm-2022-05-04
+  num: 26
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2022-05-04
+  num: 31
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2022-05-04
+  num: 32
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2023-03-25
+  num: 2
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2023-03-25
+  num: 3
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2023-03-25
+  num: 5
+  by: agent
+  recurring: true
+  lines:
+  - what: 'FY24 operating budget: Cemetery Perpetual care transfer'
+    use: spend
+    source: other
+    amount: 25000
+    quote: Transfer from the Cemetery Perpetual care $ 25,000.00
+  - what: 'FY24 operating budget: Free Cash transfer'
+    use: spend
+    source: free_cash
+    amount: 1602386
+    quote: Transfer from Free Cash $ 1,602,386.00
+  - what: 'FY24 operating budget: Overlay Reserve transfer'
+    use: spend
+    source: other
+    amount: 275000
+    quote: Transfer from Overlay Reserve $ 275,000.00
+  - what: 'FY24 operating budget: Ambulance Fund transfer'
+    use: spend
+    source: other
+    amount: 290000
+    quote: Transfer from Ambulance Fund, Receipts Reserved $ 290,000.00
+  - what: 'FY24 operating budget: Septic Betterment Fund transfer'
+    use: spend
+    source: other
+    amount: 30097
+    quote: Transfer from Septic Betterment Fund $ 30,097.00
+  - what: 'FY24 operating budget: Water Enterprise Fund transfer (indirect costs)'
+    use: spend
+    source: enterprise
+    amount: 249770
+    quote: Transfer from Water Enterprise Fund $ 249,770.00
+  - what: 'FY24 operating budget: balance raised and appropriated (levy)'
+    use: spend
+    source: levy
+    amount: 55787689
+    quote: And that the Balance of $55,787,689 be raised and appropriated.
+- meeting: atm-2023-03-25
+  num: 6
+  by: agent
+  recurring: true
+  lines:
+  - what: 'FY24 Water Enterprise Fund: transfer from Water Retained Earnings'
+    use: spend
+    source: enterprise
+    amount: 250000
+    quote: Transfer from Water Retained Earnings $ 250,000.00
+  - what: 'FY24 Water Enterprise Fund: balance raised by water rates'
+    use: spend
+    source: enterprise
+    amount: 2554097
+    quote: the Balance of $2,554,097 be raised by water rates
+- meeting: atm-2023-03-25
+  num: 7
+  by: agent
+  recurring: false
+  lines:
+  - what: Road maintenance
+    use: spend
+    source: levy
+    amount: 400000
+    quote: Road Maintenance at a levy of $400,000
+  - what: Sidewalk maintenance
+    use: spend
+    source: levy
+    amount: 50000
+    quote: Sidewalk Maintenance at a levy of $50,000
+  - what: Library security cameras
+    use: spend
+    source: levy
+    amount: 15000
+    quote: Library Security Cameras at a levy of $15,000
+  - what: Two police cruisers
+    use: spend
+    source: levy
+    amount: 148000
+    quote: 2 Police Cruisers at a levy of $148,000
+  - what: Durable medical equipment, from the Ambulance Fund
+    use: spend
+    source: other
+    amount: 20000
+    quote: Durable Medical Equipment $20,000 funded from the Ambulance Fund
+  - what: Ambulance power stretcher, from the Ambulance Fund
+    use: spend
+    source: other
+    amount: 55000
+    quote: Ambulance Power Stretcher $55,000 funded from the Ambulance Fund
+  - what: Fire PPE, from the Ambulance Fund
+    use: spend
+    source: other
+    amount: 20000
+    quote: Fire PPE for $20,000, out of the Ambulance Fund
+- meeting: atm-2023-03-25
+  num: 14
+  by: agent
+  recurring: false
+  lines:
+  - what: Algonquin tennis courts, Southborough share
+    use: spend
+    source: cpa
+    amount: 246418.51
+    quote: appropriate $246,418.51 from the CPA Fund FY2023 Budgeted Reserve
+- meeting: atm-2023-03-25
+  num: 15
+  by: human
+  recurring: false
+  lines: []
+  note: 'Town approval of the regional school district''s $7,960,393 borrowing: not a town appropriation.'
+- meeting: atm-2023-03-25
+  num: 22
+  by: agent
+  recurring: true
+  lines:
+  - what: CPA open space set-aside
+    use: save
+    source: cpa
+    amount: 52881
+    quote: Set Aside- Open Space $52,881
+  - what: CPA historic preservation set-aside
+    use: save
+    source: cpa
+    amount: 52881
+    quote: Historic Preservation $52,881 to be set aside
+  - what: CPA community housing set-aside
+    use: save
+    source: cpa
+    amount: 52881
+    quote: Community Housing $52,881 to be set aside
+  - what: CPA administrative costs of the Committee
+    use: spend
+    source: cpa
+    amount: 26441
+    quote: $26,441 to defray the administrative and operating expenses
+  - what: CPA budgeted reserve / discretionary set-aside
+    use: save
+    source: cpa
+    amount: 343728
+    quote: Budgeted Reserve/Discretionary $ 343,728
+- meeting: atm-2023-03-25
+  num: 23
+  by: agent
+  recurring: false
+  lines:
+  - what: Burnett House preservation restriction bond (CPA historic reserve)
+    use: spend
+    source: cpa
+    amount: 52881
+    quote: $52,881.00 from the CPA Historic Preservation Reserve Fund FY2024
+  - what: Burnett House preservation restriction bond (CPA FY2023 fund balance)
+    use: spend
+    source: cpa
+    amount: 25056.5
+    quote: $25,056.50 from the CPA FY2023 Fund Balance
+- meeting: atm-2023-03-25
+  num: 24
+  by: agent
+  recurring: false
+  lines:
+  - what: Historic Southborough Library bond (CPA FY2023 fund balance)
+    use: spend
+    source: cpa
+    amount: 66075
+    quote: $66,075.00 from the CPA FY2023 Fund Balance
+- meeting: atm-2023-03-25
+  num: 27
+  by: agent
+  recurring: false
+  lines:
+  - what: Tree maintenance and planting (transfer from an earlier Special Town Meeting article)
+    use: spend
+    source: other
+    amount: 30000
+    quote: transfer the sum of $30,000 from Article 3 of the October 13, 2022 Special Town Meeting
+- meeting: atm-2023-03-25
+  num: 34
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2023-03-25
+  num: 43
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2024-03-23
+  num: 2
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2024-03-23
+  num: 3
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2024-03-23
+  num: 5
+  by: agent
+  recurring: true
+  lines:
+  - what: 'Operating budget: Cemetery perpetual care transfer'
+    use: spend
+    source: other
+    amount: 25000
+    quote: Transfer from the Cemetery Perpetual care $ 25,000.00
+  - what: 'Operating budget: free cash transfer'
+    use: spend
+    source: free_cash
+    amount: 1873351
+    quote: Transfer from Free Cash $ 1,873,351.00
+  - what: 'Operating budget: overlay reserve transfer'
+    use: spend
+    source: other
+    amount: 245000
+    quote: Transfer from Overlay Reserve $ 245,000.00
+  - what: 'Operating budget: ambulance receipts transfer'
+    use: spend
+    source: other
+    amount: 660100
+    quote: Transfer from Ambulance Fund, Receipts Reserved $ 660,100.00
+  - what: 'Operating budget: septic betterment fund transfer'
+    use: spend
+    source: other
+    amount: 31464
+    quote: Transfer from Septic Betterment Fund $ 31.464.00
+  - what: 'Operating budget: water enterprise transfer (indirect costs)'
+    use: spend
+    source: enterprise
+    amount: 372387
+    quote: Transfer from Water Enterprise Fund $ 372,387.00
+  - what: 'Operating budget: balance raised and appropriated'
+    use: spend
+    source: levy
+    amount: 58979980
+    quote: And that the Balance of $58,979,980 be raised and appropriated.
+- meeting: atm-2024-03-23
+  num: 9
+  by: human
+  recurring: true
+  lines:
+  - what: Water Enterprise Fund direct costs
+    use: spend
+    source: enterprise
+    amount: 2749470
+    quote: appropriate $2,749,470 for the Water Enterprise Fund for direct costs
+  note: The $372,387 overhead paid to the general fund is counted in the operating budget article.
+- meeting: atm-2024-03-23
+  num: 10
+  by: agent
+  recurring: false
+  lines:
+  - what: Water capital, transfer from Water Retained Earnings
+    use: spend
+    source: enterprise
+    amount: 100000
+    quote: transfer $10 0,000 from Water Retained Earnings
+- meeting: atm-2024-03-23
+  num: 11
+  by: agent
+  recurring: false
+  lines:
+  - what: General government capital items (road maintenance, mower attachment, defibrillators)
+    use: spend
+    source: levy
+    amount: 343130
+    quote: raise and appropriate the sum of $343,130
+  - what: Two police cruisers
+    use: spend
+    source: free_cash
+    amount: 150000
+    quote: $150,000 be transferred from Free Cash
+- meeting: atm-2024-03-23
+  num: 13
+  by: agent
+  recurring: false
+  lines:
+  - what: 'Capital equipment: fire tower demo truck, ambulance A28, trash trailer, sidewalk tractor (borrowing)'
+    use: spend
+    source: borrowing
+    amount: 2186000
+    quote: I move that the Town appropriates $2,186,000
+- meeting: atm-2024-03-23
+  num: 14
+  by: agent
+  recurring: true
+  lines:
+  - what: Horton ambulance lease payment
+    use: spend
+    source: other
+    amount: 57191
+    quote: $57,191 Ambulance Fund
+  - what: Swaploader hook lift truck lease payment
+    use: spend
+    source: unstated
+    amount: 25037
+    quote: $25,037 General Fund
+  - what: Pick-up diesel F-350 lease payment
+    use: spend
+    source: unstated
+    amount: 10622
+    quote: $10,622 General Fund
+  - what: Fire chief vehicle lease payment
+    use: spend
+    source: other
+    amount: 8422
+    quote: $8,422 Ambulance Fund
+  - what: Police Taser program lease payment
+    use: spend
+    source: unstated
+    amount: 19455
+    quote: General Fund $19,455
+- meeting: atm-2024-03-23
+  num: 15
+  by: agent
+  recurring: true
+  lines:
+  - what: 9-11 Field bond payment, FY24
+    use: spend
+    source: other
+    amount: 45000
+    quote: the sum of $45,000 for the FY24 principal and interest payment
+  - what: 9-11 Field bond payment, FY25
+    use: spend
+    source: other
+    amount: 45000
+    quote: and $45,000 for the FY25 principal and interest payment
+- meeting: atm-2024-03-23
+  num: 19
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2024-03-23
+  num: 22
+  by: agent
+  recurring: true
+  lines:
+  - what: Immunization/Emergency Dispensing Clinic revolving fund limit
+    use: limit
+    source: other
+    amount: 15000
+    quote: Immunization/Emergency Dispensing Clinic; $15,000
+  - what: Inspectional Services revolving fund limit
+    use: limit
+    source: other
+    amount: 140000
+    quote: Inspectional Services; $140,000
+  - what: 9-11 Field Maintenance revolving fund limit
+    use: limit
+    source: other
+    amount: 100000
+    quote: 9-11 Field Maintenance; $100,000
+  - what: Wetland Protection revolving fund limit
+    use: limit
+    source: other
+    amount: 30000
+    quote: Wetland Protection; $30,000
+  - what: Hazardous Materials revolving fund limit
+    use: limit
+    source: other
+    amount: 75000
+    quote: Hazardous Materials; $75,000
+  - what: CPR Classes revolving fund limit
+    use: limit
+    source: other
+    amount: 6500
+    quote: CPR Classes; $6,500
+  - what: Community Garden revolving fund limit
+    use: limit
+    source: other
+    amount: 3000
+    quote: Community Garden; $3,000
+  - what: Recreation Programs revolving fund limit
+    use: limit
+    source: other
+    amount: 500000
+    quote: Recreation Programs; $500,000
+  - what: Tobacco Control Program revolving fund limit
+    use: limit
+    source: other
+    amount: 4000
+    quote: Tobacco Control Program; $4,000
+  - what: Golf Course Maintenance revolving fund limit
+    use: limit
+    source: other
+    amount: 75000
+    quote: Golf Course Maintenance; $75,000
+- meeting: atm-2024-03-23
+  num: 27
+  by: agent
+  recurring: true
+  lines:
+  - what: CPA open space set-aside
+    use: save
+    source: cpa
+    amount: 51275
+    quote: $51,275 to be set aside, held in the Community Preservation Open Space Reserve Account
+  - what: CPA community housing set-aside
+    use: save
+    source: cpa
+    amount: 51275
+    quote: $51,275 to be set aside, held in the Community Preservation Housing Reserve Account
+  - what: CPA administrative costs of the Committee
+    use: spend
+    source: cpa
+    amount: 25637
+    quote: $25,637 to defray the administrative and operating expenses
+  - what: CPA budgeted reserve / discretionary
+    use: save
+    source: cpa
+    amount: 106274
+    quote: $106,274.00 Reserved for FY25 Budgeted Reserve/Discretionary Account
+  - what: Burnett House bond debt service
+    use: spend
+    source: cpa
+    amount: 75438
+    quote: 'Annual Debt Service: $75,438 to be applied towards the bond for the perpetual Preservation Restriction'
+  - what: Historic Southborough Library bond debt service
+    use: spend
+    source: cpa
+    amount: 61000
+    quote: 'Annual Debt Service: $61,000 to be applied towards the bond for the renovation and restoration'
+  - what: Southborough Town House bond debt service
+    use: spend
+    source: cpa
+    amount: 141850
+    quote: 'Annual Debt Service: $141,850 to be applied towards the bond for the historic restoration of the Southborough
+      Town House'
+  - what: Southborough Town House bond debt service, FY24 from CPA reserve fund balance
+    use: spend
+    source: cpa
+    amount: 52842
+    quote: $52,842 from the CPA FY24 Budgeted Reserve Fund Balance
+- meeting: atm-2024-03-23
+  num: 28
+  by: agent
+  recurring: false
+  lines:
+  - what: CPA open space set-aside (state match adjustment)
+    use: save
+    source: cpa
+    amount: 403
+    quote: $403 to be set aside, held in the Community Preservation Open Space Reserve Account
+  - what: CPA historic preservation set-aside (state match adjustment)
+    use: save
+    source: cpa
+    amount: 403
+    quote: $403 to be set aside, held in the Community Preservation Historic Reserve Account
+  - what: CPA community housing set-aside (state match adjustment)
+    use: save
+    source: cpa
+    amount: 403
+    quote: $403 to be set aside, held in the Community Preservation Housing Reserve Account
+  - what: CPA administrative costs (state match adjustment)
+    use: spend
+    source: cpa
+    amount: 201
+    quote: Set Aside Administrative Costs $201
+  - what: CPA budgeted reserve / discretionary (state match adjustment)
+    use: save
+    source: cpa
+    amount: 2625
+    quote: $2,625.00 Reserved for FY24 Community Preservation Budgeted Reserve/Discretionary
+- meeting: atm-2024-03-23
+  num: 29
+  by: agent
+  recurring: false
+  lines:
+  - what: Historic town records restoration (CPA historic reserve)
+    use: spend
+    source: cpa
+    amount: 21005.43
+    quote: $21,005.43 from the Historic Reserve Account
+  - what: Historic town records restoration (CPA budgeted reserve)
+    use: spend
+    source: cpa
+    amount: 25040.57
+    quote: $25,040.57 from the Budgeted Reserve Account
+- meeting: atm-2024-03-23
+  num: 30
+  by: agent
+  recurring: false
+  lines:
+  - what: Peninsula Trail final segment (CPA budgeted reserve)
+    use: spend
+    source: cpa
+    amount: 211232
+    quote: appropriate $211,232 from the CPA Fund Budgeted Reserve
+- meeting: atm-2024-03-23
+  num: 31
+  by: agent
+  recurring: false
+  lines:
+  - what: Southborough Golf Club irrigation system (CPA fund balance)
+    use: spend
+    source: cpa
+    amount: 553750
+    quote: appropriate $553,750 for the installation of a new irrigation system
+- meeting: atm-2024-03-23
+  num: 32
+  by: agent
+  recurring: false
+  lines:
+  - what: Opioid settlement substance abuse abatement (Board of Health)
+    use: spend
+    source: free_cash
+    amount: 96115.13
+    quote: the sum of $96,115.13 be transferred from Free Cash
+- meeting: atm-2024-03-23
+  num: 34
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2024-03-23
+  num: 36
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2024-03-23
+  num: 39
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2025-04-07
+  num: 2
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2025-04-07
+  num: 3
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2025-04-07
+  num: 4
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2025-04-07
+  num: 5
+  by: agent
+  recurring: true
+  lines:
+  - what: AFSCME Council 93 collective bargaining agreement economic terms
+    use: spend
+    source: levy
+    amount: 29832
+    quote: raise and appropriate $29,832
+  - what: Local 167 Massachusetts Coalition of Police collective bargaining agreement economic terms
+    use: spend
+    source: levy
+    amount: 295545
+    quote: raise and appropriate $295,545
+  - what: Southborough Permanent Firefighters Local 3129 collective bargaining agreement economic terms
+    use: spend
+    source: levy
+    amount: 75727
+    quote: raise and appropriate $75,727
+  - what: Local 445 Massachusetts Coalition of Police collective bargaining agreement economic terms
+    use: spend
+    source: levy
+    amount: 82028
+    quote: raise and appropriate $82,028
+- meeting: atm-2025-04-07
+  num: 6
+  by: agent
+  recurring: true
+  lines:
+  - what: 'Operating budget: Cemetery perpetual care transfer'
+    use: spend
+    source: other
+    amount: 25000
+    quote: Transfer from the Cemetery Perpetual care 25,000.00
+  - what: 'Operating budget: free cash transfer'
+    use: spend
+    source: free_cash
+    amount: 1449793
+    quote: Transfer from Free Cash 1,449,793.00
+  - what: 'Operating budget: overlay reserve transfer'
+    use: spend
+    source: other
+    amount: 255198
+    quote: Transfer from Overlay Reserve 255,198.00
+  - what: 'Operating budget: ambulance receipts transfer'
+    use: spend
+    source: other
+    amount: 496625
+    quote: Transfer from Ambulance Fund, Receipts Reserved 496,625.00
+  - what: 'Operating budget: septic betterment fund transfer'
+    use: spend
+    source: other
+    amount: 27547
+    quote: Transfer from Septic Betterment Fund 27,547.00
+  - what: 'Operating budget: 911 Field Fund transfer (prior year debt)'
+    use: spend
+    source: other
+    amount: 50000
+    quote: Transfer from 911 Field Fund (prior Yr Debt) 50,000.00
+  - what: 'Operating budget: TNC receipts reserved fund transfer'
+    use: spend
+    source: other
+    amount: 9265
+    quote: Transfer from TNC Receipts Reserved Fund 2313 9,265.00
+  - what: 'Operating budget: fire and building code fines transfer'
+    use: spend
+    source: other
+    amount: 5500
+    quote: Transfer from Fire and Building Code Fines 2311 5,500.00
+  - what: 'Operating budget: Cordaville Hall painting/repairs account transfer'
+    use: spend
+    source: other
+    amount: 22000
+    quote: Cordaville Hall Painting/Repairs 22,000.00
+  - what: 'Operating budget: library building engineer account transfer'
+    use: spend
+    source: other
+    amount: 150000
+    quote: Library Building Engineer 150,000.00
+  - what: 'Operating budget: cyclical inspections (assessor) account transfer'
+    use: spend
+    source: other
+    amount: 12
+    quote: Cyclical Inspections Assessor 12.00
+  - what: 'Operating budget: planning account transfer'
+    use: spend
+    source: other
+    amount: 7329
+    quote: Transfer from 0100-6-176-000-68025 Planning 7,329.00
+  - what: 'Operating budget: water enterprise transfer (indirect costs)'
+    use: spend
+    source: enterprise
+    amount: 270208
+    quote: Transfer from Water Enterprise Fund 270,208.00
+  - what: 'Operating budget: balance raised and appropriated'
+    use: spend
+    source: levy
+    amount: 63194247
+    quote: That the Balance of $63,194,247 be raised and appropriated.
+- meeting: atm-2025-04-07
+  num: 7
+  by: human
+  recurring: true
+  lines:
+  - what: Water Enterprise Fund direct costs
+    use: spend
+    source: enterprise
+    amount: 2975376
+    quote: appropriate $2,975,376 for the Water Enterprise Fund for direct costs
+  note: The $270,208 overhead paid to the general fund is counted in the operating budget article.
+- meeting: atm-2025-04-07
+  num: 10
+  by: agent
+  recurring: false
+  lines:
+  - what: Flagg School facilities
+    use: spend
+    source: free_cash
+    amount: 150000
+    quote: Flagg School $150,000
+  - what: Fire medical equipment
+    use: spend
+    source: free_cash
+    amount: 25000
+    quote: Medical Equipment $ 25,000
+  - what: Fire deputy chief vehicle
+    use: spend
+    source: free_cash
+    amount: 80000
+    quote: Deputy Chief Vehicle $ 80,000
+  - what: DPW asphalt hot box trailer
+    use: spend
+    source: free_cash
+    amount: 24614
+    quote: Asphalt Hot Box Trailer $ 24,614
+  - what: DPW 36 inch double drum roller
+    use: spend
+    source: free_cash
+    amount: 17500
+    quote: Double Drum Roller $ 17,500
+  - what: DPW hydraulic aerator attachment
+    use: spend
+    source: free_cash
+    amount: 19251
+    quote: Hydraulic Aerator Attachment $ 19,251
+  - what: DPW Flink 8 foot tailgate spreader
+    use: spend
+    source: free_cash
+    amount: 18500
+    quote: Tailgate Spreader $ 18,500
+  - what: DPW brine tank
+    use: spend
+    source: free_cash
+    amount: 35000
+    quote: Brine Tank $ 35,000
+  - what: DPW roadway maintenance and sidewalks
+    use: spend
+    source: levy
+    amount: 400000
+    quote: Roadway Maintenance & Sidewalks $400,000
+  - what: DPW Central Street sinkhole
+    use: spend
+    source: free_cash
+    amount: 250000
+    quote: Central Street Sinkhole $250,000
+  - what: DPW stormwater management
+    use: spend
+    source: free_cash
+    amount: 68000
+    quote: Stormwater Management $ 68,000
+  - what: Finn school classroom floor replacement
+    use: spend
+    source: free_cash
+    amount: 45000
+    quote: Finn Classroom Floor Replacement $ 45,000
+  - what: Woodward school technology infrastructure and equipment
+    use: spend
+    source: free_cash
+    amount: 25000
+    quote: Woodward Tech Infrastructure/Equipment $ 25,000
+  - what: Trottier school stage curtains and rigging
+    use: spend
+    source: levy
+    amount: 55000
+    quote: Trottier Replace Stage Curtains/Rigging $ 55,000
+  - what: Fire firefighting gear
+    use: spend
+    source: other
+    amount: 40000
+    quote: Firefighting Gear $ 40,000
+  - what: Police cruiser
+    use: spend
+    source: levy
+    amount: 80527
+    quote: Cruiser $ 80,527
+- meeting: atm-2025-04-07
+  num: 11
+  by: agent
+  recurring: false
+  lines:
+  - what: 'Trottier Middle School roof replacement: owner project management and schematic design'
+    use: spend
+    source: borrowing
+    amount: 100000
+    quote: raise and appropriate the amount of one hundred thousand ($100,000) Dollars
+- meeting: atm-2025-04-07
+  num: 14
+  by: agent
+  recurring: false
+  lines:
+  - what: Willow St. culverts and sinkhole, John and Mitchell Sts. sinkhole (borrowing)
+    use: spend
+    source: borrowing
+    amount: 3975000
+    quote: raise by borrowing the sum of $3,975,000
+- meeting: atm-2025-04-07
+  num: 15
+  by: agent
+  recurring: true
+  lines:
+  - what: Front-end loader lease-purchase, first year payment
+    use: spend
+    source: unstated
+    amount: 58179
+    quote: $58 ,179 General Fund
+  - what: Utility dump truck lease-purchase, first year payment
+    use: spend
+    source: unstated
+    amount: 15867
+    quote: $15, 867 General Fund
+- meeting: atm-2025-04-07
+  num: 16
+  by: agent
+  recurring: true
+  lines:
+  - what: Horton ambulance lease payment
+    use: spend
+    source: other
+    amount: 57191
+    quote: $57,191 Ambulance Fund
+  - what: Swaploader hook lift truck lease payment
+    use: spend
+    source: unstated
+    amount: 25037
+    quote: $25,037 General Fund
+  - what: Pick-up diesel F-350 lease payment
+    use: spend
+    source: unstated
+    amount: 10622
+    quote: $10,622 General Fund
+  - what: Fire chief vehicle lease payment
+    use: spend
+    source: other
+    amount: 8422
+    quote: $ 8,422 Ambulance Fund
+  - what: Police Taser program lease payment
+    use: spend
+    source: unstated
+    amount: 19455
+    quote: General Fund $19,455
+- meeting: atm-2025-04-07
+  num: 23
+  by: agent
+  recurring: true
+  lines:
+  - what: Immunization/Emergency Dispensing Clinic revolving fund limit
+    use: limit
+    source: other
+    amount: 25000
+    quote: Immunization/Emergency Dispensing Clinic; $25,000
+  - what: Inspectional Services revolving fund limit
+    use: limit
+    source: other
+    amount: 140000
+    quote: Inspectional Services; $140,000
+  - what: 9-11 Field Maintenance revolving fund limit
+    use: limit
+    source: other
+    amount: 100000
+    quote: 9-11 Field Maintenance; $100,000
+  - what: Wetland Protection revolving fund limit
+    use: limit
+    source: other
+    amount: 30000
+    quote: Wetland Protection; $30,000
+  - what: Hazardous Materials revolving fund limit
+    use: limit
+    source: other
+    amount: 75000
+    quote: Hazardous Materials; $75,000
+  - what: CPR Classes revolving fund limit
+    use: limit
+    source: other
+    amount: 6500
+    quote: CPR Classes; $6,500
+  - what: Community Garden revolving fund limit
+    use: limit
+    source: other
+    amount: 3000
+    quote: Community Garden; $3,000
+  - what: Recreation Programs revolving fund limit
+    use: limit
+    source: other
+    amount: 500000
+    quote: Recreation Programs; $500,000
+  - what: Tobacco Control Program revolving fund limit
+    use: limit
+    source: other
+    amount: 4000
+    quote: Tobacco Control Program; $4,000
+  - what: Golf Course Maintenance revolving fund limit
+    use: limit
+    source: other
+    amount: 75000
+    quote: Golf Course Maintenance; $75,000
+- meeting: atm-2025-04-07
+  num: 24
+  by: agent
+  recurring: true
+  lines:
+  - what: CPA open space set-aside
+    use: save
+    source: cpa
+    amount: 55510
+    quote: $55,510 to be set aside, held in the Community Preservation Open Space Reserve Account
+  - what: CPA community housing set-aside
+    use: save
+    source: cpa
+    amount: 55510
+    quote: $55,510 to be set aside, held in the Community Preservation Housing Reserve Account
+  - what: CPA administrative costs of the Committee
+    use: spend
+    source: cpa
+    amount: 27755
+    quote: $27,755 to defray the administrative and operating expenses
+  - what: CPA budgeted reserve / discretionary
+    use: save
+    source: cpa
+    amount: 176291
+    quote: $176,291 Reserved for FY26 Budgeted Reserve/Discretionary Account
+  - what: Burnett House bond debt service
+    use: spend
+    source: cpa
+    amount: 72938
+    quote: 'Annual Debt Service: $72,938 to be applied towards the bond for the perpetual Preservation Restriction'
+  - what: Historic Southborough Library bond debt service
+    use: spend
+    source: cpa
+    amount: 59000
+    quote: 'Annual Debt Service: $59,000 to be applied towards the bond for the renovation and restoration'
+  - what: Southborough Town House bond debt service
+    use: spend
+    source: cpa
+    amount: 108100
+    quote: 'Annual Debt Service: $108,100 to be applied towards the bond for the historic restoration of the Southborough
+      Town House'
+  - what: Southborough Town House bond debt service, FY25 from CPA reserve fund balance
+    use: spend
+    source: cpa
+    amount: 23500
+    quote: $23,500 from the CPA FY25 Budgeted Reserve Fund Balance
+- meeting: atm-2025-04-07
+  num: 25
+  by: agent
+  recurring: false
+  lines:
+  - what: CPA open space set-aside (state match and surcharge adjustment)
+    use: save
+    source: cpa
+    amount: 2484
+    quote: $2,484 to be set aside, held in the Community Preservation Open Space Reserve Account
+  - what: CPA historic preservation set-aside (state match and surcharge adjustment)
+    use: save
+    source: cpa
+    amount: 2484
+    quote: $2,484 to be set aside, held in the Community Preservation Historic Reserve Account
+  - what: CPA community housing set-aside (state match and surcharge adjustment)
+    use: save
+    source: cpa
+    amount: 2484
+    quote: $2,484 to be set aside, held in the Community Preservation Housing Reserve Account
+  - what: CPA administrative costs (state match and surcharge adjustment)
+    use: spend
+    source: cpa
+    amount: 1242
+    quote: Set Aside Administrative Costs $1,242
+  - what: CPA budgeted reserve / discretionary (state match and surcharge adjustment)
+    use: save
+    source: cpa
+    amount: 16153
+    quote: $16,153 Reserved for FY25 Community Preservation Budgeted Reserve/Discretionary
+- meeting: atm-2025-04-07
+  num: 26
+  by: agent
+  recurring: false
+  lines:
+  - what: Town Common railing and fence post restoration (CPA FY25 fund balance)
+    use: spend
+    source: cpa
+    amount: 121000
+    quote: ($121,000.00) from the FY25 CPA Fund Balance
+- meeting: atm-2025-04-07
+  num: 31
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2025-04-07
+  num: 35
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2025-04-07
+  num: 37
+  by: agent
+  recurring: false
+  lines:
+  - what: Independent counsel, Breakneck Hill illegal dump investigation (motion failed; amount asked)
+    use: spend
+    source: unstated
+    amount: 165000
+    quote: appropriate $165,000, or any other amount
+- meeting: atm-2026-04-11
+  num: 2
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2026-04-11
+  num: 3
+  by: agent
+  recurring: null
+  lines: []
+- meeting: atm-2026-04-11
+  num: 5
+  by: agent
+  recurring: true
+  lines:
+  - what: Local 523 Massachusetts Coalition of Police collective bargaining agreement economic terms
+    use: spend
+    source: levy
+    amount: 38536
+    quote: raise and appropriate $38,536
+- meeting: atm-2026-04-11
+  num: 6
+  by: agent
+  recurring: true
+  lines:
+  - what: 'Operating budget: Cemetery perpetual care transfer'
+    use: spend
+    source: other
+    amount: 25000
+    quote: Transfer from the Cemetery Perpetual Care $ 25,000.00
+  - what: 'Operating budget: free cash transfer'
+    use: spend
+    source: free_cash
+    amount: 2778774
+    quote: Transfer from Free Cash 2,778,774.00
+  - what: 'Operating budget: overlay reserve transfer'
+    use: spend
+    source: other
+    amount: 270190
+    quote: Transfer from Overlay Reserve 270,190.00
+  - what: 'Operating budget: ambulance receipts transfer'
+    use: spend
+    source: other
+    amount: 579875
+    quote: Transfer from Ambulance Fund, Receipts Reserved 579,875.00
+  - what: 'Operating budget: septic betterment fund transfer'
+    use: spend
+    source: other
+    amount: 27565
+    quote: Transfer from Septic Betterment Fund 27,565.00
+  - what: 'Operating budget: 911 Field Fund transfer (prior year debt)'
+    use: spend
+    source: other
+    amount: 30000
+    quote: Transfer from 911 Field Fund (prior Yr Debt) 30,000.00
+  - what: 'Operating budget: cable fund transfer'
+    use: spend
+    source: other
+    amount: 110000
+    quote: Transfer from Cable Fund 110,000.00
+  - what: 'Operating budget: miscellaneous articles transfer (see unsure note: printed total differs by this amount)'
+    use: spend
+    source: other
+    amount: 9075
+    quote: 'Transfer from Miscellaneous Articles: 9,075.00'
+  - what: 'Operating budget: Town Hall parking lot account transfer'
+    use: spend
+    source: other
+    amount: 6577
+    quote: TH Parking Lot A8 4-9-18 6,577.00
+  - what: 'Operating budget: Finn floor account transfer'
+    use: spend
+    source: other
+    amount: 2498
+    quote: Finn Floor A10 4-7- 25 2,498.00
+  - what: 'Operating budget: water enterprise transfer (indirect costs)'
+    use: spend
+    source: enterprise
+    amount: 328692
+    quote: Transfer from Water Enterprise Fund 328,692.00
+  - what: 'Operating budget: balance raised and appropriated'
+    use: spend
+    source: levy
+    amount: 66917959
+    quote: That the Balance of $66,917,959 be raised and appropriated.
+- meeting: atm-2026-04-11
+  num: 7
+  by: human
+  recurring: true
+  lines:
+  - what: Water Enterprise Fund direct costs
+    use: spend
+    source: enterprise
+    amount: 3194060
+    quote: appropriate $3,194,060 for the Water Enterprise Fund for direct costs
+  note: The $328,692 overhead paid to the general fund is counted in the operating budget article.
+- meeting: atm-2026-04-11
+  num: 9
+  by: agent
+  recurring: false
+  lines:
+  - what: DPW grounds service dump truck (cemetery funds)
+    use: spend
+    source: other
+    amount: 32475
+    quote: Truck (77) $ 32,475
+  - what: Fire personal protective equipment (ambulance funds)
+    use: spend
+    source: other
+    amount: 40000
+    quote: Personal Protective Equipment (PPE) $ 40,000
+  - what: MIS phone system replacement
+    use: spend
+    source: levy
+    amount: 25000
+    quote: Phone System Replacement $ 25,000
+  - what: Police cruisers (2) (free cash)
+    use: spend
+    source: free_cash
+    amount: 168382
+    quote: Cruisers (2) $168,382
+  - what: Police handheld portables
+    use: spend
+    source: levy
+    amount: 21500
+    quote: Handheld Portables $ 21,500
+  - what: DPW 35,000 GVW cab and chassis (free cash)
+    use: spend
+    source: free_cash
+    amount: 262425
+    quote: Cab & Chassis $262,425
+  - what: Fire brush truck S-24 (ambulance funds)
+    use: spend
+    source: other
+    amount: 75000
+    quote: Brush Truck(S-24) $ 75,000
+  - what: DPW overhead garage doors replacement
+    use: spend
+    source: levy
+    amount: 287500
+    quote: Overhead Garage Doors Replacement $287,500
+  - what: Police light duty vehicles (2)
+    use: spend
+    source: levy
+    amount: 30000
+    quote: Light Duty Vehicles (2) $ 30,000
+  - what: DPW grounds service dump truck (77)
+    use: spend
+    source: levy
+    amount: 75775
+    quote: Dump Truck (77) $ 75,775
+  - what: DPW rotary mobile column vehicle lift system
+    use: spend
+    source: levy
+    amount: 60250
+    quote: Lift System | $ 60,250
+  - what: DPW tire changer machine
+    use: spend
+    source: levy
+    amount: 13500
+    quote: Tire Changer Machine $ 13,500
+- meeting: atm-2026-04-11
+  num: 10
+  by: agent
+  recurring: false
+  lines:
+  - what: Water capital improvements (smart meters, Tara Tank, main improvements, cross country main), from Water Retained
+      Earnings
+    use: spend
+    source: enterprise
+    amount: 200000
+    quote: transfer from Water Retained Earnings the sum of $200,000
+- meeting: atm-2026-04-11
+  num: 12
+  by: agent
+  recurring: false
+  lines:
+  - what: Finn school classroom floor replacement (borrowing)
+    use: spend
+    source: borrowing
+    amount: 810000
+    quote: Finn Classroom Floor Replacement $ 810,000
+  - what: School security system upgrades (borrowing)
+    use: spend
+    source: borrowing
+    amount: 1400000
+    quote: Security System Upgrades $ 1,400,000
+  - what: School technology equipment (borrowing)
+    use: spend
+    source: borrowing
+    amount: 365000
+    quote: Technology Equipment $ 365,000
+- meeting: atm-2026-04-11
+  num: 13
+  by: agent
+  recurring: false
+  lines:
+  - what: Town road maintenance program (borrowing; see unsure note on the borrowing clause)
+    use: spend
+    source: borrowing
+    amount: 22255000
+    quote: appropriate a sum not to exceed $22,255,000
+  - what: Four sidewalk construction and improvement projects (borrowing)
+    use: spend
+    source: borrowing
+    amount: 2745000
+    quote: appropriate a sum not to exceed $2,745,000
+- meeting: atm-2026-04-11
+  num: 18
+  by: agent
+  recurring: true
+  lines:
+  - what: Swaploader hook lift truck lease payment
+    use: spend
+    source: unstated
+    amount: 25036
+    quote: $25,036 General Fund
+  - what: Pick-up diesel F-350 lease payment
+    use: spend
+    source: unstated
+    amount: 10622
+    quote: $10,622 General Fund
+  - what: Fire chief vehicle lease payment
+    use: spend
+    source: other
+    amount: 8422
+    quote: Ambulance-Fond $ 8,422
+  - what: Police Taser program lease payment
+    use: spend
+    source: unstated
+    amount: 19455
+    quote: $19,455 General Fund
+  - what: Front-end loader lease payment
+    use: spend
+    source: unstated
+    amount: 57932
+    quote: $57,932 General Fund
+  - what: Utility dump truck lease payment
+    use: spend
+    source: unstated
+    amount: 15867
+    quote: General Fund $15,867
+- meeting: atm-2026-04-11
+  num: 22
+  by: agent
+  recurring: true
+  lines:
+  - what: Immunization/Emergency Dispensing Clinic revolving fund limit
+    use: limit
+    source: other
+    amount: 25000
+    quote: Immunization/Emergency Dispensing Clinic; $25,000
+  - what: Inspectional Services revolving fund limit
+    use: limit
+    source: other
+    amount: 140000
+    quote: Inspectional Services; $140,000
+  - what: 9-11 Field Maintenance revolving fund limit
+    use: limit
+    source: other
+    amount: 100000
+    quote: 9-11 Field Maintenance; $100,000
+  - what: Wetland Protection revolving fund limit
+    use: limit
+    source: other
+    amount: 30000
+    quote: Wetland Protection; $30,000
+  - what: Hazardous Materials revolving fund limit
+    use: limit
+    source: other
+    amount: 75000
+    quote: Hazardous Materials; $75,000
+  - what: CPR Classes revolving fund limit
+    use: limit
+    source: other
+    amount: 6500
+    quote: CPR Classes; $6,500
+  - what: Community Garden revolving fund limit
+    use: limit
+    source: other
+    amount: 3000
+    quote: Community Garden; $3,000
+  - what: Recreation Programs revolving fund limit
+    use: limit
+    source: other
+    amount: 500000
+    quote: Recreation Programs; $500,000
+  - what: Tobacco Control Program revolving fund limit
+    use: limit
+    source: other
+    amount: 4000
+    quote: Tobacco Control Program; $4,000
+  - what: Golf Course Maintenance revolving fund limit
+    use: limit
+    source: other
+    amount: 75000
+    quote: Golf Course Maintenance; $75,000
+- meeting: atm-2026-04-11
+  num: 23
+  by: agent
+  recurring: true
+  lines:
+  - what: CPA open space set-aside
+    use: save
+    source: cpa
+    amount: 58755
+    quote: $58,755 to be set aside, held in the Community Preservation Open Space Reserve Account
+  - what: CPA community housing set-aside
+    use: save
+    source: cpa
+    amount: 58755
+    quote: $58,755 to be set aside, held in the Community Preservation Housing Reserve Account
+  - what: CPA administrative costs of the Committee
+    use: spend
+    source: cpa
+    amount: 29377
+    quote: $29,377 to defray the administrative and operating expenses
+  - what: CPA budgeted reserve / discretionary
+    use: save
+    source: cpa
+    amount: 178884
+    quote: $178,884 Reserved for FY2027 Budgeted Reserve/Discretionary Account
+  - what: Burnett House bond debt service
+    use: spend
+    source: cpa
+    amount: 70438
+    quote: 'Annual Debt Service: $70,438 to be applied towards the bond for the perpetual Preservation Restriction'
+  - what: Historic Southborough Library bond debt service
+    use: spend
+    source: cpa
+    amount: 57000
+    quote: 'Annual Debt Service: $57,000 to be applied towards the bond for the renovation and restoration'
+  - what: Southborough Town House bond debt service
+    use: spend
+    source: cpa
+    amount: 134350
+    quote: 'Annual Debt Service: $134,350 to be applied towards the bond for the historic restoration of the Southborough
+      Town House'
+  - what: Southborough Town House short term note, FY26 from CPA reserve fund balance
+    use: spend
+    source: cpa
+    amount: 14438
+    quote: $14,438 from the CPA FY2026 Budgeted Reserve Fund Balance
+- meeting: atm-2026-04-11
+  num: 24
+  by: agent
+  recurring: false
+  lines:
+  - what: CPA open space set-aside (state distribution and surcharge adjustment)
+    use: save
+    source: cpa
+    amount: 1810
+    quote: $1,810 to be set aside, held in the Community Preservation Open Space Reserve Account
+  - what: CPA historic preservation set-aside (state distribution and surcharge adjustment)
+    use: save
+    source: cpa
+    amount: 1810
+    quote: $1,810 to be set aside, held in the Community Preservation Historic Reserve Account
+  - what: CPA community housing set-aside (state distribution and surcharge adjustment)
+    use: save
+    source: cpa
+    amount: 1810
+    quote: $1,810 to be set aside, held in the Community Preservation Housing Reserve Account
+  - what: CPA administrative costs (state distribution and surcharge adjustment)
+    use: spend
+    source: cpa
+    amount: 905
+    quote: $905 to be set aside, held in the Community Preservation Fund to defray
+  - what: CPA budgeted reserve / discretionary (state distribution and surcharge adjustment)
+    use: save
+    source: cpa
+    amount: 11770
+    quote: $11,770 Reserved for FY2026 Community Preservation Budgeted Reserve/Discretionary
+- meeting: atm-2026-04-11
+  num: 33
+  by: agent
+  recurring: true
+  lines:
+  - what: Finance committee spending authority without new Town Meeting authority (motion failed; amount asked)
+    use: limit
+    source: unstated
+    amount: 20000
+    quote: The committee may spend up to $20,000 dollars per year
+- meeting: stm-2013-10-07
+  num: 1
+  by: agent
+  recurring: null
+  lines: []
+- meeting: stm-2013-10-07
+  num: 4
+  by: agent
+  recurring: false
+  lines:
+  - what: CAD communication system upgrade, Madison Place 40B mitigation funds
+    use: spend
+    source: other
+    amount: 338000
+    quote: appropriate $338,000 from available funds from the Madison
+- meeting: stm-2016-10-18
+  num: 2
+  by: agent
+  recurring: false
+  lines:
+  - what: Transfers between and among accounts for FY2017 (generator, insurance, retirement in lieu, school legal and electrical)
+    use: spend
+    source: other
+    amount: 77100
+    quote: transfer the sum of $77,100.00 between and among various accounts
+- meeting: stm-2016-10-18
+  num: 7
+  by: agent
+  recurring: null
+  lines: []
+- meeting: stm-2016-10-18
+  num: 8
+  by: agent
+  recurring: null
+  lines: []
+- meeting: stm-2017-03-08
+  num: 1
+  by: agent
+  recurring: false
+  lines:
+  - what: Public safety complex acquisition and construction (borrowing, available funds or otherwise)
+    use: spend
+    source: unstated
+    amount: 27129500
+    quote: or otherwise the sum of $27,129,500 to pay for
+- meeting: stm-2021-11-01
+  num: 1
+  by: agent
+  recurring: null
+  lines: []
+- meeting: stm-2021-11-01
+  num: 3
+  by: agent
+  recurring: false
+  lines:
+  - what: Reduce MWRA Assessment line, FY22 Water Enterprise Fund (Budgets 542 and 910 removed by amendment)
+    use: rescind
+    source: enterprise
+    amount: 150000
+    quote: reduce the MWRA Assessment line item in the FY 2022 Water Enterprise Fund by the sum of $150,000
+- meeting: stm-2021-11-01
+  num: 4
+  by: agent
+  recurring: false
+  lines:
+  - what: Engineering capital feasibility studies
+    use: spend
+    source: free_cash
+    amount: 30000
+    quote: transfer from free cash $30,000 for engineering capital feasibility studies
+  - what: IT server replacements
+    use: spend
+    source: free_cash
+    amount: 85000
+    quote: $85,000 for IT Server replacement
+- meeting: stm-2021-11-01
+  num: 8
+  by: agent
+  recurring: null
+  lines: []
+- meeting: stm-2021-11-01
+  num: 10
+  by: agent
+  recurring: null
+  lines: []
+- meeting: stm-2022-10-13
+  num: 9
+  by: agent
+  recurring: null
+  lines: []
+- meeting: stm-2024-09-30
+  num: 7
+  by: agent
+  recurring: null
+  lines: []
+- meeting: stm-2024-09-30
+  num: 8
+  by: agent
+  recurring: null
+  lines: []
+- meeting: stm-2024-09-30
+  num: 11
+  by: agent
+  recurring: null
+  lines: []
+- meeting: stm-2024-09-30
+  num: 13
+  by: agent
+  recurring: null
+  lines:
+  - what: Miscellaneous adjustments to FY2025 budget (personnel and expense lines)
+    use: spend
+    source: other
+    amount: 17068
+    quote: transfer the sum of $17,068 from Assessor’s Overlay Surplus
+- meeting: stm-2025-10-27
+  num: 2
+  by: agent
+  recurring: null
+  lines: []
+- meeting: stm-2025-10-27
+  num: 7
+  by: agent
+  recurring: false
+  lines:
+  - what: Audiovisual equipment, McAuliffe Hearing Room
+    use: spend
+    source: other
+    amount: 120000
+    quote: appropriate from Cable Funds the sum of $120,000 to update the audiovisual equipment
+- meeting: stm-2025-10-27
+  num: 8
+  by: agent
+  recurring: true
+  lines:
+  - what: Southborough Access Media (SAM) operating budget
+    use: spend
+    source: other
+    amount: 129000
+    quote: appropriate from Cable Funds the sum of $129,000 to fund the Southborough Access Media (SAM) operating budget
+- meeting: stm-2025-10-27
+  num: 10
+  by: agent
+  recurring: null
+  lines: []
+- meeting: stm-2026-03-02
+  num: 1
+  by: agent
+  recurring: false
+  lines:
+  - what: Feasibility study and design for Neary Elementary School renovation options (result not recorded in the text)
+    use: spend
+    source: free_cash
+    amount: 175000
+    quote: transfer from Free Cash a sum not to exceed $175,000
+- meeting: stm-2026-10-17
+  num: 3
+  by: agent
+  recurring: false
+  lines:
+  - what: Golf course irrigation system, appropriated from CPA fund balance
+    use: spend
+    source: cpa
+    amount: 433546
+    quote: appropriate $433,546 from the CPA Fund - FY2027 CPA Fund Balance
+  - what: Golf course irrigation system, contribution from Golf Course Revolving Fund
+    use: spend
+    source: other
+    amount: 100000
+    quote: the Southborough Golf Course Revolving Fund shall contribute $100,000
+- meeting: stm-2026-10-17
+  num: 4
+  by: agent
+  recurring: false
+  lines:
+  - what: Peninsula Trail final segment footbridge, from CPA fund balance
+    use: spend
+    source: cpa
+    amount: 217318
+    quote: The proposed $217,318 shall be from the CPA Fund - FY2027 CPA Fund Balance
+- meeting: stm-2026-10-17
+  num: 6
+  by: agent
+  recurring: false
+  lines:
+  - what: Rescind authorized but unissued debt, Breakneck Hill Farm dump cleanup
+    use: rescind
+    source: borrowing
+    amount: 727960
+    quote: $727,960.00 of the authorized, but unissued debt
+  - what: Rescind authorized but unissued debt, Neary School Study
+    use: rescind
+    source: borrowing
+    amount: 375000
+    quote: $375,000.00 of the authorized, but unissued debt
+- meeting: stm-2026-10-17
+  num: 8
+  by: agent
+  recurring: null
+  lines: []

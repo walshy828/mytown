@@ -20,6 +20,9 @@ export function getTownRecord(): Promise<RecordRow[]> {
               WHERE b.town_slug=$1 AND b.slug='town-meeting' AND (m.meeting_date=t.meeting_date OR m.meeting_date=ANY(t.session_dates))) AS meeting_id,
             a.num, a.title, a.kind, a.amount_usd::float8 AS amount_usd, a.funding, a.petition, a.proposed_by,
             sb.position AS select_board, adv.position AS advisory, o.action, o.yes, o.no,
+            a.money_by, a.recurring,
+            COALESCE((SELECT json_agg(json_build_object('use', m.use, 'source', m.source, 'amount', m.amount::float8) ORDER BY m.line)
+                        FROM tm_money m WHERE m.town_slug=a.town_slug AND m.tm_key=a.tm_key AND m.num=a.num), '[]') AS money,
             COALESCE(o.doc_id, a.warrant_doc_id)::int AS doc_id, CASE WHEN o.doc_id IS NULL THEN a.warrant_page ELSE o.page END AS page
        FROM tm_articles a
        JOIN town_meetings t USING (town_slug, tm_key)

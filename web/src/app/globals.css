@@ -44,8 +44,11 @@ html { font-size: 16.5px; }
 }
 .help-pop::backdrop { background: rgb(28 25 23 / 0.12); }
 
-/* Admin (app/admin/layout.tsx) uses the whole window: its own sidebar, no public footer. */
-body:has([data-admin-shell]) > header > div,
-body:has([data-admin-shell]) > #main { max-width: none; }
-body:has([data-admin-shell]) > #main { padding: 0; }
-body:has([data-admin-shell]) > footer { display: none; }
+/* Admin (app/admin/layout.tsx) uses the whole window: its own sidebar, no public footer.
+   Next keeps the page you left in the document, hidden with `display: none` (cacheComponents, React Activity), so the
+   selector must skip a hidden admin shell, or public pages stay full width after leaving Admin. */
+body:has([data-admin-shell]:not([style*="display: none"], [style*="display: none"] *)) {
+  & > header > div, & > #main { max-width: none; }
+  & > #main { padding: 0; }
+  & > footer { display: none; }
+}

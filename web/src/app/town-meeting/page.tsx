@@ -8,13 +8,14 @@ import { BodyIcon, Icon, MoneyTag, StatusPill } from "@/components/visual";
 import { ACTION, KIND_LABEL, POSITION, type Position } from "@/lib/town-meeting";
 import { getTownRecord } from "@/lib/town-record";
 import {
-  BOARD_FILTERS, filterQuery, filterRows, readFilter, type RecordFilter, type RecordRow, type Result, RESULT_LABEL, resultOf,
+  BOARD_FILTERS, filterQuery, filterRows, moneyText, readFilter, type RecordFilter, type RecordRow, type Result, RESULT_LABEL, resultOf,
 } from "@/lib/town-record-shared";
 import type { StatusKind } from "@/lib/visual";
 
 export const metadata = { title: "Town Meeting articles" };
 
 const PAGE = 50;
+const dollars = (v: number) => `$${Math.round(v).toLocaleString("en-US")}`;
 const RESULT_KIND: Record<Result, StatusKind> = { passed: "done", failed: "urgent", postponed: "quiet", unknown: "open" };
 
 export default function TownRecordPage({ searchParams }: PageProps<"/town-meeting">) {
@@ -95,7 +96,7 @@ async function Record({ searchParams }: { searchParams: PageProps<"/town-meeting
 
       <p className="border-t border-stone-200 pt-3 text-xs leading-relaxed text-stone-500">
         2013 to 2025 were read by computer rules from the Town Clerk&apos;s section of each annual report, so check the linked page
-        before quoting a result. A dollar amount is the first one printed in the article, not necessarily what was approved.
+        before quoting a result. Money shows what the voted motion names and where it comes from, read by rules or by an AI that must quote the figure.
         &ldquo;Set aside&rdquo; means postponed, passed over or referred back.
       </p>
     </div>
@@ -133,7 +134,8 @@ function Article({ r }: { r: RecordRow }) {
         <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-stone-500">
           <span className="inline-flex items-center gap-1"><Icon name={kind.icon} size={13} />{kind.label}</span>
           {r.petition && r.kind !== "citizen_petition" && <span className="inline-flex items-center gap-1"><Icon name="Users" size={13} />Citizen petition</span>}
-          {r.amount_usd != null && <MoneyTag>${Math.round(r.amount_usd).toLocaleString("en-US")}</MoneyTag>}
+          {moneyText(r).map((m) => <MoneyTag key={m.use}>{dollars(m.amount)} {m.words}{m.from && ` · ${m.from}`}</MoneyTag>)}
+          {r.money_by === null && r.amount_usd != null && <MoneyTag>{dollars(r.amount_usd)} printed, not checked</MoneyTag>}
         </p>
       </div>
       <dl className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
