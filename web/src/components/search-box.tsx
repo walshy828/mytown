@@ -75,27 +75,33 @@ function SuggestInput({ ref, listClass, defaultValue = "", ...input }: Omit<Inpu
 /**
  * The search field on /search (large) and on section pages. Submits to `action` (default /search) as ?q=…, with
  * `hidden` fields carried along (a section's filters, or the topic being searched within). A whole-site search also
- * suggests pages, boards and topics; a section's own search doesn't.
+ * suggests pages, boards and topics; a section's own search doesn't. `compact` fits a filter row: the magnifier is the button.
  */
-export function SearchBox({ defaultValue = "", large = false, autoFocus = false, placeholder, action = "/search", hidden, label = "Search" }: {
-  defaultValue?: string; large?: boolean; autoFocus?: boolean; placeholder?: string; action?: string;
+export function SearchBox({ defaultValue = "", large = false, compact = false, autoFocus = false, placeholder, action = "/search", hidden, label = "Search" }: {
+  defaultValue?: string; large?: boolean; compact?: boolean; autoFocus?: boolean; placeholder?: string; action?: string;
   hidden?: Record<string, string | undefined>; label?: string;
 }) {
   const site = action === "/search" && !Object.values(hidden ?? {}).some(Boolean);
   const field = {
     autoFocus, "aria-label": label, placeholder: placeholder ?? "Search pages, topics, meetings and documents",
-    className: `w-full rounded-lg border border-stone-300 bg-white text-stone-900 shadow-sm outline-none focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--brand)]/20 ${large ? "py-2.5 pl-10 pr-24 text-lg" : "py-1.5 pl-9 pr-20"}`,
+    className: `w-full rounded-lg border border-stone-300 bg-white text-stone-900 shadow-sm outline-none focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--brand)]/20 ${large ? "py-2.5 pl-10 pr-24 text-lg" : compact ? "py-1.5 pl-9 pr-2 max-sm:min-h-10 sm:text-sm" : "py-1.5 pl-9 pr-20"}`,
   };
   return (
     <Form action={action} role="search" className="relative">
       {Object.entries(hidden ?? {}).map(([k, v]) => v ? <input key={k} type="hidden" name={k} value={v} /> : null)}
-      <Glass className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 ${large ? "h-5 w-5" : "h-4 w-4"}`} />
+      {!compact && <Glass className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 ${large ? "h-5 w-5" : "h-4 w-4"}`} />}
       {site
         ? <SuggestInput key={defaultValue} defaultValue={defaultValue} {...field} listClass="inset-x-0" />
         : <input type="search" name="q" defaultValue={defaultValue} {...field} />}
-      <button type="submit" className={`absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md bg-[var(--brand)] text-sm font-medium text-white hover:opacity-90 ${large ? "px-3 py-1.5" : "px-2.5 py-0.5"}`}>
-        Search
-      </button>
+      {compact ? (
+        <button type="submit" aria-label="Search" className="absolute inset-y-0 left-0 flex w-9 items-center justify-center text-stone-500 hover:text-[var(--brand)]">
+          <Glass className="h-4 w-4" />
+        </button>
+      ) : (
+        <button type="submit" className={`absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md bg-[var(--brand)] text-sm font-medium text-white hover:opacity-90 ${large ? "px-3 py-1.5" : "px-2.5 py-0.5"}`}>
+          Search
+        </button>
+      )}
     </Form>
   );
 }

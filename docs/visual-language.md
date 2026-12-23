@@ -305,6 +305,9 @@ One control in three sizes, all native `<details>`:
   ("Step 5 of 7") under them. The other steps fold. Don't draw the whole plan by default.
 - **Links open folds.** Give the fold the section's id and put `<OpenOnHash />` on the page.
 - **Filters** with more than about five choices are one `FilterMenu` button ("Board: All ▾"), not a row of chips.
+- **Page top on a list page:** title, filters and search in one row (`/headlines`), wrapping to two on a phone with the title
+  and `SearchBox compact` first. Drop an intro line that only repeats the title. Two or three choices are a segmented toggle;
+  on a phone they become a `FilterMenu narrow`.
 
 **A topic in a list** (`components/topic-row.tsx`): rank and places moved this week, title, one sentence, Last done / Next,
 `StepBar`. Ranked by activity, never grouped by area; area and board are filters. Hot and warm topics are cards, steady ones a

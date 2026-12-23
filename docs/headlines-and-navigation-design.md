@@ -7,6 +7,12 @@ the meeting archive (`/meetings`) under Reference → Records. Recent votes: Hea
 `/headlines?q=`. Differences from the plan below: each day's meetings still waiting for a summary share one line
 (today's are in the Today card instead); the Today card shows three meetings in full and the rest as "Also meeting".
 
+Condensed 2026-12-23: title, filters and search share one row (two on a phone, title and search first). Boards are one
+`FilterMenu`, time is a segmented toggle (a menu on a phone), "Votes only" stays a button, and a search keeps the filters that
+are on. The Today card is a line or two per meeting; its votes and hearings fold in Simple (open in Research), and on phones
+the previews are cut to two lines. The first story starts about 250 px down at 1440x900 (was 534) and 375 px on a phone (was
+909). This replaces the board and time chips in §3.
+
 ## Why
 
 The Decisions page mixes three jobs: decisions ahead (ranked by topic), a calendar, and recent votes. The calendar is

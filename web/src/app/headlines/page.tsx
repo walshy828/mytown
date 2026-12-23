@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { Empty, fmtDate, Loading, PageHeader, usd } from "@/components/ui";
+import { FilterMenu } from "@/components/filter-menu";
+import { FoldLine } from "@/components/fold";
+import { Empty, fmtDate, Loading, usd } from "@/components/ui";
 import { SearchBox } from "@/components/search-box";
 import { More } from "@/components/more";
 import { BodyIcon, Icon, VoteDots } from "@/components/visual";
@@ -16,8 +18,10 @@ import { getView } from "@/lib/view";
 export const metadata = { title: "Headlines" };
 
 const PAGE = 40;
-/** Board chips: the boards most residents follow, in this order; every other board is under "More boards". */
+/** Top of the Board menu: the boards most residents follow, in this order; every other board follows, A to Z. */
 const MAIN_BOARDS = ["select-board", "school-committee", "planning-board", "advisory", "zba", "conservation"];
+
+const WHEN_LABEL: Record<When, string> = { week: "Past week", month: "Past month", all: "All" };
 
 /** Today as YYYY-MM-DD in the town's time zone. */
 const townToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
@@ -69,70 +73,60 @@ async function Headlines({ searchParams }: { searchParams: PageProps<"/headlines
   const topicTitle = new Map(scores.map((s) => [s.topic_id, s.title]));
   const topicOf = (id: string) => { const t = aliases.get(id) ?? id; return topicTitle.has(t) ? { id: t, title: topicTitle.get(t)! } : null; };
 
-  const chipBoards = MAIN_BOARDS.map((slug) => boards.find((b) => b.slug === slug)).filter((b): b is (typeof boards)[number] => !!b);
+  const main = MAIN_BOARDS.map((slug) => boards.find((b) => b.slug === slug)).filter((b): b is (typeof boards)[number] => !!b);
   const others = boards.filter((b) => !MAIN_BOARDS.includes(b.slug)).sort((a, b) => a.name.localeCompare(b.name));
-  const current = boards.find((b) => b.slug === p.board);
-  const chip = (on: boolean) => `inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${on
-    ? "border-[var(--brand)] bg-[var(--brand)] text-white" : "border-stone-300 bg-white text-stone-700 hover:border-stone-400"}`;
+  const boardOptions = [...main, ...others].map((b) => ({
+    key: b.slug, label: shortBoardName(b.name), href: href(p, { board: b.slug }), count: b.n,
+    icon: <BodyIcon slug={b.slug} size={16} className="text-stone-500" />,
+  }));
+  // A link can name a board with nothing summarized in the last year: the button still says which board is on.
+  if (p.board && !boards.some((b) => b.slug === p.board)) boardOptions.push({
+    key: p.board, label: stories[0] ? shortBoardName(stories[0].board) : p.board, href: href(p, {}), count: 0,
+    icon: <BodyIcon slug={p.board} size={16} className="text-stone-500" />,
+  });
+  const whens = (["week", "month", "all"] as const).map((w) => ({ key: w, label: WHEN_LABEL[w], href: href(p, { when: w }) }));
 
   const days = new Map<string, StoryRow[]>();
   for (const r of stories) days.set(r.meeting_date, [...(days.get(r.meeting_date) ?? []), r]);
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="Headlines"
-        intro="What happened at every board's meetings, newest first. Open a story for the full summary, votes, money and video."
-        search={<SearchBox action="/headlines" defaultValue={p.q ?? ""} hidden={{ board: p.board ?? undefined }}
-          label="Search the headlines" placeholder="Search meetings: Costco, override, Neary…" />} />
-
-      <div className="space-y-2">
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Board">
-          <Link href={href(p, { board: null })} className={chip(!p.board)}>All boards</Link>
-          {chipBoards.map((b) => (
-            <Link key={b.slug} href={href(p, { board: b.slug })} className={chip(p.board === b.slug)}>
-              <BodyIcon slug={b.slug} size={14} className={p.board === b.slug ? "text-white" : "text-stone-500"} />{shortBoardName(b.name)}
-            </Link>
-          ))}
-          {current && !chipBoards.includes(current) && (
-            <span className={chip(true)}><BodyIcon slug={current.slug} size={14} className="text-white" />{shortBoardName(current.name)}</span>
-          )}
-          {others.length > 0 && (
-            <details className="relative">
-              <summary className={`${chip(false)} cursor-pointer list-none`}>More boards <span aria-hidden className="text-xs">▾</span></summary>
-              <ul className="absolute left-0 z-20 mt-1 max-h-80 w-72 overflow-y-auto rounded-lg border border-stone-200 bg-white py-1 shadow-lg">
-                {others.map((b) => (
-                  <li key={b.slug}>
-                    <Link href={href(p, { board: b.slug })} className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-stone-50">
-                      <BodyIcon slug={b.slug} size={14} className="text-stone-500" />{b.name}
-                      <span className="ml-auto text-xs text-stone-400">{b.n}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-2 text-sm" role="group" aria-label="When">
-          {(["week", "month", "all"] as const).map((w) => (
-            <Link key={w} href={href(p, { when: w })} className={chip(p.when === w)} aria-pressed={p.when === w}>
-              {w === "week" ? "Past week" : w === "month" ? "Past month" : "All"}
-            </Link>
-          ))}
-          <Link href={href(p, { votes: !p.votes })} className={chip(p.votes)} aria-pressed={p.votes}>
-            <Icon name="Gavel" size={14} />Votes only
+    <div className="space-y-4">
+      {/* One row on a desktop: title, filters, search. On a phone the title shares its line with the search box and the
+          filters take the next one, so the first story stays on the first screen. */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+        <h1 className="text-2xl font-semibold tracking-tight text-stone-900">Headlines</h1>
+        <div className="flex flex-wrap items-center gap-2 text-sm max-sm:order-last max-sm:w-full max-sm:[&_summary]:min-h-10" role="group" aria-label="Filter headlines">
+          <FilterMenu label="Board" all="All" allHref={href(p, { board: null })} current={p.board} options={boardOptions} />
+          <div className="sm:hidden">
+            <FilterMenu label="When" all={WHEN_LABEL.all} allHref={href(p, { when: "all" })} current={p.when} options={whens.filter((w) => w.key !== "all")} narrow />
+          </div>
+          <div className="hidden rounded-full border border-stone-300 bg-white p-0.5 sm:inline-flex" role="group" aria-label="When">
+            {whens.map((w) => (
+              <Link key={w.key} href={w.href} scroll={false} aria-current={p.when === w.key ? "true" : undefined}
+                className={`rounded-full px-3 py-1 ${p.when === w.key ? "bg-[var(--brand)] text-white" : "text-stone-600 hover:text-stone-900"}`}>{w.label}</Link>
+            ))}
+          </div>
+          <Link href={href(p, { votes: !p.votes })} scroll={false} aria-current={p.votes ? "true" : undefined}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 max-sm:min-h-10 ${p.votes
+              ? "border-[var(--brand)] bg-[var(--brand)] text-white" : "border-stone-300 bg-white text-stone-700 hover:border-stone-400"}`}>
+            <Icon name="Gavel" size={14} />Votes<span className="max-sm:sr-only"> only</span>
           </Link>
-          {filtered && <Link href="/headlines" className="ml-1 text-[var(--brand)] hover:underline">Clear</Link>}
+          {filtered && <Link href="/headlines" className="px-1 text-[var(--brand)] hover:underline max-sm:py-2">Clear</Link>}
+        </div>
+        <div className="min-w-0 flex-1 sm:min-w-48">
+          <SearchBox compact action="/headlines" defaultValue={p.q ?? ""} label="Search the headlines" placeholder="Search meetings"
+            hidden={{ board: p.board ?? undefined, when: p.when === "all" ? undefined : p.when, votes: p.votes ? "1" : undefined }} />
         </div>
       </div>
 
-      {!filtered && p.page === 0 && <Today today={today} />}
+      {!filtered && p.page === 0 && <Today today={today} research={research} />}
 
       {p.q && <p className="text-sm text-stone-600">Meetings mentioning <strong>{p.q}</strong>, newest first.</p>}
 
       {stories.length === 0 ? (
         <Empty>No meetings match{p.q ? ` "${p.q}"` : ""}. Try another word or <Link href="/headlines" className="underline">clear the filters</Link>.</Empty>
       ) : (
-        <div className="space-y-8">
+        <div className="space-y-6">
           {[...days.entries()].map(([d, list]) => <Day key={d} date={d} list={list} today={today} research={research} topicOf={topicOf} />)}
         </div>
       )}
@@ -258,8 +252,17 @@ function Line({ r, f }: { r: StoryRow; f: ReturnType<typeof storyFacts> }) {
   );
 }
 
-/** Today's meetings, from their agendas and previews (no new AI); on a day without, one line naming the next ones. */
-async function Today({ today }: { today: string }) {
+/** "2 votes, 1 hearing, 1 for public input": what a meeting's folded agenda line holds. */
+function askWords(asks: { kind: string }[]) {
+  const votes = asks.filter((i) => i.kind === "vote").length, hearings = asks.filter((i) => i.kind === "hearing").length;
+  const input = asks.length - votes - hearings;
+  return [votes && `${votes} vote${votes === 1 ? "" : "s"}`, hearings && `${hearings} hearing${hearings === 1 ? "" : "s"}`,
+    input && `${input} for public input`].filter(Boolean).join(", ");
+}
+
+/** Today's meetings, a line or two each, from their agendas and previews (no new AI), with the votes and hearings folded
+ *  in Simple; on a day without, one line naming the next ones. */
+async function Today({ today, research }: { today: string; research: boolean }) {
   const meetings = await getDayMeetings(today);
   if (!meetings.length) {
     const next = await getNextMeetingDay(today);
@@ -274,43 +277,41 @@ async function Today({ today }: { today: string }) {
       </p>
     );
   }
-  const names = [...new Set(meetings.map((m) => shortBoardName(m.board)))];
-  // Three in full (main boards first: the query orders by priority); the rest as one line.
+  // Three with what they are about (main boards first: the query orders by priority); the rest as one line.
   const shown = meetings.slice(0, 3), also = meetings.slice(3);
   return (
-    <section aria-label="Today" className="rounded-xl border-2 border-[var(--brand)]/20 bg-[var(--brand)]/[0.03] p-4">
-      <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--brand)]">
-        <Icon name="CalendarDays" size={14} />Today in Southborough · {fmtDate(today, { weekday: "long", month: "long", day: "numeric" })}
-      </p>
-      <h2 className="mt-1 font-display text-xl font-semibold text-[var(--brand-ink)]">
-        {names.length === 1 ? `${names[0]} meets today` : names.length === 2 ? `${names[0]} and ${names[1]} meet today`
-          : `${meetings.length} meetings today`}
-      </h2>
-      <ul className="mt-3 space-y-3">
+    <section aria-label="Today" className="rounded-xl border-2 border-[var(--brand)]/20 bg-[var(--brand)]/[0.03] px-4 py-2.5 text-sm">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--brand)]">
+          <Icon name="CalendarDays" size={14} />Today<span className="max-sm:hidden"> · {fmtDate(today, { weekday: "long", month: "long", day: "numeric" })}</span>
+        </h2>
+        <Link href="/calendar" className="shrink-0 text-[var(--brand)] hover:underline">Calendar →</Link>
+      </div>
+      <ul className="mt-1.5 space-y-1.5">
         {shown.map((m) => {
           const time = m.preview?.start_time ?? m.zoom_time;
-          const asks = (m.preview?.items ?? []).filter((i) => i.kind === "vote" || i.kind === "hearing" || i.public_input).slice(0, 3);
+          const asks = (m.preview?.items ?? []).filter((i) => i.kind === "vote" || i.kind === "hearing" || i.public_input);
           return (
-            <li key={m.id} className="flex gap-2.5">
-              <BodyIcon name={m.board} size={17} className="mt-0.5 text-[var(--brand)]" />
-              <div className="min-w-0 text-sm">
-                <p>
-                  <Link href={`/meetings/${m.id}`} className="font-medium text-stone-900 hover:underline">{m.board}</Link>
+            <li key={m.id} className="flex gap-2">
+              <BodyIcon name={m.board} size={16} className="mt-0.5 shrink-0 text-[var(--brand)]" />
+              <div className="min-w-0">
+                <p className="text-stone-700">
+                  <Link href={`/meetings/${m.id}`} className="font-medium text-stone-900 hover:underline">{shortBoardName(m.board)}</Link>
                   {time && <span className="text-stone-500"> · {time}</span>}
-                  {m.zoom_url && <a href={m.zoom_url} className="ml-2 text-[var(--brand)] hover:underline">Join by Zoom</a>}
+                  {m.zoom_url && <> · <a href={m.zoom_url} className="text-[var(--brand)] hover:underline">Join by Zoom</a></>}
+                  <span className={shown.length > 1 ? "block max-sm:line-clamp-2" : "block"}>{m.preview?.headline ?? (m.has_agenda ? "Agenda posted; open the meeting for it." : "No agenda posted yet.")}</span>
                 </p>
-                {m.preview?.headline
-                  ? <p className="text-stone-700">{m.preview.headline}</p>
-                  : <p className="text-stone-500">{m.has_agenda ? "Agenda posted; open the meeting for it." : "No agenda posted yet."}</p>}
                 {asks.length > 0 && (
-                  <ul className="mt-1 space-y-0.5 text-stone-600">
-                    {asks.map((i, k) => (
-                      <li key={k} className="flex gap-1.5">
-                        <Icon name={i.kind === "hearing" ? "Megaphone" : i.kind === "vote" ? "Gavel" : "MessagesSquare"} size={13} className="mt-[3px] text-stone-400" />
-                        <span>{i.kind === "hearing" ? "Public hearing: " : i.kind === "vote" ? "Vote: " : "Public input: "}{tidy(i.title)}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  <FoldLine open={research} className="text-stone-600" line={<><span className="max-sm:sr-only">On the agenda: </span>{askWords(asks)}</>}>
+                    <ul className="space-y-0.5">
+                      {asks.map((i, k) => (
+                        <li key={k} className="flex gap-1.5">
+                          <Icon name={i.kind === "hearing" ? "Megaphone" : i.kind === "vote" ? "Gavel" : "MessagesSquare"} size={13} className="mt-[3px] text-stone-400" />
+                          <span>{i.kind === "hearing" ? "Public hearing: " : i.kind === "vote" ? "Vote: " : "Public input: "}{tidy(i.title)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </FoldLine>
                 )}
               </div>
             </li>
@@ -318,12 +319,11 @@ async function Today({ today }: { today: string }) {
         })}
       </ul>
       {also.length > 0 && (
-        <p className="mt-3 text-sm text-stone-600">
+        <p className="mt-1.5 text-stone-600 max-sm:line-clamp-2">
           <span className="font-medium text-stone-800">Also meeting: </span>
           {also.map((m, k) => <span key={m.id}>{k > 0 && ", "}<Link href={`/meetings/${m.id}`} className="hover:underline">{shortBoardName(m.board)}</Link></span>)}
         </p>
       )}
-      <p className="mt-3 text-sm"><Link href="/calendar" className="text-[var(--brand)] hover:underline">The rest of the week on the calendar →</Link></p>
     </section>
   );
 }
