@@ -396,3 +396,20 @@ channel again.
 - **No captions**: a meeting older than 10 days that YouTube made no captions for is settled the first time it is asked.
 - **Don't add to the load during a backfill**: `mac-transcribe` downloads a meeting's whole audio from the same network, and a
   second copy of the site with its schedules on has its own queue. YouTube counts all of it together.
+
+---
+
+## E. After each Town Meeting: article cards
+
+Once a year, and after a special Town Meeting. Do it after the results are loaded (`towndigest town-meeting --load`) and, when
+there is one, after Pass T has read the enhanced transcript. From `worker/`:
+
+1. `python -m towndigest.tm_cards --town southborough-ma --export DIR --meeting atm-2027-04-10`
+   (articles whose evidence hasn't changed are left out).
+2. One `town-writer` (Sonnet) agent per full `tmcard-in-*` file, one `town-reader` (Haiku) per light one. Each writes
+   `tmcard-out-*.json` and runs `--validate` on it until OK.
+3. Read a sample against the evidence, then `--import DIR/tmcard-out-*.json --model sonnet` (or `haiku`).
+4. Read the new `check_note` rows: they point at misprints and parser mistakes in the record.
+5. Add any ask that came back to `web/content/town-meeting/returns.json`.
+
+Later evidence (the Clerk's minutes, a transcript) makes a card due again: export the same meeting once more.

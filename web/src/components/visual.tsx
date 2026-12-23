@@ -102,14 +102,14 @@ export function StatusPill({ kind, children, className = "", icon }: { kind: Sta
 }
 
 /** One-line key for a chart or bar that uses status colors: swatch + glyph + word for each. */
-export function Legend({ items, className = "" }: { items: { kind: StatusKind; label: string }[]; className?: string }) {
+export function Legend({ items, className = "" }: { items: { kind: StatusKind; label: string; icon?: IconName }[]; className?: string }) {
   return (
     <ul className={`flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-600 ${className}`} aria-label="Key">
       {items.map((x) => (
         <li key={x.kind + x.label} className="inline-flex items-center gap-1.5">
           <span aria-hidden className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-sm text-white"
             style={x.kind === "open" ? { border: `1px dashed ${STATUS.open.color}` } : { background: STATUS[x.kind].color }}>
-            {x.kind !== "open" && <Icon name={STATUS[x.kind].icon} size={10} strokeWidth={3} />}
+            {x.kind !== "open" && <Icon name={x.icon ?? STATUS[x.kind].icon} size={10} strokeWidth={3} />}
           </span>
           {x.label}
         </li>

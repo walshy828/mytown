@@ -361,3 +361,22 @@ MOTION DEFEATED.
 """
     out, _, _ = tm.parse_minutes(body)
     assert out[18]["action"] == "passed"
+
+
+def test_misspelled_postponements_and_numbered_amendments():
+    """The Clerk's spellings (2017-2024) used to read as "passed"."""
+    got = _actions(_report(
+        "MOTION TO INDEFINTELY POSPONE THE ARTICLE PASSED.",
+        "MOTION TO IDEFINITELY POSTPONE THE ARTICLE PASSED.",
+        "MOTION MADETO INDEFINTELY POSTPONE ARTICLE 3.\nMOTION PASSED.",
+        "MOTION MADE: To pass it.\nMOTION TO INDEFINTIELY POSTPONE THE ARTICLE FAILED.\nMOTION PASSED.",
+        "MOTION MADE: To pass it.\nFIRST AMENDMENT MADE: To strike a word.\nFIRST AMENDMENT PASSED.\nMOTION AS AMENDED PASSED.",
+        "MOTION MADE: To pass it.\nAMENDMENT MADE: To strike $40.\nAMENDMENT FAILED.\nMOTION PASSED."))
+    assert got == {1: "postponed_indefinitely", 2: "postponed_indefinitely", 3: "postponed_indefinitely", 4: "passed",
+                   5: "passed_amended", 6: "passed"}
+
+
+def test_a_recommendation_run_into_the_proposed_by_line():
+    a = tm.parse_warrant("ARTICLE 2: To see if the Town will vote to do a thing.\nProposed by: BOARD OF SELECTMEN "
+                         "Board of Selectmen Recommendation: Support\nSummary: A thing.\n")[0]
+    assert a["proposed_by"] == "Select Board" and a["recs"][0]["position"] == "support"

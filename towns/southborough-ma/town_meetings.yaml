@@ -35,7 +35,7 @@ town_meetings:
       - {num: 2, title: "Amend zoning: two-family dwellings", topic_id: zoning-bylaw-updates, goal_ids: [downtown-zoning]}
       - {num: 3, title: "CPA: more money for golf course irrigation ($433,546)", topic_id: golf-course, goal_ids: [golf-course]}
       - {num: 4, title: "CPA: more money for Peninsula Trail footbridge ($217,318)", topic_id: trails-and-open-space, result_note: "The Town must seek a MassTrails grant.", goal_ids: [grants-management]}
-      - {num: 5, title: "Create a Stormwater Enterprise Fund", topic_id: stormwater, result_note: "Starts July 1, 2027.", goal_ids: [stormwater-enterprise]}
+      - {num: 5, kind: acceptance, title: "Create a Stormwater Enterprise Fund", topic_id: stormwater, result_note: "Starts July 1, 2027.", goal_ids: [stormwater-enterprise]}
       - {num: 6, title: "Rescind unused borrowing ($727,960 Breakneck Hill; $375,000 Neary study)", goal_ids: [debt-management, neary-project]}
       - {num: 7, title: "Connect two Parkerville Rd homes near the old landfill to town water ($240,000)"}
       - {num: 8, title: "Raise the business personal property tax exemption to $2,500"}
@@ -103,6 +103,8 @@ town_meetings:
     advisory_docs: [631]      # commentary only: no per-article votes
     minutes_doc: 160
     minutes_pages: [86, 109]
+    articles:
+      - {num: 12, kind: other}
 
   - id: stm-2024-09-30
     kind: special
@@ -113,6 +115,9 @@ town_meetings:
     warrant_pages: [122, 136]
     minutes_doc: 154
     minutes_pages: [122, 136]
+    articles:
+      - {num: 10, kind: general_bylaw}
+      - {num: 11, kind: general_bylaw}
 
   - id: atm-2024-03-23
     kind: annual
@@ -121,6 +126,9 @@ town_meetings:
     advisory_docs: [214]      # commentary only
     minutes_doc: 154
     minutes_pages: [88, 121]
+    articles:
+      - {num: 34, kind: general_bylaw}
+      - {num: 35, kind: general_bylaw}
 
   - id: atm-2023-03-25
     kind: annual
@@ -129,6 +137,9 @@ town_meetings:
     warrant_pages: [80, 124]
     minutes_doc: 155
     minutes_pages: [80, 124]
+    articles:
+      - {num: 26, kind: general_bylaw}
+      - {num: 43, kind: citizen_petition}
 
   # 2013-2022, from the annual reports
 
@@ -147,6 +158,9 @@ town_meetings:
     warrant_pages: [84, 132]
     minutes_doc: 262
     minutes_pages: [84, 132]
+    articles:
+      - {num: 26, kind: general_bylaw}
+      - {num: 31, kind: general_bylaw}
 
   - id: stm-2021-11-01
     kind: special
@@ -155,6 +169,8 @@ town_meetings:
     warrant_pages: [136, 150]
     minutes_doc: 258
     minutes_pages: [136, 150]
+    articles:
+      - {num: 3, kind: operating_budget}
 
   - id: atm-2021-05-22
     kind: annual
@@ -163,6 +179,13 @@ town_meetings:
     warrant_pages: [78, 135]
     minutes_doc: 258
     minutes_pages: [78, 135]
+    articles:
+      - {num: 23, kind: other}
+      - {num: 26, kind: general_bylaw}
+      - {num: 31, kind: general_bylaw}
+      - {num: 33, kind: general_bylaw}
+      - {num: 37, kind: general_bylaw}
+      - {num: 38, kind: general_bylaw}
 
   - id: atm-2020-06-13
     kind: annual
@@ -173,6 +196,8 @@ town_meetings:
     minutes_pages: [83, 125]
     articles:
       - {num: 7, result: passed_amended, certified: true, result_note: "Passed, then one budget (159) reduced by motion from $455,728 to $400,000."}
+      - {num: 26, kind: general_bylaw}
+      - {num: 32, kind: general_bylaw}
 
   - id: atm-2019-03-23
     kind: annual
@@ -181,6 +206,10 @@ town_meetings:
     warrant_pages: [69, 105]
     minutes_doc: 275
     minutes_pages: [69, 105]
+    articles:
+      - {num: 15, kind: capital}
+      - {num: 34, kind: general_bylaw}
+      - {num: 35, kind: other}
 
   - id: stm-2018-05-22
     kind: special
@@ -198,8 +227,17 @@ town_meetings:
     minutes_doc: 278
     minutes_pages: [78, 112]
     articles:
-      - {num: 34, result: postponed_indefinitely, certified: true}
+      - {num: 34, kind: general_bylaw, result: postponed_indefinitely, certified: true}
       - {num: 16, result_note: "Split into three votes: Depietri Field ($197,400) and Trottier track ($279,500) passed; Kallander Field ($267,400) failed."}
+      - {num: 9, kind: other}
+      - {num: 12, kind: capital}
+      - {num: 14, kind: capital}
+      - {num: 25, kind: cpa}
+      - {num: 28, kind: cpa}
+      - {num: 30, kind: cpa}
+      - {num: 31, kind: other}
+      - {num: 33, kind: general_bylaw}
+      - {num: 36, kind: other}
 
   - id: atm-2017-04-25
     kind: annual
@@ -208,6 +246,13 @@ town_meetings:
     warrant_pages: [82, 132]
     minutes_doc: 279
     minutes_pages: [82, 132]
+    articles:
+      - {num: 11, kind: capital}
+      - {num: 16, kind: cpa}
+      - {num: 21, kind: acceptance}
+      - {num: 23, kind: general_bylaw}
+      - {num: 24, kind: other}
+      - {num: 34, kind: other}
 
   - id: stm-2017-03-08
     kind: special
@@ -224,6 +269,8 @@ town_meetings:
     warrant_pages: [143, 153]
     minutes_doc: 280
     minutes_pages: [143, 153]
+    articles:
+      - {num: 8, kind: other}
 
   - id: atm-2016-04-11
     kind: annual
@@ -232,6 +279,8 @@ town_meetings:
     warrant_pages: [82, 136]
     minutes_doc: 280
     minutes_pages: [82, 136]
+    articles:
+      - {num: 36, kind: general_bylaw}
 
   - id: atm-2015-04-13
     kind: annual
@@ -240,6 +289,12 @@ town_meetings:
     warrant_pages: [81, 130]
     minutes_doc: 288
     minutes_pages: [81, 130]
+    articles:
+      - {num: 14, kind: capital}
+      - {num: 15, kind: other}
+      - {num: 16, kind: other}
+      - {num: 32, kind: other}
+      - {num: 34, kind: general_bylaw}
 
   - id: atm-2014-04-16
     kind: annual
@@ -248,6 +303,9 @@ town_meetings:
     warrant_pages: [77, 116]
     minutes_doc: 290
     minutes_pages: [77, 116]
+    articles:
+      - {num: 11, kind: capital}
+      - {num: 30, kind: zoning_bylaw}
 
   - id: stm-2013-10-07
     kind: special
@@ -264,3 +322,6 @@ town_meetings:
     warrant_pages: [77, 109]
     minutes_doc: 292
     minutes_pages: [77, 109]
+    articles:
+      - {num: 14, kind: capital}
+      - {num: 16, kind: other}

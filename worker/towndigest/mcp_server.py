@@ -220,7 +220,7 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
                               source: str | None = None, min_amount: float | None = None, hide_routine: bool = False,
                               limit: int = 40) -> dict:
         """Search every Town Meeting warrant article since 2013: what the Select Board and Advisory recommended, how the
-        town voted and the money named, with totals over all matches. text = words in the title or proposer. kind e.g.
+        town voted and the money named, with totals over all matches. text = words in the title, the one-sentence bottom line or the proposer. kind e.g.
         capital, borrowing, operating_budget, zoning_bylaw, general_bylaw, cpa, routine. source = where money came from,
         e.g. taxes, borrowing, free_cash, cpa. town_meeting_article gives one article's text and debate."""
         with conn() as c:
@@ -231,7 +231,8 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
 
     @mcp.tool(annotations=READ)
     def town_meeting_article(meeting: str, article: int) -> dict:
-        """One warrant article: full text, recommendations, result, money lines and who argued what at Town Meeting.
+        """One warrant article: plain summary, the case for and against with sources, full text, recommendations, result,
+        money lines and who argued what at Town Meeting.
         meeting is the key from town_meeting_articles, e.g. atm-2026-04-11."""
         with conn() as c:
             got = town_record.article(c, slug, meeting, article)

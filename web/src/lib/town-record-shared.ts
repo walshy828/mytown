@@ -8,7 +8,11 @@ export type RecordRow = {
   tm_key: string; meeting_title: string; meeting_kind: "annual" | "special"; meeting_date: string; meeting_id: number | null;
   num: number; title: string; kind: string; amount_usd: number | null; funding: string | null; petition: boolean;
   proposed_by: string | null; proposed_by_body: string | null; topic_id: string | null; select_board: Position | null; advisory: Position | null;
-  action: TmAction | null; yes: number | null; no: number | null;
+  /** The boards' counts, for-against-abstaining ("4-1-0"), when printed. */
+  sb_votes: string | null; adv_votes: string | null;
+  /** The plain-words card (worker/towndigest/tm_cards.py): what it is about, and one sentence on what it comes down to. */
+  area_id: string | null; bottom_line: string | null; what: string | null;
+  threshold: string | null; action: TmAction | null; yes: number | null; no: number | null;
   doc_id: number | null; page: number | null;
   /** What the voted motion names (worker/towndigest/tm_money.py). money_by null = the article hasn't been read for money. */
   money: MoneyLine[]; money_by: "rules" | "agent" | "human" | null; recurring: boolean | null;
@@ -55,7 +59,7 @@ export const RESULT_LABEL: Record<Result, string> = { passed: "Passed", failed: 
 export const BOARD_FILTERS = ["support", "not_support", "at_town_meeting"] as const;
 
 export type RecordFilter = {
-  q: string | null; year: string | null; kind: string | null; result: Result | null;
+  q: string | null; meeting: string | null; year: string | null; area: string | null; kind: string | null; result: Result | null;
   sb: Position | null; adv: Position | null; differed: boolean; petition: boolean; noroutine: boolean;
 };
 
@@ -71,13 +75,41 @@ export function differed(r: RecordRow): boolean {
   return [r.select_board, r.advisory].some((p) => (p === "support" && res === "failed") || (p === "not_support" && res === "passed"));
 }
 
+export const articleHref = (r: { tm_key: string; num: number }) => `/town-meeting/${r.tm_key}/${r.num}`;
+
+const SHARE: Record<string, number> = { two_thirds: 2 / 3, four_fifths: 4 / 5, nine_tenths: 9 / 10 };
+/** Votes the article needed out of those cast, and where that line falls on a bar. */
+export const threshold = (r: { yes: number | null; no: number | null; threshold: string | null }) => {
+  const share = SHARE[r.threshold ?? ""] ?? 0.5, cast = (r.yes ?? 0) + (r.no ?? 0);
+  return { share, need: share === 0.5 ? Math.floor(cast / 2) + 1 : Math.ceil(cast * share - 1e-9) };
+};
+
+/** A counted vote within 5% of the line (or 5 votes), either way. */
+export function close(r: RecordRow): boolean {
+  if (r.yes == null || r.no == null) return false;
+  return Math.abs(r.yes - threshold(r).need) <= Math.max(5, (r.yes + r.no) * 0.05);
+}
+
+/** How an article is grouped under its meeting: anything turned down, set aside, opposed by a board or close leads;
+ *  routine and consent articles fold. */
+export type Tier = "disputed" | "approved" | "routine";
+export function tierOf(r: RecordRow): Tier {
+  const res = resultOf(r);
+  if (res === "failed" || r.select_board === "not_support" || r.advisory === "not_support" || close(r)) return "disputed";
+  if (isRoutine(r)) return "routine";
+  return res === "postponed" ? "disputed" : "approved";
+}
+
 export function readFilter(get: (k: string) => string | undefined): RecordFilter {
   const one = <T extends string>(k: string, ok: readonly T[]): T | null => (ok.includes(get(k) as T) ? (get(k) as T) : null);
   const year = get("year") ?? "";
   const kind = get("kind") ?? "";
+  const id = (k: string) => (/^[a-z0-9-]{2,40}$/.test(get(k) ?? "") ? get(k)! : null);
   return {
     q: get("q")?.trim() || null,
     year: /^\d{4}$/.test(year) ? year : null,
+    meeting: id("meeting"),
+    area: id("area"),
     kind: kind in KIND_LABEL ? kind : null,
     result: one("result", Object.keys(RESULT_LABEL) as Result[]),
     sb: one("sb", BOARD_FILTERS),
@@ -90,10 +122,10 @@ export function readFilter(get: (k: string) => string | undefined): RecordFilter
 
 export function filterRows(rows: RecordRow[], f: RecordFilter): RecordRow[] {
   const words = (f.q ?? "").toLowerCase().split(/\s+/).filter(Boolean);
-  return rows.filter((r) => (!f.year || r.meeting_date.startsWith(f.year)) && (!f.kind || r.kind === f.kind)
+  return rows.filter((r) => (!f.meeting || r.tm_key === f.meeting) && (!f.area || r.area_id === f.area) && (!f.year || r.meeting_date.startsWith(f.year)) && (!f.kind || r.kind === f.kind)
     && (!f.result || resultOf(r) === f.result) && (!f.sb || r.select_board === f.sb) && (!f.adv || r.advisory === f.adv)
     && (!f.differed || differed(r)) && (!f.petition || r.petition) && (!f.noroutine || !isRoutine(r))
-    && words.every((w) => `${r.title} ${r.proposed_by ?? ""}`.toLowerCase().includes(w)));
+    && words.every((w) => `${r.title} ${r.bottom_line ?? ""} ${r.what ?? ""} ${r.proposed_by ?? ""}`.toLowerCase().includes(w)));
 }
 
 export function filterQuery(f: RecordFilter, extra: Record<string, string> = {}): string {
@@ -111,11 +143,11 @@ function cell(v: string | number | null): string {
 }
 
 export function toCsv(rows: RecordRow[], origin: string): string {
-  const head = ["meeting_date", "meeting", "article", "title", "kind", "citizen_petition", "proposed_by",
+  const head = ["meeting_date", "meeting", "article", "title", "bottom_line", "kind", "citizen_petition", "proposed_by",
     "spend", "into_savings", "spending_cap", "cancelled", "money_from", "every_year", "money_read_by", "first_amount_printed",
     "select_board", "advisory_committee", "result", "votes_yes", "votes_no", "source_page"];
   const pos = (p: Position | null) => (p ? POSITION[p].label : null);
-  const lines = rows.map((r) => [r.meeting_date, r.meeting_title, r.num, r.title, KIND_LABEL[r.kind]?.label ?? r.kind,
+  const lines = rows.map((r) => [r.meeting_date, r.meeting_title, r.num, r.title, r.bottom_line, KIND_LABEL[r.kind]?.label ?? r.kind,
     r.petition ? "yes" : "no", r.proposed_by,
     ...USES.map((u) => moneyText(r).find((m) => m.use === u)?.amount ?? null),
     moneyText(r).map((m) => m.from).filter(Boolean).join("; ") || null, r.recurring === null ? null : r.recurring ? "yes" : "no",

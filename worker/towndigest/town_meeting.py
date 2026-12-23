@@ -186,6 +186,10 @@ END = re.compile(r"(?i)(?:^|(?<=[.;]))\s*(and\s+you\s+are\s+(hereby\s+)?directed
                  r"hereof,?\s+fail\s+not|given\s+under\s+our\s+hands|in\s+witness\s+whereof)", re.M)
 
 
+# "Proposed by: BOARD OF SELECTMEN  Board of Selectmen Recommendation: Support", run together on one line (2018).
+RUN_ON = re.compile(r"(?m)^([ \t]*Proposed[ \t]+by[^\n]*?\S)[ \t]+((?:Board of Selectmen|Select Board|Advisory Committee)[ \t]+Recommendat)")
+
+
 def parse_warrant(body: str) -> list[dict]:
     """Every article of a warrant: number, text, proposed by, the printed recommendations, summary and page."""
     heads = list(ARTICLE.finditer(body))
@@ -196,6 +200,7 @@ def parse_warrant(body: str) -> list[dict]:
         if (e := END.search(block)):
             block = block[:e.start()]
         num = int(h.group(1))
+        block = RUN_ON.sub(r"\1\n\2", block)
         prop = PROPOSED.search(block)
         if not prop:
             if num not in out:       # an index line or a reference: keep only if nothing better turns up
@@ -671,7 +676,9 @@ def _apply_hand(conn, town: str, key: str, tm: dict, known: set[int]) -> list[st
 # ---------------------------------------------------------------- the Town Clerk's minutes (step 3)
 
 # A statement in the minutes' result region starts with one of these; following lines continue it.
-STMT = re.compile(r"^[ \t]*(motion\b|main\s+motion|original\s+motion|amendment|a\s+motion\s+was|this\s+article\s+was|"
+# "AMENDMENT", "SECOND AMENDMENT", and the clerk's "AMENDENT".
+_AMENDMENT = r"(?:(?:first|second|third|fourth|fifth|sixth)\s+)?amendm?ent"
+STMT = re.compile(r"^[ \t]*(motion\b|main\s+motion|original\s+motion|" + _AMENDMENT + r"|a\s+motion\s+was|this\s+article\s+was|"
                   r"(?-i:(?:THE )?ARTICLE (?:AS [A-Z ]+ )?(?:PASSED|FAILED)\b)|"
                   r"(?-i:(?:PASSED|FAILED|INDEFINITELY POSTPONED)[ \t]*[–—-])|(?:the\s+)?article\s+was\s+not\s+moved|the\s+moderator\s+declared)", re.I)
 VOTE_COUNT = re.compile(r"(?:yes|yeas?|ayes?|favor|in\s+favor)\s*[:–—-]?\s*(\d{1,4})\W{1,4}(?:no|nays?|opposed|against)\s*[:–—-]?\s*"
@@ -682,11 +689,12 @@ COUNT_FIRST = re.compile(r"(\d{1,4})\s*(?:ayes?|yeas?|yes|in\s+favor)\b\W{1,6}(\
 PROCEDURAL = re.compile(r"move\s+the\s+question|previous\s+question|to\s+dispense|to\s+(adjourn|dissolve|recess|reconvene|advance|"
                         r"reorder|waive|suspend|combine\s+discussion)|rules\s+be\s+suspended|we\s+suspend\s+the\s+rules|"
                         r"articles?\s+[\d,\s&and]{1,30}\bforward|out\s+of\s+order|to\s+(allow|permit)\b.{0,80}\b(speak|address)|"
-                        r"bring\s+article|to\s+combine\s+articles|following\s+articles|matters\s+contained\s+in|reconsider", re.I)
+                        r"non-held\s+budgets|bring\s+article|to\s+combine\s+articles|following\s+articles|matters\s+contained\s+in|reconsider", re.I)
 # A ruling that doesn't say what it rules on: it answers the motion before it.
 BARE = re.compile(r"(?i)^\s*(?:the\s+)?(?:main\s+)?(?:motion|amendment)\s*:?\s*(?:passe[sd]|passed|failed|fails|carried|defeated)\b")
 # A motion that disposes of the whole article if it passes. It may be moved as a "motion" or as an "amendment".
-DISPOSE = ((re.compile(r"(?i)indefinitely\s+postpone|postpone[ds]?\s+indefinitely|indefinitely\s+pospone"), "postponed_indefinitely"),
+# The clerk's spellings vary: "INDEFINTELY POSPONE", "IDEFINITELY POSTPONE", "INDEFINTIELY POSTPONE".
+DISPOSE = ((re.compile(r"(?i)\bin?def\w{2,8}ly\s+post?pon|postpone[ds]?\s+indefinitely"), "postponed_indefinitely"),
            (re.compile(r"(?i)(?:motion\s+(?:made\s*:?\s*)?to\s+refer\b|article\b.{0,30}\bbe\s+referred\b)"), "referred"))
 RULED = re.compile(r"(?i)\bpass(?:ed|es)\b|\bcarried\b|\bfail(?:ed|s)?\b|\bdefeated\b")
 
@@ -878,9 +886,9 @@ def parse_minutes(body: str, summaries: dict[int, str] | None = None) -> tuple[d
                 continue
             if disposed:
                 continue
-            is_amend = low.startswith("amendment") or bool(re.search(r"\bto\s+amend\b", low)) and "as amended" not in low
+            is_amend = bool(re.match(_AMENDMENT, low)) or bool(re.search(r"\bto\s+amend\b", low)) and "as amended" not in low
             if is_amend:
-                what = re.sub(r"^(amendment\s*#?\s*\d*\s*(made)?\s*:?|a\s+motion\s+was\s+made|motion\s+to\s+amend[^:]*?(?=passed|failed))\s*",
+                what = re.sub(r"^(" + _AMENDMENT + r"\s*#?\s*\d*\s*(made)?\s*:?|a\s+motion\s+was\s+made|motion\s+to\s+amend[^:]*?(?=passed|failed))\s*",
                               "", st, flags=re.I)
                 what = re.sub(r"\s*\b(passed|failed)\b.*$", "", what, flags=re.I).strip(" .:")
                 if v in ("passed", "failed"):
@@ -909,7 +917,9 @@ def parse_minutes(body: str, summaries: dict[int, str] | None = None) -> tuple[d
         mtext = re.sub(r"\s*\b(passed|failed)\b.*$", "", mtext, flags=re.I).strip(" .") or None
         as_printed = bool(mtext and re.search(r"as\s+(printed|stated|written)\s+in\s+the\s+warrant", mtext, re.I)) or v in ("consent", "passed_over")
         action = v
-        if v == "passed" and any(a.get("result") == "passed" for a in amendments):
+        # a change made to an amendment is not a change to the article
+        real = [a for a in amendments if a.get("result") == "passed" and not re.search(r"(?i)to\s+amend\s+(?:the\s+)?amendment", a.get("what") or "")]
+        if v == "passed" and (real or re.search(r"(?i)\b(?:as|with)\s+amend\w*", st)):
             action = "passed_amended"
         notes = []
         if (hm := HELD.search(block)):

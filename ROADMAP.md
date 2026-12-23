@@ -344,10 +344,14 @@ meeting page, certified results from the clerk's minutes (Oct 2026 and April 202
 pages, article / election search in MCP, and a result for every article (March 2026 and April 2026 art. 30 from the
 recording, until the clerk's minutes are out).
 
+**Article cards and pages (2026-12-23):** a plain-words card for all 606 articles, a page for each, and the list, votes,
+elections and meeting pages redrawn around them ([docs/town-article-design.md](docs/town-article-design.md)).
+
 **Open**
 - Amounts for 2022 art. 13 and 14 and 2023 art. 10: the tables are page images and those two PDFs aren't stored.
 - Check the March 2026 counts against the clerk's minutes when they are filed.
-- Run Pass T after each new Town Meeting (CLAUDE.md).
+- Run Pass T, then the article cards (Pass U), after each new Town Meeting (docs/manual-processes.md, E).
+- Go through the cards' `check_note` rows and fix the record where they are right.
 
 ---
 

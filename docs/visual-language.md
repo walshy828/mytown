@@ -382,3 +382,16 @@ For a page that runs by date (`/calendar`, `/headlines`). Pieces: `components/da
 - **Stories (`/headlines`) all look the same.** Importance sets the order within a day, never the border, size or width. The story is on the
   left and its facts in one column on the right (under it on a phone): the figure in bold (vote dots, dollars, next date), what it was below.
 - **Group days by week** under "This week", "Last week", "Week of ..." (`weekTitle`, `lib/calendar.ts`).
+
+## 15. Town Meeting articles (added 2026-12-23)
+
+Pieces: `components/article-story.tsx`, `components/record-chart.tsx`. Use them wherever an article is listed.
+
+- **`ArticleStory`** (a full row): what it is and its bottom line on the left; result, both boards and money in one column on the
+  right (under it on a phone). **`ArticleLine`** is the one-line form for long lists and topic or board pages.
+- **Result** is a `StatusPill`: Passed (done), Failed (urgent, with an X), set aside (quiet: postponed, passed over, referred).
+- **A board's advice** is `AdviceMark` + the board's icon + words ("backed it 5-0"). Dots show for and against votes only when the
+  board took a side.
+- **`VoteBar`**: yes and no with the counts beside them, and a tick at the number needed. Only for a counted vote.
+- **`ResultBar`** / the square chart: always in the order passed, set aside, failed, with the words beside it or a legend.
+- **Order within a meeting:** turned down, set aside or disputed first, then approved, then routine (folded).

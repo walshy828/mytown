@@ -27,8 +27,10 @@ def _money(conn, town: str) -> dict[tuple, list[dict]]:
 def rows(conn, town: str) -> list[dict]:
     """Every article, newest meeting first."""
     arts = conn.execute(
-        """SELECT a.tm_key, a.num, a.title, a.kind, a.proposed_by, a.petition, a.consent, a.topic_id, m.meeting_date
+        """SELECT a.tm_key, a.num, a.title, a.kind, a.proposed_by, a.petition, a.consent, a.topic_id, m.meeting_date,
+                  c.bottom_line, c.area_id
              FROM tm_articles a JOIN town_meetings m USING (town_slug, tm_key)
+             LEFT JOIN tm_article_cards c USING (town_slug, tm_key, num)
             WHERE a.town_slug=%s ORDER BY m.meeting_date DESC, a.num""", (town,)).fetchall()
     recs: dict[tuple, dict] = {}
     for r in sorted(conn.execute(
@@ -50,7 +52,7 @@ def rows(conn, town: str) -> list[dict]:
                 boards[b] = r["position"] + (f" {r['yes']}-{r['no']}-{r['abstain'] or 0}" if r["yes"] is not None else "")
         lines = money.get(k, [])
         res.append({"meeting": a["tm_key"], "date": a["meeting_date"], "article": a["num"], "title": a["title"],
-                    "kind": a["kind"], "proposed_by": a["proposed_by"], "citizens_petition": a["petition"],
+                    "bottom_line": a["bottom_line"], "area": a["area_id"], "kind": a["kind"], "proposed_by": a["proposed_by"], "citizens_petition": a["petition"],
                     "consent": a["consent"] or (bool(o) and o["action"] == "consent"), "topic_id": a["topic_id"],
                     "recommendations": boards, "result": o["action"] if o else None,
                     "count": f"{o['yes']}-{o['no']}" if o and o["yes"] is not None else None,
@@ -67,7 +69,7 @@ def search(conn, town: str, *, text: str | None = None, year_from: int | None = 
 
     def keep(r: dict) -> bool:
         y = r["date"].year
-        return (all(w in f"{r['title']} {r['proposed_by'] or ''}".lower() for w in words)
+        return (all(w in f"{r['title']} {r['bottom_line'] or ''} {r['proposed_by'] or ''}".lower() for w in words)
                 and (year_from is None or y >= year_from) and (year_to is None or y <= year_to)
                 and (kind is None or r["kind"] == kind)
                 and (result is None or r["result"] in RESULTS[result])
@@ -92,7 +94,9 @@ def article(conn, town: str, meeting: str, num: int) -> dict | None:
                              WHERE a.town_slug=%s AND a.tm_key=%s AND a.num=%s""", (town, meeting, num)).fetchone()
     debate = conn.execute("""SELECT time, meeting_id, name, role, speaking_as, as_body, stance, motion, point, quote FROM tm_debate
                               WHERE town_slug=%s AND tm_key=%s AND num=%s ORDER BY seq""", (town, meeting, num)).fetchall()
-    return {**a, **extra, "debate": debate, "note_on_reading": NOTE}
+    card = conn.execute("""SELECT what, vote_story, points AS for_and_against, by AS written_by FROM tm_article_cards
+                            WHERE town_slug=%s AND tm_key=%s AND num=%s""", (town, meeting, num)).fetchone()
+    return {**a, **extra, "summary_card": card, "debate": debate, "note_on_reading": NOTE}
 
 
 def elections(towns_dir: Path, town: str, *, year: int | None = None, office: str | None = None,

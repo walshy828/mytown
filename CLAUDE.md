@@ -204,6 +204,11 @@ changing `parse_minutes` diff `tm_outcomes` before and after.
 **The list** (`/town-meeting`, Reference → Records): every article with both boards' latest recommendation and the result,
 filters in the address, CSV at `/town-meeting/download` (`web/src/lib/town-record.ts`, `town-record-shared.ts`). It shows no
 spending totals ([docs/town-record-design.md](docs/town-record-design.md)).
+**Article cards and pages** (`/town-meeting/<meeting>/<num>`; [docs/town-article-design.md](docs/town-article-design.md)): Pass U,
+`worker/towndigest/tm_cards.py`, table `tm_article_cards` (migration 0067): plain title, bottom line, what it is, how the vote went, points for
+and against with sources, subject area. Once after each Town Meeting (after results and Pass T): `python -m towndigest.tm_cards --town X
+--export DIR [--meeting KEY]` → `town-writer` (Sonnet; `town-reader` for light files) → `--validate` → `--import`; only articles whose evidence
+changed are exported. Article rows everywhere come from `components/article-story.tsx` (docs/visual-language.md §15). Never say why voters decided.
 **Money** (`worker/towndigest/tm_money.py`, table `tm_money`, migration 0065): rebuilt on every load, by rules for the plain
 cases (one amount, one source, one motion), else from `towns/<slug>/tm_money.yaml` (`by: agent`, or `human` for a fix; each
 line quotes the text and prints its amount). New meetings: `python -m towndigest.tm_money --town X --export DIR` → one
