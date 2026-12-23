@@ -16,6 +16,9 @@ export const metadata = { title: "Transcripts" };
 
 const ROW = "lg:grid lg:grid-cols-[minmax(0,1fr)_12rem_10rem_18rem] lg:items-center lg:gap-x-4";
 
+/** The Mac tool, pointed at this site's worker as the Mac reaches it (MYTOWN_SERVER in .env when the site runs on another machine). */
+const MAC = `tools/mac-transcribe/mac-transcribe --server ${process.env.MYTOWN_SERVER || "http://localhost:8077"}`;
+
 type Stage = "waiting" | "review" | "imported";
 type Row = { stage: Stage; meeting_id?: number; board?: string | null; date?: string | null; key: string;
   flag?: FlagRow; out?: OutputRow; imp?: ImportedRow };
@@ -60,7 +63,9 @@ async function Transcripts({ searchParams }: { searchParams: Promise<Record<stri
   rows.sort((a, b) => order[a.stage] - order[b.stage] || String(b.date).localeCompare(String(a.date)));
   const waiting = rows.filter((r) => r.stage === "waiting").length;
   const cleanable = rows.filter((r) => r.out?.cleanable_bytes);
-  const cleanBytes = cleanable.reduce((a, r) => a + (r.out?.cleanable_bytes ?? 0), 0);
+  const orphans = outputs.ok ? outputs.data.orphans ?? [] : [];      // working folders whose output file is gone
+  const cleanCount = cleanable.length + orphans.length;
+  const cleanBytes = cleanable.reduce((a, r) => a + (r.out?.cleanable_bytes ?? 0), 0) + orphans.reduce((a, o) => a + o.bytes, 0);
   const broken = files.filter((o) => o.error);
 
   const first = rows.find((r) => r.stage === "review")?.out;
@@ -76,25 +81,28 @@ async function Transcripts({ searchParams }: { searchParams: Promise<Record<stri
 
       {waiting > 0 && (
         <details open={!first} className="rounded-lg border border-stone-200 bg-white p-3 text-sm">
-          <summary className="cursor-pointer font-medium text-stone-800">Transcribe the {waiting} waiting on the Mac: the command</summary>
-          <p className="mt-1 flex flex-wrap items-center gap-2">
-            <code className="min-w-0 break-all rounded bg-stone-100 px-2 py-1 text-xs">tools/mac-transcribe/mac-transcribe --server $MYTOWN_SERVER --flagged --no-push</code>
-            <CopyText text="tools/mac-transcribe/mac-transcribe --server $MYTOWN_SERVER --flagged --no-push" label="Copy" />
-          </p>
-          <p className="mt-1 text-xs text-stone-500">
-            <code>--no-push</code> keeps the output on the Mac so you can review it here first; leave it off to import straight away.
-            Put the output folder under <code>data/enhanced-transcripts/</code> and it shows up as ready to review.
-          </p>
+          <summary className="cursor-pointer font-medium text-stone-800">Transcribe the {waiting} waiting on the Mac: two commands</summary>
+          <p className="mt-1 text-xs text-stone-500">Run them in Terminal, from the project folder (<code>mytown</code>).</p>
+          <ol className="mt-2 space-y-3">
+            <MacStep n={1} title="List the flagged meetings" cmd={`${MAC} --flagged --list`}>
+              Shows each flagged meeting with its length. It changes nothing: check the list before you start.
+            </MacStep>
+            <MacStep n={2} title="Transcribe them" cmd={`${MAC} --flagged --no-push`}>
+              Downloads the audio and transcribes every meeting on that list. <code>--no-push</code> keeps the output on the Mac, in{" "}
+              <code>data/enhanced-transcripts/remote</code>, so you can review it here first; leave it off to import straight away.
+              To do only one, replace <code>--flagged</code> with <code>--meeting</code> and the number after the row number in the list.
+            </MacStep>
+          </ol>
         </details>
       )}
 
-      {cleanable.length > 0 && (
+      {cleanCount > 0 && (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border border-stone-200 bg-white p-3 text-sm">
           <span className="text-stone-700">
-            {cleanable.length} imported {cleanable.length === 1 ? "run still has" : "runs still have"} working files (audio, word chunks, names and
+            {cleanCount} imported {cleanCount === 1 ? "run still has" : "runs still have"} working files (audio, word chunks, names and
             digests). The site keeps the full output and the transcript, so they are not needed again.
           </span>
-          <CleanupTranscript bytes={cleanBytes} count={cleanable.length} />
+          <CleanupTranscript bytes={cleanBytes} count={cleanCount} />
         </div>
       )}
 
@@ -145,5 +153,18 @@ function RowView({ r, first }: { r: Row; first: boolean }) {
         {o?.cleanable_bytes ? <CleanupTranscript file={o.file} bytes={o.cleanable_bytes} /> : null}
       </div>
     </div>
+  );
+}
+
+function MacStep({ n, title, cmd, children }: { n: number; title: string; cmd: string; children: React.ReactNode }) {
+  return (
+    <li>
+      <p className="font-medium text-stone-800">Step {n}. {title}</p>
+      <p className="mt-1 flex flex-wrap items-center gap-2">
+        <code className="min-w-0 break-all rounded bg-stone-100 px-2 py-1 text-xs">{cmd}</code>
+        <CopyText text={cmd} label="Copy" />
+      </p>
+      <p className="mt-1 text-xs text-stone-500">{children}</p>
+    </li>
   );
 }

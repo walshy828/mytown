@@ -2,6 +2,8 @@
 (trigger 'enrich'), with live progress, the Stop button and run history, like a collection run.
 
 Steps, in order (each is skipped when it has nothing to do):
+  sort-titles  document titles no rule could place -> the lite model (ai/sort_titles.py; opt-in, see below)
+  download   no AI: kept files that wait are downloaded for the OCR service (a catalog run of its own; opt-in)
   summaries  meetings whose input changed -> API summaries (the configured AI_PROVIDER), as after collection
   previews   upcoming meetings whose agenda or packet changed -> meeting previews (ai/preview.py), checked like agent files
   agenda-links  no AI: posted agendas -> topics by learned wording and search terms (agenda_links.py)
@@ -12,6 +14,9 @@ Steps, in order (each is skipped when it has nothing to do):
 
   budget     no AI: what every pass has waiting, its token cost and impact tier (ai/budget.py; Admin → Pipeline)
   freshness  no AI: alert when a Five topic's page, story or path is a week behind its evidence (freshness.py)
+
+sort-titles and download come first and are off in the default list: they belong in a schedule of their own right after
+the collection (Admin → Schedule), because the OCR service needs time to read the files before the other steps use them.
 
 Nightly default: summaries, headlines, previews, match, rank, school-five, budget. Judge, reconcile and dossiers stay with agents (Claude Code) until the
 output has earned trust; `judge` can be asked for from the admin page, the CLI or MCP.
@@ -33,7 +38,7 @@ from .runctx import Progress
 
 log = logging.getLogger(__name__)
 
-STEPS = ("roles", "summaries", "headlines", "previews", "agenda-links", "links", "projects", "match", "judge", "rank", "radar", "school-five", "budget", "freshness")
+STEPS = ("sort-titles", "download", "roles", "summaries", "headlines", "previews", "agenda-links", "links", "projects", "match", "judge", "rank", "radar", "school-five", "budget", "freshness")
 # roles first: the summaries read each enhanced transcript's speakers and their roles
 NIGHTLY = ("roles", "summaries", "headlines", "previews", "agenda-links", "links", "projects", "match", "rank", "radar", "school-five", "budget", "freshness")
 JUDGE_MAX_TASKS = 12          # per run: 12 × 25 passages; the rest wait for the next run
@@ -140,19 +145,19 @@ def judge_with_api(conn, town_slug: str, provider, *, topic_ids: list[str] | Non
 
 def run_enrich(settings: Settings, town: Town, *, steps: tuple[str, ...] | list[str] = NIGHTLY,
                trigger: str = "enrich", label: str | None = None, topic_ids: list[str] | None = None,
-               provider=None) -> dict:
+               provider=None, schedule: str | None = None) -> dict:
     """Run the chosen steps as one run (runs.trigger='enrich'). Raises EnrichRunning if one is going."""
     steps = [s for s in STEPS if s in steps]
     lock = _locks.setdefault(town.slug, threading.Lock())
     if not lock.acquire(blocking=False):
         raise EnrichRunning(f"{town.slug}: enrichment is already running")
     try:
-        return _run(settings, town, steps, trigger, label, topic_ids, provider)
+        return _run(settings, town, steps, trigger, label, topic_ids, provider, schedule)
     finally:
         lock.release()
 
 
-def _run(settings, town, steps, trigger, label, topic_ids, provider) -> dict:
+def _run(settings, town, steps, trigger, label, topic_ids, provider, schedule=None) -> dict:
     from .ai.pipeline import summarize_step
     from .ai.providers import get_provider
 
@@ -165,7 +170,7 @@ def _run(settings, town, steps, trigger, label, topic_ids, provider) -> dict:
         run_id = pconn.execute(
             """INSERT INTO runs (town_slug, trigger, sources, options) VALUES (%s, 'enrich', %s, %s) RETURNING id""",
             (town.slug, steps, Jsonb({"kind": "enrich", "steps": steps, "started_by": trigger, "label": label,
-                                      "topic_ids": topic_ids}))).fetchone()["id"]
+                                      "topic_ids": topic_ids, **({"schedule": schedule} if schedule else {})}))).fetchone()["id"]
         progress = Progress(pconn, run_id, steps)
         progress.flush(force=True)
         progress.attach()      # AI rate limits, retries and account switches go to the run's log
@@ -178,7 +183,32 @@ def _run(settings, town, steps, trigger, label, topic_ids, provider) -> dict:
                 continue
             progress.start(step)
             try:
-                if step == "summaries":
+                if step == "sort-titles":   # titles no rule could place (ai/sort_titles.py)
+                    from .ai import sort_titles
+                    prov = provider or get_provider("triage")
+                    if prov is None:
+                        progress.finish(step, "notice", note="no API provider configured (AI_PROVIDER and its key)")
+                        continue
+                    res = sort_titles.sort_with_api(conn, town.slug, prov, today=today, progress=progress)
+                    counts["titles_sorted"], counts["titles_to_check"] = res["sorted"], res["to_check"]
+                    errors += [{"source": step, "error": f"batch {e['batch']}: {e['error']}"} for e in res["errors"]]
+                    progress.finish(step, "error" if res["errors"] else "ok", new=res["sorted"] or None,
+                                    errors=len(res["errors"]) or None,
+                                    note=f"{res['sorted']} titles sorted, {res['kept']} kept, {res['to_check']} to check"
+                                    + (f", {res['waiting']} wait for the next run" if res["waiting"] else ""))
+                elif step == "download":   # no AI: kept files -> the read queue, as a catalog run of its own
+                    from . import catalog
+                    progress.detail("downloading kept files (its own run, see Run history)")
+                    res = catalog.download_step(settings, town, schedule=schedule)
+                    if res.get("skipped"):
+                        progress.finish(step, "notice", note=res["skipped"])
+                        continue
+                    counts["files_downloaded"] = res["queued"]
+                    errors += [{"source": step, "error": e["error"]} for e in res["errors"]]
+                    progress.finish(step, "error" if res["errors"] else "ok", new=res["queued"] or None,
+                                    errors=len(res["errors"]) or None,
+                                    note=f"{res['queued']} files downloaded for reading (run #{res['run_id']})")
+                elif step == "summaries":
                     out = summarize_step(settings, town, provider=provider, today=today, progress=progress)
                     api = out.get("api") if isinstance(out.get("api"), dict) else {}
                     n = len(api.get("summarized") or [])

@@ -35,6 +35,8 @@ and nothing else. Add a new kind of admin work there, not as a banner on its pag
 
 ## 3. Review flows
 
+The Document catalog page's "Check what the AI decided" list (titles sorted by API) is not in the chain: its answers are already in use.
+
 Decide, the next item opens, and at the end the next queue is offered. A queue marked `flow: true` joins the chain:
 
 Review queue → Transcripts → Corrections → Topic areas → Overview (empty ones are skipped).

@@ -143,3 +143,44 @@ def test_import_with_cleanup_in_one_step(settings):  # noqa: F811
         done = tr.import_file(conn, town.slug, settings.data_dir, {"file": f"batch/{f.name}", "cleanup": True})
         assert done["cleanup"]["freed_bytes"] >= 500 and not done["cleanup"]["kept"]
         assert not f.exists() and (settings.data_dir / "enhanced-transcripts" / "vidR1234567.json").exists()
+
+
+def test_cleanup_finds_folders_whose_output_is_gone(settings):  # noqa: F811
+    import os
+    town = load_town(ROOT / "towns" / "southborough-ma.yaml")
+    with db.connect(settings.database_url) as conn:
+        m, _, _ = _setup(conn, town)
+        root = settings.data_dir / "enhanced-transcripts"
+        batch, work = root / "batch", root / "batch" / "work" / "vidR1234567"
+        work.mkdir(parents=True)
+        audio = work / "audio16k.f32"
+        audio.write_bytes(b"x" * 1000)
+        never = root / "batch" / "work" / "vidN1234567"             # never imported
+        never.mkdir()
+        (never / "audio16k.f32").write_bytes(b"x")
+        f = batch / f"transcribe-out-{m}-vidR1234567.json"
+        f.write_text(json.dumps(_out(m)))
+        found = lambda: [o["folder"] for o in tr.orphans(conn, town.slug, settings.data_dir)]  # noqa: E731
+        tr.import_file(conn, town.slug, settings.data_dir, {"file": f"batch/{f.name}"})
+        stored = root / "vidR1234567.json"
+        then = stored.stat().st_mtime
+        os.utime(audio, (then - 60, then - 60))
+        assert found() == []                                        # its output is still there: the normal clean-up's
+        f.unlink()
+        assert found() == ["batch/work/vidR1234567"]
+
+        job = batch / f"transcribe-job-{m}-vidR1234567.json"        # a redo is waiting or running
+        job.write_text("{}")
+        assert found() == []
+        job.unlink()
+        os.utime(audio, (then + 60, then + 60))                     # written since the import
+        assert found() == []
+        os.utime(audio, (then - 60, then - 60))
+        text = stored.read_text()
+        stored.write_text(json.dumps({**json.loads(text), "created": "2026-12-01T00:00:00"}))    # not the imported run
+        assert found() == []
+        stored.write_text(text)
+
+        res = tr.cleanup(conn, town.slug, settings.data_dir, {"all": True})
+        assert res["removed"] == 1 and res["freed_bytes"] == 1000
+        assert not work.exists() and never.exists() and stored.exists()

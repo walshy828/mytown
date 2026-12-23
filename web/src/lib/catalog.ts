@@ -87,11 +87,22 @@ export async function getCatalogFacets(f: CatalogFilter) {
 export type CatalogProgress = {
   stage: string | null; stage_at: string | null;
   next_id: number | null; floor: number | null; top: number | null;
-  listed: number; gone: number; keep: number; high: number; untriaged: number;
+  listed: number; gone: number; keep: number; high: number; untriaged: number; to_check: number;
   read: number; linked: number; skipped: number; errors: number; to_read: number; queued: number;
   last_listed: string | null; last_read: string | null; last_activity: string | null;
   running: { id: number; started_at: string; sources: string[] }[];
 };
+
+export type SortedTitle = { key: string; title: string; url: string; folder: string | null; doc_type: string | null; keep: boolean;
+  search_only: boolean; note: string | null; triage_by: string; sorted: string; document_id: number | null };
+
+/** Titles the API sorted that are worth a second look (worker ai/sort_titles.py `needs_look`), newest first. */
+export async function getSortedToCheck(limit = 200): Promise<SortedTitle[]> {
+  return q<SortedTitle>(
+    `SELECT source || ':' || item_id AS key, title, url, coalesce(collection, folder_path) AS folder, doc_type, coalesce(keep, false) AS keep,
+            search_only, triage_note AS note, triage_by, triaged_at::text AS sorted, document_id::int
+       FROM doc_catalog WHERE town_slug=$1 AND sort_review AND status='live' ORDER BY triaged_at DESC, item_id DESC LIMIT ${Number(limit)}`, [TOWN]);
+}
 
 /** Where the documents source is: listing cursor, sorting and reading counts, and any run in progress. */
 export async function getCatalogProgress(): Promise<CatalogProgress> {
@@ -105,6 +116,7 @@ export async function getCatalogProgress(): Promise<CatalogProgress> {
               count(*) FILTER (WHERE status='live' AND keep AND NOT search_only)::int AS keep,
               count(*) FILTER (WHERE status='live' AND high_value)::int AS high,
               count(*) FILTER (WHERE status='live' AND doc_type IS NULL)::int AS untriaged,
+              count(*) FILTER (WHERE status='live' AND sort_review)::int AS to_check,
               count(*) FILTER (WHERE fetch_status='read')::int AS read, count(*) FILTER (WHERE fetch_status='linked')::int AS linked,
               count(*) FILTER (WHERE fetch_status='skipped')::int AS skipped, count(*) FILTER (WHERE fetch_status='error')::int AS errors,
               count(*) FILTER (WHERE fetch_status='queued')::int AS queued,

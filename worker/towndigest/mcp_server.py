@@ -605,10 +605,10 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
     # ---------------- admin: server-mode runs ----------------
 
     @admin_tool(WRITE)
-    def start_enrichment(steps: list[Literal["summaries", "headlines", "previews", "match", "judge", "rank", "school-five"]] | None = None,
+    def start_enrichment(steps: list[Literal["sort-titles", "download", "summaries", "headlines", "previews", "match", "judge", "rank", "school-five"]] | None = None,
                          topic_ids: list[str] | None = None) -> dict:
         """Start a server-mode enrichment run with the API key in .env (ask the user first: it costs API money).
-        Default steps: summaries, previews, match, rank, school-five (the nightly ones); add 'judge' to judge waiting matches with the API.
+        Default steps: summaries, previews, match, rank, school-five (the nightly ones); add 'judge' to judge waiting matches with the API, 'sort-titles' to sort document titles no rule could place, 'download' to fetch the kept files.
         It runs in this server's process, so keep the session open until get_run says it finished."""
         from .enrich import NIGHTLY, EnrichRunning, running, start_in_background
         with conn() as c:

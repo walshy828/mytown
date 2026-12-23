@@ -160,7 +160,7 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
                 if not 0 < size <= 100_000:
                     return self._json(400, {"error": "send a JSON body"})
                 return (self._schedules if u.path == "/schedules" else self._youtube)(u, self.rfile.read(size))
-            if u.path not in ("/run", "/run/stop", "/ai", "/upload", "/catalog", "/catalog/stop", "/topics", "/enrich",
+            if u.path not in ("/run", "/run/stop", "/ai", "/upload", "/catalog", "/catalog/stop", "/catalog/sorted", "/topics", "/enrich",
                               "/transcribe/import"):
                 return self._json(404, {"error": "not found"})
             token = self.headers.get("x-api-token", "")
@@ -182,6 +182,8 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
                 return self._upload(town, q)
             if u.path == "/catalog":
                 return self._catalog(town, q)
+            if u.path == "/catalog/sorted":
+                return self._catalog_sorted(town)
             if u.path == "/catalog/stop":
                 return self._catalog_stop(town)
             if u.path == "/run/stop":
@@ -273,9 +275,28 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
             self._json(202, {"saved": True, "started": True, "file": f"{name}.{ext}"})
 
         def _catalog_source(self, town):
-            return next((s for s in town.sources if s.type == "civicplus_documents" and s.enabled), None)
+            from . import catalog
+            return catalog.source_of(town)
+
+        def _catalog_sorted(self, town):
+            """An editor's answers on titles the API sorted: {"key", "choice"} or {"accept": [keys]}."""
+            from . import catalog, db
+
+            size = int(self.headers.get("content-length") or 0)
+            if not 0 < size <= 200_000:
+                return self._json(400, {"error": "send a JSON body"})
+            try:
+                body = json.loads(self.rfile.read(size))
+                with db.connect(settings.database_url) as conn:
+                    if isinstance(body.get("accept"), list):
+                        return self._json(200, catalog.accept_sorting(conn, town.slug, [str(k) for k in body["accept"]]))
+                    return self._json(200, catalog.review(conn, town.slug, str(body.get("key", "")), str(body.get("choice", ""))))
+            except (ValueError, AttributeError) as e:
+                return self._json(400, {"error": str(e)})
 
         def _catalog(self, town, q):
+            from . import catalog
+
             src = self._catalog_source(town)
             if src is None:
                 return self._json(400, {"error": "this town has no enabled document catalog source"})
@@ -290,11 +311,7 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
             lock = _locks.get(key)
             if lock and lock.locked():
                 return self._json(409, {"error": "a catalog run is already in progress"})
-            run_cfg = town.model_copy(deep=True)
-            s = next(x for x in run_cfg.sources if x.id == src.id)
-            s.__pydantic_extra__.update({"backfill_per_run": listing, "fetch_per_run": reading})
-            if listing == 0 and not new_only:   # reading only: skip the scan for new IDs and the archive lists too
-                s.__pydantic_extra__.update({"new_gap": 0, "recheck_per_run": 0, "archive": False})
+            run_cfg = catalog.run_config(town, src.id, listing=listing, reading=reading, new_only=new_only)
 
             def go():
                 try:
@@ -509,7 +526,8 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
             try:
                 with db.connect(settings.database_url) as conn:
                     if u.path == "/transcribe/outputs":
-                        return self._json(200, {"outputs": tr.list_outputs(conn, town.slug, settings.data_dir)})
+                        return self._json(200, {"outputs": tr.list_outputs(conn, town.slug, settings.data_dir),
+                                                "orphans": tr.orphans(conn, town.slug, settings.data_dir)})
                     return self._json(200, tr.review(conn, town.slug, settings.data_dir, q.get("file", "")))
             except ValueError as e:
                 return self._json(400, {"error": str(e)})

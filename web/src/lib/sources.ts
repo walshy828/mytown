@@ -44,6 +44,8 @@ export const KINDS: { key: RunKind; label: string; note: string }[] = [
 /** The steps of an enrichment run (worker/towndigest/enrich.py), shown where a collection run shows sources. */
 /** Every enrichment step the worker knows (worker/towndigest/enrich.py STEPS), in the order it runs them. Keep in step. */
 export const ENRICH_STEPS: { id: string; label: string; note: string; nightly: boolean; ai: boolean }[] = [
+  { id: "sort-titles", label: "Sort titles", note: "Sort new document titles the rules can't place: read, search only or leave out. The ones worth a second look wait on the Document catalog page", nightly: false, ai: true },
+  { id: "download", label: "Download kept files", note: "Fetch the kept files that wait (up to 25), as a catalog run of its own; the OCR service then reads them (no AI)", nightly: false, ai: false },
   { id: "roles", label: "Speaker roles", note: "Work out each speaker's role in enhanced transcripts from rosters and minutes (no AI; runs first because summaries read it)", nightly: true, ai: false },
   { id: "summaries", label: "Meeting summaries", note: "Summarize meetings whose agenda, minutes or transcript changed", nightly: true, ai: true },
   { id: "headlines", label: "Meeting headlines", note: "Write a short newspaper headline for summarized meetings that have none, from the stored summary", nightly: true, ai: true },

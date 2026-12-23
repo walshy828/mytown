@@ -1,9 +1,11 @@
 """End-to-end collect against a real Postgres (docker compose `db`) with a fake HTTP client.
 
-Skipped when Postgres isn't reachable. Uses a throwaway database `towndigest_test`.
+Skipped when Postgres isn't reachable. Uses a throwaway database `towndigest_test`
+(TEST_DB_NAME=towndigest_test_2 etc. to run several groups of tests at once).
 """
 from __future__ import annotations
 
+import os
 import shutil
 from datetime import date
 from pathlib import Path
@@ -48,13 +50,15 @@ def _doc(text: str) -> tuple[str, bytes]:
 def settings(tmp_path):
     base = Settings.from_env()
     admin_url = base.database_url
+    name = os.environ.get("TEST_DB_NAME") or "towndigest_test"
+    assert name.startswith("towndigest_test")       # it is dropped first
     try:
         with psycopg.connect(admin_url, autocommit=True, connect_timeout=3) as c:
-            c.execute("DROP DATABASE IF EXISTS towndigest_test WITH (FORCE)")
-            c.execute("CREATE DATABASE towndigest_test")
+            c.execute(f"DROP DATABASE IF EXISTS {name} WITH (FORCE)")
+            c.execute(f"CREATE DATABASE {name}")
     except psycopg.OperationalError:
         pytest.skip("Postgres not reachable (run `docker compose up -d db`)")
-    test_url = admin_url.rsplit("/", 1)[0] + "/towndigest_test"
+    test_url = admin_url.rsplit("/", 1)[0] + f"/{name}"
     s = base.model_copy(update={"database_url": test_url, "data_dir": tmp_path / "data"})
     with db.connect(test_url) as conn:
         db.migrate(conn, s.migrations_dir)

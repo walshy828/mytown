@@ -112,7 +112,12 @@ def _load_dotenv(path: Path) -> None:
         if not line or line.startswith("#") or "=" not in line:
             continue
         k, v = line.split("=", 1)
-        os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+        v = v.strip()
+        if v[:1] in ('"', "'"):
+            v = v.strip(v[0]) if v.endswith(v[0]) else v[1:].split(v[0], 1)[0]
+        else:   # a comment after the value, as Docker Compose reads the same file
+            v = "" if v.startswith("#") else v.split(" #", 1)[0].rstrip()
+        os.environ.setdefault(k.strip(), v)
 
 
 def load_town(path: Path) -> Town:

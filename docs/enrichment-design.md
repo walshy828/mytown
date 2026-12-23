@@ -382,6 +382,7 @@ the chat uses, so keep that to single topics).
   agent files, 12 batches of 25 passages per run; opt-in), `rank`. One enrichment run at a time across processes.
 - Nightly: after the daily collection the scheduler runs `ENRICH_NIGHTLY_STEPS` (default `summaries,match,rank`)
   instead of calling the summaries step directly. Set it to empty to turn enrichment off.
+  Since 2026-12-23 this is only the default: Admin → Schedule holds any number of enrichment schedules, each with its own steps.
 - Started by hand: admin Topics tab ("Run enrichment", judge unticked by default), `POST /enrich`,
   `towndigest enrich run --steps ...`, MCP `start_enrichment` (runs in the MCP process: keep the session open) with
   `get_run`, `list_runs`, `stop_run`.

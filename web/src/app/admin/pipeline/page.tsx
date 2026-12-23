@@ -20,7 +20,7 @@ export default function PipelinePage() {
 
 const WHO: Record<Stage["who"], { label: string; icon: "Server" | "Clock" | "Play" | "Sparkles" }> = {
   auto: { label: "Runs on its own", icon: "Server" },
-  nightly: { label: "Nightly run", icon: "Clock" },
+  nightly: { label: "On a schedule", icon: "Clock" },
   app: { label: "Button in the app", icon: "Play" },
   claude: { label: "Claude Code", icon: "Sparkles" },
 };
@@ -46,7 +46,7 @@ async function Pipeline() {
         <Box title="Last enrichment" href="/admin/runs">
           <p className="text-sm">{run(p.lastEnrich)}</p>
           {p.laterEnrich && <p className="mt-1 text-xs text-stone-500">Since then, a short run {fmtAgo(p.laterEnrich.started_at)}: {p.laterEnrich.sources.join(", ")}</p>}
-          <p className="mt-1 text-xs text-stone-500">Nightly list: {p.scheduleSteps.join(", ")}</p>
+          <p className="mt-1 text-xs text-stone-500">Scheduled steps: {p.scheduleSteps.join(", ")}</p>
         </Box>
         <Box title="Weekly digest" href="/admin/schedule">
           <p className="text-sm">{p.digest.enabled ? "On" : "Off"} · last {fmtAgo(p.digest.last)}</p>
@@ -57,8 +57,8 @@ async function Pipeline() {
       {p.missingSteps.length > 0 && (
         <div className="rounded-lg border border-stone-200 bg-white p-4 text-sm">
           <StatusPill kind="attention">Steps missing</StatusPill>{" "}
-          <strong className="font-medium">Your saved nightly list leaves out: {p.missingSteps.join(", ")}.</strong>{" "}
-          A saved list replaces the built-in one, so these never run on their own.{" "}
+          <strong className="font-medium">No schedule runs these usual steps: {p.missingSteps.join(", ")}.</strong>{" "}
+          They don&rsquo;t run on their own until one does.{" "}
           <Link href="/admin/schedule" className="text-[var(--brand)] hover:underline">Tick them on the Schedule page →</Link>
         </div>
       )}

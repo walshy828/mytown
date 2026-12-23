@@ -90,14 +90,14 @@ ROUTINE = re.compile(r"\b(payroll|warrants? as listed|monthly (general fund )?(e
 
 
 def decision_items(conn, town_slug: str, topic_id: str, cap: int = ITEM_CAP) -> list[dict]:
-    """The topic's meeting items that carry a decision (voted, scheduled, discussed), newest first."""
+    """The topic's meeting items that carry a decision (voted, scheduled, discussed, or deferred: a continued hearing), newest first."""
     rows = conn.execute(
         """SELECT s.meeting_id, to_char(m.meeting_date,'YYYY-MM-DD') AS date, b.name AS board, it AS item, (x.n - 1)::int AS idx
              FROM meeting_summaries s JOIN meetings m ON m.id=s.meeting_id JOIN boards b ON b.id=m.board_id
              CROSS JOIN LATERAL jsonb_array_elements(s.summary->'items') WITH ORDINALITY AS x(it, n)
             WHERE s.town_slug=%s AND it->'editor_removed' IS NULL
               AND (it->>'topic_id'=%s OR it->>'topic_id' IN (SELECT alias_id FROM topic_aliases WHERE town_slug=%s AND topic_id=%s))
-              AND it->'decision'->>'status' IN ('voted', 'scheduled', 'discussed')
+              AND it->'decision'->>'status' IN ('voted', 'scheduled', 'discussed', 'deferred')
             ORDER BY m.meeting_date DESC, x.n LIMIT %s""", (town_slug, topic_id, town_slug, topic_id, cap)).fetchall()
     out = []
     for r in rows:

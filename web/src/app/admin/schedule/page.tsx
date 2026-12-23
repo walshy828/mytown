@@ -2,35 +2,43 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Loading } from "@/components/ui";
 import { Icon, IconHeading, StatusPill } from "@/components/visual";
-import { getLastScheduled, getScheduleStatus, JOBS, localInput, stepLabel } from "@/lib/schedules";
-import { fmtWhen } from "@/lib/sources";
+import { getSources } from "@/lib/admin";
+import { KINDS, runs, type Schedule as Sched, when } from "@/lib/schedule-shape";
+import { getLastScheduled, getScheduleStatus, localInput, stepLabel } from "@/lib/schedules";
+import { ENRICH_STEPS, fmtWhen } from "@/lib/sources";
 import { AdminHeader } from "../admin-header";
-import { ClearNextAt, JobForm, PauseButton, RunsOnForm } from "./schedule-forms";
+import { AddSchedule, type FormOptions, PauseButton, RunsOnForm, ScheduleButtons, ScheduleForm } from "./schedule-forms";
 
 export const metadata = { title: "Schedule" };
 
 export default function SchedulePage() {
   return (
     <>
-      <AdminHeader title="Schedule" intro="When the daily collection, enrichment and the weekly digest run, and which copy of the site runs them." />
+      <AdminHeader title="Schedule" intro="What runs on its own and when: collections, enrichment steps and the digest, each as many times as you like. Runs never overlap; one that comes due during another waits its turn." />
       <Suspense fallback={<Loading />}><Schedule /></Suspense>
     </>
   );
 }
 
 async function Schedule() {
-  const [st, last] = await Promise.all([getScheduleStatus(), getLastScheduled()]);
+  const [st, last, sourceInfo] = await Promise.all([getScheduleStatus(), getLastScheduled(), getSources()]);
   if (!st) {
     return (
       <p className="max-w-2xl text-sm text-stone-700">
-        The worker isn&rsquo;t answering, so the schedules can&rsquo;t be read or changed. Start it (<code>towndigest serve</code>,
+        The worker isn&rsquo;t answering (or is an older version than this page), so the schedules can&rsquo;t be read or changed. Start it (<code>towndigest serve</code>,
         or the <code>worker</code> service) and reload.
       </p>
     );
   }
   const s = st.settings;
   const minLocal = localInput(new Date().toISOString(), st.timezone);
-  const stepLabels = Object.fromEntries(st.enrich_steps.map((id) => [id, stepLabel(id)]));
+  const sourceLabel = (id: string) => sourceInfo.find((x) => x.id === id)?.label ?? id;
+  const opts: FormOptions = {
+    steps: ENRICH_STEPS.filter((x) => st.enrich_steps.includes(x.id)).map(({ id, label, note, ai }) => ({ id, label, note, ai })),
+    sources: st.sources.map((id) => ({ id, label: sourceLabel(id) })),
+    others: s.schedules.map(({ id, name }) => ({ id, name })), minLocal, tz: st.timezone,
+  };
+  const rows = inOrder(s.schedules, (id) => st.next[id]?.next ?? null);
   const state = !st.scheduler
     ? { kind: "quiet" as const, label: "Scheduler not running", note: "This worker was started with --no-scheduler." }
     : st.active
@@ -41,6 +49,56 @@ async function Schedule() {
 
   return (
     <div className="space-y-10">
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-lg font-semibold">Schedules</h2>
+          <p className="text-sm text-stone-600">{st.timezone} time. Changes apply within 30 seconds, no restart.
+            {!st.active && <> <StatusPill kind="attention">{state.label}</StatusPill></>}</p>
+        </div>
+        {rows.map(({ s: sc, depth }) => {
+          const nx = st.next[sc.id], lr = last[sc.id], kind = KINDS.find((k) => k.key === sc.kind)!;
+          const works = runs(sc, s.schedules);
+          const what = sc.kind === "enrich" ? (sc.steps ?? []).map(stepLabel).join(" → ")
+            : sc.kind === "collect" ? (sc.sources?.length ? sc.sources.map(sourceLabel).join(", ") : "Every source") : kind.note;
+          return (
+            <div key={sc.id} className={`rounded-lg border border-stone-200 bg-white p-4 ${["", "sm:ml-8", "sm:ml-16"][Math.min(depth, 2)]}`}>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 max-w-3xl flex-1 basis-72">
+                  <IconHeading icon={kind.icon} className="font-medium">{sc.name}</IconHeading>
+                  <p className="mt-0.5 text-sm">{when(sc, s.schedules)}</p>
+                  <p className="mt-1 text-xs text-stone-600">{what}</p>
+                </div>
+                <div className="max-w-xs space-y-1.5 text-right text-sm">
+                  <p>
+                    {!sc.enabled ? <StatusPill kind="quiet">Off</StatusPill>
+                      : !works ? <StatusPill kind="attention">Never runs: the one before it is off</StatusPill>
+                      : nx?.next ? <StatusPill kind={st.active ? "active" : "quiet"}>{nx.one_time ? "Once" : "Next"}: {fmtWhen(nx.next)}</StatusPill>
+                      : <StatusPill kind={st.active ? "active" : "quiet"}>On</StatusPill>}
+                  </p>
+                  {lr && (
+                    <p className="text-xs text-stone-500">
+                      Last: <Link href={`/admin/runs/${lr.id}`} className="underline">{fmtWhen(lr.started_at)}</Link> ({lr.status})
+                    </p>
+                  )}
+                  <ScheduleButtons id={sc.id} name={sc.name} enabled={sc.enabled} oneTime={!!nx?.one_time} />
+                </div>
+              </div>
+              <details className="mt-2">
+                <summary className="cursor-pointer text-sm text-[var(--brand)]">Change</summary>
+                <div className="mt-3 border-t border-stone-100 pt-3">
+                  <ScheduleForm key={JSON.stringify(sc)} s={sc} nextAtLocal={localInput(sc.next_at, st.timezone)} opts={opts} />
+                </div>
+              </details>
+            </div>
+          );
+        })}
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">Add a schedule</h2>
+        <AddSchedule opts={opts} collectId={s.schedules.find((x) => x.kind === "collect")?.id ?? null} />
+      </section>
+
       <section className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl">
@@ -69,45 +127,19 @@ async function Schedule() {
         </div>
       </section>
 
-      <section className="space-y-4">
-        <h2 className="text-lg font-semibold">Timed jobs</h2>
-        <p className="max-w-2xl text-sm text-stone-600">Times are {st.timezone} time. Changes apply within 30 seconds, no restart.</p>
-        {JOBS.map((j) => {
-          const js = s.jobs[j.key], nx = st.jobs[j.key], lr = last[j.key];
-          const when = !js.enabled ? "Off"
-            : js.mode === "after_collect" ? "Right after each scheduled collection"
-            : nx.next ? `${nx.one_time ? "One-time run" : "Next"}: ${fmtWhen(nx.next)}` : "No next time";
-          return (
-            <div key={j.key} className="rounded-lg border border-stone-200 bg-white p-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <IconHeading icon={j.icon} className="font-medium">{j.label}</IconHeading>
-                  <p className="text-sm text-stone-600">{j.note}</p>
-                </div>
-                <div className="text-right text-sm">
-                  <p>
-                    <StatusPill kind={!js.enabled ? "quiet" : st.active ? "active" : "quiet"}>{when}</StatusPill>
-                  </p>
-                  {js.enabled && !st.active && js.mode !== "after_collect" && <p className="mt-1 text-xs text-stone-500">Due then, but not run on this instance.</p>}
-                  {nx.one_time && <p className="mt-1"><ClearNextAt job={j.key} /></p>}
-                  {lr && (
-                    <p className="mt-1 text-xs text-stone-500">
-                      Last scheduled run: <Link href={`/admin/runs/${lr.id}`} className="underline">{fmtWhen(lr.started_at)}</Link> ({lr.status})
-                    </p>
-                  )}
-                </div>
-              </div>
-              <details className="mt-3">
-                <summary className="cursor-pointer text-sm text-[var(--brand)]">Change</summary>
-                <div className="mt-3">
-                  <JobForm job={j.key} settings={js} nextAtLocal={localInput(js.next_at, st.timezone)} minLocal={minLocal}
-                    steps={st.enrich_steps} stepLabels={stepLabels} tz={st.timezone} />
-                </div>
-              </details>
-            </div>
-          );
-        })}
-      </section>
     </div>
   );
+}
+
+/** By next run, each followed by the ones that run right after it (indented); the ones that are off come last. */
+function inOrder(all: Sched[], next: (id: string) => string | null): { s: Sched; depth: number }[] {
+  const out: { s: Sched; depth: number }[] = [];
+  const add = (s: Sched, depth: number) => {
+    out.push({ s, depth });
+    for (const f of all) if (f.mode === "after" && f.after === s.id && !out.some((o) => o.s.id === f.id)) add(f, depth + 1);
+  };
+  const key = (s: Sched) => { const t = next(s.id); return t ? new Date(t).getTime() : Infinity; };
+  for (const s of all.filter((x) => x.mode !== "after").sort((a, b) => key(a) - key(b))) add(s, 0);
+  for (const s of all) if (!out.some((o) => o.s.id === s.id)) add(s, 0);
+  return out;
 }

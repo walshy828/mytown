@@ -24,7 +24,16 @@ instead of doing it on the main model or spawning subagents that inherit it:
 
 ## Document catalog triage (Phase 1)
 
-Titles that the rules in `worker/towndigest/catalog.py` can't sort wait in `doc_catalog` with no `doc_type`. To sort them here:
+Titles that the rules in `worker/towndigest/catalog.py` can't sort wait in `doc_catalog` with no `doc_type`. Two ways to sort them, with the same instructions:
+
+**By API** (`ai/sort_titles.py`, the lite provider): enrich step `sort-titles`, then `download` (fetches what is kept, up to `fetch_per_run`).
+Neither is in the default steps: a schedule runs them (Admin → Schedule, "Sort and download"), or Admin → Document catalog → Sort titles, or
+`towndigest catalog --town X --sort`. Titles where a mistake costs something (it wants the AI to read them, a weighty type left out, unsure) get
+`sort_review` (migration 0064) and are listed on the catalog page for Right / Read / Search only / Leave out; the answer takes effect either way.
+`catalog --sort-test N` compares the API with hand-sorted titles and stores nothing (2026-12-23, Flash Lite: 63% the same as Dan, 86% as Haiku;
+where it differs from Dan it mostly keeps too much).
+
+**In Claude Code with Haiku** (better for a big batch):
 
 1. `towndigest catalog --town southborough-ma --export <dir>` writes `triage-in-NNN.json` batches (200 titles each,
    with the instructions and output format inside).
@@ -356,6 +365,9 @@ output in `DATA_DIR/enhanced-transcripts/<video_id>.json` (words, voice fingerpr
 database. "Delete working files" / "Clean up all" (`transcribe_cleanup`, `transcript_review.cleanup`) removes the run's
 `transcribe-out/-job`, `names`, `compare`, `review`, `speakers-in/-out` files and `work/<video_id>/` (audio, 16 kHz PCM, word
 chunks; the 21 GB), only after `check_imported` proves the stored copy is the same run. Unimported runs are never touched.
+"Clean up all" also takes `work/<video_id>/` folders whose `transcribe-out` file is gone (`transcript_review.orphans`: imported, same
+run stored, no job file beside it, nothing newer than the stored copy). The page shows the two Mac commands (list, then transcribe)
+with the worker's address from `MYTOWN_SERVER` (default `http://localhost:8077`).
 Voices: import and meeting-page corrections enroll every named speaker with 60 s+ of talk (`speaker_voices.enroll`); opening a
 review and importing re-match unnamed voices against the library as it is now (the Mac only has the library from when it pulled
 the job), filling strong matches into the names file.
@@ -586,10 +598,11 @@ else" and members over time (annual-report names by year + roster) are live/rule
   admin work as a `Task` there, a new page to `ADMIN_NAV`, and use `AdminHeader` + `FilterList` (search, filters, paging) on it.
   Runs start on `/admin/run` (run now, custom runs, enrichment steps); `/admin/collection` lists the sources and files too large to
   download. Design: [docs/admin-design.md](docs/admin-design.md).
-- Timed jobs (Admin → Schedule, `/admin/schedule`; `worker/towndigest/schedules.py`, `web/src/lib/schedules.ts`): the daily
-  collection, enrichment (right after each scheduled collection by default, or its own time; steps chosen there) and
-  the weekly digest. Each: on/off, a time and days or a cron, and a one-time "next run at" that replaces the regular
-  times until it. Stored as `app_settings` key `schedules` (defaults: the town yaml `schedule:` and `ENRICH_NIGHTLY_STEPS`
+- Timed jobs (Admin → Schedule, `/admin/schedule`; `worker/towndigest/schedules.py`, `web/src/lib/schedules.ts`): a list of named
+  schedules, as many as wanted, each a collection (all or chosen sources), an enrichment (chosen steps) or a digest. Each: on/off, a time and
+  days, a cron, or right after another schedule, and a one-time "next run at" that replaces the regular times until it. Runs never overlap: one
+  that comes due during another waits its turn (`scheduler.py`; the line is in memory), schedules that follow the same one run in list order,
+  and nothing follows a failed collection. The old three-job shape is converted on read (`from_jobs`; web twin `lib/schedule-shape.ts`). Stored as `app_settings` key `schedules` (defaults: the town yaml `schedule:` and `ENRICH_NIGHTLY_STEPS`
   until saved); the scheduler rereads it every 30 s. Saves go through the worker (`GET/POST /schedules`), which checks them.
   CLI: `towndigest schedule --town X [--runs-on NAME|'*'] [--pause|--resume]`.
 - System of record: each worker has a name (`INSTANCE_NAME`, else the host name); `runs_on` = `*` (every instance) or one

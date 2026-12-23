@@ -2,6 +2,7 @@ import "server-only";
 import { q, TOWN } from "./db";
 import { getCatalogProgress, getOcrQueue } from "./catalog";
 import { getAiBudget, sumBucket, TIERS } from "./ai-budget";
+import { readSchedules, type SavedSchedules, scheduledSteps, runs } from "./schedule-shape";
 import { fmtAgo } from "./sources";
 import { getFlagged, getOutputs } from "./transcripts-admin";
 
@@ -61,6 +62,7 @@ export async function getPipeline(): Promise<Pipeline> {
   const [cat, ocr, lastCollect, lastEnrich, laterEnrich, stepRuns, sched, digest, ingest, ai, flagged, outputs] = await Promise.all([
     getCatalogProgress(), getOcrQueue(),
     q<RunRow>(`SELECT ${RUN_COLS} FROM runs WHERE town_slug=$1 AND trigger IN ('schedule','manual') AND status <> 'running'
+                  AND sources <> ARRAY['documents']
                   AND coalesce(options->>'kind','') <> 'enrich' ORDER BY id DESC LIMIT 1`, [TOWN]),
     q<RunRow>(`SELECT ${RUN_COLS} FROM runs WHERE town_slug=$1 AND options->>'kind'='enrich' AND status <> 'running'
                   AND 'rank' = ANY(sources) ORDER BY id DESC LIMIT 1`, [TOWN]),
@@ -69,7 +71,7 @@ export async function getPipeline(): Promise<Pipeline> {
     q<{ step: string; at: string; counts: Record<string, number> | null }>(
       `SELECT DISTINCT ON (x.step) x.step, r.started_at::text AS at, r.counts FROM runs r, unnest(r.sources) AS x(step)
         WHERE r.town_slug=$1 AND r.options->>'kind'='enrich' AND r.status <> 'running' ORDER BY x.step, r.id DESC`, [TOWN]),
-    q<{ value: { jobs?: Record<string, { enabled?: boolean; steps?: string[] }> } }>(
+    q<{ value: SavedSchedules }>(
       `SELECT value FROM app_settings WHERE town_slug=$1 AND key='schedules'`, [TOWN]),
     q<{ last: string | null }>(`SELECT max(created_at)::text AS last FROM digests WHERE town_slug=$1`, [TOWN]),
     q<{ last: string | null; h24: number; d7: number }>(
@@ -101,15 +103,15 @@ export async function getPipeline(): Promise<Pipeline> {
     one(`SELECT count(*) AS n FROM links WHERE town_slug=$1`),
   ]);
 
-  const jobs = sched[0]?.value?.jobs ?? {};
-  const scheduleSteps = jobs.enrich?.steps ?? NIGHTLY_DEFAULT;
+  const schedules = readSchedules(sched[0]?.value);
+  const scheduleSteps = schedules ? scheduledSteps(schedules) : NIGHTLY_DEFAULT;
   const missingSteps = NIGHTLY_DEFAULT.filter((s) => !scheduleSteps.includes(s));
-  const on = (s: string) => scheduleSteps.includes(s) && jobs.enrich?.enabled !== false;
+  const on = (s: string) => scheduleSteps.includes(s);
   const ran = (s: string) => stepRuns.find((r) => r.step === s);
   const last = (s: string) => ran(s)?.at ?? null;
   const off = (...steps: string[]) => {
     const m = steps.filter((s) => !on(s));
-    return m.length ? `Not in your nightly list: ${m.join(", ")}` : undefined;
+    return m.length ? `Not in any schedule: ${m.join(", ")}` : undefined;
   };
 
   // queues only the worker can work out: from the last token count (null until it has run with them)
@@ -125,9 +127,12 @@ export async function getPipeline(): Promise<Pipeline> {
     { id: "list", label: "List titles", needs: [], note: "The start.", done: `${cat.listed.toLocaleString()} files listed, ${cat.gone.toLocaleString()} gone`, last: cat.last_listed,
       waiting: cat.floor != null && cat.next_id != null ? Math.max(0, cat.next_id - cat.floor) : null, waitingNote: "older IDs not yet listed",
       who: "nightly", how: "The daily collection checks for new files. Older IDs: Document catalog → List.", href: "/admin/documents" },
-    { id: "sort", label: "Sort titles", needs: ["list"], note: "Only listed titles can be sorted.", done: `${(cat.listed - cat.untriaged).toLocaleString()} sorted, ${cat.keep.toLocaleString()} worth reading`, last: null,
-      waiting: cat.untriaged, who: "claude", how: "Rules sort the obvious ones. The rest go to a Haiku triage agent.",
-      prompt: "Sort the untriaged document catalog titles with town-triage (Haiku), spot-check, then import.", href: "/documents?type=untriaged" },
+    { id: "sort", label: "Sort titles", needs: ["list"], note: "Only listed titles can be sorted.", done: `${(cat.listed - cat.untriaged).toLocaleString()} sorted, ${cat.keep.toLocaleString()} worth reading`, last: last("sort-titles"),
+      waiting: cat.untriaged, who: on("sort-titles") ? "nightly" : "app",
+      how: on("sort-titles") ? "Rules sort the obvious ones; the scheduled Sort titles step (API) does the rest. Or hand a big batch to Claude Code."
+        : "Rules sort the obvious ones. For the rest: Document catalog → Sort now (API), a schedule with the Sort titles step, or Claude Code.",
+      problem: cat.to_check ? `${cat.to_check} to check` : undefined,
+      prompt: "Sort the untriaged document catalog titles with town-triage (Haiku), spot-check, then import.", href: "/admin/documents#sorting" },
     { id: "download", label: "Download", needs: ["sort"], note: "Only titles worth reading are downloaded.", done: `${(cat.read + cat.linked + cat.queued).toLocaleString()} downloaded`, last: cat.last_read,
       waiting: cat.to_read, who: "nightly", how: "Nightly collection, or Document catalog → download N files.", href: "/admin/documents",
       problem: cat.errors ? `${cat.errors} download errors` : undefined },
@@ -202,7 +207,7 @@ export async function getPipeline(): Promise<Pipeline> {
   return {
     stages, ingested: ingest[0] ?? { last: null, h24: 0, d7: 0 }, lastCollect: lastCollect[0] ?? null, lastEnrich: full,
     laterEnrich: later, otherRuns: other ?? { n: 0, bad: 0 },
-    scheduleSteps, missingSteps, digest: { enabled: !!jobs.digest?.enabled, last: digest[0]?.last ?? null },
-    schedule: { collect: jobs.collect?.enabled !== false, enrich: jobs.enrich?.enabled !== false },
+    scheduleSteps, missingSteps, digest: { enabled: !!schedules?.some((s) => s.kind === "digest" && runs(s, schedules)), last: digest[0]?.last ?? null },
+    schedule: { collect: !schedules || schedules.some((s) => s.kind === "collect" && runs(s, schedules)), enrich: scheduleSteps.length > 0 },
   };
 }

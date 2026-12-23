@@ -10,6 +10,7 @@ import { getDatabankStatus } from "./data";
 import { q, TOWN } from "./db";
 import { getBehind } from "./freshness";
 import { NIGHTLY_DEFAULT } from "./pipeline";
+import { readSchedules, runs, type SavedSchedules, scheduledSteps } from "./schedule-shape";
 import { explain, fmtWhen } from "./sources";
 import { getFlagged, getOutputs } from "./transcripts-admin";
 import type { StatusKind } from "./visual";
@@ -36,7 +37,7 @@ const many = (n: number, one: string, more = `${one}s`) => `${n.toLocaleString()
 export const getYourTasks = cache(async (): Promise<Task[]> => {
   if (!(await getEditor())) return [];
   const sources = await getSources();
-  const [[daily], next, [queue], outputs, corrections, [areas], ocr, databank, [sched]] = await Promise.all([
+  const [[daily], next, [queue], outputs, corrections, [areas], ocr, databank, [sched], [toCheck]] = await Promise.all([
     getRunHistory(sources, { kind: "daily", limit: 2 }).then((r) => r.filter((x) => x.status !== "running")),
     getNextRun(),
     q<{ n: number; first: number | null }>(
@@ -49,10 +50,8 @@ export const getYourTasks = cache(async (): Promise<Task[]> => {
     getOutputs(), getCorrectionsToReview(),
     q<{ n: number }>(`SELECT count(*)::int AS n FROM topics WHERE town_slug=$1 AND NOT hidden AND (area_id IS NULL OR grouping_by='proposed')`, [TOWN]),
     getOcrQueue(), getDatabankStatus(),
-    q<{ off: boolean | null; paused: boolean | null; steps: string[] | null }>(
-      `SELECT (value->'jobs'->'collect'->>'enabled')::boolean IS FALSE AS off, (value->>'paused')::boolean AS paused,
-              CASE WHEN (value->'jobs'->'enrich'->>'enabled')::boolean IS NOT FALSE THEN value->'jobs'->'enrich'->'steps' END AS steps
-         FROM app_settings WHERE town_slug=$1 AND key='schedules'`, [TOWN]),
+    q<{ value: SavedSchedules }>(`SELECT value FROM app_settings WHERE town_slug=$1 AND key='schedules'`, [TOWN]),
+    q<{ n: number }>(`SELECT count(*)::int AS n FROM doc_catalog WHERE town_slug=$1 AND sort_review AND status='live'`, [TOWN]),
   ]);
   const out: Task[] = [];
   const add = (t: Omit<Task, "who">) => out.push({ who: "you", ...t });
@@ -84,12 +83,15 @@ export const getYourTasks = cache(async (): Promise<Task[]> => {
   const stale = DATABANK_REPORTS.filter((r) => (databank.get(r.file)?.last_year ?? 0) < fy - 1).length;
   if (stale) add({ id: "databank", page: "budget", tone: "open", n: stale, title: `${many(stale, "state report")} to download and upload`,
     why: "The state's Databank only lets a person download them. Each has its link and an upload button.", href: "/admin/budget", cta: "Upload reports" });
-  if (sched?.paused || sched?.off) add({ id: "paused", page: "schedule", tone: "open", n: 1,
-    title: sched.paused ? "The timed jobs are paused" : "The daily collection is turned off",
+  if (toCheck?.n) add({ id: "sorted", page: "documents", tone: "open", n: toCheck.n, title: `${many(toCheck.n, "sorted title")} to check`,
+    why: "The API sorted them and they are already in use. A quick look catches a file it should have kept, or shouldn't have.", href: "/admin/documents#sorting", cta: "Check them" });
+  const list = readSchedules(sched?.value), collects = !list || list.some((x) => x.kind === "collect" && runs(x, list));
+  if (sched?.value.paused || !collects) add({ id: "paused", page: "schedule", tone: "open", n: 1,
+    title: sched?.value.paused ? "Every schedule is paused" : "No collection is scheduled",
     why: "New agendas, minutes and videos only come in when you start a run.", href: "/admin/schedule", cta: "Open the schedule" });
-  const steps = sched?.steps, missing = steps ? NIGHTLY_DEFAULT.filter((x) => !steps.includes(x)) : [];
-  if (missing.length) add({ id: "steps", page: "schedule", tone: "open", n: missing.length, title: `${many(missing.length, "nightly step")} not in your schedule`,
-    why: `Your saved list leaves out ${missing.join(", ")}, so they never run on their own.`, href: "/admin/schedule", cta: "Tick them" });
+  const steps = list && scheduledSteps(list), missing = steps ? NIGHTLY_DEFAULT.filter((x) => !steps.includes(x)) : [];
+  if (missing.length) add({ id: "steps", page: "schedule", tone: "open", n: missing.length, title: `${many(missing.length, "usual step")} not in any schedule`,
+    why: `Your schedules leave out ${missing.join(", ")}, so they don't run on their own.`, href: "/admin/schedule", cta: "Tick them" });
   return out;
 });
 
@@ -105,7 +107,7 @@ export async function getOtherTasks(): Promise<Task[]> {
     why: "On a Five topic, or a topic with a decision due within a week.", href: "/admin/pipeline/behind?show=urgent", cta: "See which",
     prompt: "Refresh the town data: rewrite what the freshness list marks as over a week behind. Report the token estimate before starting." });
   if (catalog.untriaged) out.push({ id: "untriaged", page: "documents", who: "handoff", tone: "open", n: catalog.untriaged,
-    title: `${many(catalog.untriaged, "document title")} to sort`, why: "The rules couldn't place them, so a small model sorts them.", href: "/documents?type=untriaged", cta: "See them",
+    title: `${many(catalog.untriaged, "document title")} to sort`, why: "The rules couldn't place them. Sort them with the API on the Document catalog page, or hand them to Claude Code.", href: "/admin/documents#sorting", cta: "Sort them",
     prompt: "Sort the untriaged document catalog titles with town-triage (Haiku), spot-check, then import." });
   if (judge?.n) out.push({ id: "judge", page: "pipeline", who: "handoff", tone: "open", n: judge.n, title: `${many(judge.n, "matched passage")} to judge`,
     why: "Search terms found them; judging decides which become evidence.", href: "/admin/topics?show=judge", cta: "See the topics",

@@ -22,6 +22,7 @@ from . import speaker_roles, speaker_voices
 from .speaker_edits import NAME_MAX, ROLE_MAX, _NAME_OK
 
 _OUT = re.compile(r"^transcribe-out-(\d+)-([\w-]{6,20})\.json$")
+_VIDEO = re.compile(r"^[\w-]{6,20}$")
 TURN_GAP = 2.0            # seconds of another voice (or silence) that ends a turn
 SNIPPET = 220
 _cache: dict[str, tuple[float, dict]] = {}
@@ -147,8 +148,41 @@ def check_imported(conn, town_slug: str, data_dir: Path, path: Path, slim: dict)
     return None
 
 
+def orphans(conn, town_slug: str, data_dir: Path) -> list[dict]:
+    """work/<video_id>/ folders whose transcribe-out file is gone, so no output row leads to them, and that are proven
+    not needed: that video's transcript is imported and the site's stored copy is the same run. A folder with a job file
+    beside it, or with anything newer than the stored copy, may be a run in progress (or an unfinished one) and is left out."""
+    root = _root(data_dir)
+    rows = []
+    for d in sorted(root.rglob("work/*")):
+        if not d.is_dir() or d.is_symlink() or "work" in d.relative_to(root).parts[:-2] or not _VIDEO.match(d.name):
+            continue
+        vid, beside = d.name, d.parent.parent
+        if any(next(beside.glob(f"{k}-*-{vid}.json"), None) for k in ("transcribe-out", "transcribe-job")):
+            continue
+        doc = conn.execute("""SELECT d.meeting_id, d.meta->>'created' AS created, m.meeting_date::text AS date, b.name AS board
+                                FROM documents d LEFT JOIN meetings m ON m.id=d.meeting_id LEFT JOIN boards b ON b.id=m.board_id
+                               WHERE d.town_slug=%s AND d.external_key=%s""", (town_slug, f"whisper:{vid}")).fetchone()
+        stored = root / f"{vid}.json"
+        if not doc or not stored.is_file():
+            continue
+        try:
+            keep = json.loads(stored.read_text())
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not doc["created"] or keep.get("created") != doc["created"] or not keep.get("segments"):
+            continue
+        newest = max((f.stat().st_mtime for f in d.rglob("*") if f.is_file() and not f.name.startswith(".")), default=0)
+        if newest > stored.stat().st_mtime:
+            continue
+        rows.append({"folder": str(d.relative_to(root)), "meeting_id": doc["meeting_id"], "video_id": vid,
+                     "board": doc["board"], "date": doc["date"], "bytes": _size(d)})
+    return rows
+
+
 def cleanup(conn, town_slug: str, data_dir: Path, body: dict) -> dict:
-    """Delete the working files of imported transcripts: one output (`file`) or every imported one (`all`).
+    """Delete the working files of imported transcripts: one output (`file`) or every imported one (`all`, which also
+    takes the folders `orphans` finds).
     Anything not proven imported and stored is left alone and reported."""
     root = _root(data_dir).resolve()
     if body.get("all"):
@@ -177,6 +211,14 @@ def cleanup(conn, town_slug: str, data_dir: Path, body: dict) -> dict:
             shutil.rmtree(f) if f.is_dir() else f.unlink()
             removed += 1
         _cache.pop(str(p), None)
+    if body.get("all"):
+        for o in orphans(conn, town_slug, data_dir):
+            d = (root / o["folder"]).resolve()
+            if root not in d.parents:
+                continue
+            shutil.rmtree(d)
+            freed += o["bytes"]
+            removed += 1
     return {"removed": removed, "freed_bytes": freed, "kept": kept}
 
 

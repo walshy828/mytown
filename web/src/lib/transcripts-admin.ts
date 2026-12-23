@@ -9,6 +9,8 @@ export type OutputRow = {
   duration_s?: number | null; speakers?: number; named?: number; unnamed_s?: number; state?: "new" | "imported" | "newer";
   modified?: number; cleanable_bytes?: number;
 };
+/** A Mac run's working folder whose output file is gone, for a transcript that is safely imported. */
+export type OrphanRow = { folder: string; meeting_id: number | null; video_id: string; board: string | null; date: string | null; bytes: number };
 export type ReviewSpeaker = {
   id: string; seconds: number; turns: number; first_s: number; name: string | null; role: string | null;
   role_kind: string | null; voice_filled?: boolean;
@@ -42,7 +44,7 @@ async function worker<T>(path: string, params: Record<string, string>, timeout =
 }
 
 /** Read by every admin page (the sidebar's counts), so it is asked once per request and never waits long. */
-export const getOutputs = cache(() => worker<{ outputs: OutputRow[] }>("/transcribe/outputs", {}, 15_000));
+export const getOutputs = cache(() => worker<{ outputs: OutputRow[]; orphans?: OrphanRow[] }>("/transcribe/outputs", {}, 15_000));
 export const getReview = (file: string) => worker<Review>("/transcribe/output", { file });
 
 export type FlagRow = {

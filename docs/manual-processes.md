@@ -313,6 +313,9 @@ Delete the export folder once everything you want is imported (see [cleanup](#d-
 
 ### The same flow for other waiting AI work
 
+Title sorting can also run on its own through the API: Admin → Schedule → "Sort and download", or Admin → Document catalog →
+Sort titles, which also lists the answers worth checking. The rest of this section is for sorting them elsewhere.
+
 The title-triage hand-off (document catalog) has no chat-format export, but it is just two JSON files per batch, so it
 works in a web chat too:
 

@@ -143,3 +143,27 @@ export async function stopCatalog(_prev: RunState): Promise<RunState> {
     return UNREACHABLE;
   }
 }
+
+/** Sort the waiting titles with the API now, and with `download` also fetch what is kept (enrichment steps). */
+export async function sortTitles(_prev: RunState, form: FormData): Promise<RunState> {
+  if (!(await actionEditor())) return { ok: false, message: SIGNED_OUT };
+  const steps = form.get("download") ? "sort-titles,download" : "sort-titles";
+  return post("/enrich", new URLSearchParams({ town: TOWN, steps }), "Sorting. A few dozen titles take about 15 seconds; reload to see them.");
+}
+
+/** An editor's answer on titles the API sorted: `choice` for one (read | search | out), or accept the listed ones as they are. */
+export async function checkSorted(_prev: RunState, form: FormData): Promise<RunState> {
+  if (!(await actionEditor())) return { ok: false, message: SIGNED_OUT };
+  const choice = String(form.get("choice") ?? ""), keys = form.getAll("key").map(String);
+  const body = choice === "accept" ? { accept: keys } : { key: keys[0], choice };
+  try {
+    const res = await fetch(`${WORKER()}/catalog/sorted?${new URLSearchParams({ town: TOWN })}`, {
+      method: "POST", cache: "no-store", headers: { ...HEADERS(), "content-type": "application/json" }, body: JSON.stringify(body) });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, message: out.error ?? `Worker returned HTTP ${res.status}` };
+    refresh();
+    return { ok: true, message: "Saved." };
+  } catch {
+    return UNREACHABLE;
+  }
+}

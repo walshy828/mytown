@@ -67,6 +67,7 @@ import logging
 import os
 import sys
 import threading
+from datetime import date
 
 from . import db
 from .config import Settings, load_towns
@@ -97,6 +98,9 @@ def main(argv: list[str] | None = None) -> int:
     cat.add_argument("--import", dest="imports", nargs="+", metavar="FILE", help="triage-out JSON files to import")
     cat.add_argument("--by", default="model:claude-haiku", help="triage_by label for imported rows")
     cat.add_argument("--retriage", action="store_true", help="re-run the title rules on rule-sorted and unsorted rows")
+    cat.add_argument("--sort", action="store_true", help="sort the waiting titles with the API now (enrich step sort-titles)")
+    cat.add_argument("--sort-test", type=int, metavar="N", help="run the API over N titles already sorted (--sorted-by) and list where it differs; stores nothing")
+    cat.add_argument("--sorted-by", default="human", help="with --sort-test: the triage_by value or LIKE pattern to compare with")
     cat.add_argument("--dry-run", action="store_true", help="with --retriage: list what would change, change nothing")
     cd = sub.add_parser("cards", help="document cards (Pass A): export parts for an agent or external API, validate, import")
     cd.add_argument("--town")
@@ -252,7 +256,7 @@ def main(argv: list[str] | None = None) -> int:
     en = sub.add_parser("enrich", help="the refresh process (see docs/enrichment-design.md)")
     en.add_argument("action", choices=["status", "run"])
     en.add_argument("--town", required=True)
-    en.add_argument("--steps", default=None, help="comma list of summaries,headlines,previews,match,judge,rank,school-five (default: the nightly steps)")
+    en.add_argument("--steps", default=None, help="comma list of sort-titles,download,summaries,headlines,previews,match,judge,rank,school-five (default: the nightly steps)")
     en.add_argument("--topic", action="append", default=[], help="judge/match only this topic (repeatable)")
     mc = sub.add_parser("mcp", help="MCP server on stdio (docs/enrichment-design.md §5)")
     mc.add_argument("--town", help="town slug (default: the only configured town)")
@@ -511,6 +515,17 @@ def main(argv: list[str] | None = None) -> int:
 
         with db.connect(settings.database_url) as conn:
             out: dict = {}
+            if a.sort or a.sort_test:
+                from .ai import sort_titles
+                from .ai.providers import get_provider
+                prov = get_provider("triage")
+                if prov is None:
+                    print("no API provider configured (AI_PROVIDER and its key)", file=sys.stderr)
+                    return 2
+                if a.sort_test:
+                    print(to_json(sort_titles.compare(conn, a.town, prov, today=date.today(), limit=a.sort_test, by=a.sorted_by)))
+                    return 0
+                out["sorted"] = sort_titles.sort_with_api(conn, a.town, prov, today=date.today())
             if a.retriage:
                 out["retriage"] = catalog.retriage(conn, a.town, dry_run=a.dry_run)
                 conn.commit()
@@ -780,9 +795,11 @@ def main(argv: list[str] | None = None) -> int:
             st = schedules.status(conn, towns[a.town])
         print(f"this instance: {st['instance']}{'' if st['instance_named'] else ' (host name; set INSTANCE_NAME)'}")
         print(f"runs on: {st['settings']['runs_on']}  paused: {st['settings']['paused']}  ->  {st['why']}")
-        for job, jc in st["settings"]["jobs"].items():
-            how = jc["mode"] if jc["mode"] != "daily" else f"daily {jc['time']} days {jc['days']}"
-            print(f"  {job:8} {'on ' if jc['enabled'] else 'off'} {how:32} next {st['jobs'][job]['next'] or '-'}")
+        for sc in st["settings"]["schedules"]:
+            how = {"daily": f"daily {sc['time']} days {sc['days']}", "cron": sc["cron"], "after": f"after {sc['after']}"}[sc["mode"]]
+            what = ", ".join(sc.get("steps") or sc.get("sources") or [])
+            print(f"  {'on ' if sc['enabled'] else 'off'} {sc['name']:28} {sc['kind']:8} {how:34} next {st['next'][sc['id']]['next'] or '-'}"
+                  + (f"\n      {what}" if what else ""))
         return 0
 
     if a.cmd == "budget":

@@ -41,7 +41,7 @@ def _local(iso: str, town: Town) -> str:
 def run_town(settings: Settings, town: Town, *, trigger: str = "cli", sources: list[str] | None = None,
              since_days: int | None = None, ahead_days: int | None = None, since: date | None = None,
              until: date | None = None, label: str | None = None, http=None, today=None, youtube=None,
-             lock_key: str | None = None, drain: bool = False) -> dict:
+             lock_key: str | None = None, drain: bool = False, schedule: str | None = None) -> dict:
     """Collect from the town's enabled sources (or only `sources`) and record the run.
 
     The window is `since_days` back and `ahead_days` ahead of today (defaults: the Agenda Center's lookback and
@@ -54,13 +54,13 @@ def run_town(settings: Settings, town: Town, *, trigger: str = "cli", sources: l
         raise AlreadyRunning(f"{town.slug}: a run is already in progress")
     try:
         return _run(settings, town, trigger, sources, since_days, ahead_days, since, until, label,
-                    http, today, youtube, drain)
+                    http, today, youtube, drain, schedule)
     finally:
         lock.release()
 
 
 def _run(settings, town, trigger, sources, since_days, ahead_days, since, until, label, http_override, today,
-         youtube, drain=False) -> dict:
+         youtube, drain=False, schedule=None) -> dict:
     today = today or datetime.now(ZoneInfo(town.timezone)).date()
     agenda_opts = next((s.options for s in town.sources if s.type == "civicplus_agendacenter"), {})
     explicit = since is not None or until is not None
@@ -73,7 +73,8 @@ def _run(settings, town, trigger, sources, since_days, ahead_days, since, until,
     selected = [s for s in town.sources if s.enabled and (not sources or s.id in sources)]
     adapters = registry()
     options = {"since": since.isoformat(), "until": until.isoformat(), "explicit_window": explicit,
-               **({"label": label} if label else {}), **({"sources": sources} if sources else {})}
+               **({"label": label} if label else {}), **({"sources": sources} if sources else {}),
+               **({"schedule": schedule} if schedule else {})}
 
     http_cm = http_override or PoliteClient(min_interval=town.http.min_interval_seconds, retries=town.http.retries)
     with db.connect(settings.database_url) as conn, db.connect(settings.database_url) as pconn, http_cm as http:

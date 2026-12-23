@@ -79,7 +79,8 @@ export async function CatalogProgress() {
           <Bar pct={p.listed ? Math.round(((p.listed - p.untriaged) / p.listed) * 100) : 0} />
           <p className="mt-2 text-sm">
             {(p.listed - p.untriaged).toLocaleString()} of {p.listed.toLocaleString()} sorted
-            {p.untriaged ? <> · <a href="/documents?type=untriaged" className="underline">{p.untriaged.toLocaleString()} waiting</a> for Haiku triage</> : null}
+            {p.untriaged ? <> · <a href="#sorting" className="underline">{p.untriaged.toLocaleString()} waiting</a></> : null}
+            {p.to_check ? <> · <a href="#sorting" className="underline">{p.to_check.toLocaleString()} to check</a></> : null}
           </p>
           <p className="mt-1 text-xs text-stone-500">
             {p.keep.toLocaleString()} worth reading, {p.high.toLocaleString()} of them must-read
