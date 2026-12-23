@@ -1,6 +1,6 @@
 # The town's voting record: articles, ballots, money
 
-_Proposal, 2026-12-23. Step 1 built the same day; the rest is not. Extends [town-meeting-design.md](town-meeting-design.md) (article by
+_Proposal, 2026-12-23. Step 1 and the `/town-meeting` list (with CSV) built the same day; money fields, elections and the story pages are not. Extends [town-meeting-design.md](town-meeting-design.md) (article by
 article, steps 1-3 built) from two meetings with results to the whole record._
 
 ## Two goals

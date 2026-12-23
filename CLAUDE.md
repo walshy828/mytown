@@ -200,8 +200,10 @@ also loaded on worker start. Vote counts are always for the article – against 
 2013-2025 come from the annual reports' Town Clerk section: `warrant_pages` / `minutes_pages` point at one meeting's
 pages (same readers; `tidy_report` fixes the PDF's odd letters; no summary-matching of headings there). Rulings are
 tricky: a bare "Motion passed" answers the motion before it (postpone, refer, bring an article forward), so after
-changing `parse_minutes` diff `tm_outcomes` before and after. No page lists the older meetings yet
-([docs/town-record-design.md](docs/town-record-design.md)).
+changing `parse_minutes` diff `tm_outcomes` before and after.
+**The list** (`/town-meeting`, Reference → Records): every article with both boards' latest recommendation and the result,
+filters in the address, CSV at `/town-meeting/download` (`web/src/lib/town-record.ts`, `town-record-shared.ts`). It shows no
+spending totals: amounts are only the first figure printed ([docs/town-record-design.md](docs/town-record-design.md)).
 The meeting page of a Town Meeting session shows "Article by article" (`web/src/lib/town-meeting.ts`, `components/town-meeting.tsx`); Simple folds articles that don't stand out. Debate speakers: Simple shows the role only, Research adds the name, never a house number. Pass T (reading the
 transcripts) waits for enhanced transcripts of the Town Meetings.
 

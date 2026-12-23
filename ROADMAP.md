@@ -332,8 +332,8 @@ minutes and `schools.yaml`, the nightly `roles` step, and editor fixes on `/meet
 ## 14. Town Meeting article by article
 
 **Proposed (2026-12-23): the whole voting record** (articles back to 2013, town ballots, what moved the tax bill):
-[docs/town-record-design.md](docs/town-record-design.md). Step 1 built (606 articles, 2013-2026); no page shows the older
-meetings yet. Next: money fields, ballots, `/town-meeting`.
+[docs/town-record-design.md](docs/town-record-design.md). Built: the 606 articles (2013-2026) and the `/town-meeting`
+list with CSV. Next: money fields, ballots, "How the town votes".
 
 `building` · added 2026-12-19. Design: [docs/town-meeting-design.md](docs/town-meeting-design.md).
 

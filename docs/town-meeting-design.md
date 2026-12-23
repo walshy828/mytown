@@ -256,6 +256,8 @@ editor. Students who speak (it happens at ATM) are never named.
 4. **Pass T** (after enhanced transcripts): split, `town-reader` per few articles, validate, clerk check, summary from
    articles. Start with the Oct 2026 STM.
 5. **`/town-meeting` and alignment**, topic and board page sections, capital ledger feed, MCP tools.
+   The list and CSV are built (2026-12-23, with 2013-2025 from the annual reports: docs/town-record-design.md); alignment
+   views, topic and board sections, the ledger feed and MCP tools are not.
 
 ## Open questions
 

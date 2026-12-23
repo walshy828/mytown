@@ -338,3 +338,10 @@ def test_counts_in_either_order():
     assert tm.vote_count("80 in favor, 54 opposed") == (80, 54)
     assert tm.vote_count("Yes 135 NO 153") == (135, 153)
     assert tm.vote_count("50 AYE, 76 NAY.") == (50, 76)
+
+
+def test_report_recommendations_run_together():
+    body = ("--- page 1 ---\nARTICLE 1:  To see if the Town will vote a.\nProposed by:  BOARD OF SELECTMEN   "
+            "Board of Selectmen Recommenda. on:\nSupport   Advisory Committee Recommendation:  Sup-\n port\nSummary: a.\n")
+    got = {r["body"]: r["position"] for r in tm.parse_warrant(body)[0]["recs"]}
+    assert got == {"select-board": "support", "advisory": "support"}

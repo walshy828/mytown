@@ -167,6 +167,15 @@ ARTICLE = re.compile(r"^[ \t]*ARTICLE[ \t]+(\d{1,3})[ \t]*[:.]", re.M)
 PROPOSED = re.compile(r"^[ \t]*(?:Proposed|Submitted|Sponsored)[ \t]+by[ \t]*:?[ \t]*(.*)$", re.M | re.I)
 REC_LINE = re.compile(r"^[ \t]*([A-Za-z][A-Za-z .&’'()/-]{1,80}?)[ \t]+" + r"[ \t]*".join("Recommendation") +
                       r"[ \t]*:[ \t]*(.+)$", re.M)
+def rec_lines(rest: str) -> str:
+    """Each board's recommendation on its own line. Some annual reports run it on after "Proposed by" or the other
+    board's, break it after the colon or inside "Sup-port", or lose the "ti" of "Recommendation"."""
+    s = re.sub(r"Recommenda\s*\.\s*on", "Recommendation", rest)
+    s = re.sub(r"Sup-\s+port", "Support", s)
+    s = re.sub(r"(?<=\S)[ \t]+(?=(?:Board\s+of\s+Selectmen|Select\s+Board|Advisory\s+(?:Committee|Board))[ \t]+Recommend)", "\n", s)
+    return re.sub(r"(Recommenda[ \t]*tion[ \t]*:)[ \t]*\n[ \t]*(?=(?:Support|Not[ \t]+Support|At[ \t]+Town)\b)", r"\1 ", s)
+
+
 SUMMARY = re.compile(r"^[ \t]*Summary[ \t]*:", re.M | re.I)
 # In an annual report the motion and the result follow each article's printed summary: the summary stops there.
 AFTER_SUMMARY = re.compile(r"(?m)^[ \t]*(?:(?:MAIN |ORIGINAL )?MOTION\b|Motion(?:\s+made)?\s*:|A MOTION\b|AMENDMENT\b|"
@@ -196,7 +205,7 @@ def parse_warrant(body: str) -> list[dict]:
         text = clean_block(block[:prop.start()]).lstrip(": ").strip()
         rest = block[prop.start():]
         recs = []
-        for m in REC_LINE.finditer(rest):
+        for m in REC_LINE.finditer(rec_lines(rest)):
             label = norm(m.group(1))
             if despace(label) in ("summary",):
                 continue
