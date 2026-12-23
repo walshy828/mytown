@@ -147,6 +147,12 @@ async function Ledger({ searchParams }: { searchParams: Promise<Record<string, s
         </Section>
       )}
 
+      <p className="text-sm text-stone-600">
+        What voters decided, article by article: <Link href="/town-meeting?kind=capital" className="text-[var(--brand)] hover:underline">capital articles</Link>,{" "}
+        <Link href="/town-meeting?kind=borrowing" className="text-[var(--brand)] hover:underline">borrowing articles</Link> and{" "}
+        <Link href="/town-meeting/votes" className="text-[var(--brand)] hover:underline">how the town votes</Link>.
+      </p>
+
       <Section title={`${fyLabel(fy)} items`} id="year">
         <p className="mb-3 text-sm text-stone-600">
           Other years:{" "}

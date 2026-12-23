@@ -23,6 +23,15 @@ export type TmOutcome = {
   motion: string | null; motion_differs: boolean;
   amendments: { what: string | null; result: "passed" | "failed" | null; method: string | null; yes: number | null; no: number | null }[];
 };
+/** One argument made at Town Meeting (tm_debate, worker tm_debate.py): picked from the transcript, time and speaker by rule. */
+export type TmPoint = {
+  time: string | null; video_id: string | null; name: string | null; role: string | null;
+  speaking_as: "proponent" | "board" | "board_minority" | "staff" | "resident" | "moderator" | "other";
+  as_body: string | null; body_name: string | null; stance: "for" | "against" | "question" | "neutral" | "procedural";
+  point: string; quote: string | null;
+  /** "for" and "against" are about this. */
+  motion: "article" | "amendment" | "postpone" | "refer" | "other";
+};
 export type TmArticle = {
   num: number; title: string; title_by: string; warrant_text: string | null; warrant_summary: string | null;
   warrant_doc_id: number | null; warrant_page: number | null; proposed_by: string | null; proposed_by_body: string | null;
@@ -34,6 +43,7 @@ export type TmArticle = {
   /** Every recommendation from every source, oldest source first (for the change history). */
   history: TmRec[];
   outcome: TmOutcome | null;
+  debate: TmPoint[];
 };
 export type TownMeeting = {
   tm_key: string; kind: "annual" | "special"; title: string; meeting_date: string; session_dates: string[];
@@ -63,8 +73,8 @@ export async function getTownMeetingOn(date: string): Promise<TownMeeting | null
 }
 
 export async function getArticles(tmKey: string): Promise<TmArticle[]> {
-  const [arts, recs, outs] = await Promise.all([
-    q<Omit<TmArticle, "recs" | "history" | "outcome">>(
+  const [arts, recs, outs, said] = await Promise.all([
+    q<Omit<TmArticle, "recs" | "history" | "outcome" | "debate">>(
       `SELECT a.num, a.title, a.title_by, a.warrant_text, a.warrant_summary, a.warrant_doc_id::int, a.warrant_page, a.proposed_by,
               a.proposed_by_body, a.petition, a.kind, a.amount_usd::float8 AS amount_usd, a.funding, a.vote_required,
               a.vote_required_why, a.vote_required_by, a.topic_id, t.title AS topic_title, a.goal_ids, a.consent
@@ -80,6 +90,14 @@ export async function getArticles(tmKey: string): Promise<TmArticle[]> {
               motion, motion_differs, amendments
          FROM tm_outcomes WHERE town_slug=$1 AND tm_key=$2
         ORDER BY num, certified DESC, array_position(ARRAY['transcript','editor','minutes'], source_kind) DESC, seq DESC`, [TOWN, tmKey]),
+    q<TmPoint & { num: number }>(
+      `SELECT x.num, x.time, v.video_id, x.name, x.role, x.speaking_as, x.as_body, b.name AS body_name, x.stance, x.motion, x.point, x.quote
+         FROM tm_debate x
+         LEFT JOIN boards b ON b.town_slug=x.town_slug AND b.slug=x.as_body
+         LEFT JOIN LATERAL (SELECT d.meta->>'video_id' AS video_id FROM documents d
+                             WHERE d.meeting_id=x.meeting_id AND d.kind='transcript' AND NOT d.meta ? 'superseded_by'
+                             ORDER BY length(d.body) DESC LIMIT 1) v ON true
+        WHERE x.town_slug=$1 AND x.tm_key=$2 ORDER BY x.num, x.meeting_id, x.seq`, [TOWN, tmKey]),
   ]);
   return arts.map((a) => {
     const mine = recs.filter((r) => r.num === a.num)
@@ -94,6 +112,7 @@ export async function getArticles(tmKey: string): Promise<TmArticle[]> {
     const ruled = outcome?.certified && outcome.threshold && outcome.threshold !== a.vote_required ? outcome.threshold : null;
     return {
       ...a, recs: current, history: mine, outcome,
+      debate: said.filter((p) => p.num === a.num).map((p) => ({ ...p, body_name: p.body_name ?? (p.as_body ? FALLBACK_NAMES[p.as_body] ?? p.as_body : null) })),
       ...(ruled ? { vote_required: ruled as TmArticle["vote_required"],
                     vote_required_why: `The Moderator declared a ${ruled === "majority" ? "majority" : ruled.replace("_", "-")} vote (Town Clerk's minutes).` } : {}),
     };
@@ -128,6 +147,16 @@ export const SOURCE_LABEL: Record<RecSource, string> = {
   warrant: "warrant", advisory_report: "Advisory report", board_minutes: "board minutes", board_meeting: "board meeting",
   said_at_town_meeting: "at Town Meeting", editor: "editor",
 };
+
+/** Who is speaking, without a name: the role is what Simple shows. */
+export function speakerRole(p: TmPoint): string {
+  if (p.speaking_as === "proponent") return "Presenting the article";
+  if (p.speaking_as === "board") return p.body_name ? `For the ${p.body_name}` : "Board report";
+  if (p.speaking_as === "board_minority") return p.body_name ? `${p.body_name} member, own view` : "Board member, own view";
+  if (p.speaking_as === "staff") return p.role ?? "Town or school staff";
+  if (p.speaking_as === "resident") return "A resident";
+  return p.role ?? "A speaker";
+}
 
 export const KIND_LABEL: Record<string, { label: string; icon: "Banknote" | "Construction" | "Trees" | "Landmark" | "Map" | "ScrollText" | "Scale" | "Vote" | "ListChecks" | "Users" | "FileText" }> = {
   operating_budget: { label: "Budget", icon: "Banknote" }, capital: { label: "Capital", icon: "Construction" },

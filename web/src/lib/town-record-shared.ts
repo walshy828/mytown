@@ -7,7 +7,7 @@ import { ACTION, KIND_LABEL, POSITION, type Position, type TmAction } from "./to
 export type RecordRow = {
   tm_key: string; meeting_title: string; meeting_kind: "annual" | "special"; meeting_date: string; meeting_id: number | null;
   num: number; title: string; kind: string; amount_usd: number | null; funding: string | null; petition: boolean;
-  proposed_by: string | null; select_board: Position | null; advisory: Position | null;
+  proposed_by: string | null; proposed_by_body: string | null; topic_id: string | null; select_board: Position | null; advisory: Position | null;
   action: TmAction | null; yes: number | null; no: number | null;
   doc_id: number | null; page: number | null;
   /** What the voted motion names (worker/towndigest/tm_money.py). money_by null = the article hasn't been read for money. */

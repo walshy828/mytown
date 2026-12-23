@@ -149,6 +149,14 @@ Cost: about 200 articles across the 9 meetings (annual meetings ~35, specials 4-
 on Haiku. The budget pass
 (`ai/budget.py`) gets a `town_meeting` item kind, high tier; quote the estimate before running.
 
+## Pass T, as built (2026-12-23)
+
+`worker/towndigest/tm_debate.py`. Differs from the plan above: sessions are not split by article with rules (consent
+holds and articles taken out of order make that fragile). Each agent reads a ~45k-character stretch with the whole article
+list and returns quotes; rules find the quote in the transcript and take the time and speaker from that line. It reads debate
+only: results still come from the clerk's minutes, or by hand in `town_meetings.yaml` until they are out. No Admin review
+queue, and the meeting summary is not rewritten from the articles.
+
 ## The page
 
 ### `/meetings/<id>` for a Town Meeting session

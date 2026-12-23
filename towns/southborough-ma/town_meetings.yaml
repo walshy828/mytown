@@ -51,7 +51,7 @@ town_meetings:
       - {num: 16, topic_id: costco-dell-site}
       - {num: 17, topic_id: zoning-bylaw-updates}
       - {num: 29, topic_id: zoning-bylaw-updates}
-      - {num: 30, topic_id: zoning-bylaw-updates}
+      - {num: 30, topic_id: zoning-bylaw-updates, result: passed, method: show_of_hands, threshold: two_thirds, result_note: "The clerk's minutes have no text for this article; result as declared in the meeting recording."}
       - {num: 31, topic_id: zoning-bylaw-updates}
       - {num: 32, topic_id: zoning-bylaw-updates}
       - {num: 33, topic_id: governance-study}
@@ -62,10 +62,10 @@ town_meetings:
     warrant_doc: 186
     advisory_docs: [467]
     articles:
-      - {num: 1, title: "Neary School renovation study ($175,000)", topic_id: neary-school-project}
-      - {num: 2, title: "Study adding on to Trottier and Finn, closing Neary as a school ($500,000)", topic_id: elementary-facilities-plan}
-      - {num: 3, title: "Finn School expansion study ($324,000)", topic_id: elementary-facilities-plan}
-      - {num: 4, title: "Neary School roof and accessibility work ($6,850,000)", topic_id: neary-school-project}
+      - {num: 1, title: "Neary School renovation study ($175,000)", topic_id: neary-school-project, result: passed, method: show_of_hands, result_note: "Result and count as announced in the meeting recording; not yet checked against the clerk's minutes."}
+      - {num: 2, title: "Study adding on to Trottier and Finn, closing Neary as a school ($500,000)", topic_id: elementary-facilities-plan, result: failed, method: clicker, count: "66-332", result_note: "Result and count as announced in the meeting recording; not yet checked against the clerk's minutes."}
+      - {num: 3, title: "Finn School expansion study ($324,000)", topic_id: elementary-facilities-plan, result: failed, method: clicker, count: "75-332", result_note: "Result and count as announced in the meeting recording; not yet checked against the clerk's minutes."}
+      - {num: 4, title: "Neary School roof and accessibility work ($6,850,000)", topic_id: neary-school-project, result: passed, method: clicker, count: "377-33", threshold: two_thirds, result_note: "Result and count as announced in the meeting recording; not yet checked against the clerk's minutes."}
 
   - id: stm-2025-10-27
     kind: special
@@ -171,6 +171,8 @@ town_meetings:
     warrant_pages: [83, 125]
     minutes_doc: 266
     minutes_pages: [83, 125]
+    articles:
+      - {num: 7, result: passed_amended, certified: true, result_note: "Passed, then one budget (159) reduced by motion from $455,728 to $400,000."}
 
   - id: atm-2019-03-23
     kind: annual
@@ -196,6 +198,7 @@ town_meetings:
     minutes_doc: 278
     minutes_pages: [78, 112]
     articles:
+      - {num: 34, result: postponed_indefinitely, certified: true}
       - {num: 16, result_note: "Split into three votes: Depietri Field ($197,400) and Trottier track ($279,500) passed; Kallander Field ($267,400) failed."}
 
   - id: atm-2017-04-25

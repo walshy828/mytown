@@ -7,6 +7,7 @@ import { MentionsSection } from "@/components/board-mentions";
 import { FollowBoard } from "@/components/my-boards";
 import { Help } from "@/components/help";
 import { OpenGaps } from "@/components/open-gaps";
+import { TmArticleList, tmRows } from "@/components/tm-article-list";
 import { NewTag, WrittenNote } from "@/components/written-note";
 import { MemberCards, SeatGrid, SeatLegend } from "@/components/seats";
 import { SectionNav } from "@/components/section-nav";
@@ -71,11 +72,13 @@ async function Board({ params }: { params: PageProps<"/boards/[slug]">["params"]
   const service = serviceHistory(d, seats, as_of ? +as_of.slice(0, 4) : null);
   const open = seats.filter((s) => s.vacant).length;
 
+  const warrant = await tmRows((r) => r.proposed_by_body === d.slug);
   const nav = [
     { id: "why", label: "Why it exists" }, { id: "practice", label: "What it does" },
     ...(p?.outcomes.length ? [{ id: "outcomes", label: "Major outcomes" }] : []),
     ...(mentions.length ? [{ id: "mentioned", label: "Mentioned elsewhere" }] : []),
     ...(refs.incoming.length || refs.outgoing.length ? [{ id: "works-with", label: "Works with" }] : []),
+    ...(warrant.length ? [{ id: "town-meeting", label: "At Town Meeting" }] : []),
     { id: "meetings", label: "Meetings" }, { id: "members", label: "Who serves" },
   ];
 
@@ -127,6 +130,14 @@ async function Board({ params }: { params: PageProps<"/boards/[slug]">["params"]
         </Section>
       )}
       <WorksWith refs={refs} />
+      {warrant.length > 0 && (
+        <Section id="town-meeting" title="At Town Meeting" action={<Link href="/town-meeting/votes" className="text-xs text-[var(--brand)] hover:underline">How the town votes →</Link>}>
+          <p className="mb-2 text-sm text-stone-600">
+            {warrant.length} warrant article{warrant.length === 1 ? "" : "s"} it proposed since 2013: {warrant.filter((r) => ["passed", "passed_amended", "consent"].includes(r.action ?? "")).length} passed, {warrant.filter((r) => r.action === "failed").length} failed.
+          </p>
+          <TmArticleList rows={warrant} />
+        </Section>
+      )}
       <Meetings d={d} act={act} since={d.profile?.by !== "human" ? d.profile?.as_of : undefined} />
 
       <Section id="members" title="Who serves">

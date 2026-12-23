@@ -331,20 +331,23 @@ minutes and `schools.yaml`, the nightly `roles` step, and editor fixes on `/meet
 
 ## 14. Town Meeting article by article
 
-**Proposed (2026-12-23): the whole voting record** (articles back to 2013, town ballots, what moved the tax bill):
-[docs/town-record-design.md](docs/town-record-design.md). Built: the 606 articles (2013-2026) and the `/town-meeting`
-list with CSV, and the money each motion names. Next: ballots, "How the town votes".
+**The whole voting record** (2026-12-23): [docs/town-record-design.md](docs/town-record-design.md). Built: 606 articles
+(2013-2026) with the money each motion names, `/town-meeting` with CSV, town elections and ballot questions, How the town
+votes, What moved the tax bill.
 
 `building` · added 2026-12-19. Design: [docs/town-meeting-design.md](docs/town-meeting-design.md).
 
 **Shipped (steps 1-3):** tables, readers for warrants and Advisory reports, a back-fill of 7 meetings, the article view on the
 meeting page, certified results from the clerk's minutes (Oct 2026 and April 2026; Art. 30 of April is missing).
 
+**Also built (2026-12-23):** Pass T debate (`tm_debate`), "What was said" on each article, article lists on topic and board
+pages, article / election search in MCP, and a result for every article (March 2026 and April 2026 art. 30 from the
+recording, until the clerk's minutes are out).
+
 **Open**
-- **Step 4:** Pass T, reading Town Meeting transcripts for debate for and against, speakers and amendments. Waits for enhanced
-  (Whisper) transcripts of the Town Meetings.
-- **Step 5:** "does the town follow its boards?" across meetings.
-- Art. 30 of the April 2026 results.
+- Amounts for 2022 art. 13 and 14 and 2023 art. 10: the tables are page images and those two PDFs aren't stored.
+- Check the March 2026 counts against the clerk's minutes when they are filed.
+- Run Pass T after each new Town Meeting (CLAUDE.md).
 
 ---
 

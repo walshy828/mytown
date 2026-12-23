@@ -209,7 +209,14 @@ cases (one amount, one source, one motion), else from `towns/<slug>/tm_money.yam
 line quotes the text and prints its amount). New meetings: `python -m towndigest.tm_money --town X --export DIR` → one
 `town-reader` (Haiku) agent per few files → `--validate` → `--merge` → `town-meeting --load`.
 The meeting page of a Town Meeting session shows "Article by article" (`web/src/lib/town-meeting.ts`, `components/town-meeting.tsx`); Simple folds articles that don't stand out. Debate speakers: Simple shows the role only, Research adds the name, never a house number. Pass T (reading the
-transcripts) waits for enhanced transcripts of the Town Meetings.
+transcripts) is `worker/towndigest/tm_debate.py`, table `tm_debate`: `python -m towndigest.tm_debate --town X --export DIR
+[--meeting KEY]` → `town-reader` (Haiku) agents write `debate-out-*.json` (quote, side, one sentence) → `--validate` →
+`--import DIR/debate-out-*.json` (replaces that night's agent rows). Time, speaker, name and role come from the transcript
+line the quote is found on, never from the model. Each row says what it was about (`motion`: the article, an amendment,
+postponing, sending back; for / against are about that; migration 0066; `--motions` / `--apply-motions` re-mark stored rows). Run it after each Town Meeting's enhanced transcript is imported. Shown as
+"What was said" on each article (Simple: role only; Research adds the name and the words). Topic pages (tagged articles) and
+board pages (articles it proposed) list them (`components/tm-article-list.tsx`). Ask about the record through MCP:
+`town_meeting_articles`, `town_meeting_article`, `town_elections` (`worker/towndigest/town_record.py`).
 
 **How the town votes** (`/town-meeting/votes`, `web/src/lib/town-votes.ts`): counts and dollars only, no conclusions;
 routine and consent apart. After each Town Meeting add any ask that came back to

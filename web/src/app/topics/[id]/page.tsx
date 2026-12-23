@@ -28,6 +28,7 @@ import { More } from "@/components/more";
 import { SectionNav } from "@/components/section-nav";
 import { SimpleFoot } from "@/components/view";
 import { OpenGaps } from "@/components/open-gaps";
+import { TmArticleList, tmRows } from "@/components/tm-article-list";
 import { getGaps } from "@/lib/gaps";
 import { ComingUp, Elsewhere } from "@/components/connections";
 import { agendaStep, byBoard, getTopicActivity, shiftDay } from "@/lib/activity";
@@ -134,6 +135,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
   const hasLatest = !!story || latest.entries.length > 0;
   // Simple starts folded, Research (and an editor at work) starts open; the control is the same (components/fold.tsx).
   const open = research || editing;
+  const warrant = await tmRows((r) => r.topic_id === id);
   const milestones = fullTimeline.filter((e) => isMilestone(e.step?.kind ?? null)).length;
   const from =`/topics/${encodeURIComponent(topicId)}`;
   const ctx = await sourceCtx(data.sources, from);
@@ -442,6 +444,12 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
       {gaps.length > 0 && (
         <Fold title="Questions the record doesn't answer yet" id="unanswered" open={open} gist={count(gaps.length, "question", "questions")}>
           <OpenGaps gaps={gaps} research={research} />
+        </Fold>
+      )}
+
+      {warrant.length > 0 && (
+        <Fold title="At Town Meeting" id="town-meeting" open={open} gist={count(warrant.length, "article", "articles")}>
+          <TmArticleList rows={warrant} />
         </Fold>
       )}
 

@@ -28,7 +28,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
-from . import curation, db, editor_content, rank, topics, work
+from . import curation, db, editor_content, rank, topics, work, town_record
 from .config import Settings, Town
 from .textutil import news_publisher
 
@@ -211,6 +211,40 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
             if publisher := news_publisher(r.pop("doc_kind"), r.pop("url")):
                 r["publisher"] = publisher
         return rows
+
+    @mcp.tool(annotations=READ)
+    def town_meeting_articles(text: str | None = None, year_from: int | None = None, year_to: int | None = None,
+                              kind: str | None = None, result: Literal["passed", "failed", "not_voted"] | None = None,
+                              select_board: Literal["support", "not_support", "no_position", "at_town_meeting"] | None = None,
+                              advisory: Literal["support", "not_support", "no_position", "at_town_meeting"] | None = None,
+                              source: str | None = None, min_amount: float | None = None, hide_routine: bool = False,
+                              limit: int = 40) -> dict:
+        """Search every Town Meeting warrant article since 2013: what the Select Board and Advisory recommended, how the
+        town voted and the money named, with totals over all matches. text = words in the title or proposer. kind e.g.
+        capital, borrowing, operating_budget, zoning_bylaw, general_bylaw, cpa, routine. source = where money came from,
+        e.g. taxes, borrowing, free_cash, cpa. town_meeting_article gives one article's text and debate."""
+        with conn() as c:
+            return _clean(town_record.search(
+                c, slug, text=text, year_from=year_from, year_to=year_to, kind=kind, result=result,
+                select_board=select_board, advisory=advisory, source=source, min_amount=min_amount,
+                hide_routine=hide_routine, limit=max(1, min(limit, 200))))
+
+    @mcp.tool(annotations=READ)
+    def town_meeting_article(meeting: str, article: int) -> dict:
+        """One warrant article: full text, recommendations, result, money lines and who argued what at Town Meeting.
+        meeting is the key from town_meeting_articles, e.g. atm-2026-04-11."""
+        with conn() as c:
+            got = town_record.article(c, slug, meeting, article)
+        if not got:
+            raise ValueError(f"no article {article} at {meeting}")
+        return _clean(got)
+
+    @mcp.tool(annotations=READ)
+    def town_elections(year: int | None = None, office: str | None = None, questions_only: bool = False) -> dict:
+        """Town election results since 2013: offices with candidates and votes, and ballot questions with yes / no.
+        office filters by name, e.g. "select" or "school"."""
+        return _clean(town_record.elections(settings.towns_dir, slug, year=year, office=office,
+                                            questions_only=questions_only))
 
     @mcp.tool(annotations=READ)
     def related(topic_id: str, limit: int = 12) -> dict:

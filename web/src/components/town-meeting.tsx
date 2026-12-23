@@ -7,9 +7,10 @@ import Link from "next/link";
 import { BodyIcon, Icon, MoneyTag, StatusPill } from "./visual";
 import { Term } from "./help";
 import { STATUS, type StatusKind } from "@/lib/visual";
+import { seekLink, toSeconds } from "@/lib/video";
 import {
   ACTION, alignment, boardsSplit, changes, countText, FUNDING_LABEL, KIND_LABEL, needed, NEEDS, POSITION, SOURCE_LABEL,
-  tally, type TmArticle, type TmOutcome, type TmRec, type TownMeeting,
+  tally, speakerRole, type TmArticle, type TmOutcome, type TmPoint, type TmRec, type TownMeeting,
 } from "@/lib/town-meeting";
 
 const RESULT_KIND: Record<string, StatusKind> = { passed: "done", failed: "urgent", postponed: "quiet", unknown: "open" };
@@ -27,7 +28,7 @@ const STANDOUT_KINDS = new Set(["zoning_bylaw", "borrowing", "home_rule", "ballo
 function standsOut(a: TmArticle) {
   return a.recs.some((r) => r.position !== "support") || a.recs.length === 0 || resultOf(a) === "failed"
     || alignment(a).some((x) => !x.agreed) || a.vote_required !== "majority" || (a.amount_usd ?? 0) >= 1_000_000
-    || STANDOUT_KINDS.has(a.kind) || a.petition;
+    || STANDOUT_KINDS.has(a.kind) || a.petition || a.debate.some((p) => p.stance === "against" && p.motion === "article");
 }
 
 export function TownMeetingView({ tm, research, before, backTo, date }: {
@@ -279,11 +280,61 @@ function ArticleCard({ a, research, before, docLink }: {
         </div>
       )}
 
+      {!before && a.debate.length > 0 && <Debate points={a.debate} research={research} />}
+
       {a.topic_id && (
         <p className="mt-2 text-xs"><Link href={`/topics/${a.topic_id}`} className="inline-flex items-center gap-1 text-[var(--brand)] hover:underline">
           <Icon name="ArrowRight" size={12} />{a.topic_title ?? a.topic_id}</Link></p>
       )}
     </article>
+  );
+}
+
+const STANCE = [
+  { key: "for", label: "For", icon: "Check" }, { key: "against", label: "Against", icon: "X" },
+  { key: "question", label: "Questions and concerns", icon: "CircleHelp" }, { key: "neutral", label: "Information", icon: "Minus" },
+] as const;
+
+const MOTION = { amendment: "On an amendment", postpone: "On postponing", refer: "On sending it back", other: "On a motion" } as const;
+
+/** What was said for and against, from the recording. Simple names roles; Research adds names and the words said. */
+function Debate({ points, research }: { points: TmPoint[]; research: boolean }) {
+  const groups = STANCE.map((s) => ({ ...s, items: points.filter((p) => p.stance === s.key) })).filter((g) => g.items.length);
+  const onArticle = points.filter((p) => p.motion === "article");
+  if (!groups.length) return null;
+  return (
+    <details className="mt-3 border-t border-stone-100 pt-2 text-sm" open={research && points.length <= 6}>
+      <summary className="cursor-pointer font-medium text-[var(--brand)]">
+        What was said
+        <span className="ml-2 font-normal text-stone-600">
+          {[...STANCE.map((s) => [onArticle.filter((p) => p.stance === s.key).length, s.label.toLowerCase()] as const).filter(([n]) => n).map(([n, l]) => `${n} ${n === 1 && l === "questions and concerns" ? "question or concern" : l}`),
+            points.length > onArticle.length && `${points.length - onArticle.length} on amendments or postponing`].filter(Boolean).join(" · ")}
+        </span>
+      </summary>
+      {groups.map((g) => (
+        <div key={g.key} className="mt-2">
+          <h4 className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-stone-500">
+            <Icon name={g.icon} size={13} strokeWidth={2.25} />{g.label}
+          </h4>
+          <ul className="mt-1 space-y-1.5">
+            {g.items.map((p, i) => (
+              <li key={i}>
+                <p className="text-stone-800">
+                  {p.motion !== "article" && <span className="mr-1.5 rounded bg-stone-100 px-1.5 py-0.5 text-xs text-stone-700">{MOTION[p.motion]}</span>}
+                  {p.point}
+                </p>
+                <p className="text-xs text-stone-500">
+                  {speakerRole(p)}{research && p.name ? ` · ${p.name}` : ""}
+                  {p.video_id && p.time && <> · <a {...seekLink(p.video_id, toSeconds(p.time))} className="text-[var(--brand)] hover:underline">{p.time}</a></>}
+                </p>
+                {research && p.quote && <p className="text-xs italic text-stone-600">&ldquo;{p.quote}&rdquo;</p>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      <p className="mt-2 text-xs text-stone-500">Picked from the recording by AI; the time plays the words. It may not include every speaker.</p>
+    </details>
   );
 }
 
