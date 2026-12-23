@@ -1,25 +1,16 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { SeatGrid, SeatLegend, seatState } from "@/components/seats";
+import { PersonToken } from "@/components/person";
+import { SeatGrid, SeatLegend, seatView } from "@/components/seats";
 import { Empty, fmtDate, Loading, PageHeader, Section } from "@/components/ui";
 import { BodyIcon, Icon, StatusPill } from "@/components/visual";
 import { boardPageForRoster } from "@/lib/boards";
-import { getRoster, seatName, type BoardRoster, type Seat } from "@/lib/roster";
+import { getRoster, type BoardRoster } from "@/lib/roster";
 import { rosterStats, type Person, type RosterStats } from "@/lib/roster-stats";
+import { orderSeats } from "@/lib/seats";
 import type { IconName } from "@/lib/visual";
 
 export const metadata = { title: "Who serves" };
-
-const longDate = (d: string) => fmtDate(d, { month: "short", day: "numeric", year: "numeric" });
-
-/** The term column: words always, amber (needs attention) only for a term ending soon or already past. */
-function termLabel(s: Seat, today: string) {
-  const st = seatState(s, today);
-  if (st === "ex_officio") return { text: "Ex officio (no set term)", soon: false };
-  if (!s.term_end) return { text: "No term listed", soon: false };
-  if (st === "past") return { text: `Term ended ${longDate(s.term_end)}, still listed`, soon: true };
-  return { text: `Term ends ${longDate(s.term_end)}`, soon: st === "soon" };
-}
 
 const boardAnchor = (b: BoardRoster) => b.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
@@ -36,16 +27,25 @@ function BoardCard({ b, today }: { b: BoardRoster; today: string }) {
         {open > 0 && <StatusPill kind="open">{open} open</StatusPill>}
       </div>
       <ul className="divide-y divide-stone-100 text-sm">
-        {b.seats.map((s, i) => {
-          const t = termLabel(s, today);
+        {orderSeats(b.seats).map((s, i) => {
+          const p = seatView(s, today);
+          const soon = p.state === "soon" || p.state === "past";
           return (
-            <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-4 py-1.5">
-              <span>
-                {s.vacant ? <StatusPill kind="open">Open seat</StatusPill> : seatName(s)}
-                {s.role && <span className="ml-2 text-xs font-medium text-stone-500">{s.role}</span>}
-                {s.title && <span className="ml-2 text-xs text-stone-500">{s.title}</span>}
+            <li key={i} className="flex items-center gap-x-3 px-4 py-1.5">
+              <PersonToken {...p} size={26} />
+              <span className="flex min-w-0 flex-1 flex-col gap-x-4 gap-y-0.5 sm:flex-row sm:items-center sm:justify-between">
+                <span>
+                {s.vacant ? <StatusPill kind="open">Open seat</StatusPill> : p.name}
+                {p.role && <span className="ml-2 text-xs font-medium text-stone-500">{p.role}</span>}
+                {p.title && <span className="ml-2 text-xs text-stone-500">{p.title}</span>}
+                </span>
+                {soon ? <StatusPill kind="attention">{p.term}</StatusPill> : <span className="text-xs text-stone-500">{p.term}</span>}
               </span>
-              {t.soon ? <StatusPill kind="attention">{t.text}</StatusPill> : <span className="text-xs text-stone-500">{t.text}</span>}
+              {p.email && (
+                <a href={`mailto:${p.email}`} title={p.email} aria-label={`Email ${p.name}`} className="relative text-[var(--brand)] before:absolute before:-inset-2 before:content-['']">
+                  <Icon name="Mail" size={16} />
+                </a>
+              )}
             </li>
           );
         })}
@@ -165,7 +165,7 @@ async function WhoServes() {
       </p>
       <SummaryStats st={stats} boards={r.boards.length} />
       <Section title="Every board at a glance">
-        <p className="mb-3 text-sm text-stone-600">One square per seat. Tap a square for who holds it and when the term ends; tap a board for its full list.</p>
+        <p className="mb-3 text-sm text-stone-600">One circle per seat, chair first. Hover or tap one for the name, term and email; tap a board for its full list.</p>
         <SeatLegend className="mb-4" />
         <div className="grid gap-x-10 gap-y-6 md:grid-cols-2">
           {[["Elected", elected], ["Appointed", appointed]].map(([label, list]) => (
@@ -177,7 +177,7 @@ async function WhoServes() {
                     <a href={`#${boardAnchor(b)}`} className="flex min-w-0 items-center gap-2 text-sm text-stone-800 hover:text-[var(--brand)] hover:underline">
                       <BodyIcon slug={b.board_slug} name={b.name} size={15} /><span className="truncate">{b.name}</span>
                     </a>
-                    <SeatGrid seats={b.seats} today={today} size={18} />
+                    <SeatGrid seats={b.seats} today={today} />
                   </li>
                 ))}
               </ul>

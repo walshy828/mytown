@@ -8,7 +8,7 @@ import { FollowBoard } from "@/components/my-boards";
 import { Help } from "@/components/help";
 import { OpenGaps } from "@/components/open-gaps";
 import { NewTag, WrittenNote } from "@/components/written-note";
-import { SeatGrid, SeatLegend, seatState } from "@/components/seats";
+import { MemberCards, SeatGrid, SeatLegend } from "@/components/seats";
 import { SectionNav } from "@/components/section-nav";
 import { Empty, fmtDate, Loading, Section } from "@/components/ui";
 import { AreaMark, BodyIcon, Icon, StatusPill } from "@/components/visual";
@@ -18,9 +18,8 @@ import {
 } from "@/lib/boards";
 import { getGaps } from "@/lib/gaps";
 import { getReferrals, type BodyCount, type Referrals } from "@/lib/links";
-import { getRosters, plainName } from "@/lib/government";
+import { getRosters } from "@/lib/government";
 import { displayName, getBodyHistory } from "@/lib/history";
-import { seatName } from "@/lib/roster";
 import { getBoardMentions } from "@/lib/mentions";
 import { getMyBoards, getView } from "@/lib/view";
 import type { IconName } from "@/lib/visual";
@@ -102,8 +101,12 @@ async function Board({ params }: { params: PageProps<"/boards/[slug]">["params"]
               <span className="inline-flex items-center gap-1 text-xs text-stone-600"><Icon name="Gavel" size={15} className="text-[var(--brand)]" />{POWERS_LABEL[c.powers].word}</span>
             }>{POWERS_LABEL[c.powers].means}</Help>
           )}
-          {seats.length > 0 && <span className="inline-flex items-center gap-2"><SeatGrid seats={seats} today={today} size={16} />{open > 0 && <StatusPill kind="open">{open} open</StatusPill>}</span>}
-        </div>
+          </div>
+        {seats.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <SeatGrid seats={seats} today={today} names />{open > 0 && <StatusPill kind="open">{open} open</StatusPill>}
+          </div>
+        )}
         {(c?.charge || p?.summary) && <p className="mt-4 max-w-3xl text-lg leading-relaxed text-stone-800">{c?.charge ?? p?.summary}</p>}
       </header>
 
@@ -133,24 +136,7 @@ async function Board({ params }: { params: PageProps<"/boards/[slug]">["params"]
               From the Town Clerk&rsquo;s list of board members{as_of ? ` (${longDate(as_of)})` : ""}.
               {seatSources(seats).length > 0 && <> Seats: {seatSources(seats).map((x) => `${x.n} ${x.label.toLowerCase()}`).join(", ")}.</>}
             </p>
-            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {seats.map((s, i) => {
-                const st = seatState(s, today);
-                const email = pageRoster?.members.find((m) => plainName(m.name).toLowerCase().includes((s.last_name ?? "~").toLowerCase()))?.email;
-                return (
-                  <li key={i} className={`rounded-xl border px-4 py-2.5 ${s.vacant ? "border-dashed border-[var(--status-open)] bg-white" : "border-stone-200 bg-white"}`}>
-                    <p className="font-medium text-stone-900">{s.vacant ? <StatusPill kind="open">Open seat</StatusPill> : seatName(s)}</p>
-                    <p className="text-sm text-stone-500">{[s.role, s.title].filter(Boolean).join(" · ") || "Member"}</p>
-                    <p className="text-xs text-stone-500">
-                      {st === "ex_officio" ? "Ex officio, no set term" : s.term_end ? (st === "soon" || st === "past"
-                        ? <StatusPill kind="attention">{st === "past" ? "Term ended" : "Term ends"} {longDate(s.term_end)}</StatusPill>
-                        : `Term ends ${longDate(s.term_end)}`) : "No term listed"}
-                    </p>
-                    {email && <a href={`mailto:${email}`} className="text-xs text-[var(--brand)] hover:underline">{email}</a>}
-                  </li>
-                );
-              })}
-            </ul>
+            <MemberCards seats={seats} today={today} />
             <SeatLegend className="mt-3" />
             {open > 0 && <p className="mt-2 text-sm"><Link href="/involved" className="text-[var(--brand)] hover:underline">How to apply for an open seat →</Link></p>}
           </>

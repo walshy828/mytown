@@ -4,7 +4,7 @@ import path from "node:path";
 import { cache } from "react";
 import { q, TOWN } from "./db";
 import { getBodyHistory } from "./history";
-import type { Seat } from "./roster";
+import { getRoster, type Seat } from "./roster";
 
 /**
  * Board pages (/boards, /boards/<slug>; docs/boards-design.md). Why each board exists and what it does in practice come
@@ -103,19 +103,11 @@ export function bodyWords(slug: string): string {
 // ---------------- seats ----------------
 
 export type RosterSeat = Seat & { board_name: string; elected: boolean };
-/** Latest Town Clerk roster seats for every board heading. */
-export const getRosterSeats = cache(async (): Promise<{ as_of: string | null; seats: RosterSeat[] }> => {
-  try {
-    const snap = await q<{ id: number; as_of: string | null }>(
-      `SELECT id, to_char(as_of,'YYYY-MM-DD') AS as_of FROM roster_snapshots WHERE town_slug=$1
-        ORDER BY as_of DESC NULLS LAST, captured_at DESC LIMIT 1`, [TOWN]);
-    if (!snap[0]) return { as_of: null, seats: [] };
-    const seats = await q<RosterSeat>(
-      `SELECT board_name, elected, last_name, first_name, role, title, to_char(term_end,'YYYY-MM-DD') AS term_end, indefinite, vacant
-         FROM roster_entries WHERE snapshot_id=$1 ORDER BY position`, [snap[0].id]);
-    return { as_of: snap[0].as_of, seats };
-  } catch { return { as_of: null, seats: [] }; }
-});
+/** Latest Town Clerk roster seats for every board heading (the same roster as `getRoster`, as one list). */
+export async function getRosterSeats(): Promise<{ as_of: string | null; seats: RosterSeat[] }> {
+  const r = await getRoster();
+  return { as_of: r?.as_of ?? null, seats: (r?.boards ?? []).flatMap((b) => b.seats.map((s) => ({ ...s, board_name: b.name, elected: b.elected }))) };
+}
 
 /**
  * Who fills the seats, read off the roster's seat titles ("Select Board Appt.", "Planning Board Rep.",

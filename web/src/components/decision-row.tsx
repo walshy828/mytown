@@ -45,7 +45,7 @@ export function DecisionRow({ r, research, inTopic = false }: { r: RankedDecisio
           <span className="font-medium text-stone-900">Next: </span>{d.next_step ?? "Decision expected"}
         </p>
         <p className="mt-1 text-sm text-stone-600">
-          <span className="text-stone-500">Decided by </span><BodyName name={who} /> <BoardSeats name={who} size={12} className="ml-1" />
+          <span className="text-stone-500">Decided by </span><BodyName name={who} /> <BoardSeats name={who} className="ml-1" />
         </p>
         {research && <p className="mt-1 text-sm text-stone-600">{it.summary}</p>}
         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">

@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { PromiseBar, PromiseItem, StatusChip, TrendChart } from "@/components/history";
 import { BodyIcon } from "@/components/visual";
 import { BoardSeats } from "@/components/board-seats";
+import { PersonToken } from "@/components/person";
 import { Loading, Section } from "@/components/ui";
 import { displayName, getBodyHistory, getYearEnd, STATUS_LABEL, tally, type PromiseStatus } from "@/lib/history";
 import { getRosters, plainName } from "@/lib/government";
@@ -51,7 +52,8 @@ async function Body({ params }: { params: PageProps<"/government/[body]">["param
       <header>
         <Link href="/government" className="text-sm text-[var(--brand)] hover:underline">← Your government</Link>
         <h1 className="mt-2 flex items-center gap-3 font-display text-3xl font-semibold tracking-tight text-stone-900 md:text-4xl"><BodyIcon slug={h.body} name={name} size={30} />{name}</h1>
-        <BoardSeats slug={h.body} name={name} size={18} className="mt-2" />
+        {/* A board with its own page roster shows full cards just below. */}
+        {!roster?.members.length && <BoardSeats slug={h.body} name={name} names className="mt-3" />}
         <p className="mt-1 text-stone-600">
           {h.years.length} annual reports, {first}–{last}{lead ? ` · ${lead.name}, ${lead.role}` : ""}
         </p>
@@ -75,10 +77,13 @@ async function Body({ params }: { params: PageProps<"/government/[body]">["param
           </p>
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {roster.members.map((m) => (
-              <li key={m.name} className="rounded-2xl border border-stone-200 bg-white px-4 py-3">
+              <li key={m.name} className="flex items-start gap-3 rounded-2xl border border-stone-200 bg-white px-4 py-3">
+                <PersonToken name={plainName(m.name)} chair={m.is_chair} size={38} />
+                <div className="min-w-0">
                 <p className="font-medium text-stone-900">{plainName(m.name)}</p>
                 <p className="text-sm text-stone-500">{m.role ?? "Member"}</p>
                 {m.email && <a href={`mailto:${m.email}`} className="text-sm text-[var(--brand)] hover:underline">{m.email}</a>}
+                </div>
               </li>
             ))}
           </ul>

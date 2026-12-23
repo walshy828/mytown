@@ -219,7 +219,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
             <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-stone-600">
               {headline && <span className="flex items-center gap-1.5 font-medium"><BodyIcon name={m.board} size={16} />{m.board}</span>}
               <span>{date}{time ? ` · ${time}` : ""}</span>
-              <BoardSeats name={m.board} size={14} />
+              <BoardSeats name={m.board} label="Serving now" />
             </p>
           </div>
           {/* Documents and video sit beside the title, so the page's content starts higher. */}

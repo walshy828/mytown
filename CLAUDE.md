@@ -667,12 +667,14 @@ Every new or changed page follows [docs/visual-language.md](docs/visual-language
 - Identity (board, topic area, document type) gets an icon and at most a pale tint; status gets a status color. Money is
   ink + `$` glyph, not green (green = done).
 - Boards and departments: `BodyIcon` / `BodyName` (slug → Lucide icon in `visual.ts`; add new boards there, a test checks).
-  Topic areas: `AreaChip` (icon and tint from `topic_areas.yaml`). Board seats: `SeatGrid` (components/seats.tsx).
+  Topic areas: `AreaChip` (icon and tint from `topic_areas.yaml`). Who sits on a board: `BoardSeats` (by slug or name) or
+  `SeatGrid` (`names` where there is room), `MemberCards` for a full list, all from components/seats.tsx: round initials, chair solid
+  and first, open seats dashed and last, one contact card on hover/tap. Data: `getRoster` only, which drops non-town emails.
   Who decides: `BodyChain`. Meeting attachments: `AttachmentIcons` + `AttachmentLegend`. Votes: `VoteDots`.
   Document types: `docTypeIcon`. Section headings with an icon: `IconHeading`.
   The /government chart's tiles: `web/src/lib/org.ts`.
 - Tooltips explain but never carry what you need to read the page; use `Help` / `Term` (popover, opens on tap).
-- Amounts as small shapes (bars, seat grids, vote dots) with the number beside them. No stock photos.
+- Amounts as small shapes (bars, seat rows, vote dots) with the number beside them. No stock photos.
 
 ## YouTube: queue and pacing
 

@@ -10,7 +10,7 @@ export const ICON_NAMES = [
   // bodies
   "Landmark", "Rss", "Vote", "Gavel", "Briefcase", "Calculator", "Hammer", "School", "Shield", "Flame", "Siren", "PawPrint",
   "Droplet", "Truck", "Building2", "Library", "Stamp", "Banknote", "ClipboardList", "Map", "Scale", "Trees",
-  "Footprints", "Mountain", "Sprout", "HeartPulse", "HeartHandshake", "Users", "Bike", "Flag", "House", "Store",
+  "Footprints", "Mountain", "Sprout", "HeartPulse", "HeartHandshake", "Users", "Mail", "Bike", "Flag", "House", "Store",
   "ScrollText", "Flower", "IdCard", "Medal", "Monitor", "Palette", "Bus", "Accessibility", "MonitorPlay", "Building", "Tv", "Network", "HandCoins",
   // areas
   "PiggyBank", "GraduationCap", "Construction", "Droplets", "ShieldPlus",
@@ -67,7 +67,7 @@ export function bodySlugFromName(name: string | null | undefined): string | null
 
 /** "Jane Q. Smith" -> "JS": for a person's initials circle. */
 export const initials = (name: string) =>
-  name.replace(/\(.*?\)/g, "").split(/\s+/).filter((w) => /^[A-Za-z]/.test(w)).map((w) => w[0].toUpperCase())
+  name.replace(/\(.*?\)/g, "").replace(/,?\s+(II|III|IV|Jr\.?|Sr\.?)$/i, "").split(/\s+/).filter((w) => /^[A-Za-z]/.test(w)).map((w) => w[0].toUpperCase())
     .filter((_, i, a) => i === 0 || i === a.length - 1).join("");
 
 // ---------- topic areas ----------

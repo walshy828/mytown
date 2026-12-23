@@ -10,7 +10,8 @@ import { getGoals } from "@/lib/goals";
 import { PromiseBar, PromiseLegend } from "@/components/history";
 import { AreaMark, BodyIcon, Icon, MoneyTag, StatusPill } from "@/components/visual";
 import { BOARDS, DEPARTMENTS, FINANCE, type OrgTile } from "@/lib/org";
-import { bodyIcon, type IconName, initials } from "@/lib/visual";
+import { PersonToken } from "@/components/person";
+import { bodyIcon, type IconName } from "@/lib/visual";
 import { displayName, getAllHistories, getBodyHistory, historyId, tally } from "@/lib/history";
 import { getView } from "@/lib/view";
 
@@ -243,7 +244,7 @@ function ProfileCard({ p, research, url, hid, roster, maxBudget }: {
           <p className="font-display text-lg font-semibold leading-snug text-stone-900">{p.name}</p>
           {lead && (
             <p className="mt-0.5 flex items-center gap-1.5 text-sm text-stone-500">
-              <span aria-hidden className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-stone-200 text-[9px] font-semibold text-stone-700">{initials(lead.name)}</span>
+              <PersonToken name={lead.name} size={22} />
               {lead.name}, {lead.role}
             </p>
           )}

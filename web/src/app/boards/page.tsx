@@ -92,7 +92,7 @@ async function List({ searchParams }: { searchParams: PageProps<"/boards">["sear
               <AreaMark area={{ area_id: a.id, title: a.title }} size={26} />{a.title}
             </h2>
             <p className="mt-0.5 mb-3 text-sm text-stone-500">{a.sub}</p>
-            <ul className="divide-y divide-stone-100 overflow-hidden rounded-2xl border border-stone-200 bg-white">
+            <ul className="divide-y divide-stone-100 rounded-2xl border border-stone-200 bg-white">
               {group.map((r) => <Row key={r.d.slug} {...r} today={today} />)}
             </ul>
           </section>
@@ -132,7 +132,7 @@ function Row({ d, s, sel, last, next, today }: { d: BoardDef; s: RosterSeat[]; s
           : <p className="text-stone-400">No meetings on record</p>}
       </div>
       <div className="flex items-center gap-2 md:justify-end">
-        {s.length > 0 && <SeatGrid seats={s} today={today} size={14} align="right" />}
+        {s.length > 0 && <SeatGrid seats={s} today={today} size={22} />}
         {open > 0 && <StatusPill kind="open">{open} open</StatusPill>}
       </div>
     </li>

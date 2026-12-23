@@ -311,7 +311,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
               {data.who_decides && (
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">Who has the final say</p>
-                  {shortDecider(data.who_decides) && <DeciderSeats names={shortDecider(data.who_decides)!.split(" → ")} size={14} className="mt-1.5 font-medium text-stone-900" />}
+                  {shortDecider(data.who_decides) && <DeciderSeats names={shortDecider(data.who_decides)!.split(" → ")} className="mt-1.5 font-medium text-stone-900" />}
                   <p className="mt-1 text-sm text-stone-700">{data.who_decides}</p>
                 </div>
               )}

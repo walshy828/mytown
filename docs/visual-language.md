@@ -129,8 +129,11 @@ Ordered by payoff.
      put that department's `PromiseBar` in the card.
    - *Did they do what they said:* icon before each department name; the sentence legend becomes `<Legend>`; each bar
      segment gets a tooltip ("6 done").
-2. **Who serves (/who-serves) and Get involved:** a **seat grid** per board: one small square per seat, filled for a
-   member, dashed for vacant, amber edge for a term ending within 90 days, initials on hover/tap. Twenty boards fit on
+2. **Who serves (/who-serves) and Get involved:** a **row of people** per board (redrawn 2026-12-23; squares before that): one
+   round monogram per seat, chair solid navy and first, members pale, ex officio grey, open seats dashed and last, an amber
+   dot for a term ending soon or past. Names are written out where there is room (`names`: board headers); past 12 seats the
+   rest fold into "+N". Hover or tap opens one contact card: seat, term, town email, other boards. The mouse can move into
+   it, it stays inside the window, and personal addresses on the Clerk's list are never shown. Twenty boards fit on
    one screen and "where are the gaps" answers itself. The same grid, filtered to vacancies, heads /involved.
 3. **Meetings list:** body icon column on the left (the list becomes scannable by board); attachment icon row instead of
    the words "agenda · packet"; "upcoming" as a blue pill, canceled struck through with a grey pill; a small area tint

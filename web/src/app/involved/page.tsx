@@ -77,10 +77,10 @@ async function Vacancies() {
                     <StatusPill kind="open">{r.open_seats} open</StatusPill>
                   </div>
                   <div className="mt-1.5">
-                    {seats ? <SeatGrid seats={seats} today={today} size={18} /> : (
+                    {seats ? <SeatGrid seats={seats} today={today} /> : (
                       <span className="inline-flex gap-1" aria-hidden>
                         {Array.from({ length: Math.min(r.open_seats, 12) }, (_, i) =>
-                          <span key={i} className="h-[18px] w-[18px] rounded-[4px] border border-dashed border-[var(--status-open)] bg-white" />)}
+                          <span key={i} className="h-6 w-6 rounded-full border border-dashed border-[var(--status-open)] bg-white" />)}
                       </span>
                     )}
                   </div>
