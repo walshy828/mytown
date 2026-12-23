@@ -4514,12 +4514,12 @@
   lines: []
 - meeting: stm-2017-03-08
   num: 1
-  by: agent
+  by: human
   recurring: false
   lines:
-  - what: Public safety complex acquisition and construction (borrowing, available funds or otherwise)
+  - what: Public safety complex acquisition and construction (raise by borrowing; debt exclusion on the ballot)
     use: spend
-    source: unstated
+    source: borrowing
     amount: 27129500
     quote: or otherwise the sum of $27,129,500 to pay for
 - meeting: stm-2021-11-01

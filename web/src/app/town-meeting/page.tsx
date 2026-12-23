@@ -51,7 +51,8 @@ async function Record({ searchParams }: { searchParams: PageProps<"/town-meeting
   return (
     <div className="space-y-4">
       <PageHeader title="Town Meeting articles"
-        intro={<>Every article since {years.at(-1)}: what the Select Board and Advisory Committee recommended, and how the town voted. Each one links to the page it was read from.</>}
+        intro={<>Every article since {years.at(-1)}: what the Select Board and Advisory Committee recommended, and how the town voted. Each one links to the page it was read from.{" "}
+          <Link href="/town-meeting/votes" className="whitespace-nowrap font-medium text-[var(--brand)] hover:underline">How the town votes →</Link></>}
         search={<SearchBox compact action="/town-meeting" defaultValue={f.q ?? ""} label="Search the articles" placeholder="Search articles"
           hidden={Object.fromEntries(new URLSearchParams(filterQuery({ ...f, q: null })))} />} />
 
@@ -69,6 +70,9 @@ async function Record({ searchParams }: { searchParams: PageProps<"/town-meeting
         </Link>
         <Link href={href(f, { petition: !f.petition })} scroll={false} aria-current={f.petition ? "true" : undefined} className={toggle(f.petition)}>
           <Icon name="Users" size={14} />Citizen petitions
+        </Link>
+        <Link href={href(f, { noroutine: !f.noroutine })} scroll={false} aria-current={f.noroutine ? "true" : undefined} className={toggle(f.noroutine)}>
+          <Icon name="ListChecks" size={14} />Hide routine
         </Link>
         {filtered && <Link href="/town-meeting" className="px-1 text-sm text-[var(--brand)] hover:underline max-sm:py-2">Clear</Link>}
       </div>

@@ -309,6 +309,8 @@ def classify(text: str, proposed_by: str | None, summary: str | None = None) -> 
         kind = "home_rule"
     elif re.search(r"community preservation", low):
         kind = "cpa"
+    elif re.search(r"necessary for the (town|water enterprise fund)\W{0,4}s\s*use", head):
+        kind = "operating_budget"   # the yearly budget, however the rest of the sentence runs
     elif re.search(r"capital (items|outlay)", head):
         kind = "capital"
     elif re.search(r"use for fiscal year \d{4}|operating budget|to defray the (departmental and incidental )?expenses", head):
@@ -680,9 +682,9 @@ COUNT_FIRST = re.compile(r"(\d{1,4})\s*(?:ayes?|yeas?|yes|in\s+favor)\b\W{1,6}(\
 PROCEDURAL = re.compile(r"move\s+the\s+question|previous\s+question|to\s+dispense|to\s+(adjourn|dissolve|recess|reconvene|advance|"
                         r"reorder|waive|suspend|combine\s+discussion)|rules\s+be\s+suspended|we\s+suspend\s+the\s+rules|"
                         r"articles?\s+[\d,\s&and]{1,30}\bforward|out\s+of\s+order|to\s+(allow|permit)\b.{0,80}\b(speak|address)|"
-                        r"bring\s+article|to\s+combine\s+articles|following\s+articles|matters\s+contained\s+in", re.I)
+                        r"bring\s+article|to\s+combine\s+articles|following\s+articles|matters\s+contained\s+in|reconsider", re.I)
 # A ruling that doesn't say what it rules on: it answers the motion before it.
-BARE = re.compile(r"(?i)^\s*(?:the\s+)?(?:main\s+)?(?:motion|amendment)\s*:?\s*(?:passe[sd]|passed|failed|fails|carried)\b")
+BARE = re.compile(r"(?i)^\s*(?:the\s+)?(?:main\s+)?(?:motion|amendment)\s*:?\s*(?:passe[sd]|passed|failed|fails|carried|defeated)\b")
 # A motion that disposes of the whole article if it passes. It may be moved as a "motion" or as an "amendment".
 DISPOSE = ((re.compile(r"(?i)indefinitely\s+postpone|postpone[ds]?\s+indefinitely|indefinitely\s+pospone"), "postponed_indefinitely"),
            (re.compile(r"(?i)(?:motion\s+(?:made\s*:?\s*)?to\s+refer\b|article\b.{0,30}\bbe\s+referred\b)"), "referred"))

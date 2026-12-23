@@ -56,10 +56,13 @@ export const BOARD_FILTERS = ["support", "not_support", "at_town_meeting"] as co
 
 export type RecordFilter = {
   q: string | null; year: string | null; kind: string | null; result: Result | null;
-  sb: Position | null; adv: Position | null; differed: boolean; petition: boolean;
+  sb: Position | null; adv: Position | null; differed: boolean; petition: boolean; noroutine: boolean;
 };
 
 export const resultOf = (r: RecordRow): Result => (r.action ? ACTION[r.action].result : "unknown");
+
+/** Housekeeping articles and ones passed together in a consent motion: counted apart. */
+export const isRoutine = (r: RecordRow): boolean => r.kind === "routine" || r.action === "consent";
 
 /** Passed although a board said not support, or failed although it said support. */
 export function differed(r: RecordRow): boolean {
@@ -81,6 +84,7 @@ export function readFilter(get: (k: string) => string | undefined): RecordFilter
     adv: one("adv", BOARD_FILTERS),
     differed: get("differed") === "1",
     petition: get("petition") === "1",
+    noroutine: get("noroutine") === "1",
   };
 }
 
@@ -88,7 +92,7 @@ export function filterRows(rows: RecordRow[], f: RecordFilter): RecordRow[] {
   const words = (f.q ?? "").toLowerCase().split(/\s+/).filter(Boolean);
   return rows.filter((r) => (!f.year || r.meeting_date.startsWith(f.year)) && (!f.kind || r.kind === f.kind)
     && (!f.result || resultOf(r) === f.result) && (!f.sb || r.select_board === f.sb) && (!f.adv || r.advisory === f.adv)
-    && (!f.differed || differed(r)) && (!f.petition || r.petition)
+    && (!f.differed || differed(r)) && (!f.petition || r.petition) && (!f.noroutine || !isRoutine(r))
     && words.every((w) => `${r.title} ${r.proposed_by ?? ""}`.toLowerCase().includes(w)));
 }
 

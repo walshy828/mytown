@@ -345,3 +345,19 @@ def test_report_recommendations_run_together():
             "Board of Selectmen Recommenda. on:\nSupport   Advisory Committee Recommendation:  Sup-\n port\nSummary: a.\n")
     got = {r["body"]: r["position"] for r in tm.parse_warrant(body)[0]["recs"]}
     assert got == {"select-board": "support", "advisory": "support"}
+
+
+def test_a_defeated_motion_to_reconsider_does_not_change_the_article_before_it():
+    body = """ARTICLE 18: To see if the Town will appropriate a sum.
+Proposed by: COMMUNITY PRESERVATION COMMITTEE
+
+MOTION MADE:  That the Town vote to appropriate the sum.
+
+MOTION PASSED UNANIMOUSLY.
+
+MOTION MADE:  That the Town reconsider Article 34.
+Requires a 2/3 vote.
+MOTION DEFEATED.
+"""
+    out, _, _ = tm.parse_minutes(body)
+    assert out[18]["action"] == "passed"

@@ -1,6 +1,6 @@
 # The town's voting record: articles, ballots, money
 
-_Proposal, 2026-12-23. Step 1 and the `/town-meeting` list (with CSV) built the same day; Money fields built the same day (below); elections built the same day (below); the story pages are not. Extends [town-meeting-design.md](town-meeting-design.md) (article by
+_Proposal, 2026-12-23. Step 1 and the `/town-meeting` list (with CSV) built the same day; Money fields built the same day (below); elections and "How the town votes" built the same day (below); "What moved the tax bill" is not. Extends [town-meeting-design.md](town-meeting-design.md) (article by
 article, steps 1-3 built) from two meetings with results to the whole record._
 
 ## Two goals
@@ -144,3 +144,18 @@ database tables: `towns/<slug>/elections.yaml` (`worker/towndigest/elections.py`
   "Proposition 2.5 Override"; `basis` records why it is tied to the Neary building article.
 - Left out: the 2017 Board of Assessors contest (the report's own figures disagree: precincts add to 1,268, total prints 1,298).
 - Ballots cast and registered voters are not printed for 2013-2016.
+
+## How the town votes, as built (2026-12-23)
+
+`/town-meeting/votes` (`web/src/lib/town-votes.ts`, no database changes): follow tables for each board with counts and
+dollars, when the boards disagreed, both directions of "against advice" (money, bylaws, everything else), what passed
+articles spend by source, and the asks that came back.
+
+- Routine and consent articles are counted apart (the list has a matching "Hide routine" filter, so each count opens
+  exactly those articles). Dollars in the follow tables leave out operating budgets.
+- Asks that came back are matched by hand in `web/content/town-meeting/returns.json` (`tm_key#article`). Add to it after
+  each Town Meeting.
+- Building it turned up wrong data, since fixed: two articles read as failed whose "defeated" ruling answered a later
+  motion to reconsider (April 2015 art. 18, April 2016 art. 21); five yearly budgets typed as something else; the public
+  safety complex's source. Every article that did not pass was then checked against its ruling lines; passed articles were
+  checked only where the minutes also mention a defeat.
