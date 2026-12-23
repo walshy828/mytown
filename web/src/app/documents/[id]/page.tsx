@@ -5,8 +5,11 @@ import { Suspense } from "react";
 import { Icon } from "@/components/visual";
 import { ScrollTo } from "@/components/scroll-to";
 import { getDocumentRead } from "@/lib/data";
-import { countHits, excerptFor, Hl, HlQuote, parseN, parseQ, quoteHits } from "@/lib/highlight";
+import { countHits, Hl, HlQuote, parseN, parseQ, quoteHits } from "@/lib/highlight";
+import { originalOf } from "@/lib/original";
 import { safeFrom } from "@/lib/source";
+import { PagePicture, SideWindow } from "@/components/original-link";
+import { PostReader } from "./post";
 import { getEditor } from "@/lib/auth";
 import { getCardScope, getDocumentCorrections } from "@/lib/corrections";
 import { CorrectionNotes } from "@/components/correction-notes";
@@ -37,14 +40,14 @@ async function Reader({ params, searchParams }: { params: Promise<{ id: string }
   const idx = Math.max(0, doc.pages.findIndex((p) => p.n === want));
   const page = doc.pages[idx];
   const quote = parseQ(sp.q);
-  // School newsletters are summarized, not republished: show only the quoted passage, student names hidden.
-  const excerptOnly = doc.republish === false;
-  const shown = excerptOnly ? excerptFor(page.text, quote, doc.mask_names ?? []) : page.text;
-  const hits = quote ? quoteHits(shown ?? "", quote) : countHits(page.text, n);
-  const [editor, allCorrections, pics] = await Promise.all([getEditor(), getDocumentCorrections(id), excerptOnly ? null : pictureInfo(id)]);
+  // School newsletters are summarized, not republished: only the quoted passage, student names hidden.
+  if (doc.republish === false) return <PostReader doc={doc} quote={quote} from={from} />;
+  const shown = page.text;
+  const hits = quote ? quoteHits(shown, quote) : countHits(shown, n);
+  const [editor, allCorrections, pics] = await Promise.all([getEditor(), getDocumentCorrections(id), pictureInfo(id)]);
   // The page itself beside its text (wide screens) or as a tab (phones). Phones open on the text when a figure or
   // quote is marked there, otherwise on the page.
-  const pic = !!pics && hasPicture(pics, page.n);
+  const pic = hasPicture(pics, page.n);
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const view = pic ? (one(sp.view) === "page" || one(sp.view) === "text" ? one(sp.view)! : n != null || quote ? "text" : "page") : "text";
   const printed = one(sp.layout) === "print";
@@ -61,7 +64,10 @@ async function Reader({ params, searchParams }: { params: Promise<{ id: string }
     if (from) u.set("from", from.href.split("#")[0]);
     return `/documents/${id}?${u}#hl`;
   };
-  const pdf = /\.pdf(\?|$)/i.test(doc.url) ? `${doc.url}#page=${page.n}` : doc.url;
+  const original = originalOf(doc, page, quote);
+  const lastPage = doc.pages[doc.pages.length - 1].n;
+  const openLabel = original.lands === "words" ? "Go to this passage in the original" : original.lands === "page" && lastPage > 1 ? `Open the original at page ${page.n}` : "Open the original";
+  const checking = quote != null || n != null;
   const nav = "rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm hover:bg-stone-100";
 
   return (
@@ -79,27 +85,37 @@ async function Reader({ params, searchParams }: { params: Promise<{ id: string }
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {idx > 0 && <Link href={keep(doc.pages[idx - 1].n)} className={`${nav} hidden md:inline-block`}>← Page {doc.pages[idx - 1].n}</Link>}
-        {idx < doc.pages.length - 1 && <Link href={keep(doc.pages[idx + 1].n)} className={`${nav} hidden md:inline-block`}>Page {doc.pages[idx + 1].n} →</Link>}
-        <a href={pdf} target="_blank" rel="noreferrer" className={`${nav} inline-flex items-center gap-1.5`}>
-          <Icon name="Files" size={15} />Original{doc.url.match(/\.pdf(\?|$)/i) ? `, page ${page.n}` : ""}
-        </a>
-      </div>
-
       {hits > 0 && <ScrollTo id="hl" />}
-      {quote && (
-        <p className={`flex items-center gap-2 rounded-md border px-3 py-2 text-sm ${hits ? "border-amber-300 bg-amber-50 text-stone-800" : "border-stone-300 bg-stone-50 text-stone-700"}`}>
-          <Icon name="SearchCheck" size={15} />
-          {hits ? "The words the summary rests on are marked below." : "The quoted words are not on this page's text. Check the original."}
-        </p>
-      )}
-      {n != null && !quote && (
-        <p className={`flex items-center gap-2 rounded-md border px-3 py-2 text-sm ${hits ? "border-amber-300 bg-amber-50 text-stone-800" : "border-stone-300 bg-stone-50 text-stone-700"}`}>
-          <Icon name="SearchCheck" size={15} />
-          {hits ? `The figure you came to check is marked below${hits > 1 ? ` (${hits} places)` : ""}.`
-            : "The figure is not on this page's text. Scanned pages can be misread, so check the original page."}
-        </p>
+      <section aria-label="Check the source" className={`rounded-xl border p-4 ${checking && hits ? "border-amber-300 bg-amber-50" : "border-stone-200 bg-white"}`}>
+        {checking && (
+          <div className="mb-3 flex items-start gap-2.5">
+            <Icon name={hits ? "SearchCheck" : "CircleAlert"} size={18} className="mt-0.5 text-stone-700" />
+            <div className="min-w-0 text-sm text-stone-800">
+              <p className="font-medium text-stone-900">
+                {hits ? (quote ? "The words you came to check are marked below" : `The figure you came to check is marked below${hits > 1 ? ` (${hits} places)` : ""}`)
+                  : quote ? "The quoted words are not in this page's text" : "The figure is not in this page's text"}
+              </p>
+              {quote && hits > 0 && <p className="mt-1 line-clamp-2 text-stone-700">“{quote}”</p>}
+              {!hits && <p className="mt-0.5">Scanned pages can be misread, so check the original.</p>}
+            </div>
+          </div>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {checking && hits > 0 && <a href="#hl" className={`${nav} inline-flex items-center gap-1.5`}><Icon name="ChevronDown" size={15} />Jump to the mark</a>}
+          <a href={original.href} target="_blank" rel="noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[var(--brand)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--brand-ink)]">
+            <Icon name="ExternalLink" size={15} />{openLabel}
+          </a>
+          <SideWindow href={original.href} className={`${nav} hidden items-center gap-1.5 lg:inline-flex`} />
+          {original.host && <span className="text-xs text-stone-500">{original.host}{original.lands === "start" && page.n > 1 ? `, opens at the start: go to page ${page.n}` : ""}</span>}
+        </div>
+      </section>
+
+      {doc.pages.length > 1 && (
+        <div className="hidden items-center gap-2 md:flex">
+          {idx > 0 && <Link href={keep(doc.pages[idx - 1].n)} className={nav}>← Page {doc.pages[idx - 1].n}</Link>}
+          {idx < doc.pages.length - 1 && <Link href={keep(doc.pages[idx + 1].n)} className={nav}>Page {doc.pages[idx + 1].n} →</Link>}
+        </div>
       )}
 
       {here.some((c) => c.status === "live") && (
@@ -152,12 +168,6 @@ async function Reader({ params, searchParams }: { params: Promise<{ id: string }
       {page.ocr && (
         <p className="text-xs text-stone-500">This page was a scan. Its text was read by OCR, so names and numbers may contain errors.</p>
       )}
-      {excerptOnly && (
-        <p className="text-sm text-stone-600">
-          We show only the passage our summary quotes, with students&apos; names left out. The whole post is on the{" "}
-          <a href={doc.url} target="_blank" rel="noreferrer" className="text-[var(--brand)] underline">school&apos;s website</a>.
-        </p>
-      )}
       {pic && (
         <div role="tablist" aria-label="How to show this page" className="flex w-fit rounded-lg border border-stone-300 bg-white p-0.5 text-sm lg:hidden">
           {(["page", "text"] as const).map((v) => (
@@ -172,18 +182,14 @@ async function Reader({ params, searchParams }: { params: Promise<{ id: string }
       <div className={pic ? "lg:grid lg:grid-cols-2 lg:items-start lg:gap-5" : ""}>
         {pic && (
           <figure className={`${view === "page" ? "block" : "hidden"} lg:sticky lg:top-4 lg:block`}>
-            <a href={`/api/page-image/${id}/${page.n}`} target="_blank" rel="noreferrer" title="Open the picture full size to zoom">
-              {/* eslint-disable-next-line @next/next/no-img-element -- page pictures from the worker, served as-is */}
-              <img src={`/api/page-image/${id}/${page.n}`} alt={`Page ${page.n} of ${doc.title ?? "the document"}`}
-                className="h-auto w-full rounded-lg border border-stone-200 bg-white shadow-sm" />
-            </a>
+            <PagePicture key={page.n} src={`/api/page-image/${id}/${page.n}`} alt={`Page ${page.n} of ${doc.title ?? "the document"}`}
+              title={`${doc.title ?? "Document"}, page ${page.n}`} original={original.href} originalLabel={openLabel} />
             <figcaption className="mt-1.5 text-xs text-stone-500">
-              The page as printed. Tap it to open full size.{n != null || quote ? " The marked words are in the text." : ""}
+              The page as printed.{n != null || quote ? " The marked words are in the text." : ""}
             </figcaption>
           </figure>
         )}
-        {shown != null && (
-          <div className={`${view === "text" ? "block" : "hidden"} lg:block`}>
+        <div className={`${view === "text" ? "block" : "hidden"} lg:block`}>
             <div className="mb-1.5 flex items-center justify-between text-xs text-stone-500">
               <span>{page.ocr ? "Text read from the scan" : "Text of the page"}</span>
               <Link href={keep(page.n, { layout: printed ? "read" : "print", view: "text" })} scroll={false} className="text-[var(--brand)] hover:underline">
@@ -200,11 +206,10 @@ async function Reader({ params, searchParams }: { params: Promise<{ id: string }
               </div>
             )}
           </div>
-        )}
       </div>
 
       {/* Phones: page controls stay under the thumb. */}
-      <nav aria-label="Pages" className="fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white/95 px-3 py-2 backdrop-blur md:hidden">
+      {doc.pages.length > 1 && <nav aria-label="Pages" className="fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white/95 px-3 py-2 backdrop-blur md:hidden">
         <div className="mx-auto flex max-w-md items-center justify-between gap-2 text-sm">
           {idx > 0
             ? <Link href={keep(doc.pages[idx - 1].n)} className="rounded-md border border-stone-300 px-3 py-2" aria-label={`Page ${doc.pages[idx - 1].n}`}>← {doc.pages[idx - 1].n}</Link>
@@ -223,7 +228,7 @@ async function Reader({ params, searchParams }: { params: Promise<{ id: string }
             ? <Link href={keep(doc.pages[idx + 1].n)} className="rounded-md border border-stone-300 px-3 py-2" aria-label={`Page ${doc.pages[idx + 1].n}`}>{doc.pages[idx + 1].n} →</Link>
             : <span className="w-14" />}
         </div>
-      </nav>
+      </nav>}
     </article>
   );
 }

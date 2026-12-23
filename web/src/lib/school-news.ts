@@ -71,6 +71,15 @@ export async function getSchoolPosts(schoolId: string, days = 75): Promise<Schoo
   }));
 }
 
+/** The summary lines of one post, in the order the post has them (the reader shows the line a passage backs up). */
+export async function getPostItems(documentId: number): Promise<PostItem[]> {
+  return q<PostItem>(
+    `SELECT id, document_id, idx, to_char(posted_on,'YYYY-MM-DD') AS posted_on, kind, text, quote, scope, action_needed,
+            to_char(due_date,'YYYY-MM-DD') AS due_date, to_char(event_date,'YYYY-MM-DD') AS event_date, link, topic_ids, school_ids
+       FROM school_post_items WHERE document_id = $1 ORDER BY idx`, [documentId],
+  ).catch(() => []);
+}
+
 /** Where a summary line's quote is marked in our reader. */
 export const quoteHref = (documentId: number, quote: string, from?: string) => {
   const u = new URLSearchParams({ q: quote.slice(0, 300) });

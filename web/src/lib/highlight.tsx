@@ -66,7 +66,7 @@ function quoteRegexes(quote: string): RegExp[] {
     .map((w) => new RegExp(w.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[^A-Za-z0-9]+"), "i"));
 }
 
-function quoteSpans(text: string, quote: string): [number, number][] {
+export function quoteSpans(text: string, quote: string): [number, number][] {
   const spans: [number, number][] = [];
   for (const re of quoteRegexes(quote)) {
     const m = re.exec(text);

@@ -203,6 +203,10 @@ export type DocumentRead = {
   republish: boolean | null; mask_names: string[] | null;
   id: number; title: string | null; kind: string; url: string; meeting_id: number | null; meeting_date: string | null;
   board: string | null; pages: DocumentPage[];
+  /** The file is Word or PowerPoint, read as a PDF: its own link can't open at a page. */
+  converted: boolean;
+  /** School newsletters: whose it is ("district" for the Superintendent's letter), when, and the parents' copy. */
+  school: string | null; posted_on: string | null; parentsquare_url: string | null;
 };
 
 const PAGE_RE = /^--- page (\d+)(?: \(([^)\n]*)\))? ---[ \t]*$/gm;   // same markers as worker split_pages
@@ -211,7 +215,9 @@ const PAGE_RE = /^--- page (\d+)(?: \(([^)\n]*)\))? ---[ \t]*$/gm;   // same mar
 export async function getDocumentRead(id: number): Promise<DocumentRead | null> {
   const [d] = await q<Omit<DocumentRead, "pages"> & { body: string | null }>(
     `SELECT d.id, d.title, d.kind, d.url, d.meeting_id, to_char(m.meeting_date,'YYYY-MM-DD') AS meeting_date, b.name AS board, d.body,
-            (d.meta->>'republish')::boolean AS republish, d.meta->'mask_names' AS mask_names
+            (d.meta->>'republish')::boolean AS republish, d.meta->'mask_names' AS mask_names,
+            d.meta->>'converted_from' IS NOT NULL AS converted, d.meta->>'school' AS school,
+            to_char(d.published_at,'YYYY-MM-DD') AS posted_on, d.meta->>'parentsquare_url' AS parentsquare_url
        FROM documents d LEFT JOIN meetings m ON m.id = d.meeting_id LEFT JOIN boards b ON b.id = m.board_id
       WHERE d.town_slug=$1 AND d.id=$2`, [TOWN, id]);
   if (!d) return null;

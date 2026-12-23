@@ -540,7 +540,10 @@ else" and members over time (annual-report names by year + roster) are live/rule
   items under 14 days old, no reminders, no committee notices, repeats shown once) into `school_fives` per Monday.
   Shown on `/schools` (`SchoolWeek`: pick a school, "Yours" first), `/schools/<id>` and `/schools/algonquin` (`OneSchoolWeek`), all in
   `components/school-five.tsx`; Research adds a "From the newsletters" fold: why each line is there and every item of the last 75 days. Lines link to `/documents/<id>?q=<quote>`, which marks the
-  quote (`HlQuote` in `web/src/lib/highlight.tsx`). Design: [docs/school-updates-design.md](docs/school-updates-design.md).
+  quote. For these posts the reader is its own page (`app/documents/[id]/post.tsx`): 1 our summary line, 2 the passage, 3 the original,
+  with a small drawing of where the passage sits. Links to an original go through `originalOf` (`web/src/lib/original.ts`): a web page opens
+  at the words (`#:~:text=`), a PDF at its page. The school sites refuse to load in a frame, so "Open in a side window" uses a real
+  window (`components/original-link.tsx`). Design: [docs/school-updates-design.md](docs/school-updates-design.md).
 - "My schools" on `/schools`: a family picks schools (cookie `myschools`, no account; `getMySchools` / `FOLLOWABLE_SCHOOLS`
   in `web/src/lib/view.ts`, picker `components/my-schools.tsx`) and gets "Your Five": their Fives merged by `mergeFives`
   (`web/src/lib/school-news.ts`: a shared line shows once with every school it applies to, schools take turns, at most 7).
