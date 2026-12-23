@@ -46,6 +46,8 @@ export const REFERENCE_GROUPS: { heading: string; items: SitePage[] }[] = [
   { heading: "Records", items: [
     { href: "/town-meeting", label: "Town Meeting articles", note: "Every article since 2013: recommendations and results", icon: "Vote",
       names: ["Town Meeting", "Warrant", "Warrant articles", "Town Meeting votes", "Citizen petitions"] },
+    { href: "/elections", label: "Town elections", note: "Ballot questions and who was elected since 2013", icon: "Vote",
+      names: ["Elections", "Ballot questions", "Override", "Debt exclusion", "Election results"] },
     { href: "/meetings", label: "Meeting archive", note: "Every meeting with its agenda, packet, minutes and video", icon: "Video",
       names: ["Meetings", "Minutes", "Agendas", "Meeting videos"] },
     { href: "/documents", label: "Documents", note: "Everything the town has posted", icon: "Files", names: ["Reports", "Town documents"] },

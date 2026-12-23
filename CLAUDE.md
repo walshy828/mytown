@@ -211,6 +211,11 @@ line quotes the text and prints its amount). New meetings: `python -m towndigest
 The meeting page of a Town Meeting session shows "Article by article" (`web/src/lib/town-meeting.ts`, `components/town-meeting.tsx`); Simple folds articles that don't stand out. Debate speakers: Simple shows the role only, Research adds the name, never a house number. Pass T (reading the
 transcripts) waits for enhanced transcripts of the Town Meetings.
 
+**Elections** (`/elections`, Reference → Records; `worker/towndigest/elections.py`, `towns/<slug>/elections.yaml`): after each
+town election add its results document and pages to `SOURCES`, then `python -m towndigest.elections --export DIR` → one
+`town-reader` (Haiku) agent → `--validate` → `--merge` → add `about` and `article` to each ballot question by hand →
+`python -m towndigest.elections` (writes `web/content/elections/elections.json`; rebuild the web image).
+
 ## Headline figure (the dollar figure on the Five and topic lists)
 
 `worker/towndigest/headline_number.py` (web twin `web/src/lib/headline-number.ts`, keep in step) picks one figure from the

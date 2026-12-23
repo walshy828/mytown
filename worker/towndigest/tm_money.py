@@ -189,11 +189,11 @@ Then run, from the worker folder, until it prints OK:
 """
 
 
-def articles(conn, town: str, towns_dir: Path, key: str | None = None) -> list[dict]:
+def articles(conn, town: str, towns_dir: Path, key: str | None = None, meeting: dict | None = None) -> list[dict]:
     """Every loaded article with the report's text for it, from the first motion on."""
     from . import town_meeting as tm
     blocks: dict[tuple[str, int], str] = {}
-    for m in tm.read_yaml(towns_dir, town):
+    for m in [meeting] if meeting else tm.read_yaml(towns_dir, town):
         if key and m["id"] != key:
             continue
         doc = tm._section(tm._doc(conn, m.get("minutes_doc")), m.get("minutes_pages")) if m.get("minutes_doc") else None
@@ -233,12 +233,13 @@ def text_for_agent(a: dict, limit: int = 14000) -> str:
     return re.sub(r"[ \t]+", " ", re.sub(r"\n\s*\n+", "\n", body)).strip()
 
 
-def apply(conn, town: str, towns_dir: Path, key: str) -> list[str]:
+def apply(conn, town: str, towns_dir: Path, meeting: dict) -> list[str]:
     """Rebuild one meeting's money rows. Called by town_meeting.load after the articles and results are in."""
+    key = meeting["id"]
     hand = read_yaml(towns_dir, town)
     warns = []
     conn.execute("DELETE FROM tm_money WHERE town_slug=%s AND tm_key=%s", (town, key))
-    for a in articles(conn, town, towns_dir, key):
+    for a in articles(conn, town, towns_dir, key, meeting):
         e = hand.get((key, a["num"]))
         if e:
             lines, by, again = e.get("lines") or [], e.get("by") or "agent", e.get("recurring")

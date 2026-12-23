@@ -25,7 +25,7 @@ work and ideas.
 | 11 | [Visit analytics](#11-visit-analytics-what-residents-look-at-what-nobody-sees) | `idea` (only topic views are counted) |
 | 12 | [Under the radar](#12-under-the-radar-what-matters-but-isnt-getting-attention) | `building`: steps 1-4 shipped; step 5 waits on §11 |
 | 13 | [Speakers in enhanced transcripts](#13-speakers-in-enhanced-transcripts-whats-left) | `building`: names and roles shipped; items left |
-| 14 | [Town Meeting article by article](#14-town-meeting-article-by-article) | `building`: steps 1-3 shipped; Pass T and follow-the-boards open |
+| 14 | [Town Meeting article by article](#14-town-meeting-article-by-article) | `building`: steps 1-3, money and elections shipped; Pass T and follow-the-boards open |
 | 15 | [Comments and context from editors](#15-comments-and-context-adding-and-reconciling) | `idea`, from Inbox 2026-12-20 |
 | 16 | [Simple mode: less noise, tidier Topics page](#16-simple-mode-less-noise-tidier-topics-page) | `built` 2026-12-20 |
 | 17 | [Meeting summaries by section](#17-meeting-summaries-by-section) | `building`: "The discussion" per item built 2026-12-20 (§20's discussion notes) |

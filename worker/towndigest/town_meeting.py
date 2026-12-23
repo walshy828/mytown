@@ -584,7 +584,7 @@ def _load_one(conn, town: str, tm: dict, towns_dir: Path) -> dict:
         out["warnings"] += [f"minutes: {w}" for w in mw]
     hand = _apply_hand(conn, town, key, tm, set(nums))
     out["warnings"] += hand
-    out["warnings"] += [f"money: {w}" for w in tm_money.apply(conn, town, towns_dir, key)]
+    out["warnings"] += [f"money: {w}" for w in tm_money.apply(conn, town, towns_dir, tm)]
     rows = conn.execute(
         """SELECT count(*) AS articles,
                   (SELECT count(*) FROM tm_recommendations r WHERE r.town_slug=%(t)s AND r.tm_key=%(k)s) AS recs,

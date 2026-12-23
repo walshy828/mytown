@@ -1,0 +1,2128 @@
+# Town elections and ballot questions, from the Town Clerk's results (worker/towndigest/elections.py).
+# Each contest's parts add to its total and each figure is printed on its page. Rebuild the page with
+# `python -m towndigest.elections` after editing.
+- doc: 292
+  date: '2013-05-13'
+  kind: annual
+  page: 111
+  ballots_cast: null
+  registered_voters: null
+  contests:
+  - office: Town Moderator
+    term: 1 year
+    seats: 1
+    page: 111
+    candidates:
+    - name: David A. Coombs
+      votes: 320
+    others: 1
+    blanks: 66
+    total: 387
+  - office: Board of Selectmen
+    term: 3 years
+    seats: 1
+    page: 111
+    candidates:
+    - name: John F. Rooney, III
+      votes: 307
+    others: 2
+    blanks: 78
+    total: 387
+  - office: Board of Commissioners of Trust Funds
+    term: 3 years
+    seats: 1
+    page: 111
+    candidates:
+    - name: Nicolas A. McCoy
+      votes: 278
+    others: 0
+    blanks: 109
+    total: 387
+  - office: Board of Assessors
+    term: 3 years
+    seats: 1
+    page: 111
+    candidates:
+    - name: Joseph E. Green
+      votes: 291
+    others: 0
+    blanks: 96
+    total: 387
+  - office: Board of Health
+    term: 3 years
+    seats: 1
+    page: 111
+    candidates:
+    - name: Mary Lou Woodford
+      votes: 291
+    others: 0
+    blanks: 96
+    total: 387
+  - office: Board of Trustees of the Library
+    term: 3 years
+    seats: 2
+    page: 111
+    candidates:
+    - name: Marguerite H. Landry
+      votes: 301
+    - name: Richard J. Wallace
+      votes: 272
+    others: 0
+    blanks: 201
+    total: 774
+  - office: Board of Trustees of the Library
+    term: 2 years
+    seats: 1
+    page: 111
+    candidates:
+    - name: Nicole C. DeBonet
+      votes: 287
+    others: 0
+    blanks: 100
+    total: 387
+  - office: Southborough School Committee
+    term: 3 years
+    seats: 1
+    page: 111
+    candidates:
+    - name: Roger W. Challen
+      votes: 283
+    others: 1
+    blanks: 103
+    total: 387
+  - office: Northborough/Southborough Regional School District Committee, Southborough seat (Southborough vote)
+    term: 3 years
+    seats: 1
+    page: 111
+    candidates:
+    - name: Daniel L. Kolenda
+      votes: 294
+    others: 0
+    blanks: 93
+    total: 387
+  - office: Northborough/Southborough Regional School District Committee, Northborough seat (Southborough vote)
+    term: 3 years
+    seats: 1
+    page: 111
+    candidates:
+    - name: Joan G. Frank
+      votes: 267
+    others: 0
+    blanks: 120
+    total: 387
+  - office: Planning Board
+    term: 5 years
+    seats: 1
+    page: 112
+    candidates:
+    - name: Andrew S. Mills
+      votes: 296
+    others: 0
+    blanks: 91
+    total: 387
+  - office: Southborough Housing Authority
+    term: 5 years
+    seats: 1
+    page: 112
+    candidates:
+    - name: Jean A. Chappelle
+      votes: 278
+    others: 0
+    blanks: 109
+    total: 387
+  questions:
+  - num: '1'
+    page: 112
+    text: Shall an act be submitted to the General Court in the year 2013, entitled 'An Act Establishing a Five-Member Board
+      of Selectmen for the Town of Southborough' be accepted?
+    'yes': 250
+    'no': 134
+    blanks: 3
+    total: 387
+    about: Grow the Board of Selectmen from three members to five
+    article:
+      meeting: atm-2013-04-08
+      num: 9
+  - num: '2'
+    page: 112
+    text: Shall the Town of Southborough cause an act to be submitted to the General Court in the year 2013, entitled 'An
+      Act Establishing the Authority of the Town Administrator to Sign Town Warrants for the Town of Southborough' be accepted?
+    'yes': 312
+    'no': 69
+    blanks: 6
+    total: 387
+    about: Let the Town Administrator sign the town's payment warrants
+    article:
+      meeting: atm-2013-04-08
+      num: 8
+- doc: 290
+  date: '2014-05-12'
+  kind: annual
+  page: 117
+  ballots_cast: null
+  registered_voters: null
+  contests:
+  - office: Town Clerk
+    term: 3 years
+    seats: 1
+    page: 117
+    candidates:
+    - name: Paul J. Berry
+      votes: 1362
+    others: 4
+    blanks: 328
+    total: 1694
+  - office: Board of Health
+    term: 3 years
+    seats: 1
+    page: 117
+    candidates:
+    - name: Nancy A. Sacco
+      votes: 1237
+    others: 0
+    blanks: 457
+    total: 1694
+  - office: Board of Selectmen
+    term: 3 years
+    seats: 2
+    page: 117
+    candidates:
+    - name: Daniel L. Kolenda
+      votes: 842
+    - name: Lisa M. Cappello
+      votes: 137
+    - name: Paul M. Cimino
+      votes: 961
+    - name: Alfred C. Hamilton
+      votes: 469
+    - name: David W. Parry
+      votes: 481
+    others: 2
+    blanks: 496
+    total: 3388
+  - office: Board of Selectmen
+    term: 2 years
+    seats: 1
+    page: 117
+    candidates:
+    - name: Louis Fazen, III
+      votes: 449
+    - name: Joseph E. Hubley
+      votes: 547
+    - name: Bonnie J. Phaneuf
+      votes: 588
+    others: 2
+    blanks: 108
+    total: 1694
+  - office: Town Moderator
+    term: 1 year
+    seats: 1
+    page: 117
+    candidates:
+    - name: David A. Coombs
+      votes: 1286
+    others: 2
+    blanks: 406
+    total: 1694
+  - office: Board of Commissioners of Trust Funds
+    term: 3 years
+    seats: 1
+    page: 117
+    candidates:
+    - name: William J. Boland
+      votes: 1179
+    others: 5
+    blanks: 510
+    total: 1694
+  - office: Board of Assessors
+    term: 3 years
+    seats: 1
+    page: 117
+    candidates:
+    - name: Thomas J. Beaumont
+      votes: 1194
+    others: 0
+    blanks: 500
+    total: 1694
+  - office: Board of Trustees of the Library
+    term: 3 years
+    seats: 2
+    page: 117
+    candidates:
+    - name: Judith K. Budz
+      votes: 1155
+    - name: Nancy E. Mayo
+      votes: 1151
+    others: 2
+    blanks: 1080
+    total: 3388
+  - office: Southborough School Committee
+    term: 3 years
+    seats: 2
+    page: 117
+    candidates:
+    - name: Paul H. Desmond
+      votes: 906
+    - name: Kathleen A. Harragan
+      votes: 862
+    - name: Timothy W. Martel
+      votes: 683
+    others: 2
+    blanks: 935
+    total: 3388
+  - office: Northborough/Southborough Regional School District Committee, Southborough seat (Southborough vote)
+    term: 3 years
+    seats: 2
+    page: 117
+    candidates:
+    - name: Paul C. Butka
+      votes: 1163
+    - name: David C. Rueger
+      votes: 1033
+    others: 2
+    blanks: 1190
+    total: 3388
+  - office: Northborough/Southborough Regional School District Committee, Northborough seat (Southborough vote)
+    term: 3 years
+    seats: 2
+    page: 118
+    candidates:
+    - name: Patricia A. Kress
+      votes: 1089
+    - name: John A. Kane, III
+      votes: 2
+    others: 4
+    blanks: 2293
+    total: 3388
+  - office: Planning Board
+    term: 5 years
+    seats: 1
+    page: 118
+    candidates:
+    - name: Philip A. Jenks
+      votes: 1202
+    others: 1
+    blanks: 491
+    total: 1694
+  - office: Southborough Housing Authority
+    term: 5 years
+    seats: 1
+    page: 118
+    candidates:
+    - name: Nancy G. Morris
+      votes: 1198
+    others: 3
+    blanks: 493
+    total: 1694
+  questions:
+  - num: Non-binding
+    page: 118
+    text: Shall the Town vote to have its elected Town Clerk become an appointed Town Clerk of the Town?
+    'yes': 489
+    'no': 848
+    blanks: 357
+    total: 1694
+    about: Appoint the Town Clerk instead of electing one (advisory only)
+    article:
+      meeting: atm-2014-04-16
+      num: 21
+- doc: 288
+  date: '2015-05-11'
+  kind: annual
+  page: 131
+  ballots_cast: null
+  registered_voters: null
+  contests:
+  - office: Town Clerk
+    term: 2 years
+    seats: 1
+    page: 131
+    candidates:
+    - name: James F. Hegarty
+      votes: 1048
+    - name: Doriann M. Jasinski
+      votes: 405
+    others: 1
+    blanks: 14
+    total: 1468
+  - office: Board of Selectmen
+    term: 3 years
+    seats: 1
+    page: 131
+    candidates:
+    - name: William J. Boland
+      votes: 415
+    - name: Desiree Aselbekian
+      votes: 411
+    - name: Brian E. Shea
+      votes: 626
+    others: 1
+    blanks: 15
+    total: 1468
+  - office: Town Moderator
+    term: 1 year
+    seats: 1
+    page: 131
+    candidates:
+    - name: David A. Coombs
+      votes: 1159
+    others: 3
+    blanks: 306
+    total: 1468
+  - office: Board of Commissioners of Trust Funds
+    term: 3 years
+    seats: 1
+    page: 131
+    candidates:
+    - name: John H. Wilson
+      votes: 1194
+    others: 0
+    blanks: 274
+    total: 1468
+  - office: Board of Assessors
+    term: 3 years
+    seats: 1
+    page: 131
+    candidates:
+    - name: Arthur K. Holmes
+      votes: 1128
+    others: 6
+    blanks: 334
+    total: 1468
+  - office: Board of Assessors
+    term: 1 year
+    seats: 1
+    page: 131
+    candidates:
+    - name: Jeffrey W. Klein
+      votes: 1076
+    others: 3
+    blanks: 389
+    total: 1468
+  - office: Board of Health
+    term: 3 years
+    seats: 1
+    page: 131
+    candidates:
+    - name: Rosemarie P. Mauro
+      votes: 483
+    - name: Daniel P. O'Rourke
+      votes: 776
+    others: 1
+    blanks: 208
+    total: 1468
+  - office: Board of Trustees of the Library
+    term: 3 years
+    seats: 2
+    page: 131
+    candidates:
+    - name: Nicole C. DeBonet
+      votes: 988
+    - name: Terrence K. Ryan
+      votes: 871
+    others: 4
+    blanks: 1073
+    total: 2936
+  - office: Southborough School Committee
+    term: 3 years
+    seats: 2
+    page: 131
+    candidates:
+    - name: Gerald V. Capra
+      votes: 945
+    - name: Marybeth R. Strickland
+      votes: 1016
+    others: 3
+    blanks: 972
+    total: 2936
+  - office: Northborough/Southborough Regional School District Committee, Southborough seat (Southborough vote)
+    term: 3 years
+    seats: 2
+    page: 131
+    candidates:
+    - name: Kathleen A. Harragan
+      votes: 1007
+    - name: Cathy A. Kea
+      votes: 942
+    others: 2
+    blanks: 985
+    total: 2936
+  - office: Northborough/Southborough Regional School District Committee, Northborough seat (Southborough vote)
+    term: 3 years
+    seats: 2
+    page: 131
+    candidates:
+    - name: Ganaraja Thejaswi
+      votes: 853
+    - name: Helynne B. Winter
+      votes: 919
+    others: 1
+    blanks: 1163
+    total: 2936
+  - office: Southborough Housing Authority
+    term: 5 years
+    seats: 1
+    page: 132
+    candidates:
+    - name: Robert P. Jachowicz
+      votes: 1076
+    others: 2
+    blanks: 390
+    total: 1468
+  - office: Planning Board
+    term: 5 years
+    seats: 1
+    page: 132
+    candidates:
+    - name: Jesse T. Stein
+      votes: 1071
+    others: 0
+    blanks: 397
+    total: 1468
+  questions: []
+- doc: 280
+  date: '2016-05-09'
+  kind: annual
+  page: 137
+  ballots_cast: null
+  registered_voters: null
+  contests:
+  - office: Moderator
+    term: 1 year
+    seats: 1
+    page: 137
+    candidates:
+    - name: Desiree Aselbekian
+      votes: 182
+    - name: William J. Boland
+      votes: 161
+    - name: Stephen A. Morreale
+      votes: 493
+    others: 0
+    blanks: 14
+    total: 850
+  - office: Board of Selectmen
+    term: 3 years
+    seats: 2
+    page: 137
+    candidates:
+    - name: Bonnie J. Phaneuf
+      votes: 624
+    - name: John F. Rooney, III
+      votes: 586
+    others: 28
+    blanks: 462
+    total: 1700
+  - office: Board of Commissioners of Trust Funds
+    term: 3 years
+    seats: 1
+    page: 137
+    candidates:
+    - name: Nicolas A. McCoy
+      votes: 615
+    others: 1
+    blanks: 234
+    total: 850
+  - office: Board of Assessors
+    term: 3 years
+    seats: 1
+    page: 137
+    candidates:
+    - name: Jeffrey W. Klein
+      votes: 628
+    others: 0
+    blanks: 222
+    total: 850
+  - office: Assabet Valley Regional Vocational School District Committee
+    term: 4 years
+    seats: 1
+    page: 137
+    candidates:
+    - name: Christopher J. Evers
+      votes: 607
+    others: 0
+    blanks: 243
+    total: 850
+  - office: Board of Health
+    term: 3 years
+    seats: 1
+    page: 137
+    candidates:
+    - name: Mary Lou Woodford
+      votes: 616
+    others: 1
+    blanks: 233
+    total: 850
+  - office: Library Trustees (3 years)
+    term: 3 years
+    seats: 2
+    page: 137
+    candidates:
+    - name: Marguerite H. Landry
+      votes: 634
+    - name: Richard J. Wallace
+      votes: 583
+    others: 2
+    blanks: 481
+    total: 1700
+  - office: Library Trustees (1 year)
+    term: 1 year
+    seats: 1
+    page: 138
+    candidates:
+    - name: Dolorees M. Fallon
+      votes: 618
+    others: 2
+    blanks: 230
+    total: 850
+  - office: Planning Board
+    term: 5 years
+    seats: 1
+    page: 138
+    candidates:
+    - name: Meme Lutrell
+      votes: 561
+    - name: Craig W. Nicholson
+      votes: 272
+    others: 2
+    blanks: 15
+    total: 850
+  - office: School Committee
+    term: 3 years
+    seats: 1
+    page: 138
+    candidates:
+    - name: Roger W. Challen
+      votes: 613
+    others: 2
+    blanks: 235
+    total: 850
+  - office: NB/SB Regional School Committee (Southborough candidate)
+    term: 3 years
+    seats: 1
+    page: 138
+    candidates:
+    - name: Daniel L. Kolenda
+      votes: 586
+    others: 3
+    blanks: 261
+    total: 850
+  - office: NB/SB Regional School Committee (Northborough candidate)
+    term: 3 years
+    seats: 1
+    page: 138
+    candidates:
+    - name: Joan G. Frank
+      votes: 593
+    others: 1
+    blanks: 256
+    total: 850
+  questions: []
+- doc: 279
+  date: '2017-05-09'
+  kind: annual
+  page: 133
+  ballots_cast: 1727
+  registered_voters: 7373
+  contests:
+  - office: Town Clerk
+    term: 3 years
+    seats: 1
+    page: 133
+    candidates:
+    - name: James F. Hegarty
+      votes: 1270
+    - name: William J. Boland
+      votes: 412
+    others: 1
+    blanks: 44
+    total: 1727
+  - office: Board of Selectmen
+    term: 3 years
+    seats: 2
+    page: 133
+    candidates:
+    - name: Daniel J. Kolenda
+      votes: 772
+    - name: Lisa M. Braccio
+      votes: 881
+    - name: David W. Parry
+      votes: 252
+    - name: Sam R. Stivers
+      votes: 662
+    - name: John M. Woods
+      votes: 592
+    others: 5
+    blanks: 290
+    total: 3454
+  - office: Moderator
+    term: 1 year
+    seats: 1
+    page: 133
+    candidates:
+    - name: Paul M. Comino
+      votes: 1313
+    others: 35
+    blanks: 379
+    total: 1727
+  - office: Board of Commissioners of Trust Funds
+    term: 3 years
+    seats: 1
+    page: 133
+    candidates:
+    - name: William J. Boland
+      votes: 1151
+    others: 14
+    blanks: 562
+    total: 1727
+  - office: Board of Health
+    term: 3 years
+    seats: 1
+    page: 133
+    candidates:
+    - name: Nancy A. Sacco
+      votes: 1298
+    others: 1
+    blanks: 428
+    total: 1727
+  - office: Library Trustees
+    term: 3 years
+    seats: 2
+    page: 133
+    candidates:
+    - name: Jane C. Davis
+      votes: 1188
+    - name: Amy B. Vachris
+      votes: 1170
+    others: 6
+    blanks: 1090
+    total: 3454
+  - office: NB/SB Regional School Committee (Northborough candidate)
+    term: 3 years
+    seats: 2
+    page: 134
+    candidates:
+    - name: Jonetta E. Choi
+      votes: 1038
+    - name: John A. Kane, III
+      votes: 1052
+    others: 2
+    blanks: 1362
+    total: 3454
+  - office: Planning Board
+    term: 5 years
+    seats: 1
+    page: 134
+    candidates:
+    - name: Donald C. Morris
+      votes: 1260
+    others: 10
+    blanks: 457
+    total: 1727
+  - office: School Committee
+    term: 3 years
+    seats: 2
+    page: 134
+    image: true
+    candidates:
+    - name: Paul H. Desmond
+      votes: 1210
+    - name: Keturah Martin
+      votes: 1081
+    others: 1
+    blanks: 1162
+    total: 3454
+  questions:
+  - num: null
+    page: 134
+    text: Question - Proposition 2 1/2 - Public Safety Complex
+    'yes': 1085
+    'no': 493
+    blanks: 149
+    total: 1727
+    about: 'Public safety complex: pay the borrowing outside the Proposition 2½ limit'
+    article:
+      meeting: stm-2017-03-08
+      num: 1
+- doc: 279
+  date: '2017-11-07'
+  kind: special
+  page: 135
+  ballots_cast: 1675
+  registered_voters: 7314
+  contests:
+  - office: Board of Selectmen (unexpired term)
+    term: unexpired term
+    seats: 1
+    page: 135
+    candidates:
+    - name: William J. Boland
+      votes: 166
+    - name: Dorian M. Jasinski
+      votes: 250
+    - name: Sam R. Stivers
+      votes: 598
+    - name: Brian G. Shifrin
+      votes: 656
+    others: 5
+    blanks: 0
+    total: 1675
+  questions: []
+- doc: 278
+  date: '2018-05-08'
+  kind: annual
+  page: 113
+  ballots_cast: 1203
+  registered_voters: 7220
+  contests:
+  - office: Board of Assessors
+    term: 3 years
+    seats: 1
+    page: 113
+    candidates:
+    - name: Arthur K. Holmes
+      votes: 943
+    others: 6
+    blanks: 254
+    total: 1203
+  - office: Board of Trustees of Trust Funds
+    term: 3 years
+    seats: 1
+    page: 113
+    candidates:
+    - name: John H. Wilson
+      votes: 986
+    others: 6
+    blanks: 211
+    total: 1203
+  - office: Board of Health
+    term: 3 years
+    seats: 1
+    page: 113
+    candidates:
+    - name: Daniel P. O'Rourke
+      votes: 924
+    others: 2
+    blanks: 277
+    total: 1203
+  - office: Board of Selectmen
+    term: 3 years
+    seats: 1
+    page: 113
+    candidates:
+    - name: Brian E. Shea
+      votes: 631
+    - name: Sam R. Stivers
+      votes: 549
+    others: 1
+    blanks: 22
+    total: 1203
+  - office: Board of Trustees, Library
+    term: 3 years
+    seats: 2
+    page: 113
+    candidates:
+    - name: Nicole Casey DeBonet
+      votes: 616
+    - name: Kimberly L. Regan
+      votes: 720
+    - name: Mary L. Walter
+      votes: 407
+    others: 4
+    blanks: 659
+    total: 2406
+  - office: Housing Authority
+    term: 5 years
+    seats: 1
+    page: 113
+    candidates:
+    - name: Alexander Frisch
+      votes: 870
+    others: 3
+    blanks: 330
+    total: 1203
+  - office: Moderator
+    term: 1 year
+    seats: 1
+    page: 113
+    candidates:
+    - name: Paul M. Cimino
+      votes: 939
+    others: 8
+    blanks: 256
+    total: 1203
+  - office: Regional School Committee (Northborough candidates, Southborough votes)
+    term: 3 years
+    seats: 2
+    page: 113
+    candidates:
+    - name: Helynne B. Winter
+      votes: 744
+    - name: Kathleen M. Howland
+      votes: 759
+    others: 5
+    blanks: 898
+    total: 2406
+  - office: Regional School Committee (Southborough candidates)
+    term: 3 years
+    seats: 2
+    page: 113
+    candidates:
+    - name: Kathleen A. Harragan
+      votes: 852
+    - name: Cathy A. Kea
+      votes: 823
+    others: 6
+    blanks: 725
+    total: 2406
+  - office: Planning Board
+    term: 5 years
+    seats: 1
+    page: 113
+    candidates:
+    - name: Andrew S. Mills
+      votes: 894
+    others: 7
+    blanks: 302
+    total: 1203
+  - office: School Committee
+    term: 3 years
+    seats: 2
+    page: 113
+    candidates:
+    - name: Jessica A. Devine
+      votes: 850
+    - name: John W. Gobron, Jr.
+      votes: 512
+    - name: Jennifer M. Primack
+      votes: 651
+    others: 1
+    blanks: 392
+    total: 2406
+  questions: []
+- doc: 275
+  date: '2019-05-14'
+  kind: annual
+  page: 106
+  ballots_cast: 1200
+  registered_voters: 7268
+  contests:
+  - office: Board of Assessors
+    term: 3 years
+    seats: 1
+    page: 106
+    candidates:
+    - name: Jeffrey W. Klein
+      votes: 885
+    others: 1
+    blanks: 314
+    total: 1200
+  - office: Board of Trustees of Trust Funds
+    term: 3 years
+    seats: 1
+    page: 106
+    candidates:
+    - name: Nicolas A. McCoy
+      votes: 867
+    others: 1
+    blanks: 332
+    total: 1200
+  - office: Board of Trustees of Trust Funds
+    term: 2 years
+    seats: 1
+    page: 106
+    candidates:
+    - name: Susan Delarda-Wood
+      votes: 891
+    others: 2
+    blanks: 307
+    total: 1200
+  - office: Board of Health
+    term: 3 years
+    seats: 1
+    page: 106
+    candidates:
+    - name: Mary Lou Woodford
+      votes: 876
+    others: 0
+    blanks: 324
+    total: 1200
+  - office: Board of Selectmen
+    term: 3 years
+    seats: 2
+    page: 106
+    candidates:
+    - name: Steven J. David
+      votes: 258
+    - name: Martin F. Healey
+      votes: 703
+    - name: Joseph E. Hubley
+      votes: 573
+    - name: Sam R. Stivers
+      votes: 637
+    others: 2
+    blanks: 227
+    total: 2400
+  - office: Board of Trustees, Library
+    term: 3 years
+    seats: 2
+    page: 106
+    candidates:
+    - name: Marguerite H. Landry
+      votes: 887
+    - name: Richard J. Wallace
+      votes: 822
+    others: 1
+    blanks: 690
+    total: 2400
+  - office: Housing Authority
+    term: 5 years
+    seats: 1
+    page: 106
+    candidates:
+    - name: Nancy G. Morris
+      votes: 876
+    others: 5
+    blanks: 319
+    total: 1200
+  - office: Moderator
+    term: 1 year
+    seats: 1
+    page: 106
+    candidates:
+    - name: Paul M. Cimino
+      votes: 870
+    others: 7
+    blanks: 323
+    total: 1200
+  - office: Regional School Committee (Southborough candidates)
+    term: 3 years
+    seats: 1
+    page: 107
+    candidates:
+    - name: Daniel L. Kolenda
+      votes: 753
+    others: 15
+    blanks: 432
+    total: 1200
+  - office: Regional School Committee (Northborough candidates)
+    term: 3 years
+    seats: 1
+    page: 107
+    candidates:
+    - name: Joan G. Frank
+      votes: 812
+    others: 1
+    blanks: 387
+    total: 1200
+  - office: Regional School Committee (Northborough candidates)
+    term: 1 year
+    seats: 1
+    page: 107
+    candidates:
+    - name: Sean P. O'Shea
+      votes: 408
+    - name: Christopher D. Covino
+      votes: 270
+    others: 2
+    blanks: 520
+    total: 1200
+  - office: Planning Board
+    term: 5 years
+    seats: 1
+    page: 107
+    candidates:
+    - name: Marnie L. Hoolahan
+      votes: 880
+    others: 10
+    blanks: 310
+    total: 1200
+  - office: School Committee
+    term: 3 years
+    seats: 1
+    page: 107
+    candidates:
+    - name: Roger W. Challen
+      votes: 876
+    others: 3
+    blanks: 321
+    total: 1200
+  questions: []
+- doc: 266
+  date: '2020-06-16'
+  kind: annual
+  page: 78
+  ballots_cast: 609
+  registered_voters: 7402
+  contests:
+  - office: Town Clerk
+    term: 3 years
+    seats: 1
+    page: 78
+    candidates:
+    - name: James F. Hegarty
+      votes: 545
+    others: 0
+    blanks: 64
+    total: 609
+  - office: Moderator
+    term: 1 year
+    seats: 1
+    page: 78
+    candidates:
+    - name: Paul M. Cimino
+      votes: 488
+    others: 1
+    blanks: 120
+    total: 609
+  - office: Board of Selectmen
+    term: 3 years
+    seats: 2
+    page: 78
+    candidates:
+    - name: Lisa M. Braccio
+      votes: 515
+    - name: Peter W. Lapine
+      votes: 167
+    - name: Chelsea Marie Malinowski
+      votes: 394
+    others: 0
+    blanks: 142
+    total: 1218
+  - office: Assabet Valley Regional Vocational District
+    term: 4 years
+    seats: 1
+    page: 78
+    candidates:
+    - name: Daniel J. Butka
+      votes: 113
+    - name: Mark E. Pietrewicz
+      votes: 54
+    others: 8
+    blanks: 434
+    total: 609
+  - office: Board of Assessors
+    term: 3 years
+    seats: 1
+    page: 78
+    candidates:
+    - name: Tammi A. Rice
+      votes: 463
+    others: 0
+    blanks: 146
+    total: 609
+  - office: Board of Trustees of Trust Funds
+    term: 3 years
+    seats: 1
+    page: 78
+    candidates:
+    - name: William J. Boland
+      votes: 36
+    others: 15
+    blanks: 558
+    total: 609
+  - office: Board of Health
+    term: 3 years
+    seats: 1
+    page: 78
+    candidates:
+    - name: Nancy A. Sacco
+      votes: 500
+    others: 0
+    blanks: 109
+    total: 609
+  - office: Board of Trustees, Southborough Library
+    term: 3 years
+    seats: 2
+    page: 78
+    candidates:
+    - name: Jane Cecilia Davis
+      votes: 466
+    - name: Amy S. Yazdani
+      votes: 432
+    others: 0
+    blanks: 320
+    total: 1218
+  - office: Board of Trustees, Southborough Library
+    term: 2 years
+    seats: 1
+    page: 79
+    image: true
+    candidates:
+    - name: Janet M. Maney
+      votes: 474
+    others: 0
+    blanks: 135
+    total: 609
+  - office: Board of Trustees, Southborough Library
+    term: 1 year
+    seats: 1
+    page: 79
+    image: true
+    candidates:
+    - name: David C. Ekberg
+      votes: 447
+    others: 0
+    blanks: 162
+    total: 609
+  - office: School Committee
+    term: 3 years
+    seats: 2
+    page: 79
+    image: true
+    candidates:
+    - name: Keturah Martin
+      votes: 425
+    - name: Kamali Aieka O'Meally
+      votes: 419
+    others: 4
+    blanks: 370
+    total: 1218
+  - office: Regional School Committee (Northborough candidates)
+    term: 3 years
+    seats: 2
+    page: 79
+    image: true
+    candidates:
+    - name: Sean P. O'Shea
+      votes: 357
+    - name: Christopher D. Covino
+      votes: 260
+    - name: Thomas Edward Dalton
+      votes: 129
+    others: 1
+    blanks: 471
+    total: 1218
+  - office: Regional School Committee (Southborough candidates)
+    term: 3 years
+    seats: 2
+    page: 79
+    image: true
+    candidates:
+    - name: Paul C. Butka
+      votes: 466
+    - name: Paul H. Desmond
+      votes: 449
+    others: 1
+    blanks: 302
+    total: 1218
+  - office: Planning Board
+    term: 5 years
+    seats: 1
+    page: 79
+    image: true
+    candidates:
+    - name: Jesse T. Stein
+      votes: 453
+    others: 4
+    blanks: 152
+    total: 609
+  - office: Housing Authority
+    term: 3 years
+    seats: 2
+    page: 79
+    image: true
+    candidates:
+    - name: John M. Wood
+      votes: 472
+    - name: Jack Barron
+      votes: 7
+    others: 9
+    blanks: 730
+    total: 1218
+  questions: []
+- doc: 258
+  date: '2021-05-11'
+  kind: annual
+  page: 76
+  ballots_cast: 914
+  registered_voters: 7638
+  contests:
+  - office: Board of Assessors
+    term: 3 years
+    seats: 1
+    page: 76
+    candidates:
+    - name: Heath S. Widdiss
+      votes: 698
+    others: 4
+    blanks: 212
+    total: 914
+  - office: Board of Trustees of Trust Funds
+    term: 3 years
+    seats: 1
+    page: 76
+    candidates:
+    - name: Susan Delarda-Wood
+      votes: 694
+    others: 1
+    blanks: 219
+    total: 914
+  - office: Board of Health
+    term: 3 years
+    seats: 1
+    page: 76
+    candidates:
+    - name: Chelsea Marie Malinowski
+      votes: 690
+    others: 2
+    blanks: 222
+    total: 914
+  - office: Board of Selectmen
+    term: 3 years
+    seats: 1
+    page: 76
+    candidates:
+    - name: Andrew Dennington
+      votes: 462
+    - name: Michael D. Weishan
+      votes: 439
+    others: 1
+    blanks: 12
+    total: 914
+  - office: Board of Trustees, Library
+    term: 3 years
+    seats: 2
+    page: 76
+    candidates:
+    - name: David C. Ekberg
+      votes: 648
+    - name: Kimberly L. Regan
+      votes: 714
+    others: 0
+    blanks: 466
+    total: 1828
+  - office: Moderator
+    term: 1 year
+    seats: 1
+    page: 76
+    candidates:
+    - name: Paul M. Cimino
+      votes: 694
+    others: 8
+    blanks: 212
+    total: 914
+  - office: Regional School Committee (Southborough candidates)
+    term: 3 years
+    seats: 2
+    page: 76
+    candidates:
+    - name: Kathleen A. Harragan
+      votes: 658
+    - name: Cathy A. Kea
+      votes: 642
+    others: 1
+    blanks: 527
+    total: 1828
+  - office: Regional School Committee (Northborough candidates)
+    term: 3 years
+    seats: 2
+    page: 76
+    candidates:
+    - name: Kathleen M. Howland
+      votes: 514
+    - name: Karen A. Ares
+      votes: 379
+    - name: Mariam Ibrahimi
+      votes: 394
+    others: 2
+    blanks: 539
+    total: 1828
+  - office: Planning Board
+    term: 5 years
+    seats: 1
+    page: 76
+    candidates:
+    - name: Meme Luttrel
+      votes: 673
+    others: 6
+    blanks: 235
+    total: 914
+  - office: Housing Authority
+    term: 5 years
+    seats: 1
+    page: 76
+    candidates:
+    - name: Robert John Braccio
+      votes: 697
+    others: 3
+    blanks: 214
+    total: 914
+  - office: School Committee
+    term: 3 years
+    seats: 2
+    page: 76
+    candidates:
+    - name: Jennifer Primack
+      votes: 627
+    - name: Kimberly A. Tolander
+      votes: 651
+    others: 3
+    blanks: 547
+    total: 1828
+  questions: []
+- doc: 262
+  date: '2022-05-10'
+  kind: annual
+  page: 148
+  ballots_cast: 678
+  registered_voters: 7490
+  contests:
+  - office: Board of Assessors
+    term: 3 years
+    seats: 1
+    page: 148
+    candidates:
+    - name: Jeffrey W. Klein
+      votes: 524
+    others: 3
+    blanks: 151
+    total: 678
+  - office: Trust Funds
+    term: 3 years
+    seats: 1
+    page: 148
+    candidates:
+    - name: Nicholas A. McCoy
+      votes: 503
+    others: 2
+    blanks: 173
+    total: 678
+  - office: Board of Health
+    term: 3 years
+    seats: 1
+    page: 148
+    candidates:
+    - name: Safdar Medina
+      votes: 534
+    others: 2
+    blanks: 142
+    total: 678
+  - office: Trustees of the Southborough Library
+    term: 3 years
+    seats: 2
+    page: 148
+    candidates:
+    - name: Marguerite H. Landry
+      votes: 549
+    - name: Janet M. Maney
+      votes: 516
+    others: 4
+    blanks: 287
+    total: 1356
+  - office: Moderator
+    term: 1 year
+    seats: 1
+    page: 148
+    candidates:
+    - name: Paul M. Cimino
+      votes: 494
+    others: 14
+    blanks: 170
+    total: 678
+  - office: NB/SB Regional School Committee (Northborough candidates)
+    term: 3 years
+    seats: 1
+    page: 148
+    candidates:
+    - name: Joan G. Frank
+      votes: 403
+    - name: William Barlow Redfern, II
+      votes: 179
+    others: 0
+    blanks: 96
+    total: 678
+  - office: Planning Board
+    term: 5 years
+    seats: 1
+    page: 149
+    candidates:
+    - name: Alan S. Belniak
+      votes: 272
+    - name: Deborah DeMuria
+      votes: 391
+    others: 0
+    blanks: 15
+    total: 678
+  - office: NB/SB Regional School Committee (Southborough candidates)
+    term: 3 years
+    seats: 1
+    page: 149
+    candidates:
+    - name: Matthew J. Spencer
+      votes: 497
+    others: 10
+    blanks: 171
+    total: 678
+  - office: School Committee
+    term: 3 years
+    seats: 1
+    page: 149
+    candidates:
+    - name: Roger W. Challen
+      votes: 515
+    others: 10
+    blanks: 153
+    total: 678
+  - office: Select Board
+    term: 3 years
+    seats: 2
+    page: 149
+    candidates:
+    - name: Sam R. Stivers
+      votes: 471
+    - name: Kathy M. Cook
+      votes: 482
+    others: 25
+    blanks: 378
+    total: 1356
+  questions: []
+- doc: 155
+  date: '2023-05-09'
+  kind: annual
+  page: 78
+  ballots_cast: 1065
+  registered_voters: 7492
+  contests:
+  - office: Town Clerk
+    term: 3 years
+    seats: 1
+    page: 78
+    candidates:
+    - name: James F. Hegarty
+      votes: 932
+    others: 2
+    blanks: 131
+    total: 1065
+  - office: Assabet Valley Regional Vocational District
+    term: 1 year
+    seats: 1
+    page: 78
+    candidates:
+    - name: Mark E. Pietrewicz
+      votes: 821
+    others: 2
+    blanks: 242
+    total: 1065
+  - office: Board of Assessors
+    term: 3 years
+    seats: 1
+    page: 78
+    candidates:
+    - name: Tammi A. Rice
+      votes: 824
+    others: 3
+    blanks: 238
+    total: 1065
+  - office: Trust Funds
+    term: 3 years
+    seats: 1
+    page: 78
+    candidates:
+    - name: William J. Boland
+      votes: 413
+    - name: Sam Stivers
+      votes: 559
+    others: 1
+    blanks: 92
+    total: 1065
+  - office: Board of Health
+    term: 3 years
+    seats: 1
+    page: 78
+    candidates:
+    - name: Elizabeth Stanford Zulick
+      votes: 827
+    others: 2
+    blanks: 236
+    total: 1065
+  - office: Trustees of the Southborough Library
+    term: 3 years
+    seats: 2
+    page: 78
+    candidates:
+    - name: Jane Cecilia Davis
+      votes: 797
+    - name: Amy S. Yazdani
+      votes: 792
+    others: 1
+    blanks: 540
+    total: 2130
+  - office: Moderator
+    term: 1 year
+    seats: 1
+    page: 78
+    candidates:
+    - name: Paul M. Cimino
+      votes: 838
+    others: 6
+    blanks: 221
+    total: 1065
+  - office: NB/SB Regional School Committee (Northborough candidates)
+    term: 3 years
+    seats: 2
+    page: 78
+    candidates:
+    - name: Christopher D. Covino
+      votes: 712
+    - name: Sean P. O'Shea
+      votes: 716
+    others: 2
+    blanks: 700
+    total: 2130
+  - office: NB/SB Regional School Committee (Southborough candidates)
+    term: 3 years
+    seats: 2
+    page: 78
+    candidates:
+    - name: Paul H. Desmond
+      votes: 765
+    - name: John F. Wysocki
+      votes: 702
+    others: 1
+    blanks: 662
+    total: 2130
+  - office: Planning Board
+    term: 5 years
+    seats: 1
+    page: 78
+    candidates:
+    - name: Lisa M. Braccio
+      votes: 668
+    - name: Michael Weishan
+      votes: 340
+    others: 0
+    blanks: 57
+    total: 1065
+  - office: School Committee
+    term: 3 years
+    seats: 2
+    page: 79
+    candidates:
+    - name: Zhi Li
+      votes: 626
+    - name: Chelsea Malinowski
+      votes: 591
+    - name: Johanna A. Sheyner
+      votes: 522
+    others: 1
+    blanks: 390
+    total: 2130
+  - office: School Committee
+    term: 1 year
+    seats: 1
+    page: 79
+    candidates:
+    - name: Kamali A. O'Mealy
+      votes: 828
+    others: 4
+    blanks: 233
+    total: 1065
+  - office: Board of Selectmen
+    term: 3 years
+    seats: 2
+    page: 79
+    image: true
+    candidates:
+    - name: Alfred C. Hamilton
+      votes: 621
+    - name: Marguerite H. Landry
+      votes: 677
+    - name: David W. Parry
+      votes: 191
+    - name: Brett E. Peters
+      votes: 291
+    - name: Albena Pillipo
+      votes: 124
+    others: 3
+    blanks: 223
+    total: 2130
+  questions: []
+- doc: 154
+  date: '2024-05-14'
+  kind: annual
+  page: 83
+  ballots_cast: 1267
+  registered_voters: 7579
+  contests:
+  - office: Assabet Valley Regional Vocational District
+    term: 4 years
+    seats: 1
+    page: 83
+    candidates:
+    - name: Mark E. Pietrewicz
+      votes: 996
+    others: 2
+    blanks: 269
+    total: 1267
+  - office: Board of Assessors
+    term: 3 years
+    seats: 1
+    page: 83
+    candidates:
+    - name: Heath Surner Widdiss
+      votes: 999
+    others: 1
+    blanks: 267
+    total: 1267
+  - office: Trust Funds
+    term: 3 years
+    seats: 1
+    page: 83
+    candidates:
+    - name: Susan Anne Delarda-Wood
+      votes: 1002
+    others: 2
+    blanks: 263
+    total: 1267
+  - office: Board of Health
+    term: 3 years
+    seats: 1
+    page: 83
+    candidates:
+    - name: Chelsea Malinowski
+      votes: 1001
+    others: 5
+    blanks: 261
+    total: 1267
+  - office: Trustees of the Southborough Library
+    term: 3 years
+    seats: 2
+    page: 83
+    candidates:
+    - name: David Carl Ekberg
+      votes: 931
+    - name: Mary M. Tinti
+      votes: 926
+    others: 1
+    blanks: 676
+    total: 2534
+  - office: Housing Authority
+    term: 5 years
+    seats: 1
+    page: 83
+    candidates:
+    - name: Bertha T. Ginga
+      votes: 1016
+    others: 4
+    blanks: 247
+    total: 1267
+  - office: Moderator
+    term: 1 year
+    seats: 1
+    page: 83
+    candidates:
+    - name: Paul M. Cimino
+      votes: 1012
+    others: 5
+    blanks: 250
+    total: 1267
+  - office: NB/SB Regional School Committee (Northborough candidates)
+    term: 3 years
+    seats: 2
+    page: 84
+    candidates:
+    - name: Kathleen M. Howland
+      votes: 779
+    - name: Gigi Lisa Howell
+      votes: 468
+    - name: Christopher Allen Lacasse
+      votes: 500
+    others: 1
+    blanks: 786
+    total: 2534
+  - office: NB/SB Regional School Committee (Southborough candidates)
+    term: 3 years
+    seats: 2
+    page: 84
+    candidates:
+    - name: Kathleen A. Harragan
+      votes: 917
+    - name: Jennifer Lane Primack
+      votes: 934
+    others: 2
+    blanks: 681
+    total: 2534
+  - office: Planning Board
+    term: 5 years
+    seats: 1
+    page: 84
+    candidates:
+    - name: Marnie Leigh Hoolahan
+      votes: 709
+    - name: Alan S. Belniak
+      votes: 438
+    others: 5
+    blanks: 115
+    total: 1267
+  - office: Board of Selectmen
+    term: 3 years
+    seats: 1
+    page: 84
+    candidates:
+    - name: Andrew Dennington
+      votes: 666
+    - name: Joseph Palmer
+      votes: 525
+    others: 8
+    blanks: 68
+    total: 1267
+  - office: School Committee
+    term: 3 years
+    seats: 2
+    page: 84
+    candidates:
+    - name: Laura Maria Kauffman
+      votes: 969
+    - name: Alan Michael Zulick
+      votes: 884
+    others: 1
+    blanks: 680
+    total: 2534
+  questions: []
+- doc: 160
+  date: '2025-05-13'
+  kind: annual
+  page: 84
+  ballots_cast: 2020
+  registered_voters: 7583
+  contests:
+  - office: Board of Assessors
+    term: 3 years
+    seats: 1
+    page: 84
+    candidates:
+    - name: Jeffrey W. Klein
+      votes: 1451
+    others: 6
+    blanks: 563
+    total: 2020
+  - office: Trust Funds
+    term: 3 years
+    seats: 1
+    page: 84
+    candidates:
+    - name: Nicholas A. McCoy
+      votes: 1403
+    others: 5
+    blanks: 612
+    total: 2020
+  - office: Board of Health
+    term: 3 years
+    seats: 1
+    page: 84
+    candidates:
+    - name: Safdar Medina
+      votes: 1460
+    others: 8
+    blanks: 552
+    total: 2020
+  - office: Trustees of the Southborough Library
+    term: 3 years
+    seats: 2
+    page: 84
+    candidates:
+    - name: Marguerite H. Landry
+      votes: 1436
+    - name: Janet M. Maney
+      votes: 1350
+    others: 6
+    blanks: 1248
+    total: 4040
+  - office: Housing Authority
+    term: 5 years
+    seats: 1
+    page: 84
+    candidates:
+    - name: John M. Wood
+      votes: 1435
+    others: 4
+    blanks: 581
+    total: 2020
+  - office: Moderator
+    term: 1 year
+    seats: 1
+    page: 84
+    candidates:
+    - name: Paul M. Cimino
+      votes: 1435
+    - name: George Haranis
+      votes: 14
+    others: 14
+    blanks: 557
+    total: 2020
+  - office: NB/SB Regional School Committee (Northborough candidates)
+    term: 3 years
+    seats: 1
+    page: 84
+    candidates:
+    - name: Joan Galla Frank
+      votes: 1338
+    others: 3
+    blanks: 679
+    total: 2020
+  - office: NB/SB Regional School Committee (Southborough candidates)
+    term: 3 years
+    seats: 1
+    page: 84
+    candidates:
+    - name: Matthew J. Spencer
+      votes: 1399
+    others: 8
+    blanks: 613
+    total: 2020
+  - office: Planning Board
+    term: 5 years
+    seats: 1
+    page: 85
+    image: true
+    candidates:
+    - name: Alan S. Belniak
+      votes: 1416
+    others: 9
+    blanks: 595
+    total: 2020
+  - office: Select Board
+    term: 3 years
+    seats: 2
+    page: 85
+    image: true
+    candidates:
+    - name: Kathryn M. Cook
+      votes: 1009
+    - name: Tim Fling
+      votes: 1057
+    - name: Sam Stivers
+      votes: 1007
+    - name: Lisa Braccio
+      votes: 13
+    others: 14
+    blanks: 940
+    total: 4040
+  - office: Southborough School Committee
+    term: 3 years
+    seats: 1
+    page: 85
+    image: true
+    candidates:
+    - name: Roger W. Challen
+      votes: 1323
+    - name: Dianne Romm
+      votes: 7
+    others: 17
+    blanks: 673
+    total: 2020
+  - office: Southborough School Committee
+    term: 1 year
+    seats: 1
+    page: 85
+    image: true
+    candidates:
+    - name: Denise J. Eddy
+      votes: 1350
+    - name: Dianne Romm
+      votes: 80
+    others: 9
+    blanks: 581
+    total: 2020
+  questions:
+  - num: null
+    page: 85
+    image: true
+    text: Ballot Question - Proposition 2.5 Override
+    'yes': 681
+    'no': 1334
+    blanks: 5
+    total: 2020
+    about: 'Neary School building project: pay the borrowing outside the Proposition 2½ limit'
+    article:
+      meeting: stm-2025-05-10
+      num: 1
+    basis:
+      text: The results only say “Proposition 2.5 Override”. The Select Board was told on December 17, 2024 that the May 13
+        ballot would be the Neary debt exemption.
+      meeting: 2346
+- doc: 447
+  date: '2026-05-12'
+  kind: annual
+  page: 1
+  ballots_cast: 1001
+  registered_voters: 7629
+  contests:
+  - office: Town Clerk
+    term: 3 years
+    seats: 1
+    page: 1
+    candidates:
+    - name: James F. Hegarty
+      votes: 830
+    others: 2
+    blanks: 169
+    total: 1001
+  - office: Board of Assessors
+    term: 3 years
+    seats: 1
+    page: 1
+    candidates:
+    - name: Tammi Anne Rice
+      votes: 761
+    others: 2
+    blanks: 238
+    total: 1001
+  - office: Trust Funds
+    term: 3 years
+    seats: 1
+    page: 1
+    candidates:
+    - name: Sam Stivers
+      votes: 741
+    others: 9
+    blanks: 251
+    total: 1001
+  - office: Board of Health
+    term: 3 years
+    seats: 1
+    page: 1
+    candidates:
+    - name: Elizabeth Stanford Zulick
+      votes: 760
+    others: 0
+    blanks: 241
+    total: 1001
+  - office: Trustees of the Southborough Library
+    term: 3 years
+    seats: 2
+    page: 1
+    candidates:
+    - name: Jane Cecilia Davis
+      votes: 759
+    - name: Amy Yazdani
+      votes: 725
+    others: 1
+    blanks: 517
+    total: 2002
+  - office: Housing Authority
+    term: 5 years
+    seats: 1
+    page: 1
+    candidates:
+    - name: Scott E. Navaroli
+      votes: 759
+    others: 0
+    blanks: 242
+    total: 1001
+  - office: Moderator
+    term: 1 year
+    seats: 1
+    page: 1
+    candidates:
+    - name: Paul M. Cimino
+      votes: 758
+    others: 7
+    blanks: 236
+    total: 1001
+  - office: NB/SB Regional School Committee (Northborough candidates)
+    term: 3 years
+    seats: 2
+    page: 2
+    candidates:
+    - name: Meagan Sanko
+      votes: 655
+    - name: Erin Tagliaferri
+      votes: 643
+    others: 0
+    blanks: 704
+    total: 2002
+  - office: NB/SB Regional School Committee (Southborough candidates)
+    term: 3 years
+    seats: 2
+    page: 2
+    candidates:
+    - name: John Francis Wysocki
+      votes: 677
+    - name: Denise Jean Eddy
+      votes: 697
+    others: 1
+    blanks: 627
+    total: 2002
+  - office: Planning Board
+    term: 5 years
+    seats: 1
+    page: 2
+    candidates:
+    - name: Tom T. Truong
+      votes: 733
+    others: 0
+    blanks: 268
+    total: 1001
+  - office: Board of Selectmen
+    term: 3 years
+    seats: 2
+    page: 2
+    candidates:
+    - name: Margeurite Landry
+      votes: 505
+    - name: Andrew T. Pfaff
+      votes: 692
+    - name: Sam Stivers
+      votes: 539
+    others: 1
+    blanks: 265
+    total: 2002
+  - office: School Committee
+    term: 3 years
+    seats: 2
+    page: 2
+    candidates:
+    - name: Chelsea Malinowski
+      votes: 712
+    - name: Kelly A. Conklin
+      votes: 713
+    others: 2
+    blanks: 575
+    total: 2002
+  questions:
+  - num: '1'
+    page: 3
+    text: 'Ballot Question #1 (Neary Roof Replacement)'
+    'yes': 762
+    'no': 217
+    blanks: 22
+    total: 1001
+    about: Neary School roof replacement
+    article:
+      meeting: stm-2026-03-02
+      num: 4
+  - num: '2'
+    page: 3
+    text: 'Ballot Question #2 (Trottier Roof Replaceement)'
+    'yes': 760
+    'no': 216
+    blanks: 25
+    total: 1001
+    about: Trottier Middle School roof replacement
+    article:
+      meeting: atm-2026-04-11
+      num: 15
+  - num: '3'
+    page: 3
+    text: 'Ballot Question #3 Road Maintenance Program)'
+    'yes': 759
+    'no': 217
+    blanks: 25
+    total: 1001
+    about: Road maintenance program
+    article:
+      meeting: atm-2026-04-11
+      num: 13
+  - num: '4'
+    page: 3
+    text: 'Ballot Question #4 (Sidewalk Construction)'
+    'yes': 674
+    'no': 305
+    blanks: 22
+    total: 1001
+    about: Sidewalk construction
+    article:
+      meeting: atm-2026-04-11
+      num: 13
