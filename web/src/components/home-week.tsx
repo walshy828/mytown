@@ -5,7 +5,7 @@
  */
 import Link from "next/link";
 import { shortBoardName } from "@/lib/board-order";
-import { otherTown } from "@/lib/calendar";
+import { clockTime, otherTown } from "@/lib/calendar";
 import { shiftDay } from "@/lib/activity";
 import { tidy } from "@/lib/dates";
 import { getDayMeetings, type TodayMeeting } from "@/lib/headlines";
@@ -97,7 +97,7 @@ export async function HomeWeek({ today, className = "" }: { today: string; class
 }
 
 function Meeting({ m }: { m: TodayMeeting }) {
-  const time = (m.preview?.start_time ?? m.zoom_time)?.replace(/\b([ap])\.?m\.?/i, (_, x: string) => `${x.toUpperCase()}M`);
+  const time = clockTime(m.preview?.start_time ?? m.zoom_time);
   return (
     <li className="flex gap-2.5">
       <BodyIcon slug={m.board_slug} size={18} className="mt-0.5 text-[var(--brand)]" />

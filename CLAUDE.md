@@ -183,6 +183,11 @@ Not yet: a nightly step, and a cheaper refresh of `latest` alone.
   day and undated decisions; `/decisions?q=` goes to `/headlines?q=`. The meeting archive (`/meetings`) is under Reference.
   Home shows the newest four beside the Five (`components/latest-headlines.tsx`, routine ones left out). Design and next steps: [docs/headlines-and-navigation-design.md](docs/headlines-and-navigation-design.md).
 
+- Both pages run by day under a date leaf (`DayGroup` / `DateLeaf`, `components/date-leaf.tsx`; docs/visual-language.md §14). `/calendar`:
+  `lib/agenda.ts` builds one entry per board per day (meeting with time and preview line, decisions and deadlines due), drawn as the month
+  (`calendar-month.tsx`), the list (`calendar-list.tsx`), or the board grid (`?cal=grid`, `agenda-grid.tsx`), with undated decisions by topic beside it.
+  The figure strip (`Stat`, `StatStrip`) is in `components/stat-strip.tsx`, shared with the Schools pages.
+
 ## Town Meeting article by article
 
 Design: [docs/town-meeting-design.md](docs/town-meeting-design.md) (ROADMAP §14). Step 1 built: migration 0046

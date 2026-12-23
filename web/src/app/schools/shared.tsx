@@ -13,6 +13,8 @@ import type { SchoolsPlan } from "@/lib/schools";
 import type { TopicCardInfo } from "@/lib/topic-cards";
 import { Bar, millions, Src } from "./parts";
 
+export { StatStrip } from "@/components/stat-strip";
+
 type School = SchoolsPlan["schools"][number];
 type Event = SchoolsPlan["calendar"]["events"][number];
 
@@ -39,15 +41,6 @@ export function SchoolHead({ schools, at, name, line }: { schools: School[]; at:
           {line && <p className="text-sm text-stone-600">{line}</p>}
         </div>
       )}
-    </div>
-  );
-}
-
-/** Four or five Stats in one row; two to a row below `lg`, where an odd one out takes the full width. */
-export function StatStrip({ children }: { children: React.ReactNode }) {
-  return (
-    <div id="glance" className="grid scroll-mt-28 grid-cols-2 gap-px overflow-hidden rounded-2xl border border-stone-200 bg-stone-200 shadow-sm max-lg:[&>*:last-child:nth-child(odd)]:col-span-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
-      {children}
     </div>
   );
 }

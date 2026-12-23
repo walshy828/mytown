@@ -364,3 +364,19 @@ For a page that covers a whole subject (`/schools`, each school). Pieces: `web/s
 - **Pages that are one family** share a row of tabs at the top (`SchoolTabs`, in `SchoolHead`), in the same place on each page, and the same
   chapter order, so a reader who knows one knows the others.
 - Grid children need `min-w-0` (`[&>*]:min-w-0`), or a wide table or chart makes a phone page scroll sideways.
+
+## 14. Dates and lists by day (added 2026-12-23)
+
+For a page that runs by date (`/calendar`, `/headlines`). Pieces: `components/date-leaf.tsx`, `calendar-month.tsx`, `calendar-list.tsx`.
+
+- **One leaf per day, not a date per row.** `DayGroup` puts a `DateLeaf` (month band, number, day of the week) on the left edge and keeps it
+  in view while its day scrolls by; on a phone it sits beside the day's name. Use `weekday` wherever the day of the week matters.
+- **A meeting and a due date never look alike.** A meeting row leads with the board's icon, its name in bold, the time and what it is about. A
+  day with only something due leads with `Gavel` (decision) or `Clock` (deadline) under the board's name in small grey. On the board grid a
+  meeting is a solid navy tile and a due date an outlined one.
+- **The month (`CalendarMonth`)** uses Home's marks: a gold dot per meeting, a ring with the number due. A day with anything on it links to
+  `#d-YYYY-MM-DD` in the list; empty days stay in the grid, greyed.
+- **Weeks fold, days don't.** Simple opens three weeks and folds the later ones with their counts; smaller boards' and canceled meetings share
+  one line in their day.
+- **Story facts (`/headlines`)** sit in a pale foot under each story, figure first (vote dots, dollars, next date), then what it was. Lead stories take
+  the full width, the others go two by two.

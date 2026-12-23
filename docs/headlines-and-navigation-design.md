@@ -47,7 +47,7 @@ Money where it matters. (If Government gets real traffic, it can stay as a sixth
 
 | Today on /decisions | Goes to |
 |---|---|
-| Calendar (list + "By board" grid) | `/calendar`, unchanged code moved over |
+| Calendar (list + "By board" grid) | `/calendar`, unchanged code moved over (redrawn 2026-12-23: month grid, days under date leaves; visual-language.md §14) |
 | Decisions ahead, most important first | `/calendar`: dated ones show on their day with a "Decision" tag; undated ones in a short "Decisions without a date yet" side list. Topic pages keep their decision path |
 | Recent votes | Headlines: each story shows its votes; a "Votes" filter chip lists only meetings with votes |
 | Search decisions and votes | Headlines search |

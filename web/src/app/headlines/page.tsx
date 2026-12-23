@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { DateLeaf, DayGroup } from "@/components/date-leaf";
 import { FilterMenu } from "@/components/filter-menu";
 import { FoldLine } from "@/components/fold";
 import { Empty, fmtDate, Loading, usd } from "@/components/ui";
@@ -8,12 +9,14 @@ import { SearchBox } from "@/components/search-box";
 import { More } from "@/components/more";
 import { BodyIcon, Icon, VoteDots } from "@/components/visual";
 import { shortBoardName } from "@/lib/board-order";
+import { clockTime } from "@/lib/calendar";
 import { tidy } from "@/lib/dates";
 import {
   getDayMeetings, getNextMeetingDay, getStories, getStoryBoards, lede, namesBoard, type StoryRow, storyFacts, type When, WHEN_DAYS,
 } from "@/lib/headlines";
 import { getTopicAliases, getTopicScores } from "@/lib/priority";
 import { getView } from "@/lib/view";
+import type { IconName } from "@/lib/visual";
 
 export const metadata = { title: "Headlines" };
 
@@ -156,14 +159,20 @@ function Day({ date, list, today, research, topicOf }: { date: string; list: Sto
   const small = (r: StoryRow) => facts.get(r.id)?.size === "line";
   const big = research ? done : done.filter((r) => !small(r));
   const rest = research ? [] : done.filter(small);
-  const label = date === today ? "Today" : fmtDate(date, { weekday: "long", month: "long", day: "numeric" });
+  const isLead = (r: StoryRow) => facts.get(r.id)?.size === "lead";
+  const leads = big.filter(isLead), cards = big.filter((r) => !isLead(r));
   const lines = (rows: StoryRow[]) => (
-    <ul className="divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white">{rows.map((r) => <Line key={r.id} r={r} f={facts.get(r.id) ?? null} />)}</ul>
+    <ul className="divide-y divide-stone-100 rounded-xl border border-stone-200 bg-white">{rows.map((r) => <Line key={r.id} r={r} f={facts.get(r.id) ?? null} />)}</ul>
   );
   return (
-    <section aria-label={label}>
-      <h2 className="mb-2 border-b border-stone-200 pb-1 text-xs font-semibold uppercase tracking-wide text-stone-500">{label}</h2>
-      {big.length > 0 && <ul className="space-y-3">{big.map((r) => <Story key={r.id} r={r} f={facts.get(r.id) ?? null} topicOf={topicOf} research={research} />)}</ul>}
+    <DayGroup date={date} today={today}>
+      {/* Lead stories take the full width; the others sit two by two, an odd last one filling its row. */}
+      {big.length > 0 && (
+        <ul className="grid gap-3 lg:grid-cols-2 [&>*]:min-w-0">
+          {leads.map((r) => <Story key={r.id} r={r} f={facts.get(r.id) ?? null} topicOf={topicOf} research={research} wide />)}
+          {cards.map((r, i) => <Story key={r.id} r={r} f={facts.get(r.id) ?? null} topicOf={topicOf} research={research} wide={cards.length % 2 === 1 && i === cards.length - 1} />)}
+        </ul>
+      )}
       {rest.length > 0 && (big.length === 0 ? lines(rest)
         : <More count={rest.length} noun="" label={`${rest.length} smaller meeting${rest.length === 1 ? "" : "s"}`} className="mt-2 text-sm">{lines(rest)}</More>)}
       {pending.length > 0 && (
@@ -174,64 +183,62 @@ function Day({ date, list, today, research, topicOf }: { date: string; list: Sto
           </span>
         </p>
       )}
-    </section>
+    </DayGroup>
   );
 }
 
-/** One meeting as a story: board, headline, the start of its summary, and a strip of at most four facts. */
-function Story({ r, f, topicOf, research }: { r: StoryRow; f: ReturnType<typeof storyFacts>; topicOf: TopicOf; research: boolean }) {
+/** One meeting as a story: board, headline, the start of its summary, its topics, and at most four facts along the foot. */
+function Story({ r, f, topicOf, research, wide }: { r: StoryRow; f: ReturnType<typeof storyFacts>; topicOf: TopicOf; research: boolean; /** Across both columns. */ wide: boolean }) {
   if (!f) return <Line r={r} f={null} />;
   const lead = f.size === "lead";
   const topics = f.topics.map(topicOf).filter((t): t is { id: string; title: string } => !!t)
     .filter((t, i, a) => a.findIndex((x) => x.id === t.id) === i).slice(0, 2);
   return (
-    <li className={`rounded-xl border bg-white p-4 ${lead ? "border-stone-300" : "border-stone-200"}`}>
-      {/* A headline that already names the board ("Select Board rescinds…") gets the board's icon beside it instead
-          of the board label above it, so the name isn't read twice. */}
-      {!namesBoard(r.board, f.title) && (
-        <p className="mb-1 flex flex-wrap items-center gap-x-2 text-xs font-medium uppercase tracking-wide text-stone-500">
-          <BodyIcon name={r.board} size={14} className="text-[var(--brand)]" />{r.board}
-        </p>
-      )}
-      <h3 className={`flex items-start gap-2 font-display font-semibold leading-snug text-[var(--brand-ink)] ${lead ? "text-xl" : "text-lg"}`}>
-        {namesBoard(r.board, f.title) && <BodyIcon name={r.board} size={lead ? 20 : 18} className="mt-1 shrink-0 text-[var(--brand)]" />}
-        <Link href={`/meetings/${r.id}`} className="hover:underline">{f.title}</Link>
-      </h3>
-      {(lead || research) && f.dek && <p className="mt-1.5 text-[15px] leading-relaxed text-stone-700">{lede(f.dek)}</p>}
-      <Strip f={f} />
-      {topics.length > 0 && (
-        <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm">
-          {topics.map((t) => (
-            <Link key={t.id} href={`/topics/${t.id}`} className="inline-flex items-center gap-1 text-[var(--brand)] hover:underline">
-              <Icon name="Tag" size={13} className="text-stone-400" />{t.title}
-            </Link>
-          ))}
-        </p>
-      )}
+    <li className={`flex flex-col overflow-hidden rounded-2xl border bg-white transition-shadow hover:shadow-md ${lead ? "border-stone-300 shadow-sm" : "border-stone-200"} ${wide ? "lg:col-span-2" : ""}`}>
+      <div className="flex-1 px-4 py-3.5 md:px-5">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-stone-600"><BodyIcon slug={r.board_slug} name={r.board} size={15} className="text-[var(--brand)]" />{shortBoardName(r.board)}</p>
+        <h3 className={`mt-1 font-display font-semibold leading-snug text-[var(--brand-ink)] ${lead ? "text-xl" : "text-lg"}`}>
+          <Link href={`/meetings/${r.id}`} className="hover:underline">{f.title}</Link>
+        </h3>
+        {(lead || research) && f.dek && <p className="mt-1.5 text-[15px] leading-relaxed text-stone-700">{lede(f.dek)}</p>}
+        {topics.length > 0 && (
+          <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm">
+            {topics.map((t) => (
+              <Link key={t.id} href={`/topics/${t.id}`} className="inline-flex items-start gap-1 text-[var(--brand)] hover:underline">
+                <Icon name="Tag" size={13} className="mt-1 text-stone-400" />{t.title}
+              </Link>
+            ))}
+          </p>
+        )}
+      </div>
+      <Facts f={f} wide={wide} />
     </li>
   );
 }
 
-/** Votes, money, the next date and public comment: what a resident scanning the page needs, each with its icon. */
-function Strip({ f }: { f: NonNullable<ReturnType<typeof storyFacts>> }) {
-  const bits: React.ReactNode[] = [];
-  if (f.vote) bits.push(
-    <span key="v" className="inline-flex items-center gap-1.5">
-      <Icon name="Gavel" size={14} className="text-stone-500" />
-      <span>Voted: {tidy(f.vote.title)}{f.votes > 1 ? `, and ${f.votes - 1} more vote${f.votes > 2 ? "s" : ""}` : ""}</span>
-      {f.vote.count && <VoteDots vote={f.vote.count} />}
-    </span>);
-  if (f.money) bits.push(
-    <span key="m" className="inline-flex items-center gap-1"><Icon name="Banknote" size={14} className="text-stone-500" />
-      <strong className="font-semibold text-stone-900">{f.money.estimate ? "~" : ""}{usd(f.money.amount)}</strong> {tidy(f.money.label)}</span>);
-  if (f.next) bits.push(
-    <span key="n" className="inline-flex items-center gap-1"><Icon name="CalendarClock" size={14} className="text-stone-500" />
-      Next: {fmtDate(f.next.date, { month: "short", day: "numeric" })}, {tidy(f.next.what)}</span>);
-  if (f.spoke > 0) bits.push(
-    <span key="c" className="inline-flex items-center gap-1"><Icon name="MessagesSquare" size={14} className="text-stone-500" />
-      {f.spoke} resident{f.spoke === 1 ? "" : "s"} spoke</span>);
+/** Votes, money, the next date and public comment, each with its icon and its figure first, so the eye can run down them. */
+function Facts({ f, wide }: { f: NonNullable<ReturnType<typeof storyFacts>>; wide: boolean }) {
+  const bits: { icon: IconName; head: React.ReactNode; text?: string; more?: string }[] = [];
+  if (f.vote) bits.push({
+    icon: "Gavel", head: <><span className={f.vote.count ? "sr-only" : ""}>Voted</span>{f.vote.count && <VoteDots vote={f.vote.count} />}</>,
+    text: tidy(f.vote.title), more: f.votes > 1 ? `+${f.votes - 1} more vote${f.votes > 2 ? "s" : ""}` : undefined,
+  });
+  if (f.money) bits.push({ icon: "Banknote", head: `${f.money.estimate ? "~" : ""}${usd(f.money.amount)}`, text: tidy(f.money.label) });
+  if (f.next) bits.push({ icon: "CalendarClock", head: `Next ${fmtDate(f.next.date, { month: "short", day: "numeric" })}`, text: tidy(f.next.what).replace(/^next (?=\S)(.)/i, (_, c: string) => c.toUpperCase()) });
+  if (f.spoke > 0) bits.push({ icon: "MessagesSquare", head: `${f.spoke} resident${f.spoke === 1 ? "" : "s"} spoke` });
   if (!bits.length) return null;
-  return <div className="mt-2.5 flex flex-col gap-1 text-sm text-stone-600 sm:flex-row sm:flex-wrap sm:gap-x-5">{bits}</div>;
+  return (
+    <ul className={`grid gap-x-6 gap-y-1.5 border-t border-stone-100 bg-stone-50 px-4 py-2.5 text-sm md:px-5 [&>*]:min-w-0 ${wide && bits.length > 1 ? "lg:grid-cols-2" : ""}`}>
+      {bits.map((b) => (
+        <li key={b.icon} className="flex items-start gap-2 leading-snug">
+          <Icon name={b.icon} size={15} className="mt-0.5 text-[var(--brand)]" />
+          <span className="shrink-0 font-semibold text-stone-900">{b.head}</span>
+          {b.text && <span className="line-clamp-2 min-w-0 text-stone-600" title={b.text}>{b.text}</span>}
+          {b.more && <span className="ml-auto shrink-0 whitespace-nowrap text-xs leading-5 text-stone-500">{b.more}</span>}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /** A small meeting: board and headline on one line. */
@@ -269,61 +276,64 @@ async function Today({ today, research }: { today: string; research: boolean }) 
     if (!next) return null;
     const names = next.boards.map(shortBoardName);
     return (
-      <p className="flex flex-wrap items-center gap-2 rounded-lg border border-stone-200 bg-white px-4 py-2.5 text-sm text-stone-700">
-        <Icon name="CalendarDays" size={15} className="text-[var(--brand)]" />
-        <span><strong>No meetings today.</strong> Next: {fmtDate(next.d, { weekday: "long", month: "short", day: "numeric" })},{" "}
-          {names.slice(0, 3).join(", ")}{names.length > 3 ? ` and ${names.length - 3} more` : ""}.</span>
-        <Link href="/calendar" className="text-[var(--brand)] hover:underline">Calendar →</Link>
-      </p>
+      <section aria-label="Next meetings" className="flex items-center gap-3.5 rounded-2xl border border-stone-200 bg-white px-4 py-3 text-sm shadow-sm">
+        <DateLeaf date={next.d} weekday />
+        <p className="min-w-0 flex-1 text-stone-700"><span className="block font-display text-base font-semibold text-[var(--brand-ink)]">No meetings today</span>
+          Next, {fmtDate(next.d, { weekday: "long" })}: {names.slice(0, 3).join(", ")}{names.length > 3 ? ` and ${names.length - 3} more` : ""}.</p>
+        <Link href="/calendar" className="shrink-0 text-[var(--brand)] hover:underline">Calendar →</Link>
+      </section>
     );
   }
   // Three with what they are about (main boards first: the query orders by priority); the rest as one line.
   const shown = meetings.slice(0, 3), also = meetings.slice(3);
   return (
-    <section aria-label="Today" className="rounded-xl border-2 border-[var(--brand)]/20 bg-[var(--brand)]/[0.03] px-4 py-2.5 text-sm">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--brand)]">
-          <Icon name="CalendarDays" size={14} />Today<span className="max-sm:hidden"> · {fmtDate(today, { weekday: "long", month: "long", day: "numeric" })}</span>
-        </h2>
-        <Link href="/calendar" className="shrink-0 text-[var(--brand)] hover:underline">Calendar →</Link>
+    <section aria-labelledby="today-h" className="overflow-hidden rounded-2xl border border-stone-200 bg-white text-sm shadow-sm">
+      <div className="flex items-center justify-between gap-3 bg-[var(--brand)] px-4 py-2 text-white md:px-5">
+        <h2 id="today-h" className="flex items-center gap-2 font-display text-lg font-semibold leading-tight"><Icon name="CalendarDays" size={18} className="text-[var(--accent)]" />{meetings.length === 1 ? "Meeting" : `${meetings.length} meetings`} today</h2>
+        <Link href="/calendar" className="shrink-0 whitespace-nowrap rounded-full border border-white/30 px-3 py-0.5 hover:bg-white/10">Calendar →</Link>
       </div>
-      <ul className="mt-1.5 space-y-1.5">
-        {shown.map((m) => {
-          const time = m.preview?.start_time ?? m.zoom_time;
-          const asks = (m.preview?.items ?? []).filter((i) => i.kind === "vote" || i.kind === "hearing" || i.public_input);
-          return (
-            <li key={m.id} className="flex gap-2">
-              <BodyIcon name={m.board} size={16} className="mt-0.5 shrink-0 text-[var(--brand)]" />
-              <div className="min-w-0">
-                <p className="text-stone-700">
-                  <Link href={`/meetings/${m.id}`} className="font-medium text-stone-900 hover:underline">{shortBoardName(m.board)}</Link>
-                  {time && <span className="text-stone-500"> · {time}</span>}
-                  {m.zoom_url && <> · <a href={m.zoom_url} className="text-[var(--brand)] hover:underline">Join by Zoom</a></>}
-                  <span className={shown.length > 1 ? "block max-sm:line-clamp-2" : "block"}>{m.preview?.headline ?? (m.has_agenda ? "Agenda posted; open the meeting for it." : "No agenda posted yet.")}</span>
-                </p>
-                {asks.length > 0 && (
-                  <FoldLine open={research} className="text-stone-600" line={<><span className="max-sm:sr-only">On the agenda: </span>{askWords(asks)}</>}>
-                    <ul className="space-y-0.5">
-                      {asks.map((i, k) => (
-                        <li key={k} className="flex gap-1.5">
-                          <Icon name={i.kind === "hearing" ? "Megaphone" : i.kind === "vote" ? "Gavel" : "MessagesSquare"} size={13} className="mt-[3px] text-stone-400" />
-                          <span>{i.kind === "hearing" ? "Public hearing: " : i.kind === "vote" ? "Vote: " : "Public input: "}{tidy(i.title)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </FoldLine>
-                )}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      {also.length > 0 && (
-        <p className="mt-1.5 text-stone-600 max-sm:line-clamp-2">
-          <span className="font-medium text-stone-800">Also meeting: </span>
-          {also.map((m, k) => <span key={m.id}>{k > 0 && ", "}<Link href={`/meetings/${m.id}`} className="hover:underline">{shortBoardName(m.board)}</Link></span>)}
-        </p>
-      )}
+      <div className="flex gap-3.5 px-4 py-3 md:px-5">
+        <DateLeaf date={today} weekday className="max-sm:hidden" />
+        <div className="min-w-0 flex-1">
+          <ul className="space-y-2">
+            {shown.map((m) => {
+              const time = clockTime(m.preview?.start_time ?? m.zoom_time);
+              const asks = (m.preview?.items ?? []).filter((i) => i.kind === "vote" || i.kind === "hearing" || i.public_input);
+              return (
+                <li key={m.id} className="flex gap-2">
+                  <BodyIcon name={m.board} size={16} className="mt-0.5 shrink-0 text-[var(--brand)]" />
+                  <div className="min-w-0">
+                    <p className="text-stone-700">
+                      <Link href={`/meetings/${m.id}`} className="font-medium text-stone-900 hover:underline">{shortBoardName(m.board)}</Link>
+                      {time && <span className="text-stone-500"> · {time}</span>}
+                      {m.zoom_url && <> · <a href={m.zoom_url} className="text-[var(--brand)] hover:underline">Join by Zoom</a></>}
+                      <span className={shown.length > 1 ? "block max-sm:line-clamp-2" : "block"}>{m.preview?.headline ?? (m.has_agenda ? "Agenda posted; open the meeting for it." : "No agenda posted yet.")}</span>
+                    </p>
+                    {asks.length > 0 && (
+                      <FoldLine open={research} className="text-stone-600" line={<><span className="max-sm:sr-only">On the agenda: </span>{askWords(asks)}</>}>
+                        <ul className="space-y-0.5">
+                          {asks.map((i, k) => (
+                            <li key={k} className="flex gap-1.5">
+                              <Icon name={i.kind === "hearing" ? "Megaphone" : i.kind === "vote" ? "Gavel" : "MessagesSquare"} size={13} className="mt-[3px] text-stone-400" />
+                              <span>{i.kind === "hearing" ? "Public hearing: " : i.kind === "vote" ? "Vote: " : "Public input: "}{tidy(i.title)}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </FoldLine>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          {also.length > 0 && (
+            <p className="mt-1.5 text-stone-600 max-sm:line-clamp-2">
+              <span className="font-medium text-stone-800">Also meeting: </span>
+              {also.map((m, k) => <span key={m.id}>{k > 0 && ", "}<Link href={`/meetings/${m.id}`} className="hover:underline">{shortBoardName(m.board)}</Link></span>)}
+            </p>
+          )}
+        </div>
+      </div>
     </section>
   );
 }

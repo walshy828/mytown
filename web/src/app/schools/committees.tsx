@@ -1,5 +1,6 @@
 /** The school committees' side of a Schools page: headlines on the first screen, then a chapter with what they did and what to read. */
 import Link from "next/link";
+import { DateLeaf } from "@/components/date-leaf";
 import { Fold, FoldLine } from "@/components/fold";
 import { Help } from "@/components/help";
 import { More } from "@/components/more";
@@ -67,17 +68,6 @@ function Outcome({ i, today }: { i: CommitteeItem; today: string }) {
   if (i.status === "voted") return <span className={`inline-flex items-center gap-1 ${cls}`}><Icon name="Check" size={12} className="text-[var(--brand)]" />Voted</span>;
   if (i.decide_by && i.decide_by >= today) return <span className={`inline-flex items-center gap-1 ${cls}`}><Icon name="CalendarClock" size={12} className="text-[var(--brand)]" />Decision by {day(i.decide_by)}</span>;
   return null;
-}
-
-/** The meeting's date as a leaf off a calendar: the picture that says "a meeting happened". */
-function DateLeaf({ date }: { date: string }) {
-  const [month, d] = day(date).split(" ");
-  return (
-    <span className="block w-10 shrink-0 self-start overflow-hidden rounded-md border border-stone-300 bg-white text-center leading-none">
-      <span className="block bg-[var(--brand)] py-[3px] text-[10px] font-semibold uppercase tracking-wide text-white">{month}</span>{" "}
-      <span className="block py-1 font-display text-lg font-semibold leading-none tabular-nums text-[var(--brand-ink)]">{d}</span>
-    </span>
-  );
 }
 
 /** The one fact a tile shows as a picture: its main counted vote, else the next decision it set up, else how much it took up. */

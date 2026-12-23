@@ -1,8 +1,10 @@
-/** Shared by the Decisions calendar and Home's week strip. */
+/** Shared by the Calendar page and Home's week strip. */
 
-/** "Southborough Select Board" and "Select Board meeting" are the same body. */
+import { shortBoardName } from "./board-order";
+
+/** "Southborough Select Board" and "Select Board meeting" are the same body; so are the two names of the Regional School Committee. */
 export const bodyKey = (b: string | null | undefined) =>
-  (b ?? "").toLowerCase().replace(/&/g, "and").replace(/\b(meeting|the|town of|southborough)\b/g, "").replace(/[^a-z]+/g, " ").trim();
+  shortBoardName(b ?? "").toLowerCase().replace(/&/g, "and").replace(/\b(meeting|the|town of|southborough)\b/g, "").replace(/[^a-z]+/g, " ").trim();
 
 /** Summaries of joint meetings name the neighbouring town's boards; say so rather than mix them in silently. */
 export const otherTown = (b: string | null) => !!b && /northborough/i.test(b) && !/southborough/i.test(b);
@@ -13,3 +15,13 @@ export const itemKey = (what: string) => what.toLowerCase().replace(/[^a-z0-9]+/
 /** "Board of Health meeting, 9:30 a.m." only restates the row it sits in. */
 export const restatesRow = (what: string, body: string | null) =>
   !!bodyKey(body) && itemKey(what).replace(/^(next|regular) /, "").startsWith(`${bodyKey(body)} meeting`);
+
+/** The Monday of a date's week, YYYY-MM-DD. */
+export function weekOf(date: string) {
+  const d = new Date(date + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
+
+/** "7:30 p.m." and "7:30 pm" both read "7:30 PM". */
+export const clockTime = (t: string | null | undefined) => t?.replace(/\b([ap])\.?m\b\.?/i, (_, x: string) => `${x.toUpperCase()}M`) ?? null;

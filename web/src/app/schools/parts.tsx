@@ -6,6 +6,8 @@ import { Icon } from "@/components/visual";
 import type { Cite } from "@/lib/schools";
 import type { IconName } from "@/lib/visual";
 
+export { Stat } from "@/components/stat-strip";
+
 export const money = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 export const millions = (n: number, d = 1) => `$${(n / 1e6).toFixed(d)}M`;
 export const shortDate = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
@@ -117,17 +119,6 @@ export function Panel({ icon, title, note, children, id }: { icon: IconName; tit
       {note && <p className="mt-0.5 text-sm text-stone-500">{note}</p>}
       <div className="mt-3">{children}</div>
     </div>
-  );
-}
-
-/** A headline number small enough that four or five share one row; two to a row on a phone. */
-export function Stat({ icon, label, value, note, href }: { icon: IconName; label: string; value: React.ReactNode; note: React.ReactNode; href: string }) {
-  return (
-    <a href={href} className="block h-full min-w-0 bg-white px-3.5 py-2.5 hover:bg-stone-50">
-      <span className="flex items-center gap-1.5 text-xs font-medium text-stone-500"><Icon name={icon} size={13} className="shrink-0 text-[var(--brand)]" /><span className="truncate">{label}</span></span>
-      <span className="block font-display text-xl font-semibold leading-tight tabular-nums text-[var(--brand-ink)] md:text-2xl">{value}</span>
-      <span className="block text-xs leading-snug text-stone-600">{note}</span>
-    </a>
   );
 }
 
