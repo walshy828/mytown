@@ -1,19 +1,16 @@
+import Link from "next/link";
 import { Suspense } from "react";
+import { AdminHeader, BTN } from "../admin-header";
 import { CatalogProgress } from "../catalog-progress";
 
 export const metadata = { title: "Document catalog" };
 
 export default function DocumentsAdminPage() {
   return (
-    <div className="space-y-3">
-      <p className="text-sm text-stone-600">
-        Every file in the town&apos;s Document Center and Archive Center, listed from titles, sorted, and the ones worth
-        reading downloaded and read. The daily run checks for new files on its own; use this page to list older IDs or
-        download a batch. Its runs also show in the <a href="/admin/runs?kind=catalog" className="text-[var(--brand)] hover:underline">run history</a>.
-      </p>
-      <Suspense fallback={<p className="text-sm text-stone-400">Loading…</p>}>
-        <CatalogProgress />
-      </Suspense>
-    </div>
+    <>
+      <AdminHeader title="Document catalog" intro="Every file in the town's Document Center and Archive Center: listed by title, sorted, and the ones worth reading downloaded and read. New files are found by the daily run; list older ones or download a batch here."
+        actions={<Link href="/admin/runs?kind=catalog" className={BTN}>Its runs</Link>} />
+      <Suspense fallback={<p className="text-sm text-stone-500">Loading…</p>}><CatalogProgress /></Suspense>
+    </>
   );
 }

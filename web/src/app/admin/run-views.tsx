@@ -137,49 +137,41 @@ export function LiveRuns({ runs, sources, compact = false }: { runs: RunSummary[
   );
 }
 
-/** A table of runs: one line each, linking to the run's page. */
+const RUN_GRID = "lg:grid lg:grid-cols-[9rem_5rem_11rem_4.5rem_minmax(0,1fr)_3rem_7.5rem] lg:items-baseline lg:gap-x-3";
+
+/** Runs, one line each on a desktop and a short block on a phone, linking to the run's page. */
 export function RunTable({ runs, sources }: { runs: RunSummary[]; sources: SourceInfo[] }) {
-  if (!runs.length) return <p className="text-sm text-stone-500">No runs here yet.</p>;
+  if (!runs.length) return <p className="rounded-lg border border-dashed border-stone-300 p-4 text-sm text-stone-600">No runs here.</p>;
   return (
-    <div className="overflow-x-auto rounded-lg border border-stone-200 bg-white">
-      <table className="w-full text-sm">
-        <thead className="border-b border-stone-200 bg-stone-50 text-left text-xs text-stone-500">
-          <tr>
-            <th className="px-3 py-2 font-normal">Run</th>
-            <th className="px-3 py-2 font-normal">Status</th>
-            <th className="px-3 py-2 font-normal">Started</th>
-            <th className="px-3 py-2 font-normal">Took</th>
-            <th className="px-3 py-2 font-normal">What it covered</th>
-            <th className="px-3 py-2 text-right font-normal">New</th>
-            <th className="px-3 py-2 text-right font-normal">Problems</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-stone-100">
-          {runs.map((r) => (
-            <tr key={r.id} className="hover:bg-stone-50">
-              <td className="whitespace-nowrap px-3 py-2">
-                <Link href={`/admin/runs/${r.id}`} className="font-medium text-[var(--brand)] hover:underline">#{r.id}</Link>
-                <span className="ml-2 text-xs text-stone-500">{kindLabel(r.kind)}</span>
-              </td>
-              <td className="px-3 py-2"><StatusBadge status={r.status} /></td>
-              <td className="whitespace-nowrap px-3 py-2 text-stone-600">{fmtWhen(r.started_at)}</td>
-              <td className="whitespace-nowrap px-3 py-2 tabular-nums text-stone-600">{fmtDuration(r.started_at, r.finished_at)}</td>
-              <td className="px-3 py-2 text-stone-600">
-                <span>{sourcesText(r, sources)}</span>
-                {r.options?.explicit_window && windowText(r) && <span className="block text-xs text-stone-500">{windowText(r)}</span>}
-                {r.options?.label && <span className="block text-xs italic text-stone-500">“{r.options.label}”</span>}
-              </td>
-              <td className="px-3 py-2 text-right tabular-nums">{r.new_items || <span className="text-stone-400">0</span>}</td>
-              <td className="whitespace-nowrap px-3 py-2 text-right text-xs">
-                {r.error_count ? <span className="text-red-700">{r.error_count} error{r.error_count > 1 ? "s" : ""}</span> : null}
-                {r.error_count && r.notice_count ? " · " : null}
-                {r.notice_count ? <span className="text-amber-700">{r.notice_count} notice{r.notice_count > 1 ? "s" : ""}</span> : null}
-                {!r.error_count && !r.notice_count ? <span className="text-stone-400">none</span> : null}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="overflow-hidden rounded-lg border border-stone-200 bg-white text-sm">
+      <div aria-hidden className={`hidden border-b border-stone-200 bg-stone-50 px-4 py-2 text-xs text-stone-500 ${RUN_GRID}`}>
+        <span>Run</span><span>Status</span><span>Started</span><span>Took</span><span>What it covered</span><span className="text-right">New</span><span className="text-right">Problems</span>
+      </div>
+      <ul className="divide-y divide-stone-100">
+        {runs.map((r) => (
+          <li key={r.id} className={`flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5 hover:bg-stone-50 ${RUN_GRID}`}>
+            <span className="whitespace-nowrap">
+              <Link href={`/admin/runs/${r.id}`} className="font-medium text-[var(--brand)] hover:underline">#{r.id}</Link>
+              <span className="ml-2 text-xs text-stone-500">{kindLabel(r.kind)}</span>
+            </span>
+            <span><StatusBadge status={r.status} /></span>
+            <span className="whitespace-nowrap text-stone-600">{fmtWhen(r.started_at)}</span>
+            <span className="hidden whitespace-nowrap tabular-nums text-stone-600 lg:block">{fmtDuration(r.started_at, r.finished_at)}</span>
+            <span className="min-w-0 basis-full text-stone-600 lg:basis-auto">
+              <span>{sourcesText(r, sources)}</span>
+              {r.options?.explicit_window && windowText(r) && <span className="block text-xs text-stone-500">{windowText(r)}</span>}
+              {r.options?.label && <span className="block text-xs italic text-stone-500">“{r.options.label}”</span>}
+            </span>
+            <span className="tabular-nums text-stone-600 lg:text-right">{r.new_items.toLocaleString()}<span className="lg:hidden"> new</span></span>
+            <span className="text-xs lg:text-right">
+              {r.error_count ? <span className="text-[var(--status-urgent)]">{r.error_count} error{r.error_count > 1 ? "s" : ""}</span> : null}
+              {r.error_count && r.notice_count ? ", " : null}
+              {r.notice_count ? <span className="text-stone-600">{r.notice_count} notice{r.notice_count > 1 ? "s" : ""}</span> : null}
+              {!r.error_count && !r.notice_count ? <span className="hidden text-stone-500 lg:inline">none</span> : null}
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

@@ -14,6 +14,8 @@ export type WTopic = {
   parent_topic_id: string | null; grouping_by: "proposed" | "human" | null; mentions: number;
   meta: ReactNode;          // freshness badge and dates, rendered on the server
 };
+/** Where to go when the last topic is filed: the next review queue that isn't empty. */
+export type NextStep = { href: string; title: string } | null;
 type Patch = Partial<Pick<WTopic, "area_id" | "also_area_ids" | "parent_topic_id" | "grouping_by">>;
 type View = "all" | "unfiled" | "proposed" | "confirmed";
 
@@ -36,12 +38,19 @@ function AreaTag({ area, small }: { area: WArea | undefined; small?: boolean }) 
   );
 }
 
-export function GroupingWorkbench({ areas, topics, manage, addArea }: { areas: WArea[]; topics: WTopic[]; manage: Record<string, ReactNode>; addArea: ReactNode }) {
+export function GroupingWorkbench({ areas, topics, manage, addArea, autoStart = false, next = null }: {
+  areas: WArea[]; topics: WTopic[]; manage: Record<string, ReactNode>; addArea: ReactNode; autoStart?: boolean; next?: NextStep;
+}) {
   const [local, setLocal] = useState<Record<string, Patch>>({});
   const [view, setView] = useState<View>("all");
   const [areaFilter, setAreaFilter] = useState("");
   const [q, setQ] = useState("");
-  const [step, setStep] = useState<{ ids: string[]; title: string } | null>(null);
+  // ?step=1 (the Overview's button) opens the step-through at once
+  const [step, setStep] = useState<{ ids: string[]; title: string } | null>(() => {
+    const ids = autoStart ? topics.filter((t) => !t.hidden && stateOf(t) !== "confirmed").map((t) => t.topic_id) : [];
+    return ids.length ? { ids, title: "Topics that need an area" } : null;
+  });
+  const [open, setOpen] = useState<Set<string>>(new Set());   // areas showing all their rows
   const [, start] = useTransition();
   const [err, setErr] = useState<string | null>(null);
 
@@ -102,6 +111,11 @@ export function GroupingWorkbench({ areas, topics, manage, addArea }: { areas: W
     return tops.flatMap((p) => [{ t: p, depth: 0 }, ...rows.filter((c) => c.parent_topic_id === p.topic_id).map((c) => ({ t: c, depth: 1 }))]);
   };
 
+  const closeStep = () => {
+    setStep(null);
+    if (new URLSearchParams(window.location.search).has("step")) window.history.replaceState(null, "", window.location.pathname);
+  };
+
   const tab = (v: View, label: string, n: number) => {
     const s = v === "all" ? null : STATE[v];
     const on = view === v;
@@ -121,8 +135,8 @@ export function GroupingWorkbench({ areas, topics, manage, addArea }: { areas: W
         {tab("unfiled", "No area yet", counts.unfiled)}
         {tab("proposed", "Proposed: needs confirming", counts.proposed)}
         {tab("confirmed", "Confirmed", counts.confirmed)}
-        <button type="button" disabled={!todo.length} onClick={() => setStep({ ids: todo.map((t) => t.topic_id), title: "Step through the topics that need a decision" })}
-          className="flex min-w-[11rem] items-center justify-center gap-2 rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800 disabled:bg-stone-300">
+        <button type="button" disabled={!todo.length} onClick={() => setStep({ ids: todo.map((t) => t.topic_id), title: "Topics that need an area" })}
+          className="flex min-w-[11rem] flex-1 items-center justify-center gap-2 rounded-lg bg-[var(--brand)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--brand-ink)] disabled:bg-stone-200 disabled:text-stone-700 sm:flex-none">
           {todo.length ? <>Step through {todo.length} →</> : <>✓ All grouped</>}
         </button>
       </div>
@@ -138,12 +152,13 @@ export function GroupingWorkbench({ areas, topics, manage, addArea }: { areas: W
         {filtering && <button type="button" onClick={() => { setView("all"); setAreaFilter(""); setQ(""); }} className="text-sm text-[var(--brand)] hover:underline">Clear filters</button>}
         <span className="text-xs text-stone-500">{visible.length} of {all.length} shown</span>
         {err && <span role="alert" className="text-sm text-red-700">{err}</span>}
+        <span className="ml-auto">{addArea}</span>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[13rem_1fr]">
-        <aside className="lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto">
-          <p className="mb-2 text-xs font-medium uppercase tracking-wide text-stone-500">Jump to an area</p>
-          <ul className="flex flex-wrap gap-1.5 lg:block lg:space-y-1">
+      <div className="grid gap-6 xl:grid-cols-[13rem_minmax(0,1fr)]">
+        <aside className="hidden xl:sticky xl:top-20 xl:block xl:max-h-[calc(100dvh-6rem)] xl:self-start xl:overflow-y-auto">
+          <p className="mb-2 text-xs font-semibold text-stone-500">Jump to an area</p>
+          <ul className="space-y-1">
             {[{ id: "none", a: undefined as WArea | undefined }, ...areas.map((a) => ({ id: a.area_id, a: a as WArea | undefined }))].map(({ id, a }) => {
               const rows = all.filter((t) => (id === "none" ? !t.area_id : t.area_id === id));
               const waiting = rows.filter((t) => stateOf(t) === "proposed").length;
@@ -160,15 +175,15 @@ export function GroupingWorkbench({ areas, topics, manage, addArea }: { areas: W
               );
             })}
           </ul>
-          <div className="mt-3">{addArea}</div>
         </aside>
 
         <div className="space-y-6">
           {sections.map((s) => {
             const waiting = s.rows.filter((t) => stateOf(t) === "proposed").length;
             const v = s.area ? areaVisual(s.area) : null;
+            const cap = filtering ? 25 : waiting ? 8 : 4;   // rows before "Show N more"; short where nothing waits
             return (
-              <section key={s.id} id={`area-${s.id}`} className="scroll-mt-4 space-y-2">
+              <section key={s.id} id={`area-${s.id}`} className="scroll-mt-32 space-y-2 lg:scroll-mt-20">
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2" style={{ background: v?.tint ?? "#f5f5f4" }}>
                   <h2 className="flex items-center gap-2 text-base font-semibold">
                     {v ? <Icon name={v.icon} size={18} /> : <span aria-hidden>◌</span>}{s.title}
@@ -186,7 +201,7 @@ export function GroupingWorkbench({ areas, topics, manage, addArea }: { areas: W
                 {s.area?.blurb && <p className="px-1 text-xs text-stone-500">{s.area.blurb}</p>}
                 {s.rows.length ? (
                   <ul className="divide-y divide-stone-100 overflow-hidden rounded-lg border border-stone-200 bg-white">
-                    {ordered(s.rows).map(({ t, depth }) => {
+                    {ordered(s.rows).slice(0, open.has(s.id) ? undefined : cap).map(({ t, depth }) => {
                       const st = STATE[stateOf(t)];
                       return (
                         <li key={t.topic_id} className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-l-4 ${st.bar} px-3 py-2 ${depth ? "bg-stone-50/60 pl-8" : ""}`}>
@@ -212,6 +227,11 @@ export function GroupingWorkbench({ areas, topics, manage, addArea }: { areas: W
                         </li>
                       );
                     })}
+                    {s.rows.length > cap && (
+                      <li><button type="button" aria-expanded={open.has(s.id)} onClick={() => setOpen((o) => { const n = new Set(o); if (n.has(s.id)) n.delete(s.id); else n.add(s.id); return n; })}
+                        className="w-full px-3 py-2 text-left text-sm font-medium text-[var(--brand)] hover:bg-stone-50">
+                        {open.has(s.id) ? "Show fewer" : `Show ${s.rows.length - cap} more in ${s.title}`}</button></li>
+                    )}
                   </ul>
                 ) : <p className="rounded-lg border border-dashed border-stone-300 p-3 text-sm text-stone-500">No topics yet.</p>}
               </section>
@@ -221,7 +241,7 @@ export function GroupingWorkbench({ areas, topics, manage, addArea }: { areas: W
         </div>
       </div>
 
-      {step && <Stepper key={step.ids.join()} ids={step.ids} title={step.title} areas={areas} byId={byId} onAssign={assign} onClose={() => setStep(null)} />}
+      {step && <Stepper key={step.ids.join()} ids={step.ids} title={step.title} areas={areas} byId={byId} onAssign={assign} onClose={closeStep} next={next} />}
     </div>
   );
 }
@@ -230,7 +250,8 @@ export function GroupingWorkbench({ areas, topics, manage, addArea }: { areas: W
  * One topic at a time: its facts on top, one big button per area, and the keyboard (1–9 picks an area, Enter keeps
  * the proposal, ← → move). Choosing an area saves and moves to the next topic; "also list under" is set before choosing.
  */
-function Stepper({ ids, title, areas, byId, onAssign, onClose }: {
+function Stepper({ ids, title, areas, byId, onAssign, onClose, next }: {
+  next: NextStep;
   ids: string[]; title: string; areas: WArea[]; byId: Map<string, WTopic>;
   onAssign: (id: string, p: { area_id: string | null; also_area_ids: string[]; parent_topic_id: string | null }) => void; onClose: () => void;
 }) {
@@ -336,7 +357,11 @@ function Stepper({ ids, title, areas, byId, onAssign, onClose }: {
           <ul className="mx-auto max-w-md space-y-1 text-left text-sm">
             {Object.entries(done).map(([id, a]) => <li key={id} className="flex justify-between gap-3 border-b border-stone-100 py-1"><span>{byId.get(id)?.title ?? id}</span><span className="text-stone-500">{a}</span></li>)}
           </ul>
-          <button type="button" onClick={onClose} className="rounded-md bg-sky-700 px-4 py-1.5 text-sm font-medium text-white">Close</button>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <button type="button" onClick={onClose} className="rounded-md border border-stone-300 bg-white px-4 py-1.5 text-sm font-medium hover:bg-stone-50">Back to the areas</button>
+            <Link href={next?.href ?? "/admin"} className="inline-flex items-center gap-1.5 rounded-md bg-[var(--brand)] px-4 py-1.5 text-sm font-medium text-white">
+              {next ? `Next: ${next.title}` : "Back to Overview"}<Icon name="ArrowRight" size={15} /></Link>
+          </div>
         </div>
       )}
     </Modal>

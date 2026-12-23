@@ -3,24 +3,26 @@ import { Suspense } from "react";
 import { CopyText } from "@/components/copy-text";
 import { CleanupTranscript } from "@/components/cleanup-transcript";
 import { FlagTranscript } from "@/components/flag-transcript";
+import { FilterList } from "@/components/filter-list";
 import { Loading } from "@/components/ui";
 import { Icon, StatusPill } from "@/components/visual";
 import { fmtDay } from "@/lib/sources";
 import { clockOf } from "@/lib/video";
+import { AdminHeader, BTN, BTN_MAIN } from "../admin-header";
+import { NextUp } from "../next-up";
 import { getFlagged, getImported, getOutputs, type FlagRow, type ImportedRow, type OutputRow } from "@/lib/transcripts-admin";
 
 export const metadata = { title: "Transcripts" };
 
-const th = "px-3 py-2 text-left text-xs font-medium uppercase tracking-wide text-stone-500";
-const td = "px-3 py-2 align-top text-sm";
+const ROW = "lg:grid lg:grid-cols-[minmax(0,1fr)_12rem_10rem_18rem] lg:items-center lg:gap-x-4";
 
 type Stage = "waiting" | "review" | "imported";
 type Row = { stage: Stage; meeting_id?: number; board?: string | null; date?: string | null; key: string;
   flag?: FlagRow; out?: OutputRow; imp?: ImportedRow };
 
 const STAGES: { id: Stage; label: string; icon: "Flag" | "UserCheck" | "Check" }[] = [
+  { id: "review", label: "Ready to review", icon: "UserCheck" },
   { id: "waiting", label: "Waiting for the Mac", icon: "Flag" },
-  { id: "review", label: "Transcribed, ready to review", icon: "UserCheck" },
   { id: "imported", label: "Imported", icon: "Check" },
 ];
 
@@ -34,7 +36,6 @@ export default function TranscriptsPage({ searchParams }: PageProps<"/admin/tran
 
 async function Transcripts({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
-  const want = (Array.isArray(sp.stage) ? sp.stage[0] : sp.stage) as Stage | undefined;
   const [flagged, outputs, imported] = await Promise.all([getFlagged(), getOutputs(), getImported()]);
   const files = outputs.ok ? outputs.data.outputs : [];
 
@@ -55,52 +56,39 @@ async function Transcripts({ searchParams }: { searchParams: Promise<Record<stri
     if (seen.has(i.meeting_id)) continue;
     rows.push({ stage: "imported", key: `i${i.meeting_id}`, meeting_id: i.meeting_id, board: i.board, date: i.date, imp: i });
   }
-  const order: Record<Stage, number> = { waiting: 0, review: 1, imported: 2 };
+  const order: Record<Stage, number> = { review: 0, waiting: 1, imported: 2 };
   rows.sort((a, b) => order[a.stage] - order[b.stage] || String(b.date).localeCompare(String(a.date)));
-  const count = (st: Stage) => rows.filter((r) => r.stage === st).length;
-  const shown = want && STAGES.some((s) => s.id === want) ? rows.filter((r) => r.stage === want) : rows;
   const waiting = rows.filter((r) => r.stage === "waiting").length;
   const cleanable = rows.filter((r) => r.out?.cleanable_bytes);
   const cleanBytes = cleanable.reduce((a, r) => a + (r.out?.cleanable_bytes ?? 0), 0);
   const broken = files.filter((o) => o.error);
 
+  const first = rows.find((r) => r.stage === "review")?.out;
+
   return (
     <div className="space-y-5">
-      <p className="max-w-3xl text-sm text-stone-600">
-        Enhanced transcripts (Whisper with speaker labels), every meeting in one list. <strong>Flag</strong> a meeting on its page,
-        <strong> transcribe</strong> it on the Mac, <strong>review</strong> who is speaking, then <strong>import</strong>. After an import the
-        Mac run&rsquo;s working files can go.
-      </p>
-
-      <nav className="flex flex-wrap gap-2 text-sm" aria-label="Stage">
-        <Link href="/admin/transcripts" className={`rounded-full border px-3 py-1 ${!want ? "border-[var(--brand)] bg-white font-medium text-[var(--brand)]" : "border-stone-300 text-stone-600 hover:bg-stone-50"}`}>
-          All <span className="tabular-nums text-stone-500">{rows.length}</span>
-        </Link>
-        {STAGES.map((s) => (
-          <Link key={s.id} href={`/admin/transcripts?stage=${s.id}`}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 ${want === s.id ? "border-[var(--brand)] bg-white font-medium text-[var(--brand)]" : "border-stone-300 text-stone-600 hover:bg-stone-50"}`}>
-            <Icon name={s.icon} size={13} />{s.label} <span className="tabular-nums text-stone-500">{count(s.id)}</span>
-          </Link>
-        ))}
-      </nav>
+      <AdminHeader title="Transcripts" intro={<>Better transcripts, with speakers named, for chosen meetings. <strong>Flag</strong> a meeting on its page, transcribe it
+        on the Mac, <strong>name</strong> who is speaking here, then <strong>import</strong>.</>}
+        actions={first && <Link href={`/admin/transcripts/review?file=${encodeURIComponent(first.file)}`} className={BTN_MAIN}>Start with the first<Icon name="ArrowRight" size={15} /></Link>} />
+      {sp.finished && !first && <NextUp after="transcripts" clear="Every transcript is reviewed." />}
 
       {!outputs.ok && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{outputs.error}</p>}
 
-      {waiting > 0 && (want === undefined || want === "waiting") && (
-        <div className="rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm">
-          <p className="font-medium text-stone-800">On the Mac, transcribe all {waiting} waiting:</p>
+      {waiting > 0 && (
+        <details open={!first} className="rounded-lg border border-stone-200 bg-white p-3 text-sm">
+          <summary className="cursor-pointer font-medium text-stone-800">Transcribe the {waiting} waiting on the Mac: the command</summary>
           <p className="mt-1 flex flex-wrap items-center gap-2">
-            <code className="rounded bg-white px-2 py-1 text-xs">tools/mac-transcribe/mac-transcribe --server $MYTOWN_SERVER --flagged --no-push</code>
+            <code className="min-w-0 break-all rounded bg-stone-100 px-2 py-1 text-xs">tools/mac-transcribe/mac-transcribe --server $MYTOWN_SERVER --flagged --no-push</code>
             <CopyText text="tools/mac-transcribe/mac-transcribe --server $MYTOWN_SERVER --flagged --no-push" label="Copy" />
           </p>
           <p className="mt-1 text-xs text-stone-500">
             <code>--no-push</code> keeps the output on the Mac so you can review it here first; leave it off to import straight away.
             Put the output folder under <code>data/enhanced-transcripts/</code> and it shows up as ready to review.
           </p>
-        </div>
+        </details>
       )}
 
-      {cleanable.length > 0 && (want === undefined || want === "imported") && (
+      {cleanable.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border border-stone-200 bg-white p-3 text-sm">
           <span className="text-stone-700">
             {cleanable.length} imported {cleanable.length === 1 ? "run still has" : "runs still have"} working files (audio, word chunks, names and
@@ -110,18 +98,11 @@ async function Transcripts({ searchParams }: { searchParams: Promise<Record<stri
         </div>
       )}
 
-      {shown.length === 0 ? (
-        <p className="text-sm text-stone-600">
-          {rows.length === 0 ? <>Nothing yet. Open a meeting while signed in and press <em>Flag for enhanced transcript</em>.</> : "Nothing at this stage."}
-        </p>
-      ) : (
-        <div className="overflow-x-auto rounded-lg border border-stone-200 bg-white">
-          <table className="min-w-full divide-y divide-stone-100">
-            <thead><tr><th className={th}>Meeting</th><th className={th}>Stage</th><th className={th}>Speakers named</th><th className={th}><span className="sr-only">Actions</span></th></tr></thead>
-            <tbody className="divide-y divide-stone-100">{shown.map((r) => <RowView key={r.key} r={r} />)}</tbody>
-          </table>
-        </div>
-      )}
+      <FilterList url noun="transcripts" placeholder="Search by board or date"
+        filters={STAGES.map((s) => ({ id: s.id, label: s.label, tag: s.id, icon: <Icon name={s.icon} size={13} /> }))}
+        empty={rows.length === 0 ? <>Nothing yet. Open a meeting while signed in and press <em>Flag for enhanced transcript</em>.</> : "No transcript matches."}
+        head={<div className={`px-4 py-2 ${ROW}`}><span>Meeting</span><span>Stage</span><span>Speakers named</span><span /></div>}
+        items={rows.map((r) => ({ key: r.key, tags: [r.stage], text: `${r.board ?? ""} ${r.date ?? ""} ${r.date ? fmtDay(r.date) : ""} ${r.flag?.note ?? ""}`, node: <RowView r={r} first={r.out === first} /> }))} />
 
       {broken.length > 0 && (
         <ul className="space-y-1 text-xs text-red-700">
@@ -132,42 +113,37 @@ async function Transcripts({ searchParams }: { searchParams: Promise<Record<stri
   );
 }
 
-const btn = "inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-2.5 py-1 font-medium hover:bg-stone-50";
-
-function RowView({ r }: { r: Row }) {
+function RowView({ r, first }: { r: Row; first: boolean }) {
   const o = r.out;
-  const named = o ? `${o.named ?? 0} of ${o.speakers ?? 0}` : r.imp ? `${r.imp.named} of ${r.imp.speakers}` : "–";
+  const named = o ? `${o.named ?? 0} of ${o.speakers ?? 0}` : r.imp ? `${r.imp.named} of ${r.imp.speakers}` : null;
   return (
-    <tr>
-      <td className={td}>
+    <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm ${ROW}`}>
+      <div className="min-w-0 basis-full lg:basis-auto">
         <Link href={`/meetings/${r.meeting_id}`} className="font-medium text-[var(--brand)] hover:underline">{r.board}</Link>
-        <span className="text-stone-600"> · {r.date ? fmtDay(r.date) : ""}</span>
+        <span className="text-stone-600">, {r.date ? fmtDay(r.date) : ""}</span>
         {r.flag?.note && <p className="text-xs text-stone-500">{r.flag.note}</p>}
-        {r.flag && <p className="text-xs text-stone-500">{r.flag.hours ? `${r.flag.hours.toFixed(1)} h · ` : ""}flagged by {r.flag.flagged_by}</p>}
-        {o && <p className="font-mono text-[11px] text-stone-400">{o.file}</p>}
-      </td>
-      <td className={td}>
+        {r.flag && <p className="text-xs text-stone-500">{r.flag.hours ? `${r.flag.hours.toFixed(1)} h, ` : ""}flagged by {r.flag.flagged_by}</p>}
+      </div>
+      <div>
         {r.stage === "waiting" ? <StatusPill kind="open" icon="Flag">Waiting for the Mac</StatusPill>
           : r.stage === "imported" ? <StatusPill kind="done">Imported</StatusPill>
-          : o?.state === "newer" ? <StatusPill kind="attention" icon="TriangleAlert">New run, not imported</StatusPill>
-          : <StatusPill kind="open" icon="UserCheck">Ready to review</StatusPill>}
-      </td>
-      <td className={`${td} tabular-nums`}>
-        {named}
-        {o?.unnamed_s ? <span className="text-xs text-stone-500"> · {clockOf(o.unnamed_s)} unnamed talk</span> : null}
-      </td>
-      <td className={td}>
-        <div className="flex flex-wrap items-center gap-2">
-          {r.flag && <FlagTranscript meetingId={r.flag.meeting_id} flagged />}
-          {o && (
-            <Link href={`/admin/transcripts/review?file=${encodeURIComponent(o.file)}`} className={btn}>
-              <Icon name="Video" size={14} />{r.stage === "imported" ? "Open review" : "Review speakers"}
-            </Link>
-          )}
-          {r.stage === "imported" && <Link href={`/meetings/${r.meeting_id}?edit=1`} className={btn}><Icon name="PencilLine" size={14} />Fix speakers</Link>}
-          {o?.cleanable_bytes ? <CleanupTranscript file={o.file} bytes={o.cleanable_bytes} /> : null}
-        </div>
-      </td>
-    </tr>
+          : o?.state === "newer" ? <StatusPill kind="attention">New run, not imported</StatusPill>
+          : <StatusPill kind="attention" icon="UserCheck">Ready to review</StatusPill>}
+      </div>
+      <p className="tabular-nums text-stone-700">
+        {named ? <>{named}<span className="lg:hidden"> speakers named</span></> : <span className="hidden text-stone-500 lg:inline">Not transcribed yet</span>}
+        {o?.unnamed_s ? <span className="block text-xs text-stone-500">{clockOf(o.unnamed_s)} of unnamed talk</span> : null}
+      </p>
+      <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+        {r.flag && <FlagTranscript meetingId={r.flag.meeting_id} flagged />}
+        {o && (
+          <Link href={`/admin/transcripts/review?file=${encodeURIComponent(o.file)}`} className={first && r.stage === "review" ? BTN_MAIN : BTN}>
+            {r.stage === "imported" ? "Open review" : "Name speakers"}
+          </Link>
+        )}
+        {r.stage === "imported" && <Link href={`/meetings/${r.meeting_id}?edit=1`} className={BTN}><Icon name="PencilLine" size={14} />Fix speakers</Link>}
+        {o?.cleanable_bytes ? <CleanupTranscript file={o.file} bytes={o.cleanable_bytes} /> : null}
+      </div>
+    </div>
   );
 }

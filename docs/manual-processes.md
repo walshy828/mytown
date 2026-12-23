@@ -209,7 +209,7 @@ The web chat route below uses `--format chat`, which needs no API key.
 
 ### Step 0. See what is waiting and how much
 
-Admin → Pipeline shows the AI work budget: waiting items by impact tier (high / medium / low; "skip" is never exported),
+Admin → AI work and tokens shows the AI work budget: waiting items by impact tier (high / medium / low; "skip" is never exported),
 with token estimates. From a terminal:
 
 ```bash
@@ -292,7 +292,7 @@ block the rest. A line is rejected with "these pages changed since export" if th
 meantime: export it again. Add `--provider gemini` or `--model gemini-2.5-pro` if the model didn't fill those in
 correctly (they label where the card came from).
 
-The token budget tracks hand-offs as estimates at import time (Admin → Pipeline).
+The token budget tracks hand-offs as estimates at import time (Admin → AI work and tokens).
 
 ### Step 5. Let the cards flow into topics and the site
 
@@ -381,7 +381,7 @@ For a backup of everything (database + data folder) see "Backup, restore and mov
 
 ## Backfilling YouTube transcripts
 
-Run one custom run over the dates (Admin → Collection, or `towndigest run --town X --sources youtube --since ... --until ...`).
+Run one custom run over the dates (Admin → Start a run, or `towndigest run --town X --sources youtube --since ... --until ...`).
 It lists the channel and fills the queue; the worker fetches the videos over the following hours, up to 6 every 20 minutes.
 **Admin → YouTube** shows what is next, what YouTube answered, any pause and why, and the videos that got stuck (Try again /
 Skip / Move to front). Pause in Admin → Schedule stops it. Asking for the same dates again within a week doesn't list the

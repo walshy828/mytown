@@ -49,7 +49,7 @@ So the connective tissue mostly exists and is live. The weak spots are below.
    (`topic-story-design.md` §3.4 notes this for roadmaps; it applies to every layer that cites items.)
 5. **Freshness is checked five different ways.** Summaries, cards, previews, discussion notes and school posts use an
    `input_hash` (good: exact). Dossier, story and roadmap use timestamps (rough, see 3). Board profiles, `schools.yaml`,
-   `money_plan.yaml` use nothing or a manual `--pending`. The budget snapshot (Admin → Pipeline) covers cards,
+   `money_plan.yaml` use nothing or a manual `--pending`. The budget snapshot (Admin → AI work and tokens) covers cards,
    summaries, previews, judge and dossiers, but not story, roadmap, discussion notes, headlines or board profiles. There
    is no single "what's behind" list.
 6. **"On the agenda" links need AI.** The *agenda* kind in `getTopicActivity` comes from meeting previews. Between an
@@ -102,7 +102,7 @@ and the age of the oldest), `tier` (from `budget.py`), `due`, `why`, `est_tokens
 
 Use it in three places:
 
-- **Admin → Pipeline**: "What's behind": the Five first, then by tier; oldest material change; one button per row to
+- **Admin → What's behind**: the Five first, then by tier; oldest material change; one button per row to
   queue it.
 - **Alerts** (ntfy, already wired in `enrich.py`): a Five topic or a board with a vote in 7 days whose written layer
   is more than 7 days behind material evidence.
@@ -173,7 +173,7 @@ category, tax level, amount and page are unchanged); `components/written-note.ts
 decision path) and the board page (profile, New marks on meetings after it); `agenda_links.py` + migration 0050 and
 the nightly step `agenda-links` (learned wording from earlier previews of the same board, then search terms; shown by
 `getTopicActivity` until a preview or summary exists); the `ai_freshness` view (migration 0051), `freshness.py` /
-`lib/freshness.ts`, Admin → Pipeline "What's behind" and the nightly step `freshness` (ntfy to the logs topic when the
+`lib/freshness.ts`, Admin → What's behind and the nightly step `freshness` (ntfy to the logs topic when the
 urgent list changes). Mentions re-dated before this fix still count as new until their pages are rewritten once.
 
 **Built 2026-12-21 (steps 5-7):** `topic_mentions.material` (migration 0052, a generated column: votes, scheduled or
@@ -182,7 +182,7 @@ admin evidence) with `decision` / `decide_by` stored per item, so discussed -> v
 story pick, Admin's "pages older than their evidence" and `ai_freshness` count only material evidence. The allowance
 queue is `freshness.queue` / `tonight` (app_settings `ai_allowance`: daily_tokens 120K, auto tiers high; slice stored
 as `freshness_tonight` by the nightly `freshness` step; `towndigest freshness --town X [--queue|--list]
-[--allowance N --auto-tiers high]`; `topics export ... --tonight`; shown on Admin → Pipeline). Votes don't jump the
+[--allowance N --auto-tiers high]`; `topics export ... --tonight`; shown on Admin → What's behind). Votes don't jump the
 queue (too common); a decision within 7 days or editor additions do. `item_refs.py` moves `mi:` refs, key-number
 and sentence sources, curations, hand-moved evidence, corrections and discussion notes when `store_summary` sees
 renumbered items (title match, then closest title with the same topic); refs to a gone item are dropped (sources keep

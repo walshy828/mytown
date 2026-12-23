@@ -290,7 +290,7 @@ Steps 2–3 make "remove" trustworthy; 4–5 deliver the superintendent-deck cas
   sources found again (their labels quote the item title). Undo puts back the AI's version exactly.
 - **After a re-summary**: a correction applies only while item N still has the same subject (title similarity, the
   fingerprint) and the wrong words are still there. Otherwise it becomes `needs_review` with a note, is not applied, and
-  shows on Admin → Overview ("Needs attention") and on the meeting or document page in edit mode, with Undo.
+  shows on Admin → Overview and Admin → Corrections and on the meeting or document page in edit mode, with Undo.
 - Readers see "Corrected by the editor: the AI wrote X; it should say Y. Why. Printed on page N →" under the item or
   page. Tests: `worker/tests/test_corrections.py`.
 

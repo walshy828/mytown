@@ -59,13 +59,13 @@ export function CorrectSource({ target, label = "Correct" }: { target: Target; l
   );
 }
 
-export function UndoCorrection({ id }: { id: number }) {
+export function UndoCorrection({ id, label = "Undo" }: { id: number; label?: string }) {
   const [state, action, pending] = useActionState(revokeCorrection, null);
   return (
     <form action={action} className="inline">
       <input type="hidden" name="id" value={id} />
       <button disabled={pending} className="inline-flex items-center gap-1 rounded border border-stone-300 bg-white px-2 py-0.5 text-xs font-medium disabled:opacity-50">
-        <Icon name="Undo2" size={12} />Undo
+        <Icon name="Undo2" size={12} />{label}
       </button>
       {state && !state.ok && <p role="status" className="text-xs text-red-700">{state.message}</p>}
     </form>

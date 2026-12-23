@@ -27,7 +27,7 @@ start subagents (Claude Desktop), do a few tasks inline with `read_work_file` + 
 | "card document 6039", "card the 2019 annual report" | those documents |
 | "add a topic for X", "follow X", "find everything on X" | check it doesn't exist under another name (`topics proposals`, admin Topics tab); create it or set its terms (propose title, brief, search terms, exclude terms and confirm), then steps 4–5 and 7 for that topic only |
 | "boost X", "feature X in the Five" | admin change only: `topics update --id X --boost 20 --reason R [--until D]` or `--featured`; confirm level, reason and end date first. Boosts are shown on the site |
-| "review the topic queue" | `topics proposals`, then `topics decide ID merge --into X` / `create` / `reject` (or the admin Topics tab) |
+| "review the topic queue" | `topics proposals`, then `topics decide ID merge --into X` / `create` / `reject` (or Admin → Review queue) |
 
 Bulk reprocessing (more than ~40 meetings or ~20 documents): state the count and ask before starting.
 
@@ -85,7 +85,7 @@ Importing rebuilds the document's topic evidence; initiative ids that aren't top
 ### 6. Reconcile new topic ids — `town-triage` (Haiku) or main model — *built*
 `topics export --town southborough-ma --reconcile DIR` writes `reconcile-in-NNN.json` (60 queue entries + the topic list).
 Agents write `reconcile-out-NNN.json` (merge / create / reject, each with a reason) and validate; spot-check, then
-`topics import`. This only stores a recommendation on each queue entry: **the user decides** in the admin Topics tab
+`topics import`. This only stores a recommendation on each queue entry: **the user decides** in Admin → Review queue
 (the recommendation is shown and pre-filled) or tells you which to apply with `topics decide`.
 
 ### 7. Topic pages — `town-writer` (Sonnet) — *built*
@@ -148,6 +148,6 @@ End with: what was processed per step (counts), new topic ids and proposals wait
 dropped from the Five, rejected files and why, and steps skipped because they aren't built yet.
 Then the editor's decisions the run kept to: from `enrich --town southborough-ma status` (or `enrichment_status`) the live editor curations,
 additions and corrections, and from each `topics import` the `honoured` counts per topic. Name every correction that
-now needs review (`corrections_needing_review`, listed by `list_curations` or Admin → Overview): the AI rewrote that
+now needs review (`corrections_needing_review`, listed by `list_curations` or Admin → Corrections): the AI rewrote that
 source and the editor's correction no longer fits, so the editor must redo or undo it. Never change editor decisions
 yourself during a refresh.

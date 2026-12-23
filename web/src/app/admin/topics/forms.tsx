@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { createTopic, matchTopic, mergeTopic, setIgnoredFigures, type TopicState, updateTopic } from "./actions";
 import type { UsdFigure } from "@/lib/topics-admin";
+import { TOPIC_ROW } from "./row";
 import { AreaPicker } from "./grouping-forms";
 
 const msg = (s: TopicState) => s && <span role="status" className={`text-sm ${s.ok ? "text-green-700" : "text-red-700"}`}>{s.message}</span>;
@@ -32,13 +33,13 @@ export function TopicList({ options }: { options: { id: string; title: string }[
 }
 
 /** A topic row whose edit forms are only rendered once it is opened. */
-export function EditableRow({ t, summary, highlight, footer, areas }: {
-  t: TopicFormValues & { topic_id: string }; summary: React.ReactNode; highlight: boolean; footer: React.ReactNode; areas?: AreaOpt[];
+export function EditableRow({ t, summary, footer, areas }: {
+  t: TopicFormValues & { topic_id: string }; summary: React.ReactNode; footer: React.ReactNode; areas?: AreaOpt[];
 }) {
   const [open, setOpen] = useState(false);
   return (
     <details className="group" onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary className={`grid cursor-pointer grid-cols-[2.5rem_1fr_auto] items-center gap-3 px-3 py-2 hover:bg-stone-50 md:grid-cols-[2.5rem_1fr_8rem_7rem_9rem] ${highlight ? "bg-amber-50/40" : ""}`}>
+      <summary className={`grid cursor-pointer list-none items-center px-4 py-2.5 hover:bg-stone-50 group-open:bg-stone-50 [&::-webkit-details-marker]:hidden ${TOPIC_ROW}`}>
         {summary}
       </summary>
       {open && (
@@ -94,7 +95,7 @@ export function TopicForm({ t, areas, onDone }: { t?: TopicFormValues; areas?: A
           <div className="flex flex-wrap items-center gap-2"><AreaPicker areas={areas} area={t?.area_id ?? null} also={t?.also_area_ids ?? []} /></div>
         </div>
       )}
-      <fieldset className="grid grid-cols-[8rem_1fr_9rem] gap-2 md:col-span-2">
+      <fieldset className="grid gap-2 sm:grid-cols-[8rem_minmax(0,1fr)_9rem] md:col-span-2">
         <legend className={label}>Editor&apos;s priority (shown on the site; ends after 30 days unless you set a date)</legend>
         <select name="boost" defaultValue={String(t?.boost ?? 0)} className={input} aria-label="Boost">
           {BOOSTS.map((b) => <option key={b.v} value={b.v}>{b.label}</option>)}

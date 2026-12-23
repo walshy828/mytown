@@ -36,6 +36,21 @@ export function getCorrectionsToReview() {
       WHERE town_slug=$1 AND revoked_at IS NULL AND status='needs_review' ORDER BY created_at`, [TOWN]);
 }
 
+export type CorrectionRow = Correction & { meeting_id: number | null; document_id: number | null; source: string };
+
+/** Every correction not undone, with the name of what it fixes, for Admin → Corrections. */
+export function getAllCorrections() {
+  return q<CorrectionRow>(
+    `SELECT c.id::int, c.target_kind, c.item_idx, c.page, c.action, c.wrong, c.right_text, c.cite, c.reason, c.status, c.review_note, c.author,
+            to_char(c.created_at,'YYYY-MM-DD') AS created_at, c.meeting_id, c.document_id::int,
+            CASE WHEN c.meeting_id IS NOT NULL THEN b.name || ', ' || to_char(m.meeting_date,'FMMon FMDD, YYYY')
+                 ELSE coalesce(d.title, 'Document ' || c.document_id) || ', page ' || c.page END AS source
+       FROM source_corrections c
+       LEFT JOIN meetings m ON m.id=c.meeting_id LEFT JOIN boards b ON b.id=m.board_id
+       LEFT JOIN documents d ON d.id=c.document_id
+      WHERE c.town_slug=$1 AND c.revoked_at IS NULL ORDER BY c.created_at DESC, c.id`, [TOWN]);
+}
+
 /** The AI card's text about one page (its part's headline and summary, the sections covering the page), for editors. */
 export async function getCardScope(documentId: number, page: number) {
   const rows = await q<{ part: number; page_from: number | null; page_to: number | null; card: CardJson }>(

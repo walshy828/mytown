@@ -41,6 +41,7 @@ PAGE_NO = re.compile(r"(?:page\s*)?\d{1,4}(?:\s*(?:of|/)\s*\d{1,4})?|[-–—]\s
 WIDE_RUN = re.compile(r"[ \t]{5,}")    # a table gap wider than GAP_MAX
 ZONE = 3                 # header / footer zone: this many non-empty lines at the top and bottom of a page
 TRANSCRIPT_EVERY = 45    # seconds between timestamps in a cleaned transcript
+FIGURE_GAP = re.compile(r"\S[ \t]{4,}[$(-]{0,3}\d[\d,.]*[%)]?$")   # a label, a wide gap, then one figure
 GAP_MAX = 4              # widest run of spaces kept between table columns
 MIN_DUP_CHARS = 200      # a page this short is never replaced by "same as document X page N"
 
@@ -110,6 +111,23 @@ def clean_page(text: str, repeated: set[str] = frozenset(), seen: set[str] | Non
         out.append(s.rstrip())
     body = "\n".join(out).strip("\n")
     return body if len(norm(body)) >= 15 else "(blank page)"
+
+
+def compact_text(text: str) -> str:
+    """Text for the search index and the MCP server: every word kept, padding dropped. Runs of spaces become one, blank
+    lines at most one, and a table line's columns are split by " | " (not commas, which figures use: "1,234").
+    A line is a table line with two or more gaps of 4+ spaces, or one gap before a figure ("Salaries      1,234").
+    An empty cell leaves no mark, so a row can have fewer cells than its header: check figures on the page itself.
+    Not for documents.body: the rule-based parsers find columns by those gaps."""
+    out: list[str] = []
+    for ln in text.split("\n"):
+        s = LEADER.sub(" … ", ln).strip()
+        if _is_table_line(s) or FIGURE_GAP.search(s):
+            s = re.sub(r"[ \t]{3,}", " | ", s)
+        s = re.sub(r"[ \t]{2,}", " ", s)
+        if s or (out and out[-1]):
+            out.append(s)
+    return "\n".join(out).strip("\n")
 
 
 def clean_pages(pages: dict[int, str]) -> dict[int, str]:

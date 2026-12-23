@@ -47,7 +47,7 @@ export async function startEnrich(_prev: RunState, form: FormData): Promise<RunS
   const steps = form.getAll("step").map(String).filter((s) => ENRICH_STEPS.some((e) => e.id === s));
   if (!steps.length) return { ok: false, message: "Choose at least one step." };
   return post("/enrich", new URLSearchParams({ town: TOWN, steps: steps.join(",") }),
-    "Enrichment started. Progress shows on the Overview tab and in Run history.");
+    "Enrichment started. Progress shows on the Overview and in Run history.");
 }
 
 /** Recount the AI work budget (enrichment step `budget`: no AI, about half a minute). */

@@ -5,7 +5,7 @@ import { radarAction } from "./actions";
 
 const BTN = "rounded-md border px-2 py-0.5 text-xs font-medium disabled:opacity-50";
 const TONE = { pin: "border-stone-300 bg-white text-stone-800 hover:bg-stone-50", hide: "border-stone-300 bg-white text-stone-800 hover:bg-stone-50",
-  clear: "border-stone-300 bg-white text-stone-600 hover:bg-stone-50", rebuild: "border-stone-400 bg-stone-800 text-white hover:bg-stone-700" };
+  clear: "border-stone-300 bg-white text-stone-600 hover:bg-stone-50", rebuild: "border-stone-300 bg-white px-3 py-1.5 text-sm hover:bg-stone-50" };
 const LABEL = { pin: "Pin", hide: "Hide", clear: "Clear", rebuild: "Pick this week's cards again" };
 
 /** One button (pin, hide, clear or rebuild) with an optional reason, and the worker's answer beside it. */

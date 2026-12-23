@@ -19,13 +19,13 @@ function Message({ state }: { state: RunState }) {
   return state ? <p className={`text-sm ${state.ok ? "text-green-700" : "text-red-700"}`}>{state.message}</p> : null;
 }
 
-export function RunNowButton({ busy }: { busy: boolean }) {
+export function RunNowButton({ busy, main = false }: { busy: boolean; /** The solid button, where starting a run is the page's point. */ main?: boolean }) {
   const [state, action, pending] = useActionState<RunState, FormData>(startRun, null);
   useRefreshAfter(state);
   return (
     <form action={action} className="space-y-2">
       <button disabled={pending || busy}
-        className="rounded-md bg-[var(--brand)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
+        className={`rounded-md px-3 py-1.5 text-sm font-medium disabled:opacity-50 ${main ? "bg-[var(--brand)] text-white hover:bg-[var(--brand-ink)]" : "border border-stone-300 bg-white hover:bg-stone-50"}`}>
         {busy ? "A run is going" : pending ? "Starting…" : "Run now"}
       </button>
       <Message state={state} />

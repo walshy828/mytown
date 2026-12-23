@@ -43,3 +43,9 @@ html { font-size: 16.5px; }
   width: min(24rem, calc(100vw - 2rem)); max-height: 60vh; overflow: auto;
 }
 .help-pop::backdrop { background: rgb(28 25 23 / 0.12); }
+
+/* Admin (app/admin/layout.tsx) uses the whole window: its own sidebar, no public footer. */
+body:has([data-admin-shell]) > header > div,
+body:has([data-admin-shell]) > #main { max-width: none; }
+body:has([data-admin-shell]) > #main { padding: 0; }
+body:has([data-admin-shell]) > footer { display: none; }

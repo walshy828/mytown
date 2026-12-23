@@ -307,7 +307,7 @@ function ImportBar({ review, named, next, left }: { review: Review; named: numbe
   const goNext = useRef(false);
   const open = review.speakers.filter((s) => !s.name);
   const openSecs = open.reduce((a, s) => a + s.seconds, 0);
-  const nextHref = next ? `/admin/transcripts/review?file=${encodeURIComponent(next.file)}` : "/admin/transcripts?stage=review";
+  const nextHref = next ? `/admin/transcripts/review?file=${encodeURIComponent(next.file)}` : "/admin/transcripts?finished=1";
   useEffect(() => { if (state?.ok && goNext.current) { goNext.current = false; router.push(nextHref); } }, [state, nextHref, router]);
   const primary = "inline-flex items-center gap-1.5 rounded-md bg-[var(--brand)] px-3 py-1.5 font-medium text-white hover:brightness-110 disabled:opacity-50";
   return (
@@ -326,19 +326,17 @@ function ImportBar({ review, named, next, left }: { review: Review; named: numbe
         <input type="checkbox" name="cleanup" defaultChecked />Delete working files after import
       </label>
       <span className="flex flex-wrap items-center gap-2">
-        <button disabled={pending} onClick={() => { goNext.current = false; }} className={next ? "inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-3 py-1.5 font-medium hover:bg-stone-50 disabled:opacity-50" : primary}>
-          <Icon name="Check" size={14} />{pending && !goNext.current ? "Importing…" : "Import transcript"}
+        <button disabled={pending} onClick={() => { goNext.current = false; }} className="inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-3 py-1.5 font-medium hover:bg-stone-50 disabled:opacity-50">
+          <Icon name="Check" size={14} />{pending && !goNext.current ? "Importing…" : "Import and stay"}
         </button>
-        {next && (
-          <button disabled={pending} onClick={() => { goNext.current = true; }} className={primary} title={`Next: ${next.label}`}>
-            <Icon name="Check" size={14} />{pending && goNext.current ? "Importing…" : `Import and next (${left} left)`}
-          </button>
-        )}
+        <button disabled={pending} onClick={() => { goNext.current = true; }} className={primary} title={next ? `Next: ${next.label}` : undefined}>
+          {pending && goNext.current ? "Importing…" : next ? `Import and open the next (${left} left)` : "Import and finish"}<Icon name="ArrowRight" size={14} />
+        </button>
       </span>
       {next && <p className="w-full text-xs text-stone-500">Next in the list: {next.label}.</p>}
       {state && <p role="status" className={`w-full text-xs ${state.ok ? "text-green-700" : "text-red-700"}`}>
         {state.message}{state.ok && !goNext.current && <> <Link href={`/meetings/${review.meeting_id}`} className="underline">Open the meeting</Link>
-          {" · "}<Link href={nextHref} className="underline">{next ? "Review the next one" : "Back to the list"}</Link>.</>}
+          {" · "}<Link href={nextHref} className="underline">{next ? "Review the next one" : "Finish"}</Link>.</>}
       </p>}
     </form>
   );

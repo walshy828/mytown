@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { q, TOWN } from "@/lib/db";
 
 /** Reading side of Admin → Transcripts (worker/towndigest/transcript_review.py). Files live in the worker's data folder. */
@@ -27,11 +28,11 @@ export type Review = {
 };
 export type Person = { name: string; role: string | null; group: "member" | "staff"; sources: string[]; absent?: boolean };
 
-async function worker<T>(path: string, params: Record<string, string>): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
+async function worker<T>(path: string, params: Record<string, string>, timeout = 60_000): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
   const base = process.env.WORKER_URL ?? "http://localhost:8077";
   try {
     const res = await fetch(`${base}${path}?${new URLSearchParams({ town: TOWN, ...params })}`, {
-      cache: "no-store", headers: { "x-api-token": process.env.WORKER_API_TOKEN ?? "" },
+      cache: "no-store", signal: AbortSignal.timeout(timeout), headers: { "x-api-token": process.env.WORKER_API_TOKEN ?? "" },
     });
     const body = await res.json().catch(() => ({}));
     return res.ok ? { ok: true, data: body as T } : { ok: false, error: body.error ?? `Worker returned HTTP ${res.status}` };
@@ -40,7 +41,8 @@ async function worker<T>(path: string, params: Record<string, string>): Promise<
   }
 }
 
-export const getOutputs = () => worker<{ outputs: OutputRow[] }>("/transcribe/outputs", {});
+/** Read by every admin page (the sidebar's counts), so it is asked once per request and never waits long. */
+export const getOutputs = cache(() => worker<{ outputs: OutputRow[] }>("/transcribe/outputs", {}, 15_000));
 export const getReview = (file: string) => worker<Review>("/transcribe/output", { file });
 
 export type FlagRow = {

@@ -1,59 +1,59 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { FilterList } from "@/components/filter-list";
 import { Help } from "@/components/help";
 import { Icon, StatusPill } from "@/components/visual";
-import { type Behind, KIND_LABEL, type Tonight } from "@/lib/freshness";
+import { getBehind, getTonight, KIND_LABEL, type Tonight } from "@/lib/freshness";
 import { fmtAgo } from "@/lib/sources";
-import { CopyPrompt } from "./copy-prompt";
+import { AdminHeader } from "../../admin-header";
+import { CopyPrompt } from "../copy-prompt";
+
+export const metadata = { title: "What's behind" };
+
+export default function BehindPage() {
+  return <Suspense fallback={<p className="text-sm text-stone-500">Loading…</p>}><BehindSection /></Suspense>;
+}
+
+const ROW = "lg:grid lg:grid-cols-[minmax(0,1fr)_9rem_8rem_minmax(0,15rem)_8rem] lg:items-baseline lg:gap-x-4";
 
 /** What's behind: every AI-written section with material evidence newer than it (lib/freshness.ts). */
-export function BehindSection({ rows, tonight }: { rows: Behind[]; tonight: Tonight | null }) {
+async function BehindSection() {
+  const [rows, tonight] = await Promise.all([getBehind(), getTonight()]);
   const urgent = rows.filter((r) => r.urgent);
-  const byKind = Object.entries(KIND_LABEL).map(([k, label]) => ({ k, label, n: rows.filter((r) => r.kind === k).length })).filter((x) => x.n);
+  const kinds = (Object.keys(KIND_LABEL) as (keyof typeof KIND_LABEL)[]).filter((k) => rows.some((r) => r.kind === k));
   const topicKeys = [...new Set(rows.filter((r) => r.urgent || (r.rank != null && r.rank <= 12)).map((r) => r.kind === "board_profile" ? "" : r.key).filter(Boolean))];
-  const shown = [...urgent, ...rows.filter((r) => !r.urgent)].slice(0, 40);
+  const shown = [...urgent, ...rows.filter((r) => !r.urgent)];
   return (
-    <section className="space-y-3">
-      <h2 className="flex items-center gap-2 text-lg font-semibold">
-        <Icon name="Clock" size={18} className="text-[var(--brand)]" />What&apos;s behind
-        <Help label="What counts as behind">
+    <section className="space-y-4">
+      <AdminHeader title={<>What&apos;s behind <Help label="What counts as behind">
           A written section is behind when material evidence came after it: a new meeting item on its topic, or a passage
-          judged &ldquo;about&rdquo; it. Passing mentions and re-summaries that say the same thing don&apos;t count. Pages show
-          readers the newer meetings meanwhile. The nightly &ldquo;What&apos;s behind&rdquo; step sends an alert when a Five
-          topic, or one with a decision within 7 days, has been behind for over a week.
-        </Help>
-      </h2>
+          judged &ldquo;about&rdquo; it. Passing mentions and re-summaries that say the same thing don&apos;t count. The nightly
+          step sends an alert when a Five topic, or one with a decision within 7 days, has been behind for over a week.
+        </Help></>} intro="Writing on the site that is older than the record behind it. Readers see the newer meetings meanwhile." />
       {rows.length === 0 ? <p className="text-sm text-stone-600"><StatusPill kind="done">Nothing behind</StatusPill></p> : (
         <>
-          <p className="flex flex-wrap gap-2 text-sm">
-            {urgent.length > 0 && <StatusPill kind="urgent">{urgent.length} urgent</StatusPill>}
-            {byKind.map((x) => <span key={x.k} className="rounded-full border border-stone-200 bg-white px-2 py-0.5 text-xs text-stone-700">{x.label}: {x.n}</span>)}
-          </p>
           {tonight ? <TonightBox t={tonight} /> : topicKeys.length > 0 && (
             <CopyPrompt text={`Refresh the town data: rewrite the topic pages, stories and decision paths that are behind, these first: ${topicKeys.slice(0, 12).join(", ")}. Quote the token estimate before starting.`} />
           )}
-          <div className="overflow-x-auto rounded-lg border border-stone-200 bg-white">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-stone-50 text-xs uppercase tracking-wide text-stone-500">
-                <tr><th className="p-3">What</th><th className="p-3">Section</th><th className="p-3">Written</th><th className="p-3">Newer since then</th><th className="p-3">Behind since</th></tr>
-              </thead>
-              <tbody className="divide-y divide-stone-100">
-                {shown.map((r) => (
-                  <tr key={`${r.kind}:${r.key}`} className="align-top">
-                    <td className="p-3">
-                      <Link href={r.href} className="font-medium hover:underline">{r.title}</Link>
-                      {r.rank != null && <span className="ml-2 text-xs text-stone-500">#{r.rank}</span>}
-                      {r.urgent && <div className="mt-1"><StatusPill kind="urgent">{r.why}</StatusPill></div>}
-                    </td>
-                    <td className="p-3 whitespace-nowrap text-stone-700">{KIND_LABEL[r.kind]}</td>
-                    <td className="p-3 whitespace-nowrap text-stone-600">{r.written_at ? fmtAgo(r.written_at) : "never"}</td>
-                    <td className="p-3 text-stone-700">{r.detail}</td>
-                    <td className="p-3 whitespace-nowrap text-stone-600">{r.since ? fmtAgo(r.since) : "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {rows.length > shown.length && <p className="text-xs text-stone-500">{rows.length - shown.length} more, lower ranked.</p>}
+          <FilterList url noun="sections" placeholder="Search topics, meetings, boards" empty="Nothing behind matches."
+            filters={[{ id: "urgent", label: "Over a week, and urgent", tag: "urgent", icon: <Icon name="TriangleAlert" size={13} /> }, ...kinds.map((k) => ({ id: k, label: KIND_LABEL[k], tag: k }))]}
+            head={<div className={`px-4 py-2 ${ROW}`}><span>What</span><span>Section</span><span>Written</span><span>Newer since then</span><span>Behind since</span></div>}
+            items={shown.map((r) => ({
+              key: `${r.kind}:${r.key}`, text: `${r.title} ${KIND_LABEL[r.kind]} ${r.key}`, tags: [r.kind, ...(r.urgent ? ["urgent"] : [])],
+              node: (
+                <div className={`flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5 text-sm ${ROW}`}>
+                  <span className="min-w-0 basis-full lg:basis-auto">
+                    <Link href={r.href} className="font-medium text-[var(--brand)] hover:underline">{r.title}</Link>
+                    {r.rank != null && <span className="ml-2 text-xs text-stone-500">#{r.rank}</span>}
+                    {r.urgent && <StatusPill kind="urgent" className="ml-2">{r.why}</StatusPill>}
+                  </span>
+                  <span className="text-stone-700">{KIND_LABEL[r.kind]}</span>
+                  <span className="text-stone-600"><span className="lg:hidden">Written </span>{r.written_at ? fmtAgo(r.written_at) : "never"}</span>
+                  <span className="text-stone-600">{r.detail}</span>
+                  <span className="hidden text-stone-600 lg:block">{r.since ? fmtAgo(r.since) : ""}</span>
+                </div>
+              ),
+            }))} />
         </>
       )}
     </section>

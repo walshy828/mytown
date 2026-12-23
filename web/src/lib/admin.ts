@@ -55,13 +55,21 @@ const SUMMARY_COLS = (kind: string) => `
   (SELECT count(*) FROM jsonb_array_elements(errors) e WHERE coalesce(e->>'level', 'error') <> 'notice')::int AS error_count,
   (SELECT count(*) FROM jsonb_array_elements(errors) e WHERE e->>'level' = 'notice')::int AS notice_count`;
 
-/** Run history, newest first, optionally only one kind of run. */
-export async function getRunHistory(sources: SourceInfo[], { kind, limit = 40, offset = 0 }: { kind?: RunKind; limit?: number; offset?: number } = {}) {
+export type RunFilter = { kind?: RunKind; /** A source or enrichment step id the run covered. */ source?: string; /** Only runs that didn't end cleanly. */ problems?: boolean };
+const RUN_WHERE = (kind: string) => `town_slug=$1 AND ($2::text IS NULL OR ${kind} = $2) AND ($3::text IS NULL OR $3 = ANY(sources))
+  AND (NOT $4::boolean OR status NOT IN ('ok','running') OR EXISTS (SELECT 1 FROM jsonb_array_elements(errors) e WHERE coalesce(e->>'level','error') <> 'notice'))`;
+const runArgs = (f: RunFilter) => [TOWN, f.kind ?? null, f.source ?? null, !!f.problems];
+
+/** Run history, newest first, optionally narrowed. */
+export async function getRunHistory(sources: SourceInfo[], { limit = 40, offset = 0, ...f }: RunFilter & { limit?: number; offset?: number } = {}) {
   const k = runKindSql(sources);
-  return q<RunSummary>(
-    `SELECT ${SUMMARY_COLS(k)} FROM runs WHERE town_slug=$1 AND ($2::text IS NULL OR ${k} = $2)
-      ORDER BY started_at DESC LIMIT $3 OFFSET $4`,
-    [TOWN, kind ?? null, limit, offset]);
+  return q<RunSummary>(`SELECT ${SUMMARY_COLS(k)} FROM runs WHERE ${RUN_WHERE(k)} ORDER BY started_at DESC LIMIT $5 OFFSET $6`,
+    [...runArgs(f), limit, offset]);
+}
+
+export async function countRuns(sources: SourceInfo[], f: RunFilter = {}): Promise<number> {
+  const [r] = await q<{ n: number }>(`SELECT count(*)::int AS n FROM runs WHERE ${RUN_WHERE(runKindSql(sources))}`, runArgs(f));
+  return r.n;
 }
 
 /** How many runs of each kind there are (for the history filter). */

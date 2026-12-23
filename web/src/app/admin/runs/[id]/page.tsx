@@ -1,8 +1,10 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getRun, getSources, type RunError, type RunItem, type SourceProgress } from "@/lib/admin";
+import { FilterList } from "@/components/filter-list";
+import { Icon } from "@/components/visual";
+import { getRun, getSources, type RunError, type SourceProgress } from "@/lib/admin";
 import { explain, fmtDuration, fmtWhen, kindLabel } from "@/lib/sources";
+import { AdminHeader } from "../../admin-header";
 import { RunLog } from "../../run-log";
 import { LiveRuns, labelFor, StatusBadge, StepRow, windowText } from "../../run-views";
 
@@ -31,17 +33,15 @@ async function Run({ params }: { params: Promise<{ id: string }> }) {
     return { id: sid, status: errs ? "error" : run.status === "running" ? "waiting" : "ok",
              new: run.items.filter((i) => i.source === sid).length, errors: errs || undefined };
   });
-  const bySource = new Map<string, RunItem[]>();
-  for (const it of run.items) bySource.set(it.source, [...(bySource.get(it.source) ?? []), it]);
+  const found = [...new Set(run.items.map((i) => i.source))];
+  const types = [...new Set(run.items.map((i) => i.type))];
 
   return (
     <div className="space-y-8">
       <div>
-        <Link href="/admin/runs" className="text-sm text-[var(--brand)] hover:underline">← Run history</Link>
-        <h2 className="mt-2 flex flex-wrap items-center gap-3 text-xl font-semibold">
-          {kindLabel(run.kind)} run #{run.id} <StatusBadge status={run.status} />
-        </h2>
-        <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+        <AdminHeader back={{ href: "/admin/runs", label: "Run history" }}
+          title={<span className="flex flex-wrap items-center gap-3">{kindLabel(run.kind)} run #{run.id} <StatusBadge status={run.status} /></span>} />
+        <dl className="-mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
           <dt className="text-stone-500">Started</dt>
           <dd>{fmtWhen(run.started_at)} · {run.finished_at ? `took ${fmtDuration(run.started_at, run.finished_at)}` : `running for ${fmtDuration(run.started_at)}`} · by {run.trigger}</dd>
           {windowText(run) && <>
@@ -54,9 +54,11 @@ async function Run({ params }: { params: Promise<{ id: string }> }) {
         </dl>
       </div>
 
+      {errors.length > 0 && <Problems title="Errors" list={errors} sources={sources} />}
+
       {run.status === "running" ? <LiveRuns runs={[run]} sources={sources} /> : (
         <section>
-          <h3 className="font-semibold">Sources, in the order they ran</h3>
+          <h2 className="text-lg font-semibold">{run.kind === "enrich" ? "Steps" : "Sources"}, in the order they ran</h2>
           <ul className="mt-2 divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white px-3">
             {steps.map((s) => <StepRow key={s.id} step={s} label={labelFor(sources, s.id)} />)}
           </ul>
@@ -64,28 +66,25 @@ async function Run({ params }: { params: Promise<{ id: string }> }) {
         </section>
       )}
 
-      {errors.length > 0 && <Problems title="Errors" tone="red" list={errors} sources={sources} />}
-      {notices.length > 0 && <Problems title="Notices" tone="amber" list={notices} sources={sources} />}
+      {notices.length > 0 && <Problems title="Notices" list={notices} sources={sources} />}
 
       <section>
-        <h3 className="font-semibold">New and changed</h3>
+        <h2 className="text-lg font-semibold">New and changed</h2>
         {run.items.length === 0 ? <p className="mt-2 text-sm text-stone-500">Nothing new: everything checked was unchanged.</p> : (
-          <div className="mt-2 space-y-3">
-            {[...bySource].map(([sid, items]) => (
-              <details key={sid} open={items.length <= 25} className="rounded-lg border border-stone-200 bg-white">
-                <summary className="cursor-pointer px-3 py-2 text-sm font-medium">{labelFor(sources, sid)} <span className="font-normal text-stone-500">· {items.length}</span></summary>
-                <ul className="divide-y divide-stone-100 border-t border-stone-100 text-sm">
-                  {items.map((it, i) => (
-                    <li key={i} className="flex flex-wrap items-baseline gap-x-3 px-3 py-1.5">
-                      <span className="w-24 shrink-0 text-xs text-stone-500">{it.type} · {it.status}</span>
-                      <a href={it.url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate text-[var(--brand)] hover:underline">{it.title ?? it.url}</a>
-                      {it.meeting_date && <span className="text-xs text-stone-500">{it.meeting_date}</span>}
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            ))}
-          </div>
+          <FilterList className="mt-3" noun="items" placeholder="Search what it found"
+            selects={[...(found.length > 1 ? [{ id: "source", label: "Source", options: found.map((f) => ({ value: `s:${f}`, label: labelFor(sources, f) })) }] : []),
+              ...(types.length > 1 ? [{ id: "type", label: "Type", options: types.map((t) => ({ value: `t:${t}`, label: t })) }] : [])]}
+            items={run.items.map((it, i) => ({
+              key: String(i), tags: [`s:${it.source}`, `t:${it.type}`], text: `${it.title ?? it.url} ${it.board ?? ""} ${it.type} ${it.meeting_date ?? ""}`,
+              node: (
+                <div className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 px-4 py-2 text-sm lg:grid lg:grid-cols-[minmax(0,1fr)_14rem_9rem_6rem]">
+                  <a href={it.url} target="_blank" rel="noreferrer" className="min-w-0 basis-full text-[var(--brand)] hover:underline lg:truncate">{it.title ?? it.url}</a>
+                  <span className="truncate text-xs text-stone-600">{labelFor(sources, it.source)}</span>
+                  <span className="text-xs text-stone-600">{it.type}, {it.status}</span>
+                  <span className="text-xs tabular-nums text-stone-600">{it.meeting_date}</span>
+                </div>
+              ),
+            }))} />
         )}
       </section>
 
@@ -103,22 +102,27 @@ async function Run({ params }: { params: Promise<{ id: string }> }) {
   );
 }
 
-function Problems({ title, tone, list, sources }: { title: string; tone: "red" | "amber"; list: RunError[]; sources: { id: string; label: string }[] }) {
+function Problems({ title, list, sources }: { title: string; list: RunError[]; sources: { id: string; label: string }[] }) {
   return (
     <section>
-      <h3 className="font-semibold">{title}</h3>
-      <ul className={`mt-2 divide-y rounded-lg border text-sm ${tone === "red" ? "divide-red-100 border-red-200 bg-red-50" : "divide-amber-100 border-amber-200 bg-amber-50"}`}>
-        {list.map((e, i) => {
-          const x = explain(e.error);
-          return (
-            <li key={i} className="px-3 py-2">
-              <p><strong>{sources.find((s) => s.id === e.source)?.label ?? e.source}:</strong> {e.error}</p>
-              {x && <p className="mt-0.5 text-stone-700">{x.what}{x.todo ? ` ${x.todo}` : ""}</p>}
-              {e.url && <a href={e.url} target="_blank" rel="noreferrer" className="text-xs text-[var(--brand)] hover:underline">{e.url}</a>}
-            </li>
-          );
-        })}
-      </ul>
+      <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold">
+        {title === "Errors" && <Icon name="TriangleAlert" size={18} className="text-[var(--status-urgent)]" />}{title} <span className="text-sm font-normal text-stone-500">{list.length}</span>
+      </h2>
+      <FilterList noun={title.toLowerCase()} pageSize={10} placeholder={`Search ${title.toLowerCase()}`} items={list.map((e, i) => {
+        const x = explain(e.error);
+        const label = sources.find((s) => s.id === e.source)?.label ?? e.source;
+        return {
+          key: String(i), tags: [], text: `${label} ${e.error}`,
+          node: (
+            <div className="px-4 py-2.5 text-sm">
+              <p><strong className="font-medium">{label}:</strong> {x?.what ?? e.error}</p>
+              {x?.todo && <p className="text-stone-600">{x.todo}</p>}
+              {x && <p className="break-words text-xs text-stone-500">{e.error}</p>}
+              {e.url && <a href={e.url} target="_blank" rel="noreferrer" className="break-all text-xs text-[var(--brand)] hover:underline">{e.url}</a>}
+            </div>
+          ),
+        };
+      })} />
     </section>
   );
 }

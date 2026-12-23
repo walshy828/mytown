@@ -1,170 +1,155 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { getHolds, getLiveRuns, getNextRun, getRunHistory, getSources, getYouTubeQueue, type RunSummary } from "@/lib/admin";
-import { currentFiscalYear, DATABANK_REPORTS } from "@/lib/budget-sources";
+import { CopyText } from "@/components/copy-text";
+import { Fold } from "@/components/fold";
+import { Icon, StatusPill } from "@/components/visual";
+import { getLiveRuns, getNextRun, getRunHistory, getSources } from "@/lib/admin";
+import { getOtherTasks, getYourTasks, type Task } from "@/lib/admin-attention";
+import { ADMIN_PAGES } from "@/lib/admin-nav";
 import { getCatalogProgress, getOcrQueue } from "@/lib/catalog";
-import { getDatabankStatus } from "@/lib/data";
-import { dailyWindow, explain, fmtAgo, fmtWhen, kindLabel } from "@/lib/sources";
+import { fmtAgo, fmtWhen } from "@/lib/sources";
+import { AdminHeader, BTN, BTN_MAIN } from "./admin-header";
 import { RunNowButton } from "./run-controls";
-import { LiveRuns, RunTable, StatusBadge, labelFor } from "./run-views";
-import { getCorrectionsToReview } from "@/lib/corrections";
+import { LiveRuns, RunTable, StatusBadge } from "./run-views";
 
 export const metadata = { title: "Overview" };
 
-const Loading = () => <p className="text-sm text-stone-400">Loading…</p>;
-
+/** The admin's inbox: what waits for you, each with the one button that starts it; then what to hand off; then status. */
 export default function AdminOverview() {
   return (
-    <Suspense fallback={<Loading />}>
-      <Overview />
-    </Suspense>
+    <>
+      <AdminHeader title="Overview" intro="What needs you first. Each button opens the first item, and finishing one queue leads to the next." />
+      <div className="grid gap-x-10 gap-y-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="min-w-0 space-y-8">
+          <Suspense fallback={<Skeleton title="Waiting for you" />}><Yours /></Suspense>
+          <Suspense fallback={<Skeleton title="To hand off" />}><Others /></Suspense>
+        </div>
+        <aside className="min-w-0"><Suspense fallback={<Skeleton title="How it's running" />}><Status /></Suspense></aside>
+        <div className="min-w-0 xl:col-span-2"><Suspense fallback={null}><Recent /></Suspense></div>
+      </div>
+    </>
   );
 }
 
-type Attention = { tone: "red" | "amber" | "stone"; title: string; body?: React.ReactNode; href?: string; link?: string };
+function Skeleton({ title }: { title: string }) {
+  return <section aria-busy><h2 className="text-lg font-semibold">{title}</h2><div className="mt-3 h-24 animate-pulse rounded-lg bg-stone-200/50" /></section>;
+}
 
-async function Overview() {
-  const sources = await getSources();
-  const [live, recent, nextRun, { holds, tooLarge }, catalog, ocr, databank, queued] = await Promise.all([
-    getLiveRuns(sources), getRunHistory(sources, { limit: 8 }), getNextRun(), getHolds(), getCatalogProgress(), getOcrQueue(),
-    getDatabankStatus(), getYouTubeQueue(),
-  ]);
-  const lastDaily = recent.find((r) => r.kind === "daily" && r.status !== "running")
-    ?? (await getRunHistory(sources, { kind: "daily", limit: 1 }))[0];
-  const collecting = live.some((r) => r.kind !== "catalog");
+const pageIcon = (t: Task) => ADMIN_PAGES.find((p) => p.id === t.page)?.icon ?? "Circle";
 
-  // What needs a person, most urgent first.
-  const items: Attention[] = [];
-  if (lastDaily && lastDaily.error_count) {
-    items.push({ tone: "red", title: `The last daily run (#${lastDaily.id}) had ${lastDaily.error_count} error${lastDaily.error_count > 1 ? "s" : ""}`,
-                 href: `/admin/runs/${lastDaily.id}`, link: "See what failed" });
-  }
-  for (const h of holds) {
-    items.push(h.kind === "youtube_cooldown"
-      ? { tone: "amber", title: `YouTube is cooling down until ${fmtWhen(h.until)}`, body: explain("429")?.todo, href: "/admin/youtube", link: "See the queue" }
-      : { tone: "amber", title: `${labelFor(sources, h.source_id)} is paused until ${fmtWhen(h.until)}`, body: h.reason });
-  }
-  if (queued > 0) {
-    items.push({ tone: "stone", title: `${queued.toLocaleString()} YouTube video${queued > 1 ? "s" : ""} waiting to be fetched`,
-                 body: "The worker takes a few every 20 minutes, the most important boards first. Nothing to do.",
-                 href: "/admin/youtube", link: "See the queue" });
-  }
-  if (tooLarge.length) {
-    items.push({ tone: "amber", title: `${tooLarge.length} file${tooLarge.length > 1 ? "s are" : " is"} too large to download`,
-                 body: "Skipped until the size limit is raised. They are not retried every run.", href: "/admin/collection#too-large", link: "See the files" });
-  }
-  if (ocr.queued > 0 && ocr.workers.length === 0) {
-    items.push({ tone: "amber", title: `${ocr.queued.toLocaleString()} downloaded files are waiting and no OCR worker is running`,
-                 body: <>Start one with <code>docker compose up -d ocr</code>.</>, href: "/admin/documents", link: "Document catalog" });
-  }
-  const fy = currentFiscalYear();
-  const stale = DATABANK_REPORTS.filter((r) => (databank.get(r.file)?.last_year ?? 0) < fy - 1).length;
-  if (stale) {
-    items.push({ tone: "stone", title: `${stale} of ${DATABANK_REPORTS.length} state Databank reports need an upload`,
-                 body: "The state's site only lets a person download them.", href: "/admin/budget", link: "Upload" });
-  }
-  for (const c of await getCorrectionsToReview()) {
-    items.push({ tone: "amber", title: `An editor's correction no longer fits ${c.meeting_id ? `meeting ${c.meeting_id}` : `document ${c.document_id}, page ${c.page}`}`,
-                 body: `${c.review_note ?? "The AI rewrote the source."} Check it, then make it again or undo it.`,
-                 href: c.meeting_id ? `/meetings/${c.meeting_id}?edit=1` : `/documents/${c.document_id}?page=${c.page}&edit=1`, link: "Review" });
-  }
-  if (catalog.untriaged) {
-    items.push({ tone: "stone", title: `${catalog.untriaged.toLocaleString()} document titles are waiting to be sorted`,
-                 body: "Sorted by Haiku triage agents (see CLAUDE.md, Document catalog triage).", href: "/documents?type=untriaged", link: "See them" });
-  }
-
+async function Yours() {
+  const tasks = await getYourTasks();
   return (
-    <div className="space-y-8">
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h2 className="text-lg font-semibold">{live.length ? "Running now" : "Nothing running"}</h2>
-            <p className="text-sm text-stone-600">
-              {nextRun.next ? <>Next daily run: <strong>{fmtWhen(nextRun.next)}</strong> (<Link href="/admin/schedule" className="underline">schedule</Link>). </>
-                : nextRun.reachable ? <>No daily run is scheduled on this instance (<Link href="/admin/schedule" className="underline">schedule</Link>). </>
-                : "The worker isn't answering, so the next run time is unknown. "}
-              The daily run checks every source; meetings from the last {dailyWindow(sources)} days.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <RunNowButton busy={collecting} />
-            <Link href="/admin/collection#enrichment" className="rounded-md border border-stone-300 px-4 py-2 text-sm font-medium hover:bg-stone-50">Run enrichment…</Link>
-          </div>
-        </div>
-        <LiveRuns runs={live} sources={sources} />
-      </section>
+    <section aria-labelledby="yours">
+      <h2 id="yours" className="text-lg font-semibold">Waiting for you</h2>
+      {tasks.length === 0 ? (
+        <p className="mt-3 flex items-center gap-2 rounded-lg border border-stone-200 bg-white p-5 text-sm">
+          <Icon name="Check" size={18} className="text-[var(--status-done)]" />Nothing. Every queue is clear and the last daily run was clean.
+        </p>
+      ) : (
+        <ol className="mt-3 divide-y divide-stone-100 overflow-hidden rounded-lg border border-stone-200 bg-white">
+          {tasks.map((t, i) => (
+            <li key={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:flex-nowrap">
+              <Icon name={pageIcon(t)} size={20} className="hidden text-[var(--brand)] sm:block" />
+              <div className="min-w-0 flex-1 basis-full sm:basis-auto">
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">{t.title}{t.tone === "urgent" && <StatusPill kind="urgent">Fix first</StatusPill>}</p>
+                <p className="mt-0.5 text-sm text-stone-600">{t.why}</p>
+              </div>
+              <Link href={t.href} className={`${i === 0 ? BTN_MAIN : BTN} w-full sm:w-auto`}>{t.cta}<Icon name="ArrowRight" size={15} /></Link>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
 
-      <section className="grid gap-4 md:grid-cols-3">
-        <Card title="Last daily run" href={lastDaily ? `/admin/runs/${lastDaily.id}` : undefined}>
-          {lastDaily ? <LastRun run={lastDaily} /> : <p className="text-sm text-stone-500">None yet.</p>}
-        </Card>
-        <Card title="Document catalog" href="/admin/documents">
-          <p className="text-sm">{catalog.listed.toLocaleString()} files listed · {catalog.keep.toLocaleString()} worth reading</p>
-          <p className="mt-1 text-xs text-stone-500">
-            {(catalog.read + catalog.linked).toLocaleString()} read, {catalog.queued.toLocaleString()} in the OCR queue,{" "}
-            {catalog.to_read.toLocaleString()} waiting to download · {ocr.workers.length} OCR worker{ocr.workers.length === 1 ? "" : "s"}
-          </p>
-        </Card>
-        <Card title="Budget data" href="/admin/budget">
-          <p className="text-sm">{DATABANK_REPORTS.length - stale} of {DATABANK_REPORTS.length} Databank reports current</p>
-          <p className="mt-1 text-xs text-stone-500">Town budget PDFs are read on every daily run.</p>
-        </Card>
-      </section>
-
-      <section>
-        <h2 className="text-lg font-semibold">Needs attention</h2>
-        {items.length === 0 ? (
-          <p className="mt-2 text-sm text-green-800">Nothing. The last daily run went cleanly and nothing is on hold.</p>
-        ) : (
-          <ul className="mt-2 space-y-2">
-            {items.map((a, i) => (
-              <li key={i} className={`rounded-lg border p-3 text-sm ${a.tone === "red" ? "border-red-200 bg-red-50"
-                : a.tone === "amber" ? "border-amber-200 bg-amber-50" : "border-stone-200 bg-white"}`}>
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <strong className="font-medium">{a.title}</strong>
-                  {a.href && <Link href={a.href} className="text-[var(--brand)] hover:underline">{a.link ?? "Open"} →</Link>}
+async function Others() {
+  const tasks = await getOtherTasks();
+  const hand = tasks.filter((t) => t.who === "handoff"), auto = tasks.filter((t) => t.who === "auto");
+  return (
+    <div className="space-y-4">
+      {hand.length > 0 && (
+        <section aria-labelledby="handoff">
+          <h2 id="handoff" className="text-lg font-semibold">To hand off</h2>
+          <p className="mt-0.5 text-sm text-stone-600">Copy the prompt, paste it into Claude Code, and it reports the cost before it starts.</p>
+          <ul className="mt-3 divide-y divide-stone-100 overflow-hidden rounded-lg border border-stone-200 bg-white">
+            {hand.map((t) => (
+              <li key={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm">
+                <div className="min-w-0 flex-1 basis-60"><p className="font-medium">{t.title}</p><p className="text-stone-600">{t.why}</p></div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Link href={t.href} className="text-[var(--brand)] hover:underline">{t.cta}</Link>
+                  {t.prompt && <CopyText text={t.prompt} label="Copy prompt" />}
                 </div>
-                {a.body && <p className="mt-0.5 text-stone-600">{a.body}</p>}
               </li>
             ))}
           </ul>
-        )}
-      </section>
-
-      <section>
-        <div className="flex items-baseline justify-between">
-          <h2 className="text-lg font-semibold">Recent runs</h2>
-          <Link href="/admin/runs" className="text-sm text-[var(--brand)] hover:underline">All runs →</Link>
-        </div>
-        <div className="mt-2"><RunTable runs={recent} sources={sources} /></div>
-      </section>
+        </section>
+      )}
+      {auto.length > 0 && (
+        <Fold id="handled" title="Already handled" gist={`${auto.length} thing${auto.length === 1 ? "" : "s"}, nothing for you to do`}>
+          <ul className="space-y-3 text-sm">
+            {auto.map((t) => (
+              <li key={t.id}><p className="font-medium">{t.title}</p>
+                <p className="text-stone-600">{t.why} <Link href={t.href} className="text-[var(--brand)] hover:underline">{t.cta}</Link></p></li>
+            ))}
+          </ul>
+        </Fold>
+      )}
     </div>
   );
 }
 
-function Card({ title, href, children }: { title: string; href?: string; children: React.ReactNode }) {
+async function Status() {
+  const sources = await getSources();
+  const [live, next, [lastDaily], [lastEnrich], catalog, ocr] = await Promise.all([
+    getLiveRuns(sources), getNextRun(), getRunHistory(sources, { kind: "daily", limit: 2 }).then((r) => r.filter((x) => x.status !== "running")),
+    getRunHistory(sources, { kind: "enrich", limit: 2 }).then((r) => r.filter((x) => x.status !== "running")), getCatalogProgress(), getOcrQueue(),
+  ]);
+  const collecting = live.some((r) => r.kind !== "catalog" && r.kind !== "enrich");
   return (
-    <div className="rounded-lg border border-stone-200 bg-white p-4">
-      <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-sm font-medium text-stone-500">{title}</h3>
-        {href && <Link href={href} className="text-xs text-[var(--brand)] hover:underline">Open →</Link>}
+    <section aria-labelledby="status" className="space-y-3">
+      <h2 id="status" className="text-lg font-semibold">{live.length ? "Running now" : "How it's running"}</h2>
+      {live.length > 0 && <LiveRuns runs={live} sources={sources} compact />}
+      <dl className="divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white text-sm">
+        <Line label="Next daily run" href="/admin/schedule">{next.next ? fmtWhen(next.next) : next.reachable ? "Not scheduled here" : "Unknown: the worker isn't answering"}</Line>
+        <Line label="Last daily run" href={lastDaily ? `/admin/runs/${lastDaily.id}` : "/admin/runs"}>
+          {lastDaily ? <><StatusBadge status={lastDaily.status} /> {fmtAgo(lastDaily.started_at)}, {lastDaily.new_items} new</> : "None yet"}
+        </Line>
+        <Line label="Last enrichment" href={lastEnrich ? `/admin/runs/${lastEnrich.id}` : "/admin/runs?kind=enrich"}>
+          {lastEnrich ? <><StatusBadge status={lastEnrich.status} /> {fmtAgo(lastEnrich.started_at)}</> : "None yet"}
+        </Line>
+        <Line label="Documents" href="/admin/documents">
+          {catalog.to_read.toLocaleString()} to download, {ocr.queued.toLocaleString()} to read
+        </Line>
+      </dl>
+      <div className="flex flex-wrap items-start gap-2">
+        <RunNowButton busy={collecting} />
+        <Link href="/admin/run" className={BTN}>Choose what to run</Link>
       </div>
-      <div className="mt-2">{children}</div>
+    </section>
+  );
+}
+
+function Line({ label, href, children }: { label: string; href: string; children: React.ReactNode }) {
+  return (
+    <div className="px-4 py-2.5">
+      <dt className="text-xs text-stone-500"><Link href={href} className="hover:underline">{label}</Link></dt>
+      <dd>{children}</dd>
     </div>
   );
 }
 
-function LastRun({ run }: { run: RunSummary }) {
+async function Recent() {
+  const sources = await getSources();
+  const recent = await getRunHistory(sources, { limit: 5 });
   return (
-    <>
-      <p className="flex flex-wrap items-center gap-2 text-sm">
-        <StatusBadge status={run.status} /> {fmtAgo(run.started_at)} · {run.new_items} new or changed
-      </p>
-      <p className="mt-1 text-xs text-stone-500">
-        {kindLabel(run.kind)} run #{run.id}
-        {run.error_count ? <span className="text-red-700"> · {run.error_count} errors</span> : null}
-        {run.notice_count ? <span className="text-amber-700"> · {run.notice_count} notices</span> : null}
-      </p>
-    </>
+    <section>
+      <div className="mb-3 flex items-baseline justify-between">
+        <h2 className="text-lg font-semibold">Recent runs</h2>
+        <Link href="/admin/runs" className="text-sm text-[var(--brand)] hover:underline">Run history</Link>
+      </div>
+      <RunTable runs={recent} sources={sources} />
+    </section>
   );
 }

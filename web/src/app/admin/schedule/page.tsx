@@ -4,15 +4,17 @@ import { Loading } from "@/components/ui";
 import { Icon, IconHeading, StatusPill } from "@/components/visual";
 import { getLastScheduled, getScheduleStatus, JOBS, localInput, stepLabel } from "@/lib/schedules";
 import { fmtWhen } from "@/lib/sources";
+import { AdminHeader } from "../admin-header";
 import { ClearNextAt, JobForm, PauseButton, RunsOnForm } from "./schedule-forms";
 
 export const metadata = { title: "Schedule" };
 
 export default function SchedulePage() {
   return (
-    <Suspense fallback={<Loading />}>
-      <Schedule />
-    </Suspense>
+    <>
+      <AdminHeader title="Schedule" intro="When the daily collection, enrichment and the weekly digest run, and which copy of the site runs them." />
+      <Suspense fallback={<Loading />}><Schedule /></Suspense>
+    </>
   );
 }
 

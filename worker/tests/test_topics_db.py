@@ -496,3 +496,36 @@ def test_term_report_flags_noisy_terms(settings):  # noqa: F811
         rep = {r["term"]: r for r in sweep.term_report(conn, town.slug)}
         assert rep["Coslin Drive"]["noisy"] and rep["Coslin Drive"]["not_share"] == 0.78
         assert not rep["Costco"]["noisy"]
+
+
+def test_reindexing_the_same_text_keeps_verdicts(settings, monkeypatch):  # noqa: F811
+    """Passages cut a new way: judged and waiting candidates move along, and nothing is matched or judged again."""
+    with db.connect(settings.database_url) as conn:
+        town = _town(conn)
+        topics.create_topic(conn, town.slug, {"title": "Costco", "topic_id": "costco", "search_terms": ["Costco"]})
+        body = "--- page 1 ---\n" + "\n".join(f"Costco line {i}" + " " * 300 + f"note {i}" for i in range(13)) + (
+            "\n--- page 2 ---\nThe board also discussed Costco on the second page.\n")
+        doc_id, _ = db.upsert_document(conn, town.slug, source_id="town_docs", kind="town_doc", external_key="pb:9",
+                                       url="https://x/pb9", content_hash="p9", body=body, meta={})
+        conn.commit()
+        with monkeypatch.context() as m:                    # the old way: padding left in, so page 1 is several passages
+            m.setattr(sweep, "compact_text", lambda t: t)
+            sweep.index_new(conn, town.slug)
+        conn.execute("UPDATE doc_chunk_state SET version=1")
+        old = conn.execute("SELECT k.id, c.page FROM topic_candidates k JOIN doc_chunks c ON c.id=k.chunk_id ORDER BY k.id").fetchall()
+        p1, p2 = [k["id"] for k in old if k["page"] == 1], [k["id"] for k in old if k["page"] == 2]
+        assert len(p1) == 2 and len(p2) == 1
+        conn.execute("UPDATE topic_candidates SET status='not' WHERE id=%s", (p1[0],))
+        conn.execute("UPDATE topic_candidates SET status='about', judged_by='model:x' WHERE id=%s", (p1[1],))
+        conn.commit()
+
+        out = sweep.index_new(conn, town.slug)
+        assert out["reindexed"] == 1 and out["chunks"] == 2 and out["match"]["new_candidates"] == 0
+        got = conn.execute("SELECT k.id, c.page, k.status, k.judged_by FROM topic_candidates k "
+                           "JOIN doc_chunks c ON c.id=k.chunk_id ORDER BY c.page").fetchall()
+        assert [(g["id"], g["page"], g["status"], g["judged_by"]) for g in got] == [
+            (p1[1], 1, "about", "model:x"), (p2[0], 2, "pending", None)]
+        assert sweep.index_new(conn, town.slug)["documents"] == 0
+
+        conn.execute("UPDATE documents SET body = body || ' More on Costco.' WHERE id=%s", (doc_id,))   # new text: judged afresh
+        assert "reindexed" not in sweep.index_new(conn, town.slug)

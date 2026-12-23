@@ -83,7 +83,7 @@ export async function getPipeline(): Promise<Pipeline> {
     // school newsletters and replaced captions are never indexed (worker sweep.chunk_documents)
     one(`SELECT count(*) AS n FROM documents d LEFT JOIN doc_chunk_state s ON s.document_id=d.id
           WHERE d.town_slug=$1 AND length(coalesce(d.body,'')) >= 40 AND d.kind <> 'school_post' AND NOT (d.meta ? 'superseded_by')
-            AND (s.document_id IS NULL OR s.body_md5 <> md5(d.body))`),
+            AND (s.document_id IS NULL OR s.body_md5 <> md5(d.body) OR s.version < 2)`),
     one(`SELECT count(*) AS n FROM doc_catalog c JOIN documents d ON d.id=c.document_id
           WHERE c.town_slug=$1 AND c.keep AND NOT c.search_only AND length(coalesce(d.body,'')) > 200
             AND NOT EXISTS (SELECT 1 FROM document_cards k WHERE k.document_id=d.id)`),
@@ -159,8 +159,8 @@ export async function getPipeline(): Promise<Pipeline> {
       done: "Passages matched to every topic's search terms", last: last("match"), waiting: needIndex,
       waitingNote: "documents not indexed", who: on("match") ? "nightly" : "app", how: "Nightly step: match.", problem: off("match") },
     { id: "judge", label: "Judge topic matches", needs: ["index"], note: "Judges what matching found.", done: "Candidate passages become evidence", last: last("judge"), waiting: toJudge, waitingNote: "passages",
-      who: on("judge") ? "nightly" : "claude", how: "Off nightly. Run the judge step on Admin → Topics → Enrichment, or Claude Code.",
-      prompt: "Refresh the town data: judge the pending topic passages.", href: "/admin/topics#enrichment" },
+      who: on("judge") ? "nightly" : "claude", how: "Off nightly. Run the judge step on Start a run, or Claude Code.",
+      prompt: "Refresh the town data: judge the pending topic passages.", href: "/admin/run#enrichment" },
     { id: "cards", label: "Document cards", needs: ["ocr", "index"], note: "Matching decides which documents are high impact.", done: `${cards.toLocaleString()} card parts`, last: null, waiting: needCards,
       waitingNote: "kept documents with no card, listings included", who: "claude", how: "Claude Code only (Haiku town-reader).",
       prompt: "Refresh the town data: write document cards for the high-impact tier first (cards --export DIR --tier high; see the AI work section below)." },
@@ -175,7 +175,7 @@ export async function getPipeline(): Promise<Pipeline> {
       problem: off("projects", "rank", "radar", "school-five") },
     { id: "topics", label: "Topic pages", needs: ["summaries", "judge", "cards", "rank"], note: "Written last, so they include everything.", done: "Dossiers", last: null, waiting: needPage + proposals,
       waitingNote: `${needPage} pages older than their evidence, ${proposals} in the review queue`, who: "claude",
-      how: "Claude Code (Sonnet town-writer); you decide the review queue in Admin → Topics.", href: "/admin/topics",
+      how: "Claude Code (Sonnet town-writer); you decide the review queue.", href: "/admin/topics/review",
       prompt: "Refresh the town data: reconcile new topic ids and rewrite the topic pages that are due (the export leaves out pages with only minor new evidence), Five topics first." },
     { id: "roadmaps", label: "Decision paths", needs: ["topics"], note: "Follows the new page.", done: counted, last: null,
       waiting: queued("roadmaps"), waitingNote: "topics", who: "claude", how: "Claude Code (Sonnet).",
@@ -188,7 +188,7 @@ export async function getPipeline(): Promise<Pipeline> {
       waiting: queued("boards"), waitingNote: "charters and profiles", who: "claude", how: "Claude Code.",
       prompt: "Refresh the town data: rewrite the board profiles that are due." },
     { id: "check", label: "Token count and what's behind", needs: ["topics", "stories", "boards"], note: "Last, to count what's left.",
-      done: "The two sections below", last: last("freshness"), waiting: null, who: on("budget") && on("freshness") ? "nightly" : "app",
+      done: "What's behind, and AI work and tokens", last: last("freshness"), waiting: null, who: on("budget") && on("freshness") ? "nightly" : "app",
       how: "Nightly steps: budget, freshness. No AI.", href: "/admin/schedule", problem: off("budget", "freshness") },
   ];
 

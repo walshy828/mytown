@@ -91,7 +91,7 @@ def alert(settings, town, conn, *, now: datetime | None = None) -> dict:
         return {"urgent": 0, "sent": False}
     lines = [f"- {r['title']} ({r['why']}): {WORD[r['kind']]} behind by {r['detail']}" for r in rows[:12]]
     notify.send(settings, settings.ntfy_topic_logs,
-                "\n".join(lines) + "\n\nRefresh the town data to rewrite them (Admin → Pipeline lists what's behind).",
+                "\n".join(lines) + "\n\nRefresh the town data to rewrite them (Admin → What's behind lists them).",
                 title=f"{town.name}: {len(rows)} topic section{'s' if len(rows) != 1 else ''} behind the record",
                 tags=["hourglass"])
     return {"urgent": len(rows), "sent": True}

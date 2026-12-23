@@ -35,7 +35,7 @@ Rows set by hand (`triage_by = 'human'`) are never overwritten.
 
 Three reading levels: AI (`keep`), **search only** (`keep` + `search_only`, migration 0058: downloaded, OCR'd, searchable
 by site and MCP, no AI pass reads it unless named with `--doc`), and left out. Search only: contracts (AI reads only agreements
-between towns, `TOWN_AGREEMENT`), house-by-house zoning decisions, standing and staff policies, police procedures, traffic regulations, and dispatch (RECC) minutes from before this year.
+between towns, `TOWN_AGREEMENT`), filled-in funding applications (CPA / CPC, this or last year; a large project's are read), house-by-house zoning decisions, standing and staff policies, police procedures, traffic regulations, and dispatch (RECC) minutes from before this year.
 
 What is worth downloading (rules in `catalog.py`, the same policy in `TRIAGE_INSTRUCTIONS` for the model; keep the two in
 step) follows Dan's December 2026 review, which marked 940 read files not useful: docs/enrichment-design.md, "What the
@@ -44,6 +44,13 @@ the title, else the folder, else `modified_on`; too old = `rule:<name>-old`); `P
 and decisions are read (add the next one there); a News Flash link brings back a policy, decision, contract or letter the
 rules left out (`LINKED_TYPES`). After changing rules: `towndigest catalog --town X --retriage --dry-run`, then without
 `--dry-run`. It never drops a file already read or queued.
+
+## Stored text and search text
+
+`documents.body` keeps the raw layout text: the budget, tax and Town Meeting parsers find columns by its gaps. Search passages
+(`doc_chunks`) and the MCP server's `get_document` use `clean.compact_text`: padding dropped, table columns split by " | " (an
+empty cell leaves no mark). When `sweep.chunks_of` cuts differently, raise `CHUNK_VERSION` (and the number in
+`web/src/lib/pipeline.ts`): documents are indexed again and topic verdicts move to the new passages, so nothing is judged twice.
 
 ## Document cards (Pass A)
 
@@ -60,7 +67,7 @@ rules left out (`LINKED_TYPES`). After changing rules: `towndigest catalog --tow
 
 `worker/towndigest/ai/budget.py` (no AI) gives every waiting AI item an impact tier (high / medium / low / skip) and a
 token estimate from the cleaned text; snapshot in `app_settings.ai_budget` (enrich step `budget`, nightly; CLI
-`towndigest budget --town X`), shown on Admin → Pipeline with tokens spent (table `ai_usage`, migration 0043: API
+`towndigest budget --town X`), shown on Admin → AI work and tokens with tokens spent (table `ai_usage`, migration 0043: API
 counts, agent hand-offs estimated at import). `cards --export` runs highest impact first and leaves out skip
 (property/assessment listings, no readable text, `keep=false`); `--tier high` for the top tier only. `topics export
 --dossier` exports only pages whose rewrite is due (`dossier_gate`: Five topics, a new meeting item, 3+ new passages,
@@ -201,7 +208,7 @@ blocks show "written <date> · N meetings since" (`components/written-note.tsx`)
 mention's `created_at` when it says the same thing, so a re-summary isn't new evidence. Posted agendas link to topics by rule
 before any preview (`agenda_links.py`, table `agenda_links`, enrich step `agenda-links`). What's behind: view `ai_freshness`
 (migration 0051) + board profiles from the board files (`freshness.py`, web twin `lib/freshness.ts`, keep in step), shown on
-Admin → Pipeline; enrich step `freshness` alerts when a Five topic (or a decision within 7 days) is a week behind.
+Admin → What's behind; enrich step `freshness` alerts when a Five topic (or a decision within 7 days) is a week behind.
 Only material evidence makes a topic page due (`topic_mentions.material`, migration 0052). Topic rewrites go in daily
 slices, not all at once: `freshness.tonight` (daily token allowance, weekly cool-down per topic, 3 days for the Five)
 → `topics export --dossier/--roadmap/--story DIR --tonight` (dossiers, import, then roadmaps, then stories).
@@ -244,7 +251,7 @@ matcher `lib/page-match.ts`). Schools, boards, departments and explainers come f
 Every topic has a home `area_id` (topic_areas: Budgets and taxes, Schools, ...), optional `also_area_ids`, and
 `parent_topic_id` only for real sub-projects. Starter areas and groupings: `towns/<slug>/topic_areas.yaml`, loaded with
 `towndigest topics areas --town X` (marks them `grouping_by='proposed'`; never overwrites `human`). New topics get a
-proposed area from the topics beside them (`topics.propose_areas`, run in sync). Admin: Topics → Grouping (areas).
+proposed area from the topics beside them (`topics.propose_areas`, run in sync). Admin → Topic areas.
 
 ## Under the radar (blind spots) and development projects
 
@@ -254,7 +261,7 @@ information gaps turned into questions for boards, and a capital ledger of defer
   `mbta-communities-housing`). `worker/towndigest/projects.py` (rules, no AI) reads Planning, ZBA and ConCom agendas and
   minutes for an address plus a permit, skips addresses a topic already covers, and queues the rest as `new_topic`
   proposals with `payload.project`. Run it with `towndigest topics projects --town X [--dry-run]` or the enrichment step
-  `projects` (in `NIGHTLY`). Creating one in Admin → Topics sets the area, parent and search terms and runs the match.
+  `projects` (in `NIGHTLY`). Creating one in Admin → Review queue sets the area, parent and search terms and runs the match.
 - `/development` (Reference menu, `web/src/lib/development.ts`) lists them with the next step and an attention line.
 - `topics.move_mentions` moves evidence between topics and marks it `found_by='human'`, so a resync keeps it there.
 - YouTube auto-transcripts hear "Southville" as "South Hill"; the printed packets are right.
@@ -282,7 +289,7 @@ information gaps turned into questions for boards, and a capital ledger of defer
   from counts with reasons; radar = stakes × (1 − attention/100), stakes ≥ 40. Weekly picks (enrich step `radar`, after
   `rank`, in `NIGHTLY`): 1-3 cards, one per kind, none from the Five, never a topic and its parent or own gap together,
   nothing from the last 4 weeks without new activity. `towndigest radar --town X [--list | --force]`;
-  editors: Admin → Topics → Under the radar (`/admin/topics/radar`: this week's cards, every scored item with its reasons,
+  editors: Admin → Under the radar (`/admin/topics/radar`: this week's cards, every scored item with its reasons,
   Pin / Hide / Clear, each picking the week again through the worker API action `radar`), or the CLI `--pin REF` /
   `--hide REF` / `--clear REF` (REF = `topic:<id>`, `capital:<row id>`, `gap:<key>`).
 
@@ -541,7 +548,7 @@ else" and members over time (annual-report names by year + roster) are live/rule
   summary item (correct a phrase or figure, or remove the item) on `/meetings/<id>?edit=1`, or what a document card says
   about a page on `/documents/<id>?page=N&edit=1`. The AI's own version is kept in `summary_ai` / `card_ai` and the
   corrected one written to `summary` / `card`, so every reader sees it; `store_summary` / `store_card` re-apply
-  corrections after each AI rewrite, and ones that no longer fit go to `needs_review` (Admin → Overview). Lists of summary
+  corrections after each AI rewrite, and ones that no longer fit go to `needs_review` (Admin → Corrections). Lists of summary
   items must skip `it->'editor_removed'`. Rebuild the worker and web images, and run `towndigest migrate` (0029-0032).
 
 ## Backup, restore and moving to another site
@@ -569,9 +576,11 @@ else" and members over time (annual-report names by year + roster) are live/rule
 
 ## Collection runs (admin page)
 
-- Admin tabs: Overview (what's running, what needs attention), Collection (Run now, custom runs, per-source status,
-  files too large to download), Run history (filter by kind, one page per run), Topics (ranking, review queue,
-  "Run enrichment"), Document catalog, Budget data.
+- Admin pages and their groups are listed once, in `web/src/lib/admin-nav.ts` (sidebar, phone menu, ⌘K quick find). Overview is an inbox of what
+  waits for an editor (`web/src/lib/admin-attention.ts`, also the sidebar counts); a review queue leads to the next one (`NextUp`). Add new
+  admin work as a `Task` there, a new page to `ADMIN_NAV`, and use `AdminHeader` + `FilterList` (search, filters, paging) on it.
+  Runs start on `/admin/run` (run now, custom runs, enrichment steps); `/admin/collection` lists the sources and files too large to
+  download. Design: [docs/admin-design.md](docs/admin-design.md).
 - Timed jobs (Admin → Schedule, `/admin/schedule`; `worker/towndigest/schedules.py`, `web/src/lib/schedules.ts`): the daily
   collection, enrichment (right after each scheduled collection by default, or its own time; steps chosen there) and
   the weekly digest. Each: on/off, a time and days or a cron, and a one-time "next run at" that replaces the regular

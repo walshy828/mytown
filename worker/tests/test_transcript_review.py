@@ -58,6 +58,12 @@ def test_review_names_and_import_db(settings, tmp_path):  # noqa: F811
         assert "Bob Smith: I'm the engineer" in body
         assert tr.list_outputs(conn, town.slug, settings.data_dir)[0]["state"] == "imported"
 
+        # A re-run that hears the same words is a new run until it is imported, and not after.
+        f.write_text(json.dumps({**_out(m), "created": "2026-12-21T10:00:00"}))
+        assert tr.list_outputs(conn, town.slug, settings.data_dir)[0]["state"] == "newer"
+        tr.import_file(conn, town.slug, settings.data_dir, {"file": rel})
+        assert tr.list_outputs(conn, town.slug, settings.data_dir)[0]["state"] == "imported"
+
 
 def test_flag_queue_db(settings):  # noqa: F811
     town = load_town(ROOT / "towns" / "southborough-ma.yaml")

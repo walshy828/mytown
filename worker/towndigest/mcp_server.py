@@ -335,8 +335,11 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
     @mcp.tool(annotations=READ)
     def get_document(document_id: int, pages: str | None = None) -> dict:
         """A document's text by page, with its catalog details and AI cards. pages: '3', '2-5' or '1,4,9'
-        (default: the first pages, up to ~40,000 characters). Transcripts have no pages: they come in chunks."""
+        (default: the first pages, up to ~40,000 characters). Transcripts have no pages: they come in chunks.
+        Extra spacing is removed and table columns are split by " | "; an empty cell leaves no mark, so check a figure's
+        column against the document itself when a row has fewer cells than its header."""
         from .ai.cards import split_pages
+        from .ai.clean import compact_text
         with conn() as c:
             d = c.execute("""SELECT d.id, d.kind, d.title, d.url, d.meeting_id, d.published_at, d.chars, d.body,
                                     cat.doc_type, cat.board, cat.year, cat.description
@@ -347,7 +350,7 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
             cards = c.execute("""SELECT part, page_from, page_to, card FROM document_cards WHERE document_id=%s ORDER BY part""",
                               (document_id,)).fetchall()
         body = d.pop("body") or ""
-        split = split_pages(body)
+        split = {n: compact_text(t) for n, t in split_pages(body).items()}
         if not split:
             split = {i + 1: body[i * 8000:(i + 1) * 8000] for i in range((len(body) + 7999) // 8000)}
         want = _pages(pages, max(split) if split else 0)
@@ -569,7 +572,7 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
                                  ORDER BY payload ? 'model' DESC, (payload->>'mentions')::int DESC NULLS LAST, id LIMIT %s""",
                              (slug, max(1, min(limit, 300)))).fetchall()
             n = c.execute("SELECT count(*) AS n FROM topic_proposals WHERE town_slug=%s AND status='pending'", (slug,)).fetchone()["n"]
-        return _clean({"pending": n, "proposals": rows, "admin_link": f"{web}/admin/topics"})
+        return _clean({"pending": n, "proposals": rows, "admin_link": f"{web}/admin/topics/review"})
 
     @admin_tool(WRITE)
     def decide_proposal(proposal_id: int, action: Literal["merge", "create", "reject"], into_topic_id: str | None = None,

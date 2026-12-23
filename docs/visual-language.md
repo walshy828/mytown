@@ -323,3 +323,14 @@ equal things (a day of the week, a subject), not for a list to scan (§10) or a 
 
 **Learning pictures** (Home's lessons): brand color only, the first or newest bar solid and the rest lighter, the number beside
 every shape, and one caption line saying what is counted and for when.
+
+## 12. Admin pages and long lists (added 2026-12-22)
+
+Design: [admin-design.md](admin-design.md).
+
+- **Page top:** `AdminHeader` (name, one line on what it's for, main buttons on the right). One solid button per view: the next thing to do.
+- **Lists that can grow:** `FilterList`. Never more than a page of rows; always say how many there are and how many are shown. With
+  `url`, search and filters live in the address (`?q=`, `?show=`), so a link can open a list already filtered.
+- **Rows, not wide tables:** a grid with column names from `lg` up, a short block on a phone. Nothing scrolls sideways.
+- **Filters are choices, not statuses:** plain chips. Status color stays on the rows (`StatusPill`).
+- **Counts in the sidebar** mean "waits for you". Don't use them for totals.

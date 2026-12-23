@@ -68,7 +68,7 @@ export async function decideProposal(_prev: TopicState, f: FormData): Promise<To
   // The review moves on here, to the destination the page worked out before the decision: afterwards the decided item
   // has lost its evidence or its place in the queue, so "next" can't be worked out from it any more.
   const next = str(f, "next");
-  if (res?.ok && /^\/admin\/topics(\?|$)/.test(next)) {
+  if (res?.ok && /^\/admin\/topics\/review(\?|$)/.test(next)) {
     const u = new URL(next, "http://local");
     u.searchParams.set("done", res.message);
     redirect(u.pathname + u.search, RedirectType.replace);

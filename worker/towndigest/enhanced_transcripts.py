@@ -343,8 +343,10 @@ def import_one(conn, town_slug: str, data_dir: Path, out: dict, *, names: dict |
         conn, town_slug, source_id=SOURCE_ID, kind="transcript", external_key=key, url=watch_url(vid),
         content_hash=sha256(body), body=body, title=title, meeting_id=mid, content_type="text/plain",
         text_path=f"enhanced-transcripts/{vid}.json", meta=meta)
-    # speaker names can change without the text changing: always refresh them
-    conn.execute("UPDATE documents SET meta = meta || %s WHERE id=%s", (Jsonb({"speakers": labels}), doc_id))
+    # The names, or the run itself, can change without the text changing (upsert_document then keeps the old meta): always
+    # refresh them, or a re-run with the same words would wait in the review queue forever.
+    conn.execute("UPDATE documents SET meta = meta || %s WHERE id=%s",
+                 (Jsonb({k: meta[k] for k in ("speakers", "created", "engine", "timing")}), doc_id))
     if yt:
         conn.execute("UPDATE documents SET meta = meta || %s WHERE id=%s",
                      (Jsonb({"superseded_by": doc_id}), yt["id"]))

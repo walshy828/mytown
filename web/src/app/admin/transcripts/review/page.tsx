@@ -19,8 +19,8 @@ async function Review({ searchParams }: { searchParams: Promise<Record<string, s
   const sp = await searchParams;
   const file = Array.isArray(sp.file) ? sp.file[0] : sp.file;
   const back = (
-    <Link href="/admin/transcripts" className="inline-flex items-center gap-1.5 text-sm text-stone-600 hover:text-[var(--brand)]">
-      <Icon name="ArrowUp" size={14} className="-rotate-90" />All transcripts
+    <Link href="/admin/transcripts" className="inline-flex items-center gap-1 text-sm text-[var(--brand)] hover:underline">
+      <Icon name="ArrowLeft" size={14} />Transcripts
     </Link>
   );
   if (!file) return <div className="space-y-3">{back}<p className="text-sm text-stone-600">Pick a file from the list.</p></div>;
@@ -31,7 +31,7 @@ async function Review({ searchParams }: { searchParams: Promise<Record<string, s
   const queue = (outs.ok ? outs.data.outputs : []).filter((o) => !o.error && o.state !== "imported")
     .sort((a, b) => String(b.date).localeCompare(String(a.date)));
   const i = queue.findIndex((o) => o.file === file);
-  const nx = (i >= 0 ? queue[i + 1] : queue[0]) ?? null;
+  const nx = queue[i + 1] ?? queue[0] ?? null;   // round to any skipped earlier
   const next = nx && nx.file !== file ? { file: nx.file, label: `${nx.board} · ${nx.date}` } : null;
   return (
     <div className="space-y-4">

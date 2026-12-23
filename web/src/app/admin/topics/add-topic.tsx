@@ -18,7 +18,7 @@ export function AddTopicButton({ options, areas }: { options: { id: string; titl
   return (
     <>
       <button type="button" onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-1.5 rounded-md bg-violet-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-violet-800">
+        className="inline-flex items-center gap-1.5 rounded-md bg-[var(--brand)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--brand-ink)]">
         <span aria-hidden className="text-base leading-none">+</span> Add a topic
       </button>
       <Modal open={open} onClose={close} size="lg" tone="bg-violet-50" title="Add a topic"
@@ -28,7 +28,7 @@ export function AddTopicButton({ options, areas }: { options: { id: string; titl
             <p role="status" className="text-emerald-800">✓ {done}</p>
             <div className="flex justify-center gap-2">
               <button type="button" onClick={() => { setDone(null); setQ(""); }} className="rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm">Add another</button>
-              <button type="button" onClick={close} className="rounded-md bg-violet-700 px-3 py-1.5 text-sm font-medium text-white">Done</button>
+              <button type="button" onClick={close} className="rounded-md bg-[var(--brand)] px-3 py-1.5 text-sm font-medium text-white">Done</button>
             </div>
             <p className="text-xs text-stone-500">To pull in what is already stored, ask Claude to &ldquo;find everything on &lt;topic&gt;&rdquo; (the town-refresh skill).</p>
           </div>

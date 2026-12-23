@@ -27,7 +27,7 @@ export function DecisionBar({ id, title, mergeInto, rec, next, skipHref, hasNext
     return (
       <div className="flex items-center justify-between gap-3 text-sm">
         <span>Already decided: <strong>{decided}</strong>.</span>
-        <button type="button" onClick={() => router.push(next, { scroll: false })} className="rounded-md bg-[var(--brand)] px-3 py-1.5 font-medium text-white">{hasNext ? "Next item →" : "Back to the queue"}</button>
+        <button type="button" onClick={() => router.push(next, { scroll: false })} className="rounded-md bg-[var(--brand)] px-3 py-1.5 font-medium text-white">{hasNext ? "Next item →" : "Finish"}</button>
       </div>
     );
   }
@@ -66,7 +66,7 @@ export function DecisionBar({ id, title, mergeInto, rec, next, skipHref, hasNext
           : pending ? "Saving…" : "← → step through items without deciding"}</span>
         {skipHref
           ? <button type="button" onClick={() => router.push(skipHref, { scroll: false })} className="rounded-md border border-stone-300 bg-white px-3 py-1 text-sm hover:bg-stone-100">Skip for now →</button>
-          : <span>This is the last item.</span>}
+          : <span>This is the last item. Deciding it finishes the queue.</span>}
       </div>
     </form>
   );

@@ -19,10 +19,12 @@ import re
 from collections import Counter
 from pathlib import Path
 
-from .ai.clean import clean_for_ai
+from .ai.clean import clean_for_ai, compact_text
 from .topics import Term, _parse_doc_date, alias_map, parse_term, resolve, title_date
 
 CHUNK_CHARS = 2500
+MIN_CHUNK = 12       # shorter pieces are page numbers; a slide's title or a map's label stays searchable
+CHUNK_VERSION = 2    # raise it when chunks_of cuts differently: every document is then indexed again (web/src/lib/pipeline.ts too)
 PAGE_RE = re.compile(r"^--- page (\d+)(?: \([^)\n]*\))? ---[ \t]*$", re.M)
 TIME_RE = re.compile(r"\[(\d{1,2}:\d{2}:\d{2})\]")
 JUDGE_BATCH = 25
@@ -52,18 +54,18 @@ def _split(text: str, size: int = CHUNK_CHARS) -> list[str]:
 
 
 def chunks_of(body: str) -> list[tuple[int | None, str | None, str]]:
-    """(page, locator, text) passages of a document body."""
+    """(page, locator, text) passages of a document body, without its padding (clean.compact_text)."""
     marks = list(PAGE_RE.finditer(body or ""))
     pieces: list[tuple[int | None, str]] = []
     if marks:
         for i, m in enumerate(marks):
             end = marks[i + 1].start() if i + 1 < len(marks) else len(body)
-            pieces += [(int(m.group(1)), t) for t in _split(body[m.end():end])]
+            pieces += [(int(m.group(1)), t) for t in _split(compact_text(body[m.end():end]))]
     else:
-        pieces = [(None, t) for t in _split(body or "")]
+        pieces = [(None, t) for t in _split(compact_text(body or ""))]
     out = []
     for page, t in pieces:
-        if len(t) < 40:
+        if len(t) < MIN_CHUNK:
             continue
         loc = TIME_RE.search(t)
         out.append((page, loc.group(1) if loc else None, t))
@@ -74,34 +76,71 @@ def chunks_of(body: str) -> list[tuple[int | None, str | None, str]]:
 # not indexed: search snippets would show their text (and students' names); their summaries are what the site shows
 # (docs/school-updates-design.md §5). Superseded: YouTube captions replaced by an enhanced transcript.
 INDEXABLE = "length(coalesce(d.body,'')) >= 40 AND d.kind <> 'school_post' AND NOT (d.meta ? 'superseded_by')"
-# new text, or text changed since it was indexed (needs doc_chunk_state joined as s)
-STALE = "(s.document_id IS NULL OR s.body_md5 <> md5(d.body))"
+# new text, text changed since it was indexed, or passages cut an older way (needs doc_chunk_state joined as s)
+STALE = f"(s.document_id IS NULL OR s.body_md5 <> md5(d.body) OR s.version < {CHUNK_VERSION})"
+
+
+# Two old passages can land in one new one: the strongest verdict stands, and an unjudged one outranks a "not".
+_KEEP_FIRST = {"about": 0, "mention": 1, "pending": 2, "not": 3}
+
+
+def _carry_over(cands: list[dict], new: list[tuple[int, int | None, str]]) -> list[tuple[dict, int]]:
+    """Which new passage (id, page, text) each topic candidate moves to when the same text is cut differently: on the
+    same page, the one with most of the matched terms, then most of the old passage's words. One per topic and passage."""
+    words = {i: _norm(t) for i, _, t in new}
+    sets = {i: set(w.split()) for i, w in words.items()}
+    out: dict[tuple[str, int], dict] = {}
+    for k in sorted(cands, key=lambda k: (_KEEP_FIRST[k["status"]], k["id"])):
+        old = set(_norm(k["text"]).split())
+        phrases = [_norm(parse_term(t).phrase) for t in k["terms"]]
+        on_page = [i for i, p, _ in new if p == k["page"]]
+        if on_page:
+            best = max(on_page, key=lambda i: (sum(p in words[i] for p in phrases), len(old & sets[i]), -i))
+            out.setdefault((k["topic_id"], best), k)
+    return [(k, i) for (_, i), k in out.items()]
 
 
 def chunk_documents(conn, town_slug: str, *, limit: int | None = None, commit: bool = True) -> dict:
     """(Re)build doc_chunks for documents whose text is new or changed. Returns counts.
 
+    Documents whose text is the same but whose passages were cut an older way (CHUNK_VERSION) are redone too, counted as
+    `reindexed`: their topic candidates and verdicts move to the new passages, so nothing is judged twice, and they are
+    left out of `document_ids` (nothing new to match).
+
     Call index_new instead: a document indexed here but never matched is not looked at again."""
     where, args = ["d.town_slug=%s", INDEXABLE, STALE], [town_slug]
     rows = conn.execute(
-        f"""SELECT d.id, md5(d.body) AS h FROM documents d LEFT JOIN doc_chunk_state s ON s.document_id=d.id
+        f"""SELECT d.id, md5(d.body) AS h, s.body_md5 IS NOT DISTINCT FROM md5(d.body) AS same_text FROM documents d LEFT JOIN doc_chunk_state s ON s.document_id=d.id
              WHERE {' AND '.join(where)} ORDER BY d.id""" + (" LIMIT %s" % int(limit) if limit else ""), args).fetchall()
     n_chunks = 0
     for r in rows:
         body = conn.execute("SELECT body FROM documents WHERE id=%s", (r["id"],)).fetchone()["body"]
         parts = chunks_of(body)
-        conn.execute("DELETE FROM doc_chunks WHERE document_id=%s", (r["id"],))
+        cands = conn.execute("""SELECT k.*, c.page, c.text FROM topic_candidates k JOIN doc_chunks c ON c.id=k.chunk_id
+                                 WHERE k.document_id=%s""", (r["id"],)).fetchall() if r["same_text"] else []
+        conn.execute("DELETE FROM doc_chunks WHERE document_id=%s", (r["id"],))     # takes its candidates with it
         with conn.cursor() as cur:
             cur.executemany(
                 "INSERT INTO doc_chunks (town_slug, document_id, seq, page, locator, text) VALUES (%s,%s,%s,%s,%s,%s)",
                 [(town_slug, r["id"], i, p, loc, t) for i, (p, loc, t) in enumerate(parts)])
-        conn.execute("""INSERT INTO doc_chunk_state (document_id, body_md5, chunks) VALUES (%s,%s,%s)
+        if cands:
+            new = [(c["id"], c["page"], c["text"]) for c in conn.execute(
+                "SELECT id, page, text FROM doc_chunks WHERE document_id=%s ORDER BY seq", (r["id"],)).fetchall()]
+            for k, chunk_id in _carry_over(cands, new):
+                conn.execute("""INSERT INTO topic_candidates (id, town_slug, topic_id, chunk_id, document_id, terms, rank,
+                                                              status, confidence, judged_by, judged_at, created_at)
+                                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                             (k["id"], k["town_slug"], k["topic_id"], chunk_id, k["document_id"], k["terms"], k["rank"],
+                              k["status"], k["confidence"], k["judged_by"], k["judged_at"], k["created_at"]))
+        conn.execute("""INSERT INTO doc_chunk_state (document_id, body_md5, chunks, version) VALUES (%s,%s,%s,%s)
                         ON CONFLICT (document_id) DO UPDATE SET body_md5=EXCLUDED.body_md5, chunks=EXCLUDED.chunks,
-                          chunked_at=now()""", (r["id"], r["h"], len(parts)))
+                          version=EXCLUDED.version, chunked_at=now()""", (r["id"], r["h"], len(parts), CHUNK_VERSION))
         if commit:
             conn.commit()
         n_chunks += len(parts)
-    return {"documents": len(rows), "chunks": n_chunks, "document_ids": [r["id"] for r in rows]}
+    out = {"documents": len(rows), "chunks": n_chunks, "document_ids": [r["id"] for r in rows if not r["same_text"]]}
+    redone = len(rows) - len(out["document_ids"])
+    return {**out, "reindexed": redone} if redone else out
 
 
 # ---------------- match ----------------
@@ -438,7 +477,8 @@ def store_verdicts(conn, town_slug: str, task: dict, out: dict, *, model: str) -
                ON CONFLICT (town_slug, ref) DO UPDATE SET relevance=EXCLUDED.relevance, quote=EXCLUDED.quote,
                  title=EXCLUDED.title, confidence=EXCLUDED.confidence, status=EXCLUDED.status
                WHERE topic_mentions.found_by <> 'human'""",
-            (town_slug, f"sweep:{tid}:{k['document_id']}:{k['seq']}", tid, task["topic"]["topic_id"], v["verdict"],
+            # by candidate, not passage number: numbers change when a document is indexed again
+            (town_slug, f"sweep:{tid}:{k['document_id']}:c{k['id']}", tid, task["topic"]["topic_id"], v["verdict"],
              k["meeting_id"], k["document_id"], k["page"], when, (v.get("note") or k["doc_title"] or "")[:300],
              v["quote"][:400], k["board"] or board_name(conn, town_slug, k["cat_board"]), k["priority"], v["confidence"],
              "accepted" if v["confidence"] in ("high", "medium") else "proposed", f"model:{model}"))

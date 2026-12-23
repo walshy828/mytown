@@ -173,9 +173,11 @@ HIGH_VALUE_RULES = {"annual-report", "audit", "warrant", "budget", "plan"}
 @dataclass(frozen=True)
 class Recent:
     """keep = worth reading only while it is current: dated within `years` years before this one (or undated).
-    `older` is the answer once it isn't: False (leave out) or SEARCH."""
+    `older` is the answer once it isn't: False (leave out) or SEARCH. `current` is the answer while it is: True (AI
+    reads it) or SEARCH."""
     years: int
     older: bool | str = False
+    current: bool | str = True
 
 
 # Large developments and rezonings under way or argued over lately. Their reviews, letters and decisions are read while
@@ -283,10 +285,13 @@ RULES: list[tuple[str, str, str, bool | str | Recent]] = [
     ("bid", r"\b(bid|rfp|rfq|rfi|invitation\s+to\s+bid|request\s+for\s+(proposals?|qualifications|quotes?)|addendum)\b", "bid", False),
     ("legal-notice", r"\blegal\s+notice\b|\bhearing\s+notice\b|\bnotice\s+of\s+(public\s+)?hearing\b|\bpublic\s+notice\b|\bnotice\s+of\s+filing\b", "legal_notice", False),
     ("blank-form", r"\b(fillable|word\s+version)\b", "form", False),
-    # Applications that describe a project the town will decide or fund (40B, CPA requests); blank forms are not.
+    # Filled-in applications; blank forms are not. A large project's (a 40B) is read. A CPA funding request is search only
+    # while it is current: the committee's meetings and the warrant say what comes of it (Dan, December 2026).
     ("project-application", r"\bcomprehensive\s+permit\s+application\b"
-                            r"|^(?!.*\b(fillable|word\s+version|handbook|blank)\b).*\b(cpa|cpc)\s+application\b", "other",
-     Recent(1)),
+                            rf"|^(?!.*\b(fillable|word\s+version|handbook|blank)\b)(?=.*{PROJECT}).*\b(cpa|cpc)\s+application\b",
+     "other", Recent(1)),
+    ("funding-application", r"^(?!.*\b(fillable|word\s+version|handbook|blank|exemption)\b).*\b(cpa|cpc)\b[\w\s-]*\bapplication\b", "other",
+     Recent(1, current=SEARCH)),
     ("application", r"\bapplications?\b(?!.*\bnotice\s+of\s+decision\b)", "form", False),
     # The Attorney General's answer on by-laws Town Meeting passed.
     ("ag-approval", r"\bag\s+(partial\s+)?(approval|decision)\b|\battorney\s+general\b.*\b(approval|decision)\b", "decision",
@@ -434,12 +439,13 @@ def triage_title(title: str, ext: str | None = None, collection: str | None = No
             continue
         in_project_folder = bool(PROJECT_FOLDER.search(collection or ""))
         if in_project_folder and (name in PROJECT_FOLDER_SKIP
-                                  or name == "project-application" and not re.search(pat, title_words, re.I)):
+                                  or name in ("project-application", "funding-application")
+                                  and not re.search(pat, title_words, re.I)):
             continue    # sort it by its own title (a decision, a drawing, a letter...), or leave it for the model
         rule = name
         if isinstance(keep, Recent):
             if of is None or of >= now - keep.years:
-                keep = True
+                keep = keep.current
             else:
                 keep, rule = keep.older, f"{name}-old"
         if keep == SEARCH:
@@ -502,7 +508,7 @@ def unlisted_image(title: str, ext: str | None, collection: str | None, folder_p
 # The town pointing residents to a file is a better sign than its title: these are read when a News Flash post links to
 # them, even if the rules leave the kind out. Flyers, forms, maps, agendas and bids stay out.
 LINKED_TYPES = {"plan", "report", "study", "budget", "audit", "policy", "decision", "warrant", "minutes", "contract"}
-LINKED_RULES = {"notice-letter", "project-letter", "project-application", "town-election-results"}
+LINKED_RULES = {"notice-letter", "project-letter", "project-application", "funding-application", "town-election-results"}
 
 
 def read_if_linked(doc_type: str | None, rule: str | None) -> bool:
@@ -699,6 +705,8 @@ Search only (keep true, search_only true):
 - variances, special permits, appeals and decisions for one house or business
 - the town's own standing policies, rules and police procedures; traffic regulations
 - regional dispatch (RECC) minutes from before this year
+- filled-in applications for this or last year: Community Preservation (CPA / CPC) funding requests, grants, permits;
+  doc_type other, not form (older ones: keep false)
 Keep true, search_only false:
 - plans, studies and final reports the town commissioned or adopted; budgets, capital plans, rates and tax figures; audits;
   Town Meeting warrants, minutes, and the presentations and handouts for this or last year's articles

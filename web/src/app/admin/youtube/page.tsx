@@ -1,17 +1,16 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { FilterList, type FilterItem } from "@/components/filter-list";
 import { Loading } from "@/components/ui";
 import { Icon, StatusPill } from "@/components/visual";
 import { fmtAgo, fmtDay, fmtWhen } from "@/lib/sources";
 import type { StatusKind } from "@/lib/visual";
 import { getYouTubeStatus, type QueueEvent, type QueueVideo, type YouTubeStatus } from "@/lib/youtube-admin";
+import { AdminHeader } from "../admin-header";
 import { AutoRefresh } from "../auto-refresh";
 import { EndPause, VideoActions } from "./queue-forms";
 
 export const metadata = { title: "YouTube" };
-
-const td = "px-3 py-2 align-top text-sm";
-const SHOWN = 15;
 
 const EVENTS: Record<QueueEvent, { kind: StatusKind; label: string }> = {
   fetched: { kind: "done", label: "Fetched" },
@@ -54,10 +53,11 @@ async function YouTube() {
   const s = await getYouTubeStatus();
   if (!s) {
     return (
+      <><AdminHeader title="YouTube" />
       <p className="max-w-2xl text-sm text-stone-700">
         The worker isn&rsquo;t answering, so the queue can&rsquo;t be read. Start it (<code>towndigest serve</code>, or the
         {" "}<code>worker</code> service) and reload. A worker built before this page was added also needs a rebuild.
-      </p>
+      </p></>
     );
   }
   const state = now(s);
@@ -69,10 +69,7 @@ async function YouTube() {
     <div className="space-y-10">
       <AutoRefresh active seconds={s.running ? 10 : 60} />
       <section className="space-y-4">
-        <div>
-          <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold">YouTube transcripts <StatusPill kind={state.kind}>{state.label}</StatusPill></h2>
-          <p className="mt-1 max-w-3xl text-sm text-stone-700">{state.note}</p>
-        </div>
+        <AdminHeader title={<span className="flex flex-wrap items-center gap-3">YouTube <StatusPill kind={state.kind}>{state.label}</StatusPill></span>} intro={state.note} />
 
         <div className="max-w-3xl">
           <div className="h-2.5 overflow-hidden rounded-full bg-stone-200" role="img" aria-label={`${done} of ${total} videos fetched`}>
@@ -104,92 +101,63 @@ async function YouTube() {
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold">Up next</h2>
-        <p className="mt-1 text-sm text-stone-600">New meetings first, then the backlog by board importance, newest first.</p>
-        {s.queue.length === 0 ? <p className="mt-2 text-sm text-stone-500">Nothing is waiting.</p> : (
-          <>
-            <Videos rows={s.queue.slice(0, SHOWN)} actions={(v) => (v.first ? ["skip"] : ["first", "skip"])} />
-            {s.queue.length > SHOWN && (
-              <details className="mt-2">
-                <summary className="cursor-pointer text-sm font-medium text-[var(--brand)]">See the other {s.queue.length - SHOWN}</summary>
-                <Videos rows={s.queue.slice(SHOWN)} actions={() => ["first", "skip"]} />
-              </details>
-            )}
-          </>
-        )}
-      </section>
-
-      {s.later.length > 0 && (
-        <section>
-          <h2 className="text-lg font-semibold">Asked, waiting to ask again</h2>
-          <p className="mt-1 text-sm text-stone-600">Captions can take a few days to appear. These don&rsquo;t hold up the others.</p>
-          <Videos rows={s.later} actions={() => ["retry", "skip"]} />
-        </section>
-      )}
-
-      <section>
-        <h2 className="text-lg font-semibold">Stuck or left out</h2>
-        <p className="mt-1 max-w-3xl text-sm text-stone-600">
-          The worker won&rsquo;t ask for these again on its own. A meeting with no captions needs its audio transcribed.
+        <h2 className="text-lg font-semibold">Videos</h2>
+        <p className="mb-3 mt-1 max-w-3xl text-sm text-stone-600">
+          Up next: new meetings first, then the backlog by board importance. Ask again later: captions can take a few days to appear.
+          Stuck: the worker won&rsquo;t ask again on its own; a meeting with no captions needs its audio transcribed.
         </p>
-        {s.stuck.length === 0 ? <p className="mt-2 text-sm text-stone-500">None.</p>
-          : <Videos rows={s.stuck} actions={() => ["retry"]} pill={(v) => STUCK[v.status]} />}
+        <FilterList url initial="next" noun="videos" placeholder="Search videos" empty="No video here."
+          filters={[{ id: "next", label: "Up next", tag: "next" }, { id: "later", label: "Ask again later", tag: "later" }, { id: "stuck", label: "Stuck or left out", tag: "stuck" }]}
+          items={[
+            ...s.queue.map((v, i) => video(v, "next", v.first || i === 0 ? ["skip"] : ["first", "skip"])),
+            ...s.later.map((v) => video(v, "later", ["retry", "skip"])),
+            ...s.stuck.map((v) => video(v, "stuck", ["retry"], STUCK[v.status])),
+          ]} />
       </section>
 
       <section>
         <h2 className="text-lg font-semibold">What YouTube answered</h2>
         {s.log.length === 0 ? <p className="mt-2 text-sm text-stone-500">Nothing recorded yet. It fills in from the next batch on.</p> : (
-          <div className="mt-2 overflow-x-auto rounded-lg border border-stone-200 bg-white">
-            <table className="w-full">
-              <thead className="sr-only"><tr><th>When</th><th>Result</th><th>Video and detail</th></tr></thead>
-              <tbody className="divide-y divide-stone-100">
-                {s.log.map((e, i) => (
-                  <tr key={`${e.at}-${i}`}>
-                    <td className={`${td} whitespace-nowrap text-stone-500`} title={fmtWhen(e.at)}>{fmtAgo(e.at)}</td>
-                    <td className={td}><StatusPill kind={EVENTS[e.event]?.kind ?? "quiet"}>{EVENTS[e.event]?.label ?? e.event}</StatusPill></td>
-                    <td className={`${td} w-full`}>
-                      {e.title ?? e.source_id}
-                      {e.detail && <span className="block break-words text-xs text-stone-500">{e.detail.split(" Use --cookies")[0]}</span>}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <FilterList className="mt-3" noun="answers" pageSize={10} placeholder="Search answers"
+            filters={[{ id: "problems", label: "Problems", tag: "problem" }, { id: "fetched", label: "Fetched", tag: "fetched" }]}
+            items={s.log.map((e, i) => ({
+              key: `${e.at}-${i}`, text: `${e.title ?? ""} ${e.source_id} ${e.detail ?? ""} ${EVENTS[e.event]?.label ?? e.event}`,
+              tags: [e.event, ...(["refused", "error", "paused"].includes(e.event) ? ["problem"] : [])],
+              node: (
+                <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-4 py-2.5 text-sm md:grid md:grid-cols-[7rem_12rem_minmax(0,1fr)]">
+                  <span className="text-stone-600" title={fmtWhen(e.at)}>{fmtAgo(e.at)}</span>
+                  <span><StatusPill kind={EVENTS[e.event]?.kind ?? "quiet"}>{EVENTS[e.event]?.label ?? e.event}</StatusPill></span>
+                  <span className="min-w-0 basis-full">
+                    {e.title ?? e.source_id}
+                    {e.detail && <span className="block break-words text-xs text-stone-500">{e.detail.split(" Use --cookies")[0]}</span>}
+                  </span>
+                </div>
+              ),
+            }))} />
         )}
       </section>
     </div>
   );
 }
 
-function Videos({ rows, actions, pill }: {
-  rows: QueueVideo[]; actions: (v: QueueVideo) => ("first" | "retry" | "skip")[]; pill?: (v: QueueVideo) => { kind: StatusKind; label: string };
-}) {
-  return (
-    <div className="mt-2 overflow-x-auto rounded-lg border border-stone-200 bg-white">
-      <table className="w-full">
-        <thead className="sr-only"><tr><th>Video</th><th>Meeting date</th><th>Actions</th></tr></thead>
-        <tbody className="divide-y divide-stone-100">
-          {rows.map((v) => {
-            const p = pill?.(v);
-            const notes = [v.reason, v.retry_at && !pill ? `asks again ${fmtWhen(v.retry_at)}` : null, v.source].filter(Boolean);
-            return (
-              <tr key={v.video_id}>
-                <td className={`${td} w-full`}>
-                  <a href={v.url} target="_blank" rel="noreferrer" className="text-[var(--brand)] hover:underline">
-                    {v.title || v.video_id}<Icon name="ExternalLink" size={12} className="ml-1 inline align-[-1px]" />
-                  </a>
-                  {p && <StatusPill kind={p.kind} className="ml-2">{p.label}</StatusPill>}
-                  {v.first && <StatusPill kind="active" className="ml-2">Moved to front</StatusPill>}
-                  <span className="block text-xs text-stone-500">{notes.join(" · ")}</span>
-                </td>
-                <td className={`${td} whitespace-nowrap text-stone-600`}>{v.meeting_date ? fmtDay(v.meeting_date) : "No date"}</td>
-                <td className={td}><VideoActions source={v.source_id} video={v.video_id} title={v.title ?? v.video_id} actions={actions(v)} /></td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
+/** One video as a list row; `tag` is the group it is listed under. */
+function video(v: QueueVideo, tag: "next" | "later" | "stuck", actions: ("first" | "retry" | "skip")[], pill?: { kind: StatusKind; label: string }): FilterItem {
+  const notes = [v.reason, v.retry_at && tag !== "stuck" ? `asks again ${fmtWhen(v.retry_at)}` : null, v.source].filter(Boolean);
+  return {
+    key: `${tag}:${v.source_id}:${v.video_id}`, tags: [tag], text: `${v.title ?? ""} ${v.video_id} ${v.source} ${v.meeting_date ?? ""} ${v.reason ?? ""}`,
+    node: (
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-2.5 text-sm md:grid md:grid-cols-[minmax(0,1fr)_8rem_auto]">
+        <div className="min-w-0 basis-full">
+          <a href={v.url} target="_blank" rel="noreferrer" className="text-[var(--brand)] hover:underline">
+            {v.title || v.video_id}<Icon name="ExternalLink" size={12} className="ml-1 inline align-[-1px]" />
+          </a>
+          {pill && <StatusPill kind={pill.kind} className="ml-2">{pill.label}</StatusPill>}
+          {v.first && <StatusPill kind="active" className="ml-2">Moved to front</StatusPill>}
+          <span className="block text-xs text-stone-500">{notes.join(" · ")}</span>
+        </div>
+        <span className="text-stone-600">{v.meeting_date ? fmtDay(v.meeting_date) : "No date"}</span>
+        <VideoActions source={v.source_id} video={v.video_id} title={v.title ?? v.video_id} actions={actions} />
+      </div>
+    ),
+  };
 }

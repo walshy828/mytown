@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Icon } from "@/components/visual";
-import { getQueue } from "@/lib/topics-admin";
+import { FilterList } from "@/components/filter-list";
 import { RADAR_KIND, type RadarCard, getRadar, getRadarOverrides } from "@/lib/radar";
-import { TopicsSubnav } from "../subnav";
+import { AdminHeader } from "../../admin-header";
 import { RadarButton } from "./forms";
+
+const ROW = "lg:grid lg:grid-cols-[minmax(0,1fr)_4rem_4.5rem_4rem_10rem] lg:gap-x-4";
 
 export const metadata = { title: "Under the radar" };
 
@@ -21,24 +23,16 @@ export default function RadarAdminPage() {
 }
 
 async function RadarAdmin() {
-  const [radar, overrides, { total }] = await Promise.all([getRadar(), getRadarOverrides(), getQueue(1)]);
+  const [radar, overrides] = await Promise.all([getRadar(), getRadarOverrides()]);
   const live = new Map(overrides.map((o) => [o.ref, o]));
   const onHome = new Set((radar?.items ?? []).map((c) => c.ref));
   const cands = radar?.candidates ?? [];
   const known = new Set(cands.map((c) => c.ref));
   return (
     <div className="space-y-6">
-      <TopicsSubnav current="radar" badges={{ main: total }} />
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <p className="max-w-3xl text-sm text-stone-600">
-          Home shows up to three cards under the Five each week: high stakes, little attention, one of each kind, none from
-          the Five. <strong>Pin</strong> puts a card on Home whatever its score (pins go first, up to three).{" "}
-          <strong>Hide</strong> keeps it off until you clear it. Either one picks this week&apos;s cards again at once; the
-          nightly run keeps them otherwise.
-        </p>
-        <RadarButton op="rebuild" />
-      </div>
-
+      <AdminHeader title="Under the radar" actions={<RadarButton op="rebuild" />} intro={<>
+        Home shows up to three cards a week: high stakes, little attention, one of each kind, none from the Five. <strong>Pin</strong> puts a card on
+        Home whatever its score; <strong>Hide</strong> keeps it off until you clear it. Either one picks this week&apos;s cards again at once.</>} />
       <section>
         <h2 className="mb-2 font-semibold text-stone-900">On Home this week{radar ? <span className="font-normal text-stone-500"> (week of {radar.week})</span> : null}</h2>
         {!radar?.items.length ? <p className="text-sm text-stone-500">No cards this week. Nothing scored high enough, or the picks haven&apos;t been made yet.</p> : (
@@ -86,37 +80,33 @@ async function RadarAdmin() {
           Radar = stakes × (1 − attention ÷ 100). A card needs stakes of 40 or more unless pinned. Stakes and attention come from
           printed facts and meeting counts; the reasons say which.
         </p>
-        <div className="overflow-x-auto rounded-lg border border-stone-200 bg-white">
-          <table className="w-full text-sm">
-            <thead><tr className="border-b border-stone-200 text-left text-xs text-stone-500">
-              <th className="px-3 py-1.5 font-medium">Item</th><th className="px-2 py-1.5 text-right font-medium">Stakes</th>
-              <th className="px-2 py-1.5 text-right font-medium">Attention</th><th className="px-2 py-1.5 text-right font-medium">Radar</th>
-              <th className="px-3 py-1.5 font-medium">Editor</th>
-            </tr></thead>
-            <tbody>
-              {cands.map((c) => {
-                const o = live.get(c.ref);
-                return (
-                  <tr key={c.ref} className="border-b border-stone-100 align-top">
-                    <td className="px-3 py-2">
-                      <Kind c={c} />
-                      <Link href={c.href} className="font-medium text-stone-900 hover:underline">{c.title}</Link>
-                      {onHome.has(c.ref) && <span className="ml-1.5 rounded bg-stone-100 px-1.5 py-0.5 text-[11px] text-stone-700">On Home</span>}
-                      <p className="text-xs text-stone-500">{c.stakes_reasons.join("; ") || "no stakes reason"} · {c.attention_line}</p>
-                    </td>
-                    <td className="px-2 py-2 text-right tabular-nums">{c.stakes}</td>
-                    <td className="px-2 py-2 text-right tabular-nums">{c.attention}</td>
-                    <td className="px-2 py-2 text-right tabular-nums">{c.radar}</td>
-                    <td className="px-3 py-2">
-                      {o ? <span className="inline-flex items-center gap-2 text-xs">{o.action === "pin" ? "Pinned" : "Hidden"}<RadarButton op="clear" refId={c.ref} /></span>
-                        : <span className="inline-flex gap-1.5"><RadarButton op="pin" refId={c.ref} /><RadarButton op="hide" refId={c.ref} /></span>}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <FilterList noun="scored" placeholder="Search scored items" empty="Nothing scored matches."
+          filters={[...Object.entries(RADAR_KIND).map(([k, v]) => ({ id: k, label: v.label, tag: k })), { id: "home", label: "On Home", tag: "home" }, { id: "set", label: "Pinned or hidden", tag: "set" }]}
+          head={<div className={`px-4 py-2 ${ROW}`}><span>Item</span><span className="text-right">Stakes</span><span className="text-right">Attention</span><span className="text-right">Radar</span><span>Editor</span></div>}
+          items={cands.map((c) => {
+            const o = live.get(c.ref);
+            return {
+              key: c.ref, text: `${c.title} ${c.stakes_reasons.join(" ")} ${c.attention_line}`, tags: [c.kind, ...(onHome.has(c.ref) ? ["home"] : []), ...(o ? ["set"] : [])],
+              node: (
+                <div className={`space-y-2 px-4 py-2.5 text-sm lg:space-y-0 ${ROW}`}>
+                  <div className="min-w-0">
+                    <Kind c={c} />
+                    <Link href={c.href} className="font-medium text-stone-900 hover:underline">{c.title}</Link>
+                    {onHome.has(c.ref) && <span className="ml-1.5 rounded bg-stone-100 px-1.5 py-0.5 text-xs text-stone-700">On Home</span>}
+                    <p className="text-xs text-stone-500">{c.stakes_reasons.join("; ") || "no stakes reason"} · {c.attention_line}</p>
+                  </div>
+                  <span className="hidden text-right tabular-nums lg:block">{c.stakes}</span>
+                  <span className="hidden text-right tabular-nums lg:block">{c.attention}</span>
+                  <span className="hidden text-right tabular-nums lg:block">{c.radar}</span>
+                  <p className="text-xs tabular-nums text-stone-600 lg:hidden">Stakes {c.stakes}, attention {c.attention}, radar {c.radar}</p>
+                  <div>
+                    {o ? <span className="inline-flex items-center gap-2 text-xs">{o.action === "pin" ? "Pinned" : "Hidden"}<RadarButton op="clear" refId={c.ref} /></span>
+                      : <span className="inline-flex gap-1.5"><RadarButton op="pin" refId={c.ref} /><RadarButton op="hide" refId={c.ref} /></span>}
+                  </div>
+                </div>
+              ),
+            };
+          })} />
       </section>
     </div>
   );

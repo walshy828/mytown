@@ -192,3 +192,14 @@ def test_speaker_label_only_when_speaker_changes():
     assert out[1] == "[0:01:00] Point number 1."
     assert out[6] == "[0:06:00] Bo Park: Point number 6."
     assert sum("Ann Lee:" in x for x in out) == 1
+
+
+def test_compact_text_keeps_every_word_and_marks_columns():
+    raw = ("      Nominal Capacity (MG)            1.30          0.275       0.460\n\n\n\n"
+           "   The  board   voted to   approve.\nSalaries                 1,234,567\nSalaries ........... 12\n"
+           "Signed                    Chair\n")
+    out = clean.compact_text(raw)
+    assert out.split("\n") == ["Nominal Capacity (MG) | 1.30 | 0.275 | 0.460", "", "The board voted to approve.",
+                               "Salaries | 1,234,567", "Salaries … 12", "Signed Chair"]
+    assert clean.norm(out) == clean.norm(raw)
+    assert clean.compact_text(out) == out

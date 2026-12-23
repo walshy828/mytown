@@ -1,10 +1,19 @@
 import Link from "next/link";
-import { Icon, IconHeading } from "@/components/visual";
+import { Icon } from "@/components/visual";
 import { Help } from "@/components/help";
-import { fmtTokens, sumBucket, TIERS, type AiBudget, type Bucket, type Spent, type Tier } from "@/lib/ai-budget";
+import { More } from "@/components/more";
+import { Suspense } from "react";
+import { fmtTokens, getAiBudget, sumBucket, TIERS, type AiBudget, type Bucket, type Tier } from "@/lib/ai-budget";
 import { fmtAgo } from "@/lib/sources";
-import { CopyPrompt } from "./copy-prompt";
-import { RecountButton } from "./recount";
+import { AdminHeader } from "../../admin-header";
+import { CopyPrompt } from "../copy-prompt";
+import { RecountButton } from "../recount";
+
+export const metadata = { title: "AI work and tokens" };
+
+export default function AiBudgetPage() {
+  return <Suspense fallback={<p className="text-sm text-stone-500">Loading…</p>}><AiBudgetSection /></Suspense>;
+}
 
 const TIER_LABEL: Record<Tier, { label: string; note: string }> = {
   high: { label: "High impact", note: "Feeds the Five or a top-15 topic, an upcoming meeting, or a recent high-value document. Do these first." },
@@ -30,11 +39,12 @@ function Cell({ b, max, muted }: { b?: Bucket | null; max: number; muted?: boole
   );
 }
 
-export function AiBudgetSection({ budget, spent }: { budget: AiBudget | null; spent: Spent[] }) {
+async function AiBudgetSection() {
+  const { budget, spent } = await getAiBudget();
   if (!budget) {
     return (
       <section className="rounded-lg border border-stone-200 bg-white p-4 text-sm">
-        <IconHeading icon="Calculator">AI work: tokens and impact</IconHeading>
+        <AdminHeader title="AI work and tokens" />
         <p className="mt-2 text-stone-600">Not counted yet. It is counted by the nightly enrichment run (step &ldquo;AI work budget&rdquo;).</p>
         <RecountButton />
       </section>
@@ -55,24 +65,17 @@ export function AiBudgetSection({ budget, spent }: { budget: AiBudget | null; sp
 
   return (
     <section className="space-y-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <IconHeading icon="Calculator">AI work: tokens and impact</IconHeading>
-        <span className="text-xs text-stone-500">Counted {fmtAgo(budget.computed_at)} · <RecountButton inline /></span>
-      </div>
-      <p className="max-w-3xl text-sm text-stone-600">
-        What each AI step has waiting, what it would cost, and what it is worth. Impact comes from rules, not AI: whether the
-        item feeds a topic residents follow, a meeting coming up, or a recent decision. Work the high tier first; the low
-        tier is catch-up.{" "}
-        <Help label="How tokens are estimated">
+      <AdminHeader title={<>AI work and tokens <Help label="How tokens are estimated">
           From the text the model actually reads (after cleaning: headers, page numbers and runs of spaces removed), at{" "}
           {budget.chars_per_token} characters per token, plus a fixed cost per task (instructions, topic list, the check).
           Output is the average of recent outputs. Output tokens cost about five times input, so the bars weigh them that
           way. &ldquo;Spent&rdquo; is exact for the nightly API steps and estimated for Claude Code agents, whose usage
           never reaches the app.
-        </Help>
-      </p>
+        </Help></>}
+        intro="What each AI step has waiting, what it would cost and what it is worth. Do the high tier first; the low tier is catch-up."
+        actions={<span className="text-sm text-stone-600">Counted {fmtAgo(budget.computed_at)}. <RecountButton inline /></span>} />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Total title="High impact waiting" b={tot("high")} note="Do these next" />
         <Total title="Medium + low (catch-up)" b={sumBucket([tot("medium"), tot("low")])} note="Optional, as tokens allow" />
         <Total title="Running cost per week" b={weekly} note="New documents, meetings and topic changes, once caught up" />
@@ -114,14 +117,9 @@ export function AiBudgetSection({ budget, spent }: { budget: AiBudget | null; sp
         <div className="rounded-lg border border-stone-200 bg-white p-4">
           <h3 className="flex items-center gap-1.5 text-sm font-medium"><Icon name="FileText" size={15} />Document cards to write first</h3>
           <ol className="mt-2 space-y-2 text-sm">
-            {budget.top.cards.map((d) => (
-              <li key={d.id}>
-                <Link href={`/documents/${d.id}`} className="hover:underline">{d.title}</Link>
-                <span className="text-xs text-stone-500"> · {TIER_LABEL[d.tier].label.toLowerCase()} · {d.parts} part{d.parts > 1 ? "s" : ""} · ~{fmtTokens(d.in_tokens)} in</span>
-                <div className="text-xs text-stone-500">{d.why.join(", ")}</div>
-              </li>
-            ))}
+            {budget.top.cards.slice(0, 5).map((d) => <CardRow key={d.id} d={d} />)}
           </ol>
+          <More count={budget.top.cards.length - 5} noun=""><ol className="space-y-2 text-sm">{budget.top.cards.slice(5).map((d) => <CardRow key={d.id} d={d} />)}</ol></More>
           <CopyPrompt text="Refresh the town data: write document cards for the high-impact tier only (cards --export DIR --tier high), highest first, with Haiku town-reader agents. Report the token estimate before starting." />
         </div>
         <div className="rounded-lg border border-stone-200 bg-white p-4">
@@ -129,14 +127,9 @@ export function AiBudgetSection({ budget, spent }: { budget: AiBudget | null; sp
           <p className="mt-1 text-xs text-stone-500">A page is rewritten when its new evidence is material (top topics, a new meeting item,
             3+ new passages, editor additions). The rest wait, so one later rewrite covers more evidence.</p>
           <ol className="mt-2 space-y-2 text-sm">
-            {budget.top.dossiers.map((d) => (
-              <li key={d.topic_id}>
-                <Link href={`/topics/${d.topic_id}`} className="hover:underline">{d.topic_id}</Link>
-                <span className="text-xs text-stone-500"> · {d.due ? "due" : "waits"} · {TIER_LABEL[d.tier].label.toLowerCase()} · ~{fmtTokens(d.in_tokens)} in</span>
-                <div className="text-xs text-stone-500">{d.why.join(", ")}</div>
-              </li>
-            ))}
+            {budget.top.dossiers.slice(0, 5).map((d) => <PageRow key={d.topic_id} d={d} />)}
           </ol>
+          <More count={budget.top.dossiers.length - 5} noun=""><ol className="space-y-2 text-sm">{budget.top.dossiers.slice(5).map((d) => <PageRow key={d.topic_id} d={d} />)}</ol></More>
           <CopyPrompt text="Refresh the town data: rewrite the topic pages that are due (topics export --dossier DIR; the gate leaves out pages with only minor new evidence), Five topics first, with Sonnet town-writer agents. Report the token estimate before starting." />
         </div>
       </div>
@@ -152,5 +145,25 @@ function Total({ title, b, note }: { title: string; b: Bucket; note: string }) {
       <p className="text-xs text-stone-600">{b.items.toLocaleString()} items · {fmtTokens(b.in_tokens)} in · {fmtTokens(b.out_tokens)} out</p>
       <p className="mt-1 text-xs text-stone-500">{note}</p>
     </div>
+  );
+}
+
+function CardRow({ d }: { d: AiBudget["top"]["cards"][number] }) {
+  return (
+              <li>
+                <Link href={`/documents/${d.id}`} className="hover:underline">{d.title}</Link>
+                <span className="text-xs text-stone-500"> · {TIER_LABEL[d.tier].label.toLowerCase()} · {d.parts} part{d.parts > 1 ? "s" : ""} · ~{fmtTokens(d.in_tokens)} in</span>
+                <div className="text-xs text-stone-500">{d.why.join(", ")}</div>
+              </li>
+  );
+}
+
+function PageRow({ d }: { d: AiBudget["top"]["dossiers"][number] }) {
+  return (
+              <li>
+                <Link href={`/topics/${d.topic_id}`} className="hover:underline">{d.topic_id}</Link>
+                <span className="text-xs text-stone-500"> · {d.due ? "due" : "waits"} · {TIER_LABEL[d.tier].label.toLowerCase()} · ~{fmtTokens(d.in_tokens)} in</span>
+                <div className="text-xs text-stone-500">{d.why.join(", ")}</div>
+              </li>
   );
 }

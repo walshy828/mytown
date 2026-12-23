@@ -3,12 +3,10 @@ import { Suspense } from "react";
 import { Loading } from "@/components/ui";
 import { Icon, StatusPill } from "@/components/visual";
 import { getPipeline, type Stage } from "@/lib/pipeline";
-import { getAiBudget } from "@/lib/ai-budget";
-import { AiBudgetSection } from "./ai-budget";
+import { FilterList } from "@/components/filter-list";
+import { AdminHeader } from "../admin-header";
 import { fmtAgo } from "@/lib/sources";
-import { CopyPrompt } from "./copy-prompt";
-import { getBehind, getTonight } from "@/lib/freshness";
-import { BehindSection } from "./behind";
+import { CopyText } from "@/components/copy-text";
 
 export const metadata = { title: "Pipeline" };
 
@@ -28,17 +26,13 @@ const WHO: Record<Stage["who"], { label: string; icon: "Server" | "Clock" | "Pla
 };
 
 async function Pipeline() {
-  const [p, ai, behind, tonight] = await Promise.all([getPipeline(), getAiBudget(), getBehind(), getTonight()]);
+  const p = await getPipeline();
   const run = (r: typeof p.lastCollect) => r ? `${fmtAgo(r.started_at)} · ${r.status}${r.err ? `, ${r.err} error${r.err > 1 ? "s" : ""}` : ""}` : "never";
   return (
     <div className="space-y-6">
-      <p className="max-w-3xl text-sm text-stone-600">
-        Every stage a document or meeting goes through, what is waiting at each, and who moves it on: the nightly run, a button
-        in the app, or Claude Code. Work down the numbers: each stage says which ones it builds on. The nightly run does its
-        own stages in this order; for the Claude Code stages, start at the lowest number that has something waiting.
-      </p>
+      <AdminHeader title="Pipeline" intro="Every stage a document or meeting goes through, what is waiting at each, and who moves it on. Work down the numbers: each stage says which ones it builds on." />
 
-      <section className="grid gap-4 md:grid-cols-4">
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Box title="Documents added" href="/admin/documents">
           <p className="text-sm"><strong>{p.ingested.h24.toLocaleString()}</strong> in 24 hours · <strong>{p.ingested.d7.toLocaleString()}</strong> in 7 days</p>
           <p className="mt-1 text-xs text-stone-500">Last: {fmtAgo(p.ingested.last)}</p>
@@ -61,56 +55,60 @@ async function Pipeline() {
       </section>
 
       {p.missingSteps.length > 0 && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
+        <div className="rounded-lg border border-stone-200 bg-white p-4 text-sm">
+          <StatusPill kind="attention">Steps missing</StatusPill>{" "}
           <strong className="font-medium">Your saved nightly list leaves out: {p.missingSteps.join(", ")}.</strong>{" "}
           A saved list replaces the built-in one, so these never run on their own.{" "}
           <Link href="/admin/schedule" className="text-[var(--brand)] hover:underline">Tick them on the Schedule page →</Link>
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-lg border border-stone-200 bg-white">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-stone-50 text-xs uppercase tracking-wide text-stone-500">
-            <tr><th className="p-3">Stage</th><th className="p-3">Done</th><th className="p-3">Last ran</th><th className="p-3">Waiting</th><th className="p-3">Who moves it</th></tr>
-          </thead>
-          <tbody className="divide-y divide-stone-100">
-            {p.stages.map((s, i) => <Row key={s.id} s={s} n={i + 1}
-              after={s.needs.map((id) => p.stages.findIndex((x) => x.id === id) + 1)} />)}
-          </tbody>
-        </table>
-      </div>
+      <FilterList url noun="stages" pageSize={50} placeholder="Search stages" empty="No stage matches."
+        filters={[{ id: "waiting", label: "Something waiting", tag: "waiting" }, { id: "problem", label: "Needs a look", tag: "problem" },
+          ...(Object.keys(WHO) as Stage["who"][]).map((w) => ({ id: w, label: WHO[w].label, tag: w, icon: <Icon name={WHO[w].icon} size={13} /> }))]}
+        head={<div className={`px-4 py-2 ${ROW}`}><span>Stage</span><span>Waiting</span><span>Done</span><span>Who moves it</span></div>}
+        items={p.stages.map((s, i) => ({
+          key: s.id, text: `${s.label} ${s.note} ${s.how} ${s.done}`, tags: [s.who, ...(s.waiting ? ["waiting"] : []), ...(s.problem ? ["problem"] : [])],
+          node: <Row s={s} n={i + 1} after={s.needs.map((id) => p.stages.findIndex((x) => x.id === id) + 1)} />,
+        }))} />
       <p className="max-w-3xl text-xs text-stone-500">
         &ldquo;Claude Code&rdquo; rows need a session on this project (the <code>town-refresh</code> skill and Haiku agents).
         Use the copy button, paste it into Claude Code, and it reports counts before importing.
       </p>
 
-      <BehindSection rows={behind} tonight={tonight} />
-
-      <AiBudgetSection budget={ai.budget} spent={ai.spent} />
     </div>
   );
 }
 
+const ROW = "lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)_minmax(0,4fr)_minmax(0,6fr)] lg:gap-x-6";
+
 function Row({ s, n, after }: { s: Stage; n: number; after: number[] }) {
   const w = WHO[s.who];
   return (
-    <tr className="align-top">
-      <td className="p-3 font-medium">{n}. {s.href ? <Link href={s.href} className="hover:underline">{s.label}</Link> : s.label}
-        <div className="mt-1 max-w-52 text-xs font-normal text-stone-500">{after.length > 0 && `After ${after.join(", ")}. `}{s.note}</div></td>
-      <td className="p-3 text-stone-700">{s.done}
-        {s.problem && <div className="mt-1"><StatusPill kind="attention">{s.problem}</StatusPill></div>}</td>
-      <td className="p-3 whitespace-nowrap text-stone-600">{s.last ? fmtAgo(s.last) : "—"}</td>
-      <td className="p-3">
-        {s.waiting === null ? <span className="text-stone-400">—</span>
-          : s.waiting === 0 ? <StatusPill kind="done">0</StatusPill>
-          : <><StatusPill kind="active">{s.waiting.toLocaleString()}</StatusPill>{s.waitingNote && <div className="mt-1 text-xs text-stone-500">{s.waitingNote}</div>}</>}
-      </td>
-      <td className="p-3">
-        <span className="inline-flex items-center gap-1.5"><Icon name={w.icon} size={14} />{w.label}</span>
-        <div className="mt-1 text-xs text-stone-500">{s.how}</div>
-        {s.prompt && !!s.waiting && <CopyPrompt text={s.prompt} />}
-      </td>
-    </tr>
+    <div className={`space-y-2 px-4 py-3 text-sm lg:space-y-0 ${ROW}`}>
+      <div className="flex gap-2.5">
+        <span className="w-6 shrink-0 text-right tabular-nums text-stone-500">{n}</span>
+        <div className="min-w-0">
+          <p className="font-medium">{s.href ? <Link href={s.href} className="text-[var(--brand)] hover:underline">{s.label}</Link> : s.label}</p>
+          <p className="text-xs text-stone-500">{after.length > 0 && `After ${after.join(", ")}. `}{s.note}</p>
+        </div>
+      </div>
+      <div className="pl-8.5 lg:pl-0">
+        {s.waiting === null ? <span className="text-xs text-stone-500">Not a queue</span>
+          : s.waiting === 0 ? <StatusPill kind="done">Clear</StatusPill>
+          : <><StatusPill kind="active">{s.waiting.toLocaleString()} waiting</StatusPill>{s.waitingNote && <p className="mt-1 text-xs text-stone-500">{s.waitingNote}</p>}</>}
+      </div>
+      <div className="pl-8.5 text-stone-700 lg:pl-0">
+        <p>{s.done}</p>
+        {s.last && <p className="text-xs text-stone-500">Last ran {fmtAgo(s.last)}</p>}
+        {s.problem && <p className="mt-1"><StatusPill kind="attention">{s.problem}</StatusPill></p>}
+      </div>
+      <div className="pl-8.5 lg:pl-0">
+        <p className="flex items-center gap-1.5"><Icon name={w.icon} size={14} />{w.label}</p>
+        <p className="text-xs text-stone-500">{s.how}</p>
+        {s.prompt && !!s.waiting && <div className="mt-1.5"><CopyText text={s.prompt} label="Copy prompt" /></div>}
+      </div>
+    </div>
   );
 }
 

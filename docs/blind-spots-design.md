@@ -144,7 +144,7 @@ A band under the Five with 1-3 cards that change each week (Monday, like `school
 Choosing the cards:
 - At most one per kind, so a capital deferral can sit next to a development
 - Nothing that's in the Five. Nothing shown in the last 4 weeks unless something new happened.
-- Editors can pin or hide a card (`radar_overrides`; Admin → Topics → Under the radar). Swapping is a hide plus a pin.
+- Editors can pin or hide a card (`radar_overrides`; Admin → Under the radar). Swapping is a hide plus a pin.
 - The selection is stored per week (`radar_picks`) so it's stable and can be audited.
 
 The band follows visual-language.md: icon + word, no new status colors. "Under the radar" is identity, not status, so

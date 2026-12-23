@@ -10,10 +10,10 @@ const h3 = "text-sm font-semibold";
 /** The URL of the page with the review modal open on one item. */
 export const reviewHref = (id: number | null, sort: QueueSort, q?: string | null) => {
   const u = new URLSearchParams();
-  if (id !== null) u.set("review", String(id));
+  if (id !== null) u.set("item", String(id));
   if (sort !== "default") u.set("sort", sort);
-  if (q) u.set("q", q);
-  return `/admin/topics${u.size ? `?${u}` : ""}`;
+  if (q) u.set("words", q);
+  return `/admin/topics/review${u.size ? `?${u}` : ""}`;
 };
 
 /**
@@ -68,12 +68,6 @@ export async function ReviewModal({ id, sort, query, done }: { id: number; sort:
       title={<>{p.title ?? p.topic_id} <FreshBadge last={r.last} /></>}
       subtitle={<><code>{p.topic_id}</code> · queued {p.created_at} by {p.proposed_by}</>} footer={footer}>
       <div className="space-y-5">
-        <ol className="flex flex-wrap gap-2 text-xs" aria-label="Steps">
-          <Step n={1} label="Research" note="below" on />
-          <Step n={2} label="Compare with existing topics" note="right" on />
-          <Step n={3} label="Decide" note="bottom bar" on />
-        </ol>
-
         {model && (
           <p className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950">
             <strong>AI recommends: </strong>
@@ -93,7 +87,7 @@ export async function ReviewModal({ id, sort, query, done }: { id: number; sort:
 
         <div className="grid gap-5 lg:grid-cols-[3fr_2fr]">
           <section className="space-y-2">
-            <h3 className={h3}>1 · Where it came up <span className="font-normal text-stone-500">(newest first)</span></h3>
+            <h3 className={h3}>Where it came up <span className="font-normal text-stone-500">(newest first)</span></h3>
             {byDoc.length ? byDoc.map((d) => (
               <article key={d.key} className={`${card} space-y-1.5 p-3`}>
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -117,7 +111,7 @@ export async function ReviewModal({ id, sort, query, done }: { id: number; sort:
           </section>
 
           <section className="space-y-2">
-            <h3 className={h3}>2 · Topics it might belong to</h3>
+            <h3 className={h3}>Topics it might belong to</h3>
             <p className="text-xs text-stone-500">Suggested topics, and topics with evidence on the same pages. A merge target should cover the same matter, not just the same report.</p>
             {r.related.length ? r.related.map((t) => (
               <article key={t.topic_id} className={`${card} space-y-1 border-l-4 border-l-sky-300 p-3`}>
@@ -139,10 +133,10 @@ export async function ReviewModal({ id, sort, query, done }: { id: number; sort:
 
         <section className="space-y-2">
           <h3 className={h3}>Search everything for it</h3>
-          <form key={p.id} className="flex flex-wrap items-center gap-2" action="/admin/topics">
-            <input type="hidden" name="review" value={p.id} />
+          <form key={p.id} className="flex flex-wrap items-center gap-2" action="/admin/topics/review">
+            <input type="hidden" name="item" value={p.id} />
             {sort !== "default" && <input type="hidden" name="sort" value={sort} />}
-            <input name="q" defaultValue={r.terms} className="w-full max-w-md rounded-md border border-stone-300 bg-white px-2 py-1.5 text-sm" aria-label="Search words" />
+            <input name="words" defaultValue={r.terms} className="w-full max-w-md rounded-md border border-stone-300 bg-white px-2 py-1.5 text-sm" aria-label="Search words" />
             <button className="rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium">Search</button>
             <span className="text-xs text-stone-500">Meeting summaries and every stored document page. &quot;Quotes&quot; for a phrase, or try another name for it.</span>
           </form>
@@ -219,15 +213,6 @@ function ProjectFacts({ project: pr, titleOf }: { project: ProjectProposal; titl
         ))}
       </ul>
     </section>
-  );
-}
-
-function Step({ n, label, note, on }: { n: number; label: string; note: string; on?: boolean }) {
-  return (
-    <li className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 ${on ? "border-stone-300 bg-white" : "border-stone-200 text-stone-400"}`}>
-      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-stone-800 text-[11px] font-semibold text-white">{n}</span>
-      <span className="font-medium">{label}</span><span className="text-stone-400">{note}</span>
-    </li>
   );
 }
 

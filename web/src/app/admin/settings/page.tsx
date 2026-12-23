@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Badge, Loading, Section } from "@/components/ui";
 import { FLAGS, getFlags, type FlagKey } from "@/lib/settings";
+import { AdminHeader } from "../admin-header";
 import { saveFlag } from "./actions";
 
 export const metadata = { title: "Settings" };
@@ -19,7 +20,7 @@ async function Settings() {
   for (const k of Object.keys(FLAGS) as FlagKey[]) groups.set(FLAGS[k].group, [...(groups.get(FLAGS[k].group) ?? []), k]);
   return (
     <div className="space-y-8">
-      <p className="max-w-2xl text-sm text-stone-600">Switches for what the public pages show. They change the display only; no data is deleted.</p>
+      <AdminHeader title="Settings" intro="Switches for what the public pages show. They change the display only; no data is deleted." />
       {[...groups].map(([group, keys]) => (
         <Section key={group} title={group}>
           <ul className="divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white">

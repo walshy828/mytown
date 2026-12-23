@@ -99,7 +99,7 @@ worker/.venv/bin/towndigest digest --town southborough-ma --no-push
 | Overview `/` | This week's digest, key numbers, decisions ahead, next 7 days, recent votes, ways to help. **Deep dive** adds risks and opportunities, money items, every recent meeting and local news. |
 | Decisions `/decisions` | Upcoming decisions (who decides, by when), a week-by-week calendar of meetings and deadlines, recent votes |
 | Budget & taxes `/budget` | Plain-English explainer, trend charts and spending breakdown from the town's budget documents and Databank exports, money discussed at meetings, budget topics |
-| Admin `/admin` | Run now / Backfill, **Budget data** (Databank uploads with freshness per report, town budget documents read), recent runs |
+| Admin `/admin` | Inbox of what waits for an editor, review queues, sources, **Budget data** (Databank uploads with freshness per report, town budget documents read), pipeline, runs and schedule ([design](docs/admin-design.md)) |
 | Topics `/topics` | Ongoing issues with key numbers, timeline, risks and open questions (from the weekly digest, or built from meeting summaries until one exists) |
 | Meetings `/meetings` | Archive filterable by board; each meeting page has documents, video, AI summary and the timestamped transcript |
 | Get involved `/involved` | Open board seats, how to speak up, board directory with last/next meeting |

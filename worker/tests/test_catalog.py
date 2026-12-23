@@ -120,7 +120,7 @@ def test_unlisted_image_rule(title, ext, folder, source, expect_image):
      "Boards & Committees / Zoning Board of Appeals / 120 Turnpike 2023 Comprehensive Permit Application",
      "project-decision-old", "decision", True, False),
     ("Flagg School CPC Application 2024", "Boards & Committees / Community Preservation Committee",
-     "project-application-old", "other", False, False),
+     "funding-application-old", "other", False, False),
 ])
 def test_rules_that_look_past_the_word_plan(title, folder, rule, doc_type, keep, high):
     t = triage_title(title, "pdf", folder)
@@ -362,3 +362,22 @@ def test_undated_file_goes_by_its_last_change():
 ])
 def test_a_news_flash_link_outranks_the_routine_rules(title, keep):
     assert catalog.rule_triage(title, "pdf", None, None, "documentcenter", linked=True, today=TODAY)[1]["keep"] is keep
+
+
+CPC = "Boards & Committees / Community Preservation Committee"
+
+
+@pytest.mark.parametrize("title,folder,rule,keep,search_only", [
+    ("REVISED CPA Water Tower Application (3) (1)", f"{CPC} / CPC Applications STM Fall 2026", "funding-application", True, True),
+    ("Town Common CPA-Application-ATM-2025", f"{CPC} / CPA Applications for Town Meeting 2025", "funding-application", True, True),
+    ("Fayville - CPC - Application (1)", f"{CPC} / CPA Applications for Town Meeting 2026", "funding-application", True, True),
+    ("Flagg School CPC Application 2024", CPC, "funding-application-old", False, False),
+    ("CPA Application ATM 2026 FILLABLE", CPC, "blank-form", False, False),
+    ("CPC Application Handbook", CPC, "application", False, False),
+    ("CPA Exemption Application", "Departments / Assessors", "application", False, False),     # a tax form
+    ("Neary CPA Application 2026", CPC, "project-application", True, False),                    # a large project: AI reads it
+    ("120 Turnpike Road Comprehensive Permit Application Submission", None, "project-application", True, False),
+])
+def test_funding_applications_are_search_only(title, folder, rule, keep, search_only):
+    t = triage_title(title, "pdf", folder, today=date(2026, 12, 23))
+    assert (t.rule, t.keep, t.search_only) == (rule, keep, search_only)

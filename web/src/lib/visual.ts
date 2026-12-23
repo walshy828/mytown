@@ -28,6 +28,8 @@ export const ICON_NAMES = [
   "Download", "Pause", "Play", "Server",
   // meeting video player
   "ArrowUp", "Maximize2", "Minimize2",
+  // admin navigation and quick find
+  "Menu", "Search", "Settings", "Inbox", "ArrowLeft",
 ] as const;
 export type IconName = (typeof ICON_NAMES)[number];
 
