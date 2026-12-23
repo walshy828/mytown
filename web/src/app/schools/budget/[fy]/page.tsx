@@ -7,6 +7,7 @@ import { Rich } from "@/components/rich";
 import { Loading, PageHeader, Section } from "@/components/ui";
 import { BodyIcon, Icon, StatusPill } from "@/components/visual";
 import { getSchoolsPlan, proposalHref } from "@/lib/schools";
+import { SchoolTabs } from "@/components/school-tabs";
 import { Bar, Column, Figure, Frame, millions, money, shortDate, Src } from "../../parts";
 
 /**
@@ -51,15 +52,17 @@ async function Proposal({ params }: { params: Promise<{ fy: string }> }) {
   const voted = p.committee_vote;
 
   return (
-    <div className="space-y-10">
+    <div className="[&_.grid>*]:min-w-0">
+      <SchoolTabs schools={plan.schools} at="" />
+      <div className="mt-4 space-y-10">
       <PageHeader title={`${fy(ny.fiscal_year)} school budget proposal`}
         intro={<>{p.title} for Southborough&apos;s PreK-8 schools, for the year July {ny.fiscal_year - 1} to June {ny.fiscal_year}. Proposed by {p.presented_by},{" "}
           {shortDate(p.presented)}. <Src c={p.presented_cite} /></>}>
         <p className="flex flex-wrap items-center gap-2 text-sm">
           {voted
-            ? <StatusPill kind="active">School Committee supported it {voted.result}, {shortDate(voted.date)}; Town Meeting still to vote</StatusPill>
+            ? <StatusPill kind="active">School Committee supported it {voted.result}, {shortDate(voted.date)}</StatusPill>
             : <StatusPill kind="active">Proposed; School Committee still to vote</StatusPill>}
-          <Link href="/schools#money" className="inline-flex items-center gap-1 text-[var(--brand)] hover:underline"><Icon name="School" size={14} />Schools page</Link>
+          {voted && <span className="text-stone-600">Town Meeting still to vote</span>}
           {p.topic && <Link href={`/topics/${p.topic}`} className="inline-flex items-center gap-1 text-[var(--brand)] hover:underline"><Icon name="Files" size={14} />Follow the topic</Link>}
         </p>
       </PageHeader>
@@ -202,6 +205,7 @@ async function Proposal({ params }: { params: Promise<{ fy: string }> }) {
         </div>
         <p className="mt-4 text-xs text-stone-500">Plans as of {shortDate(plan.as_of)}: {plan.source_note}. <Src c={plan.calendar.cite}>Budget calendar</Src></p>
       </Section>
+      </div>
     </div>
   );
 }

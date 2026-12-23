@@ -84,10 +84,10 @@ const KIND = {
 } as const;
 
 /** One line: glyph, "Last" or "Next" with its date in a fixed column, then what it is. Lines up down the list. */
-function Line({ kind, s, overdue }: { kind: keyof typeof KIND; s: CardStep; overdue?: boolean }) {
+export function Line({ kind, s, overdue }: { kind: keyof typeof KIND; s: CardStep; overdue?: boolean }) {
   const k = KIND[kind], d = when(s);
   return (
-    <p className="grid grid-cols-[1.125rem_minmax(0,1fr)] items-start gap-x-2 text-sm leading-snug sm:grid-cols-[1.125rem_5.5rem_minmax(0,1fr)]">
+    <p className="grid grid-cols-[1.125rem_minmax(0,1fr)] items-start gap-x-2 text-sm leading-snug sm:grid-cols-[1.125rem_minmax(6.25rem,max-content)_minmax(0,1fr)]">
       <span aria-hidden className={`mt-px grid h-[1.125rem] w-[1.125rem] place-items-center rounded-full text-white ${k.bg}`}><Icon name={k.icon} size={11} strokeWidth={2.75} /></span>
       <span className="hidden whitespace-nowrap sm:block"><When word={k.word} d={d} next={kind === "next"} /></span>
       <span className={`text-stone-700 sm:line-clamp-1 ${kind === "next" ? "line-clamp-2" : "line-clamp-1"}`} title={s.text}>

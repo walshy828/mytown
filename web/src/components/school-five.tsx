@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { FoldLine } from "@/components/fold";
 import { Help } from "@/components/help";
+import { PickOne } from "@/components/pick-one";
 import { Icon } from "@/components/visual";
 import { quoteHref, type FiveItem, type SchoolFive, type SchoolPost, type YourFiveItem } from "@/lib/school-news";
 import { FIVE_SLOT, POST_KIND } from "@/lib/visual";
@@ -24,47 +26,6 @@ function when(it: FiveItem): string {
 
 const linkCls = "text-xs text-[var(--brand)] underline decoration-stone-300 hover:decoration-[var(--brand)]";
 
-function FiveRow({ it, research, from, badges }: { it: FiveItem; research: boolean; from: string; badges?: string[] }) {
-  const k = POST_KIND[it.kind] ?? POST_KIND.reminder;
-  const s = it.source;
-  const w = when(it);
-  return (
-    <li className="flex gap-3 py-3">
-      <Icon name={k.icon} size={18} className="mt-0.5 shrink-0 text-[var(--brand)]" label={k.label} />
-      <div className="min-w-0">
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-semibold uppercase tracking-wide text-stone-500">
-          <span>{FIVE_SLOT[it.slot]}{w ? ` · ${w}` : ""}</span>
-          {badges?.map((b) => (
-            <span key={b} className="inline-flex items-center gap-1 rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-medium normal-case tracking-normal text-stone-700">
-              <Icon name="School" size={11} />{b}
-            </span>
-          ))}
-        </p>
-        <p className="text-[15px] leading-snug text-stone-900">{it.text}</p>
-        <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
-          {"topic_id" in s ? (
-            <Link href={`/topics/${s.topic_id}`} className={linkCls}>Topic page: {s.title}</Link>
-          ) : (
-            <>
-              <Link href={quoteHref(s.document_id, s.quote, from)} className={linkCls}>Read it in the newsletter</Link>
-              {s.link && <a href={s.link} target="_blank" rel="noreferrer" className={linkCls}>Link in the post</a>}
-              <a href={s.url} target="_blank" rel="noreferrer" className="text-xs text-stone-500 underline decoration-stone-300 hover:text-stone-700">
-                Original post{s.school === "district" ? " (district letter)" : ""}
-              </a>
-            </>
-          )}
-        </p>
-        {research && (
-          <p className="mt-1 text-xs text-stone-500">
-            <span className="font-medium">Why it&apos;s here:</span> {it.why}.
-            {"quote" in s && <> The newsletter says: “{s.quote}”</>}
-          </p>
-        )}
-      </div>
-    </li>
-  );
-}
-
 export function FiveHelp() {
   return (
     <Help label="How the Five is picked">
@@ -74,37 +35,6 @@ export function FiveHelp() {
       reminders never do. The lines come from the school&apos;s public newsletter and the Superintendent&apos;s weekly
       letter; the decision comes from the topic pages, which follow the committees&apos; meetings.
     </Help>
-  );
-}
-
-export function SchoolFiveCard({ five, name, research, from, feed }: { five: SchoolFive | null; name: string; research: boolean; from: string;
-  /** the school id, for its RSS feed link */ feed?: string }) {
-  return (
-    <div className="rounded-2xl border border-stone-200 bg-white px-5 py-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-lg font-semibold text-stone-900">
-          <Icon name="Newspaper" size={18} className="text-[var(--brand)]" />The {name} Five<FiveHelp />
-        </h3>
-        <p className="flex items-center gap-3 text-xs text-stone-500">
-          {five && <span>Week of {monthDay(five.week_start)}</span>}
-          {feed && (
-            <a href={`/schools/feed/${feed}`} className="inline-flex items-center gap-1 text-[var(--brand)] hover:underline">
-              <Icon name="Rss" size={12} />RSS feed
-            </a>
-          )}
-        </p>
-      </div>
-      {five?.items.length ? (
-        <ol className="divide-y divide-stone-100">
-          {five.items.map((it, i) => <FiveRow key={i} it={it} research={research} from={from} />)}
-        </ol>
-      ) : (
-        <p className="py-3 text-sm text-stone-600">Nothing new from {name} in the last two weeks.</p>
-      )}
-      {five?.notes.map((n) => (
-        <p key={n} className="mt-1 flex items-center gap-1.5 text-xs text-stone-500"><Icon name="CircleDashed" size={13} />{n}</p>
-      ))}
-    </div>
   );
 }
 
@@ -150,67 +80,108 @@ export function SchoolPostsList({ posts, from }: { posts: SchoolPost[]; from: st
   );
 }
 
-/** /schools: each school's Five in short, linking to the school page. Simple shows the top two lines, Research all five. */
-export function FiveTeasers({ schools, fives, research }: { schools: { id: string; short: string; regional?: boolean }[];
-  fives: Map<string, SchoolFive>; research: boolean }) {
+/** A Five at a glance: slot, date and the line itself. Research links each line to the words it rests on. */
+function FiveLines({ items, research, from, names, full = false }: { items: (FiveItem & { schools?: string[] })[]; research: boolean; from: string; names?: Record<string, string>;
+  /** On the school's own page: whole lines, each with its link. */ full?: boolean }) {
+  const all = Object.keys(names ?? {}).length;
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      {schools.map((s) => {
-        const f = fives.get(s.id);
-        const lines = (f?.items ?? []).slice(0, research ? 5 : 2);
+    <ul className="divide-y divide-stone-100">
+      {items.map((it, i) => {
+        const k = POST_KIND[it.kind] ?? POST_KIND.reminder, w = when(it), s = it.source;
+        const who = names && all > 1 && it.schools ? (it.schools.length === all ? "All your schools" : it.schools.map((x) => names[x] ?? x).join(", ")) : null;
         return (
-          <div key={s.id} className="rounded-2xl border border-stone-200 bg-white p-4">
-            <h3 className="flex items-center gap-2 font-semibold text-stone-900">
-              <Icon name={s.regional ? "GraduationCap" : "School"} size={16} className="text-[var(--brand)]" />
-              <Link href={`/schools/${s.id}#this-week`} className="hover:underline">The {s.short} Five</Link>
-            </h3>
-            {lines.length ? (
-              <ul className="mt-2 space-y-1.5">
-                {lines.map((it, i) => {
-                  const k = POST_KIND[it.kind] ?? POST_KIND.reminder;
-                  return (
-                    <li key={i} className="flex gap-2 text-sm text-stone-800">
-                      <Icon name={k.icon} size={15} className="mt-0.5 shrink-0 text-stone-500" label={k.label} />
-                      <span><span className="text-xs font-medium text-stone-500">{FIVE_SLOT[it.slot]}:</span> {it.text}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : <p className="mt-2 text-sm text-stone-500">Nothing new in the last two weeks.</p>}
-            {f?.notes.map((n) => <p key={n} className="mt-1 flex items-center gap-1.5 text-xs text-stone-500"><Icon name="CircleDashed" size={13} />{n}</p>)}
-            <Link href={`/schools/${s.id}#this-week`} className="mt-2 inline-block text-xs text-[var(--brand)] hover:underline">
-              {research ? "Sources and every newsletter item" : `All five, with sources`} →
-            </Link>
-          </div>
+          <li key={i} className="flex gap-2.5 py-2">
+            <Icon name={k.icon} size={16} className="mt-0.5 shrink-0 text-[var(--brand)]" label={k.label} />
+            <div className="min-w-0 text-sm leading-snug">
+              <p className="text-xs text-stone-500"><span className="font-semibold text-stone-700">{FIVE_SLOT[it.slot]}</span>{w ? ` · ${w}` : ""}{who ? ` · ${who}` : ""}</p>
+              <p className={`text-stone-800 ${research || full ? "" : "line-clamp-2"}`}>{it.text}{" "}
+                {(research || full) && ("topic_id" in s ? <Link href={`/topics/${s.topic_id}`} className={linkCls}>Topic page</Link>
+                  : <Link href={quoteHref(s.document_id, s.quote, from)} className={linkCls}>Read it</Link>)}
+                {full && "link" in s && s.link && <> <a href={s.link} target="_blank" rel="noreferrer" className={linkCls}>Link in the post</a></>}</p>
+            </div>
+          </li>
         );
       })}
-    </div>
+    </ul>
   );
 }
 
-/** /schools for a family that picked its schools: their Fives merged into one list, each line marked with its schools. */
-export function YourFiveCard({ items, names, notes, research }: { items: YourFiveItem[]; names: Record<string, string>;
-  notes: string[]; research: boolean }) {
-  const all = Object.keys(names).length;
+/**
+ * /schools, first screen: this week at one school at a time (PickOne), so five schools take the room of one. A family
+ * that picked its schools opens on "Yours", their Fives merged.
+ */
+export function SchoolWeek({ schools, fives, mine, yours, names, research, picker, className = "" }: {
+  schools: { id: string; short: string; regional?: boolean }[]; fives: Map<string, SchoolFive>; mine: string[]; yours: YourFiveItem[];
+  names: Record<string, string>; research: boolean; picker: React.ReactNode; className?: string;
+}) {
+  const none = (name: string) => <p className="py-3 text-sm text-stone-600">Nothing new from {name} in the last two weeks.</p>;
+  const choices = schools.map((s) => {
+    const f = fives.get(s.id);
+    return {
+      id: s.id, tab: s.short,
+      panel: (
+        <div className="pt-1">
+          {f?.items.length ? <FiveLines items={f.items} research={research} from="/schools" /> : none(s.short)}
+          {f?.notes.map((n) => <p key={n} className="mb-1 flex items-center gap-1.5 text-xs text-stone-500"><Icon name="CircleDashed" size={13} className="shrink-0" />{n}</p>)}
+          <Link href={`/schools/${s.id}`} className="inline-block py-1 text-sm text-[var(--brand)] hover:underline">All about {s.short} →</Link>
+        </div>
+      ),
+    };
+  });
+  if (mine.length) choices.unshift({ id: "yours", tab: "Yours", panel: (
+    <div className="pt-1">{yours.length ? <FiveLines items={yours} research={research} from="/schools" names={names} /> : none("your schools")}</div>
+  ) });
   return (
-    <div className="rounded-2xl border border-stone-200 bg-white px-5 py-4">
-      <h3 className="flex items-center gap-2 text-lg font-semibold text-stone-900">
-        <Icon name="Newspaper" size={18} className="text-[var(--brand)]" />Your Five<FiveHelp />
-      </h3>
-      <p className="text-xs text-stone-500">This week at {Object.values(names).join(", ").replace(/, ([^,]*)$/, " and $1")}{all > 1 ? ", merged: a line that applies to several of your schools shows once" : ""}.</p>
-      {items.length ? (
-        <ol className="divide-y divide-stone-100">
-          {items.map((it, i) => (
-            <FiveRow key={i} it={it} research={research} from="/schools"
-              badges={all > 1 ? (it.schools.length === all ? ["All your schools"] : it.schools.map((s) => names[s] ?? s)) : undefined} />
-          ))}
-        </ol>
-      ) : (
-        <p className="py-3 text-sm text-stone-600">Nothing new from your schools in the last two weeks.</p>
-      )}
-      {notes.map((n) => (
-        <p key={n} className="mt-1 flex items-center gap-1.5 text-xs text-stone-500"><Icon name="CircleDashed" size={13} />{n}</p>
+    <section id="this-week" aria-labelledby="week-title" className={`flex scroll-mt-28 flex-col rounded-2xl border border-stone-200 bg-white shadow-sm ${className}`}>
+      <div className="flex items-center justify-between gap-2 border-b border-stone-100 px-4 py-2.5 md:px-5">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5">
+          <h2 id="week-title" className="flex items-center gap-2 font-display text-lg font-semibold leading-tight text-[var(--brand-ink)]"><Icon name="Newspaper" size={18} className="text-[var(--brand)]" />This week at school</h2>
+          <p className="text-xs text-stone-500">From the newsletters</p>
+        </div>
+        <FiveHelp />
+      </div>
+      <div className="flex-1 px-4 pt-2 md:px-5">
+        <PickOne key={mine.join()} label="School" look="names" start={mine.length ? "yours" : schools[0]?.id ?? ""} choices={choices} />
+      </div>
+      <div className="border-t border-stone-100 px-4 py-2 md:px-5">
+        <FoldLine line={<span className="text-sm font-medium text-[var(--brand)]">{mine.length ? "Change your schools" : "Pick your family's schools to see one merged list"}</span>}>{picker}</FoldLine>
+      </div>
+    </section>
+  );
+}
+
+/** A school's own page, first screen: its Five for the week, every line whole. The same card as on /schools, without the choice. */
+export function OneSchoolWeek({ id, short, five, className = "" }: { id: string; short: string; five: SchoolFive | null; className?: string }) {
+  return (
+    <section id="this-week" aria-labelledby="week-title" className={`flex scroll-mt-28 flex-col rounded-2xl border border-stone-200 bg-white shadow-sm ${className}`}>
+      <div className="flex items-center justify-between gap-2 border-b border-stone-100 px-4 py-2.5 md:px-5">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5">
+          <h2 id="week-title" className="flex items-center gap-2 font-display text-lg font-semibold leading-tight text-[var(--brand-ink)]"><Icon name="Newspaper" size={18} className="text-[var(--brand)]" />This week at {short}</h2>
+          <p className="text-xs text-stone-500">From the newsletters</p>
+        </div>
+        <FiveHelp />
+      </div>
+      <div className="flex-1 px-4 pt-1 md:px-5">
+        {five?.items.length ? <FiveLines items={five.items} research={false} full from={`/schools/${id}`} />
+          : <p className="py-3 text-sm text-stone-600">Nothing new from {short} in the last two weeks.</p>}
+        {five?.notes.map((n) => <p key={n} className="mb-1 flex items-center gap-1.5 text-xs text-stone-500"><Icon name="CircleDashed" size={13} className="shrink-0" />{n}</p>)}
+      </div>
+      <p className="flex items-center justify-between gap-3 border-t border-stone-100 px-4 py-2 text-xs text-stone-500 md:px-5">
+        <span>{five ? `Week of ${monthDay(five.week_start)}` : ""}</span>
+        <a href={`/schools/feed/${id}`} className="inline-flex items-center gap-1 text-[var(--brand)] hover:underline"><Icon name="Rss" size={12} />RSS feed</a>
+      </p>
+    </section>
+  );
+}
+
+/** Research: why each of this week's lines was picked, with the words it rests on. */
+export function FiveWhy({ five }: { five: SchoolFive }) {
+  return (
+    <ul className="space-y-2 text-sm text-stone-700">
+      {five.items.map((it, i) => (
+        <li key={i}><span className="font-medium text-stone-900">{FIVE_SLOT[it.slot]}:</span> {it.text} <span className="text-stone-500">{it.why}.
+          {"quote" in it.source && <> The newsletter says: “{it.source.quote}” <a href={it.source.url} target="_blank" rel="noreferrer" className={linkCls}>Original post</a></>}</span></li>
       ))}
-    </div>
+    </ul>
   );
 }

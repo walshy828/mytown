@@ -11,19 +11,21 @@ import { Icon } from "./visual";
 // suppressHydrationWarning: a browser that lands on a link inside a fold opens it before React loads, which is fine.
 const SUMMARY = "cursor-pointer list-none [&::-webkit-details-marker]:hidden";
 
-export function Fold({ id, title, gist, open = false, children }: {
-  id: string; title: string; /** What is inside, in a few words: counts, dates, the main figure. */ gist?: React.ReactNode; open?: boolean; children: React.ReactNode;
+export function Fold({ id, title, gist, open = false, sub = false, children }: {
+  id: string; title: string; /** What is inside, in a few words: counts, dates, the main figure. */ gist?: React.ReactNode; open?: boolean;
+  /** Detail inside a section that already has its heading: a smaller heading, less air. */ sub?: boolean; children: React.ReactNode;
 }) {
+  const Head = sub ? "h3" : "h2";
   return (
     <details id={id} open={open} suppressHydrationWarning className="group/fold scroll-mt-28 border-b border-stone-200">
-      <summary className={`${SUMMARY} flex items-start gap-2.5 py-4 hover:bg-stone-100/60`}>
-        <Icon name="ChevronRight" size={18} className="mt-1 text-[var(--brand)] transition-transform group-open/fold:rotate-90" />
+      <summary className={`${SUMMARY} flex items-start gap-2.5 ${sub ? "py-3" : "py-4"} hover:bg-stone-100/60`}>
+        <Icon name="ChevronRight" size={18} className={`${sub ? "mt-0.5" : "mt-1"} text-[var(--brand)] transition-transform group-open/fold:rotate-90`} />
         <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-6 gap-y-0.5">
-          <h2 className="text-lg font-semibold text-[var(--brand)]">{title}</h2>
+          <Head className={`${sub ? "text-base" : "text-lg"} font-semibold text-[var(--brand)]`}>{title}</Head>
           {gist && <span className="text-sm text-stone-600">{gist}</span>}
         </span>
       </summary>
-      <div className="pb-8 pt-1">{children}</div>
+      <div className={sub ? "pb-6 pt-1" : "pb-8 pt-1"}>{children}</div>
     </details>
   );
 }

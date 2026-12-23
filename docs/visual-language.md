@@ -319,7 +319,8 @@ Select Board goal tag here: two thirds of topics carry one, so it tells them apa
 `PickOne` (`components/pick-one.tsx`): a row of choices with one panel under it. Use it when a reader wants one of a few
 equal things (a day of the week, a subject), not for a list to scan (§10) or a filter (`FilterMenu`).
 
-- **Two looks:** `tiles` for days (equal columns), `pills` for subjects (icon + word; scrolls sideways on phones).
+- **Three looks:** `tiles` for days (equal columns), `pills` for subjects (icon + word; scrolls sideways on phones), `names` for a handful
+  of short names filling a narrow card (the schools).
 - **It opens on something useful** (today, the lesson of the day) and never moves on its own.
 - A choice with nothing in it stays in the row, greyed out, so an empty day reads as empty.
 - Day tiles: a filled gold dot is a meeting, a ring is a step due; the count is in the label for screen readers.
@@ -337,3 +338,26 @@ Design: [admin-design.md](admin-design.md).
 - **Rows, not wide tables:** a grid with column names from `lg` up, a short block on a phone. Nothing scrolls sideways.
 - **Filters are choices, not statuses:** plain chips. Status color stays on the rows (`StatusPill`).
 - **Counts in the sidebar** mean "waits for you". Don't use them for totals.
+
+## 13. Long pages as chapters (added 2026-12-23)
+
+For a page that covers a whole subject (`/schools`, each school). Pieces: `web/src/app/schools/parts.tsx` and `shared.tsx`.
+
+- **First screen:** title, `SectionNav`, one strip of 4-5 figures (`Stat`, one row on desktop, two to a row on a phone), then two cards:
+  what is being decided (7 of 12 columns) and this week (5 of 12). Each figure links to the chapter that explains it.
+- **Say who is speaking.** On the Schools pages the left column is the boards (What's being decided, then committee headlines) and the right
+  is the schools' own newsletters. Don't mix the two in one list.
+- **Side-by-side cards differ in form, not only in heading.** Decisions: solid brand header, full-width rows with step bars. Committee meetings:
+  the schools tint, white tiles two by two, a calendar leaf (`DateLeaf`) and one fact as a picture (`VoteDots` for a counted vote, else the
+  next decision date). Newsletters: white, a list with kind icons. Each header has one icon. A tint marks one card on a screen, not all.
+- **A card that depends on the season gives up its room.** When few decisions are live, the committee tiles say more; with none, the
+  card is not drawn and two more tiles fill the space. Don't fill a "being decided" card with topics that have no step coming.
+- **Then 5-8 chapters** (`Chapter`): a question as the heading, the answer in a sentence or two built from the page's data, one or two
+  pictures (`Panel`, `Versus`), then the detail in `Fold sub`. Reading only the headings and answers should tell the whole story.
+- **Simple:** folds closed, no source links (`NoSrc`). **Research:** sources shown, and the folds that hold the evidence for the answer
+  open. Side topics and lists that have a page of their own stay folded in both; their gist shows the figure.
+- **Section menu** (`SectionNav`): at most about eight items, one or two words each. When they don't fit the row, an "All 7" button stays
+  pinned at the end with the full list. Put it beside the page's content, not inside a block of it, or it stops sticking.
+- **Pages that are one family** share a row of tabs at the top (`SchoolTabs`, in `SchoolHead`), in the same place on each page, and the same
+  chapter order, so a reader who knows one knows the others.
+- Grid children need `min-w-0` (`[&>*]:min-w-0`), or a wide table or chart makes a phone page scroll sideways.

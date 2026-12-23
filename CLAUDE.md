@@ -396,6 +396,17 @@ devices with bearer tokens (`MCP_TOKENS`, scopes read/admin; compose service `mc
 
 ## Schools page (/schools, top bar)
 
+- Layout (docs/visual-language.md §13): `/schools`, `/schools/<id>` and `/schools/algonquin` open the same way (`app/schools/shared.tsx`: `SchoolHead` with
+  the school tabs, figure strip, `DecidingCard`, this week), then run as chapters: who goes here, money, results, building, what's ahead.
+  `topicsFor` / `datesFor` pick a school's topics and dates by name (its own first, then district-wide). A new section is a `Chapter` or a
+  `Fold sub` inside one; keep the anchors other pages link to (`#money`, `#compare`, `#doing`, `#people`, `#long-term`, `#circuit-breaker`).
+- The school committees (`lib/school-committees.ts`, `app/schools/committees.tsx`; rules, no AI): `CommitteeCard` on the first screen (headlines of the
+  School Committee, Regional, joint, subcommittee and building committee meetings) and the `#committees` chapter: meeting by meeting, "What they were
+  shown" (packet pages: the meeting preview's items when there is one, else title pages read by `paperOf`: memo "Re:" lines, budget decks,
+  improvement plans, capital plans, enrollment projections, budget priorities) and school topics at other boards. A school's page leaves out meetings and papers mostly
+  about another school. `decidingNow` (shared.tsx) shows at most 2 topics under What's being decided, only ones with a step within 120 days or a vote in the
+  last 45. The committee card shows four meetings as tiles (three on a phone), with the start of each summary when fewer than two topics qualify, and six when none
+  do (the decisions card goes away). A new kind of packet paper = a rule in `paperOf`.
 - Tables come live from the database: education share and school lines (`fiscal_metrics`), building-level spending
   (`budget_lines`), enrollment/staff (`school_stats` from the budget books and DESE), rosters, topics in area `schools`.
 - State comparisons: the `dese-profiles` source also pulls statewide district reports for every district
@@ -527,8 +538,8 @@ else" and members over time (annual-report names by year + roster) are live/rule
 - The Five: `school-posts --five` (and enrich step `school-five`, in `ENRICH_NIGHTLY_STEPS`) applies fixed slot rules
   (`pick_five`: do this, coming up, being decided from a school topic's `next_deadline`, went well, being worked on;
   items under 14 days old, no reminders, no committee notices, repeats shown once) into `school_fives` per Monday.
-  Shown on `/schools` (teasers), `/schools/<id>` and `/schools/algonquin` (`components/school-five.tsx`); Research adds
-  why each line is there and every item of the last 75 days. Lines link to `/documents/<id>?q=<quote>`, which marks the
+  Shown on `/schools` (`SchoolWeek`: pick a school, "Yours" first), `/schools/<id>` and `/schools/algonquin` (`OneSchoolWeek`), all in
+  `components/school-five.tsx`; Research adds a "From the newsletters" fold: why each line is there and every item of the last 75 days. Lines link to `/documents/<id>?q=<quote>`, which marks the
   quote (`HlQuote` in `web/src/lib/highlight.tsx`). Design: [docs/school-updates-design.md](docs/school-updates-design.md).
 - "My schools" on `/schools`: a family picks schools (cookie `myschools`, no account; `getMySchools` / `FOLLOWABLE_SCHOOLS`
   in `web/src/lib/view.ts`, picker `components/my-schools.tsx`) and gets "Your Five": their Fives merged by `mergeFives`

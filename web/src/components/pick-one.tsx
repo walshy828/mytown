@@ -20,6 +20,14 @@ const LOOK = {
     idle: "border-stone-300 bg-white text-stone-700 hover:border-[var(--brand)]",
     off: "border-transparent bg-stone-100 text-stone-500",
   },
+  /** A handful of short names in a narrow card: one row that fills the width, and scrolls only when it must. */
+  names: {
+    list: "-mx-1 flex gap-1 overflow-x-auto p-1 [scrollbar-width:none]",
+    tab: "min-h-9 flex-1 shrink-0 whitespace-nowrap rounded-lg border px-2 text-sm",
+    on: "border-[var(--brand)] bg-[var(--brand)] font-medium text-white",
+    idle: "border-stone-200 bg-white text-stone-700 hover:border-[var(--brand)]",
+    off: "border-transparent bg-stone-100 text-stone-500",
+  },
 };
 
 /**

@@ -1,9 +1,8 @@
 import { More } from "@/components/more";
 import { LineChart } from "@/components/line-chart";
-import { Section } from "@/components/ui";
 import { Icon } from "@/components/visual";
 import {
-  DESE_DATASETS, HOME, reasonLabel, schoolYear, studentsFinding, type StudentsDoing, type YearPt,
+  DESE_DATASETS, HOME, reasonLabel, schoolYear, type StudentsDoing, type YearPt,
 } from "@/lib/state-data";
 
 const SCHOOLS = ["Woodward", "Finn", "Neary", "Trottier"];
@@ -21,9 +20,8 @@ function Source({ items }: { items: (keyof typeof DESE_DATASETS)[] }) {
   );
 }
 
-/** "How students are doing": absence, who the students are, spending against the state minimum, where residents enroll. */
-export function StudentsDoingSection({ d, research }: { d: StudentsDoing; research: boolean }) {
-  const finding = studentsFinding(d);
+/** Inside "How are students doing?" on /schools: absence, who the students are, spending against the state minimum, where residents enroll. */
+export function StudentsDoingBody({ d, research }: { d: StudentsDoing; research: boolean }) {
   const abs = d.absence.get(HOME) ?? [];
   const absYears = [...new Set([...d.absence.values()].flat().map((p) => p.year))].sort((a, b) => a - b).slice(-6);
   const groupYears = [...new Set([...d.firstLang, ...d.el, ...d.swd, ...d.lowIncome, ...d.highNeeds].map((p) => p.year))].sort((a, b) => a - b).slice(-6);
@@ -32,9 +30,7 @@ export function StudentsDoingSection({ d, research }: { d: StudentsDoing; resear
   const shownRows = research ? rows : rows.slice(0, 5);
 
   return (
-    <Section id="doing" title="How students are doing">
-      {finding && <p className="mb-4 max-w-3xl text-base leading-relaxed text-stone-800">{finding}</p>}
-
+    <div>
       <div className="grid gap-6 lg:grid-cols-2">
         {abs.length > 1 && (
           <LineChart title="Students who miss a lot of school" subtitle="Share of Southborough students absent 10% or more of the school year" points={pts(abs)} fmt="pct" zeroBased
@@ -116,7 +112,7 @@ export function StudentsDoingSection({ d, research }: { d: StudentsDoing; resear
           <Source items={["populations"]} />
         </div>
       )}
-    </Section>
+    </div>
   );
 }
 
