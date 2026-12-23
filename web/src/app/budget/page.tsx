@@ -200,7 +200,7 @@ async function Budget() {
         intro={<>Your tax bill, where the town&apos;s money comes from and where it goes, how close it is to its legal limit on property taxes, what&apos;s pushing costs up, what&apos;s in its savings accounts, and what it plans to buy and borrow.</>} />
 
       <SectionNav items={[
-        { id: "income", label: "Where it comes from" }, { id: "spending", label: "Where it goes" }, { id: "limit", label: "The limit" },
+        { id: "income", label: "Where it comes from" }, { id: "spending", label: "Where it goes" }, { id: "limit", label: "The limit" }, { id: "moved", label: "What moved it" },
         { id: "drivers", label: "What's driving it" }, { id: "accounts", label: "Accounts and reserves" }, { id: "capital", label: "Capital and borrowing" },
         { id: "debt", label: "Loans" }, { id: "explore", label: "Explore the budget" }, { id: "trends", label: "Trends" },
         { id: "meetings", label: "At meetings" }, { id: "topics", label: "Budget topics" },

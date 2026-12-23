@@ -4,6 +4,7 @@ import { Term } from "@/components/help";
 import { BalanceBars, DebtTimeline, DriverBars, FutureBars } from "@/components/money";
 import { Section } from "@/components/ui";
 import { MoneyIn } from "./income";
+import { LevyMoves } from "@/components/levy-moves";
 import { usd } from "@/lib/fmt";
 import { getAverageHome, getDebt, getOutlook, perHome, srcUrl } from "@/lib/money";
 import { BondPlan, DebtOutlook, Fy28List, SpendTrend } from "@/components/capital-outlook";
@@ -33,6 +34,7 @@ export async function MoneyStory({ research, fiscal }: { research: boolean; fisc
       <MoneyIn research={research} />
       <WhereItGoes fiscal={fiscal} research={research} />
       {o && <Limit o={o} home={home} cur={cur} />}
+      <LevyMoves fiscal={fiscal} />
       {o && <Drivers o={o} research={research} />}
       <Section id="accounts" title="The town's accounts: free cash, reserves and the rest">
         <TownAccounts fiscal={fiscal} plan={plan} research={research} />

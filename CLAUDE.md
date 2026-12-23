@@ -215,6 +215,9 @@ transcripts) waits for enhanced transcripts of the Town Meetings.
 routine and consent apart. After each Town Meeting add any ask that came back to
 `web/content/town-meeting/returns.json`, and check new "failed" results against the minutes.
 
+**What moved the tax bill** (`/budget#moved`, `web/src/lib/levy-moves.ts`): computed from the Databank levy limit report;
+mark a new ballot question that borrows outside the limit with `exclusion: true` in `elections.yaml`.
+
 **Elections** (`/elections`, Reference → Records; `worker/towndigest/elections.py`, `towns/<slug>/elections.yaml`): after each
 town election add its results document and pages to `SOURCES`, then `python -m towndigest.elections --export DIR` → one
 `town-reader` (Haiku) agent → `--validate` → `--merge` → add `about` and `article` to each ballot question by hand →

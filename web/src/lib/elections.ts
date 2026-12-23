@@ -14,7 +14,7 @@ export type Article = {
   title: string; meeting: string; date: string; num: number; action: string | null; doc: number | null; page: number | null;
 };
 export type Question = {
-  about?: string; article: Article | null; basis?: { text: string; meeting: number };
+  about?: string; article: Article | null; /** asks to pay a borrowing outside the Proposition 2½ limit */ exclusion?: boolean; basis?: { text: string; meeting: number };
   num: string | null; page: number; text: string; yes: number; no: number; blanks: number; total: number; passed: boolean;
 };
 export type Election = {

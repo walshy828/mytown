@@ -1,6 +1,6 @@
 # The town's voting record: articles, ballots, money
 
-_Proposal, 2026-12-23. Step 1 and the `/town-meeting` list (with CSV) built the same day; Money fields built the same day (below); elections and "How the town votes" built the same day (below); "What moved the tax bill" is not. Extends [town-meeting-design.md](town-meeting-design.md) (article by
+_Proposal, 2026-12-23. Step 1 and the `/town-meeting` list (with CSV) built the same day; Money fields built the same day (below); elections and "How the town votes" built the same day (below); "What moved the tax bill" too (below). Extends [town-meeting-design.md](town-meeting-design.md) (article by
 article, steps 1-3 built) from two meetings with results to the whole record._
 
 ## Two goals
@@ -159,3 +159,12 @@ articles spend by source, and the asks that came back.
   motion to reconsider (April 2015 art. 18, April 2016 art. 21); five yearly budgets typed as something else; the public
   safety complex's source. Every article that did not pass was then checked against its ruling lines; passed articles were
   checked only where the minutes also mention a defeat.
+
+## What moved the tax bill, as built (2026-12-23)
+
+`/budget#moved` (`web/src/lib/levy-moves.ts`, `components/levy-moves.tsx`): the levy's change since FY2013 in four pieces that
+add exactly, from the state's levy limit report (`fiscal_metrics` `levy-limit:*`): the yearly 2.5%, the limit's further
+growth ("new construction"; no override has been on a town ballot since 2013), debt outside the limit, and unused room
+taken up. Year by year, with the average single-family bill, and the ballot questions that asked to borrow outside the
+limit (`exclusion: true` in `elections.yaml`). Not split: a home's own bill (assessed value, shifts between owners), and
+which spending used the room.

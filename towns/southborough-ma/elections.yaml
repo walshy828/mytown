@@ -744,6 +744,7 @@
     article:
       meeting: stm-2017-03-08
       num: 1
+    exclusion: true
 - doc: 279
   date: '2017-11-07'
   kind: special
@@ -1942,6 +1943,7 @@
       text: The results only say “Proposition 2.5 Override”. The Select Board was told on December 17, 2024 that the May 13
         ballot would be the Neary debt exemption.
       meeting: 2346
+    exclusion: true
 - doc: 447
   date: '2026-05-12'
   kind: annual
@@ -2093,6 +2095,7 @@
     article:
       meeting: stm-2026-03-02
       num: 4
+    exclusion: true
   - num: '2'
     page: 3
     text: 'Ballot Question #2 (Trottier Roof Replaceement)'
@@ -2104,6 +2107,7 @@
     article:
       meeting: atm-2026-04-11
       num: 15
+    exclusion: true
   - num: '3'
     page: 3
     text: 'Ballot Question #3 Road Maintenance Program)'
@@ -2115,6 +2119,7 @@
     article:
       meeting: atm-2026-04-11
       num: 13
+    exclusion: true
   - num: '4'
     page: 3
     text: 'Ballot Question #4 (Sidewalk Construction)'
@@ -2126,3 +2131,4 @@
     article:
       meeting: atm-2026-04-11
       num: 13
+    exclusion: true

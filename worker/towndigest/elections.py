@@ -139,7 +139,7 @@ def read_yaml(towns: Path, town: str) -> list[dict]:
     return (yaml.safe_load(p.read_text()) or []) if p.exists() else []
 
 
-HAND = ("about", "article", "basis")   # written by a person on a ballot question; a re-merge keeps them
+HAND = ("about", "article", "basis", "exclusion")   # written by a person on a ballot question; a re-merge keeps them
 
 
 def keep_hand(new: dict, old: dict | None) -> dict:
