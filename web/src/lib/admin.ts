@@ -43,7 +43,7 @@ export type Progress = {
 export type RunSummary = {
   id: number; trigger: string; status: string; kind: RunKind; started_at: string; finished_at: string | null;
   sources: string[]; window_since: string | null; window_until: string | null;
-  options: { since?: string; until?: string; explicit_window?: boolean; label?: string };
+  options: { since?: string; until?: string; explicit_window?: boolean; label?: string; started_by?: string };
   new_items: number; error_count: number; notice_count: number; stop_requested: boolean; progress: Progress;
 };
 export type RunDetail = RunSummary & { items: RunItem[]; errors: RunError[]; counts: Record<string, number> };

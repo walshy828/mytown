@@ -10,6 +10,8 @@
 #                 and the closing "Recommendation to Town Meeting" table; commentary-only reports give nothing)
 #   minutes_doc   the Town Clerk's minutes: each article's certified result is read from it by rules (consent list,
 #                 "passed by Moderator declared 2/3 majority", clicker counts, amendments, Attorney General approval)
+#   warrant_pages / minutes_pages  [first, last] page, when the document is an annual report: the report's Town Meeting
+#                 section prints each article, both recommendations, the motion and the result (the clerk's record)
 # Per article (only what you want to set or correct; everything else comes from the warrant):
 #   title, goal_ids, topic_id, kind, vote_required (+ vote_required_why), consent,
 #   result_note, next_steps [{what, date}]: added to the result the minutes give
@@ -69,6 +71,8 @@ town_meetings:
     kind: special
     date: 2025-10-27
     warrant_doc: 305          # "AS APPROVED", all 10 articles; doc 191 is an OCR copy without Article 10
+    minutes_doc: 160
+    minutes_pages: [111, 117]
     articles:
       - {num: 1, title: "Zoning: allow highway major retail in the Industrial Park by special permit", topic_id: costco-dell-site}
       - {num: 2, title: "Golf course fund: money over $75,000 a year to the general fund", topic_id: golf-course}
@@ -87,28 +91,173 @@ town_meetings:
     advisory_docs: [628]      # no warrant collected yet; the Advisory report names Article 1 only
     articles:
       - {num: 1, title: "Neary School building project", topic_id: neary-school-project}
-    notes: The warrant for this meeting is not in the collected documents yet.
+    warrant_doc: 160
+    warrant_pages: [110, 110]
+    minutes_doc: 160
+    minutes_pages: [110, 110]
 
   - id: atm-2025-04-07
     kind: annual
     date: 2025-04-07
     warrant_doc: 204          # titled "2024 ATM Warrant" on the town site, but it is the April 7, 2025 warrant
     advisory_docs: [631]      # commentary only: no per-article votes
+    minutes_doc: 160
+    minutes_pages: [86, 109]
 
   - id: stm-2024-09-30
     kind: special
     title: Fall Special Town Meeting
     date: 2024-09-30
     sessions: [2024-09-30, 2024-10-01]
-    notes: The warrant (doc 312) has a broken text layer; re-read it with `towndigest extract` before linking it.
+    warrant_doc: 154          # doc 312, the warrant itself, has a broken text layer; the annual report reprints it
+    warrant_pages: [122, 136]
+    minutes_doc: 154
+    minutes_pages: [122, 136]
 
   - id: atm-2024-03-23
     kind: annual
     date: 2024-03-23
     warrant_doc: 215
     advisory_docs: [214]      # commentary only
+    minutes_doc: 154
+    minutes_pages: [88, 121]
 
   - id: atm-2023-03-25
     kind: annual
     date: 2023-03-25
-    notes: No warrant collected yet (docs 902/903 are handouts).
+    warrant_doc: 155
+    warrant_pages: [80, 124]
+    minutes_doc: 155
+    minutes_pages: [80, 124]
+
+  # 2013-2022, from the annual reports
+
+  - id: stm-2022-10-13
+    kind: special
+    date: 2022-10-13
+    warrant_doc: 262
+    warrant_pages: [133, 143]
+    minutes_doc: 262
+    minutes_pages: [133, 143]
+
+  - id: atm-2022-05-04
+    kind: annual
+    date: 2022-05-04
+    warrant_doc: 262
+    warrant_pages: [84, 132]
+    minutes_doc: 262
+    minutes_pages: [84, 132]
+
+  - id: stm-2021-11-01
+    kind: special
+    date: 2021-11-01
+    warrant_doc: 258
+    warrant_pages: [136, 150]
+    minutes_doc: 258
+    minutes_pages: [136, 150]
+
+  - id: atm-2021-05-22
+    kind: annual
+    date: 2021-05-22
+    warrant_doc: 258
+    warrant_pages: [78, 135]
+    minutes_doc: 258
+    minutes_pages: [78, 135]
+
+  - id: atm-2020-06-13
+    kind: annual
+    date: 2020-06-13
+    warrant_doc: 266
+    warrant_pages: [83, 125]
+    minutes_doc: 266
+    minutes_pages: [83, 125]
+
+  - id: atm-2019-03-23
+    kind: annual
+    date: 2019-03-23
+    warrant_doc: 275
+    warrant_pages: [69, 105]
+    minutes_doc: 275
+    minutes_pages: [69, 105]
+
+  - id: stm-2018-05-22
+    kind: special
+    date: 2018-05-22
+    warrant_doc: 278
+    warrant_pages: [74, 77]
+    minutes_doc: 278
+    minutes_pages: [74, 77]
+
+  - id: atm-2018-04-09
+    kind: annual
+    date: 2018-04-09
+    warrant_doc: 278
+    warrant_pages: [78, 112]
+    minutes_doc: 278
+    minutes_pages: [78, 112]
+    articles:
+      - {num: 16, result_note: "Split into three votes: Depietri Field ($197,400) and Trottier track ($279,500) passed; Kallander Field ($267,400) failed."}
+
+  - id: atm-2017-04-25
+    kind: annual
+    date: 2017-04-25
+    warrant_doc: 279
+    warrant_pages: [82, 132]
+    minutes_doc: 279
+    minutes_pages: [82, 132]
+
+  - id: stm-2017-03-08
+    kind: special
+    date: 2017-03-08
+    warrant_doc: 279
+    warrant_pages: [69, 81]
+    minutes_doc: 279
+    minutes_pages: [69, 81]
+
+  - id: stm-2016-10-18
+    kind: special
+    date: 2016-10-18
+    warrant_doc: 280
+    warrant_pages: [143, 153]
+    minutes_doc: 280
+    minutes_pages: [143, 153]
+
+  - id: atm-2016-04-11
+    kind: annual
+    date: 2016-04-11
+    warrant_doc: 280
+    warrant_pages: [82, 136]
+    minutes_doc: 280
+    minutes_pages: [82, 136]
+
+  - id: atm-2015-04-13
+    kind: annual
+    date: 2015-04-13
+    warrant_doc: 288
+    warrant_pages: [81, 130]
+    minutes_doc: 288
+    minutes_pages: [81, 130]
+
+  - id: atm-2014-04-16
+    kind: annual
+    date: 2014-04-16
+    warrant_doc: 290
+    warrant_pages: [77, 116]
+    minutes_doc: 290
+    minutes_pages: [77, 116]
+
+  - id: stm-2013-10-07
+    kind: special
+    date: 2013-10-07
+    warrant_doc: 292
+    warrant_pages: [113, 135]
+    minutes_doc: 292
+    minutes_pages: [113, 135]
+
+  - id: atm-2013-04-08
+    kind: annual
+    date: 2013-04-08
+    warrant_doc: 292
+    warrant_pages: [77, 109]
+    minutes_doc: 292
+    minutes_pages: [77, 109]

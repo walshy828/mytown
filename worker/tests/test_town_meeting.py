@@ -282,3 +282,59 @@ def test_hand_notes_attach_to_minutes_results(settings, tmp_path):  # noqa: F811
         assert res == {1: "passed", 2: "failed", 3: "unknown", 4: "passed"}   # certified minutes beat the hand row
         t = conn.execute("SELECT attendance, attendance_source FROM town_meetings WHERE tm_key='atm-2026-04-11'").fetchone()
         assert (t["attendance"], t["attendance_source"]) == (207, "minutes")
+
+
+# Shapes copied from the Town Clerk's section of the annual reports (2013-2025).
+def _report(*blocks: str) -> str:
+    head = ("Proposed by:  BOARD OF SELECTMEN\nBoard of Selectmen Recommenda tion:  Support\n"
+            "Advisory Commi ttee Recommendati      on:  Not Support\nSummary:  A summary of the article.\n")
+    return "--- page 80 ---\n" + "".join(f"ARTICLE {i}:  To see if the Town will vote to do thing {i}.\n{head}{b}\n"
+                                        for i, b in enumerate(blocks, 1))
+
+
+def _actions(body: str) -> dict[int, str]:
+    return {n: o["action"] for n, o in tm.parse_minutes(body)[0].items()}
+
+
+def test_report_tidy_and_pages():
+    body = "--- page 1 ---\nfront\n--- page 2 ---\nTown MeeƟng, Troƫer\xa0School\n--- page 3 ---\nelections\n"
+    got = tm.tidy_report(tm.page_range(body, 2, 2))
+    assert "Town Meeting, Trotter School" in got and "front" not in got and "elections" not in got
+    assert got.startswith("--- page 2 ---")
+
+
+def test_report_articles_keep_recommendations_and_stop_the_summary_at_the_motion():
+    a = tm.parse_warrant(_report("MOTION MADE: That the Town vote yes.\nMOTION PASSED."))[0]
+    assert {r["body"]: r["position"] for r in a["recs"]} == {"select-board": "support", "advisory": "not_support"}
+    assert a["summary"] == "A summary of the article."
+
+
+def test_report_rulings():
+    got = _actions(_report(
+        "MOTION MADE: That this article be indefinitely postponed.\n\nMOTION PASSED UNANIMOUSLY.",
+        "MOTION TO INDEFINITELY POSTPONE THE ARTICLE PASSED BY MODERATOR DECLARED 2/3RD MAJORITY.",
+        "MOTION MADE: To indefinitely postpone the Article.\nMOTION FAILED.\nMOTION PASSED BY MODERATOR DECLARED 2/3 MAJORITY.",
+        "MOTION MADE: That the Town vote yes.\nMOTION FAILED.\nMOTION TO ADJOURN THE ANNUAL TOWN MEETING PASSED.",
+        "MAIN MOTION PASSED: 80 in favor, 54 opposed\nMOTION TO ADVANCE ARTICLE 9 FAILED.",
+        "MOTION MADE: That the Town vote yes.\nMOTION FAILED. 134 votes in favor, 69 opposed.\n"
+        "MOTION MADE TO MOVE ARTICLES 37, 38 AND 39 FORWARD.\nMOTION PASSED.",
+        "PASSED – CONSENT LIST.",
+        "THE ARTICLE WAS NOT MOVED – NO ACTION TAKEN.\nAt 12:27 AM, A MOTION TO DISSOLVE THE ANNUAL TOWN MEETING PASSED.",
+        "MOTION PASSED BY COUNTED VOTE: YEA – 182, NAY – 65\nAt 11:44 PM, it was voted unanimously to dissolve the meeting.",
+    ))
+    assert got == {1: "postponed_indefinitely", 2: "postponed_indefinitely", 3: "passed", 4: "failed", 5: "passed",
+                   6: "failed", 7: "consent", 8: "passed_over", 9: "passed"}
+
+
+def test_report_one_motion_for_several_articles():
+    body = ("--- page 5 ---\nMOTION MADE: That the matters contained in Articles 1 and 2 be postponed indefinitely.\n"
+            "MOTION PASSED.\nARTICLE 1:  To see if the Town will vote a.\nProposed by: X\nSummary: a.\n"
+            "ARTICLE 2:  To see if the Town will vote b.\nProposed by: X\nSummary: b.\n")
+    assert _actions(body) == {1: "postponed_indefinitely", 2: "postponed_indefinitely"}
+
+
+def test_counts_in_either_order():
+    assert tm.vote_count("YEA – 89 NAY – 61") == (89, 61)
+    assert tm.vote_count("80 in favor, 54 opposed") == (80, 54)
+    assert tm.vote_count("Yes 135 NO 153") == (135, 153)
+    assert tm.vote_count("50 AYE, 76 NAY.") == (50, 76)

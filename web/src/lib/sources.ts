@@ -62,6 +62,9 @@ export const ENRICH_STEPS: { id: string; label: string; note: string; nightly: b
   { id: "freshness", label: "What's behind", note: "List AI-written sections that are behind the record and alert when a Five topic's page is a week behind (no AI)", nightly: true, ai: false },
 ];
 
+/** Why a run nobody scheduled or pressed a button for happened (worker/towndigest/api.py starts these after an import). */
+export const causeText = (startedBy?: string) => (startedBy === "transcribe" ? "After transcript import" : null);
+
 export const kindLabel = (k: RunKind) => KINDS.find((x) => x.key === k)?.label ?? k;
 
 const sqlList = (ids: string[]) => (ids.length ? `ARRAY[${ids.map((i) => `'${i.replace(/'/g, "''")}'`).join(",")}]::text[]` : `ARRAY[]::text[]`);

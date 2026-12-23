@@ -1,7 +1,7 @@
 /** Server-rendered pieces shared by the admin pages: the live run panel and run lists. */
 import Link from "next/link";
 import type { RunSummary, SourceInfo, SourceProgress } from "@/lib/admin";
-import { ENRICH_STEPS, fmtAgo, fmtDay, fmtDuration, fmtWhen, kindLabel, STATUS_STYLE } from "@/lib/sources";
+import { causeText, ENRICH_STEPS, fmtAgo, fmtDay, fmtDuration, fmtWhen, kindLabel, STATUS_STYLE } from "@/lib/sources";
 import { AutoRefresh } from "./auto-refresh";
 import { StopButton } from "./run-controls";
 import { RunLog } from "./run-log";
@@ -107,6 +107,7 @@ export function LiveRuns({ runs, sources, compact = false }: { runs: RunSummary[
                 {kindLabel(r.kind)} run #{r.id}
               </Link>
               <span className="text-sm text-stone-600">started {fmtAgo(r.started_at)} · {fmtDuration(r.started_at)} so far</span>
+              {causeText(r.options?.started_by) && <span className="text-sm text-stone-600">{causeText(r.options?.started_by)}</span>}
               {r.options?.label && <span className="text-sm italic text-stone-600">“{r.options.label}”</span>}
               <div className="ml-auto"><StopButton run={r.id} requested={r.stop_requested} /></div>
             </div>
@@ -160,6 +161,7 @@ export function RunTable({ runs, sources }: { runs: RunSummary[]; sources: Sourc
             <span className="min-w-0 basis-full text-stone-600 lg:basis-auto">
               <span>{sourcesText(r, sources)}</span>
               {r.options?.explicit_window && windowText(r) && <span className="block text-xs text-stone-500">{windowText(r)}</span>}
+              {causeText(r.options?.started_by) && <span className="block text-xs text-stone-500">{causeText(r.options?.started_by)}</span>}
               {r.options?.label && <span className="block text-xs italic text-stone-500">“{r.options.label}”</span>}
             </span>
             <span className="tabular-nums text-stone-600 lg:text-right">{r.new_items.toLocaleString()}<span className="lg:hidden"> new</span></span>

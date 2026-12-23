@@ -197,6 +197,11 @@ warrant ("Proposed by", "<Board> Recommendation: Support (5-0-0)") and Advisory 
 to which meeting, and hand-kept results, live in `towns/<slug>/town_meetings.yaml` (counts as `count: "85-80"`, quoted:
 YAML reads `yes`/`no` as booleans). `towndigest town-meeting --town X --load | --check | --discover | [--meeting KEY]`;
 also loaded on worker start. Vote counts are always for the article – against – abstaining (warrants print both ways). Results come from the Town Clerk's minutes (`minutes_doc`, `parse_minutes`: consent list, declared majority / two thirds, clicker counts, amendments, AG approval; certified); the yaml adds `result_note` / `next_steps` on top and gives a hand `result` only where the minutes miss one (the loader warns on a disagreement).
+2013-2025 come from the annual reports' Town Clerk section: `warrant_pages` / `minutes_pages` point at one meeting's
+pages (same readers; `tidy_report` fixes the PDF's odd letters; no summary-matching of headings there). Rulings are
+tricky: a bare "Motion passed" answers the motion before it (postpone, refer, bring an article forward), so after
+changing `parse_minutes` diff `tm_outcomes` before and after. No page lists the older meetings yet
+([docs/town-record-design.md](docs/town-record-design.md)).
 The meeting page of a Town Meeting session shows "Article by article" (`web/src/lib/town-meeting.ts`, `components/town-meeting.tsx`); Simple folds articles that don't stand out. Debate speakers: Simple shows the role only, Research adds the name, never a house number. Pass T (reading the
 transcripts) waits for enhanced transcripts of the Town Meetings.
 

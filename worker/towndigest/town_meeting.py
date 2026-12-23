@@ -23,6 +23,7 @@ Recommendation to Town Meeting" (no counts). Older reports (2024, 2025 ATM) are 
 from __future__ import annotations
 
 import re
+import unicodedata
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -33,6 +34,23 @@ from psycopg.types.json import Jsonb
 # ---------------------------------------------------------------- text helpers
 
 PAGE = re.compile(r"^--- page (\d+)[^\n]*---[ \t]*$", re.M)
+
+
+# The annual reports' text layer draws some letter pairs as one odd character ("MeeƟng", "Troƫer", "shiŌ").
+REPORT_LETTERS = str.maketrans({"Ɵ": "ti", "Ʃ": "tt", "ƫ": "tt", "Ō": "ft"})
+
+
+def tidy_report(s: str) -> str:
+    """An annual report's text as the readers expect it: ligatures spelled out, non-breaking spaces plain."""
+    return unicodedata.normalize("NFKC", s.translate(REPORT_LETTERS))
+
+
+def page_range(body: str, first: int, last: int) -> str:
+    """The pages first..last of a document's text, page marks kept so citations still work."""
+    marks = list(PAGE.finditer(body))
+    start = next((m.start() for m in marks if int(m.group(1)) >= first), len(body))
+    end = next((m.start() for m in marks if int(m.group(1)) > last), len(body))
+    return body[start:end]
 
 
 def norm(s: str | None) -> str:
@@ -147,8 +165,12 @@ def parse_position(text: str) -> dict:
 
 ARTICLE = re.compile(r"^[ \t]*ARTICLE[ \t]+(\d{1,3})[ \t]*[:.]", re.M)
 PROPOSED = re.compile(r"^[ \t]*(?:Proposed|Submitted|Sponsored)[ \t]+by[ \t]*:?[ \t]*(.*)$", re.M | re.I)
-REC_LINE = re.compile(r"^[ \t]*([A-Za-z][A-Za-z .&’'()/-]{1,80}?)[ \t]+Recommendation[ \t]*:[ \t]*(.+)$", re.M)
+REC_LINE = re.compile(r"^[ \t]*([A-Za-z][A-Za-z .&’'()/-]{1,80}?)[ \t]+" + r"[ \t]*".join("Recommendation") +
+                      r"[ \t]*:[ \t]*(.+)$", re.M)
 SUMMARY = re.compile(r"^[ \t]*Summary[ \t]*:", re.M | re.I)
+# In an annual report the motion and the result follow each article's printed summary: the summary stops there.
+AFTER_SUMMARY = re.compile(r"(?m)^[ \t]*(?:(?:MAIN |ORIGINAL )?MOTION\b|Motion(?:\s+made)?\s*:|A MOTION\b|AMENDMENT\b|"
+                           r"ARTICLE (?:PASSED|FAILED)\b|THIS ARTICLE WAS\b)")
 END = re.compile(r"(?i)(?:^|(?<=[.;]))\s*(and\s+you\s+are\s+(hereby\s+)?directed|and\s+you\s+are\s+to\s+give\s+notice|"
                  r"hereof,?\s+fail\s+not|given\s+under\s+our\s+hands|in\s+witness\s+whereof)", re.M)
 
@@ -182,7 +204,10 @@ def parse_warrant(body: str) -> list[dict]:
             recs.append({"body": slug or despace(label) or "other", "body_label": label, "quote": norm(m.group(0)),
                          **parse_position(m.group(2))})
         sm = SUMMARY.search(rest)
-        summary = clean_block(rest[sm.end():])[:2000] if sm else None
+        after = rest[sm.end():] if sm else ""
+        if (mo := AFTER_SUMMARY.search(after)):
+            after = after[:mo.start()]
+        summary = clean_block(after)[:2000] if sm else None
         out[num] = {"num": num, "text": text[:6000], "page": page_at(body, h.start()),
                     "proposed_by": clean_name(prop.group(1)) or None, "recs": recs, "summary": summary or None}
     return [out[k] for k in sorted(out)]
@@ -345,7 +370,7 @@ def classify(text: str, proposed_by: str | None, summary: str | None = None) -> 
 def rule_title(text: str) -> str:
     """'To see if the Town will vote to transfer from Free Cash a sum ... for the purpose of ...' → a short title."""
     t = norm(text)
-    t = re.sub(r"^:?\s*To\s+see\s+if\s+the\s+Town\s+will\s+vote\s*", "", t, flags=re.I)
+    t = re.sub(r"^:?\s*To\s+see\s+if\s+the\s+[Tt]own(?:\s+of\s+South\s?borough)?\s+will\s+vote\s*", "", t, flags=re.I)
     t = re.sub(r"^,?\s*(?:pursuant to|in accordance with|under)\b[^;]{0,160}?\s(?=to\s+[a-z])", "", t)
     t = re.sub(r"^(?:to\s+)", "", t).lstrip(", ")
     t = re.sub(r"^([A-Z]) ([a-z]{3,})", r"\1\2", t)
@@ -374,7 +399,8 @@ OUTCOME_ACTIONS = {"passed", "passed_amended", "failed", "postponed_indefinitely
 ARTICLE_KEYS = {"num", "title", "goal_ids", "topic_id", "kind", "vote_required", "vote_required_why", "consent",
                 "result", "result_note", "method", "count", "threshold", "certified", "next_steps"}
 MEETING_KEYS = {"id", "kind", "title", "date", "sessions", "warrant_doc", "advisory_docs", "minutes_doc", "warrant_url",
-                "results_url", "results_note", "moderator", "quorum", "attendance", "attendance_source", "notes", "articles"}
+                "results_url", "results_note", "moderator", "quorum", "attendance", "attendance_source", "notes", "articles",
+                "warrant_pages", "minutes_pages"}
 
 
 def check_yaml(meetings: list[dict], goal_ids: set[str] | None = None) -> list[str]:
@@ -389,6 +415,11 @@ def check_yaml(meetings: list[dict], goal_ids: set[str] | None = None) -> list[s
         seen.add(key)
         if bad := set(tm) - MEETING_KEYS:
             errs.append(f"{key}: unknown fields {sorted(bad)}")
+        for f, doc in (("warrant_pages", "warrant_doc"), ("minutes_pages", "minutes_doc")):
+            v = tm.get(f)
+            if v is not None and not (isinstance(v, list) and len(v) == 2 and all(isinstance(x, int) for x in v)
+                                      and v[0] <= v[1] and tm.get(doc)):
+                errs.append(f"{key}: {f} must be [first page, last page] and needs {doc}")
         if tm.get("kind") not in ("annual", "special"):
             errs.append(f"{key}: kind must be annual or special")
         for a in tm.get("articles") or []:
@@ -418,6 +449,13 @@ def _doc(conn, doc_id: int | None) -> dict | None:
             WHERE d.id = %s""", (doc_id,)).fetchone()
 
 
+def _section(doc: dict | None, pages: list[int] | None) -> dict | None:
+    """A document narrowed to one meeting's pages of an annual report. Its date is the report's, not the meeting's."""
+    if not doc or not pages:
+        return doc
+    return {**doc, "body": tidy_report(page_range(doc["body"] or "", *pages)), "as_of": None}
+
+
 def load(conn, town_slug: str, towns_dir: Path, *, only: str | None = None, check_only: bool = False) -> dict:
     """Read every Town Meeting in the yaml: its warrant and Advisory reports (rules), then the hand-kept rows."""
     meetings = read_yaml(towns_dir, town_slug)
@@ -444,7 +482,7 @@ def _load_one(conn, town: str, tm: dict) -> dict:
     key = tm["id"]
     day = tm["date"] if isinstance(tm["date"], date) else date.fromisoformat(str(tm["date"]))
     sessions = [d if isinstance(d, date) else date.fromisoformat(str(d)) for d in (tm.get("sessions") or [day])]
-    warrant = _doc(conn, tm.get("warrant_doc"))
+    warrant = _section(_doc(conn, tm.get("warrant_doc")), tm.get("warrant_pages"))
     advisory = [d for d in (_doc(conn, i) for i in tm.get("advisory_docs") or []) if d]
     out: dict[str, Any] = {"key": key, "warnings": []}
     for f, v in (("warrant_doc", tm.get("warrant_doc")), ("minutes_doc", tm.get("minutes_doc"))):
@@ -528,9 +566,10 @@ def _load_one(conn, town: str, tm: dict) -> dict:
                 _rec(conn, town, key, n, {**f, "body": "advisory", "body_label": "Advisory Committee"},
                      "advisory_report", d, f.get("page"))
 
-    minutes = _doc(conn, tm.get("minutes_doc"))
+    minutes = _section(_doc(conn, tm.get("minutes_doc")), tm.get("minutes_pages"))
     if minutes:
-        out["minutes_results"], mw = _load_minutes(conn, town, key, minutes, set(nums))
+        out["minutes_results"], mw = _load_minutes(conn, town, key, minutes, set(nums),
+                                                  by_summary=not tm.get("minutes_pages"))
         out["warnings"] += [f"minutes: {w}" for w in mw]
     hand = _apply_hand(conn, town, key, tm, set(nums))
     out["warnings"] += hand
@@ -618,13 +657,64 @@ def _apply_hand(conn, town: str, key: str, tm: dict, known: set[int]) -> list[st
 # ---------------------------------------------------------------- the Town Clerk's minutes (step 3)
 
 # A statement in the minutes' result region starts with one of these; following lines continue it.
-STMT = re.compile(r"^[ \t]*(motion\b|main\s+motion|original\s+motion|amendment|a\s+motion\s+was|this\s+article\s+was)", re.I)
-VOTE_COUNT = re.compile(r"(?:yes|favor|in\s+favor)\s*[:-]?\s*(\d{1,4})\W{1,4}(?:no|opposed|against)\s*[:-]?\s*(\d{1,4})", re.I)
+STMT = re.compile(r"^[ \t]*(motion\b|main\s+motion|original\s+motion|amendment|a\s+motion\s+was|this\s+article\s+was|"
+                  r"(?-i:(?:THE )?ARTICLE (?:AS [A-Z ]+ )?(?:PASSED|FAILED)\b)|"
+                  r"(?-i:(?:PASSED|FAILED|INDEFINITELY POSTPONED)[ \t]*[–—-])|(?:the\s+)?article\s+was\s+not\s+moved|the\s+moderator\s+declared)", re.I)
+VOTE_COUNT = re.compile(r"(?:yes|yeas?|ayes?|favor|in\s+favor)\s*[:–—-]?\s*(\d{1,4})\W{1,4}(?:no|nays?|opposed|against)\s*[:–—-]?\s*"
+                        r"(\d{1,4})", re.I)
+# The same counts written number first: "83 AYE, 82 NAY", "80 in favor, 54 opposed".
+COUNT_FIRST = re.compile(r"(\d{1,4})\s*(?:ayes?|yeas?|yes|in\s+favor)\b\W{1,6}(\d{1,4})\s*(?:nays?|no|opposed|against)\b", re.I)
+# Motions about the meeting itself, not the article above them: their "passed" or "failed" is not the article's result.
+PROCEDURAL = re.compile(r"move\s+the\s+question|previous\s+question|to\s+dispense|to\s+(adjourn|dissolve|recess|reconvene|advance|"
+                        r"reorder|waive|suspend|combine\s+discussion)|rules\s+be\s+suspended|we\s+suspend\s+the\s+rules|"
+                        r"articles?\s+[\d,\s&and]{1,30}\bforward|out\s+of\s+order|to\s+(allow|permit)\b.{0,80}\b(speak|address)|"
+                        r"bring\s+article|to\s+combine\s+articles|following\s+articles|matters\s+contained\s+in", re.I)
+# A ruling that doesn't say what it rules on: it answers the motion before it.
+BARE = re.compile(r"(?i)^\s*(?:the\s+)?(?:main\s+)?(?:motion|amendment)\s*:?\s*(?:passe[sd]|passed|failed|fails|carried)\b")
+# A motion that disposes of the whole article if it passes. It may be moved as a "motion" or as an "amendment".
+DISPOSE = ((re.compile(r"(?i)indefinitely\s+postpone|postpone[ds]?\s+indefinitely|indefinitely\s+pospone"), "postponed_indefinitely"),
+           (re.compile(r"(?i)(?:motion\s+(?:made\s*:?\s*)?to\s+refer\b|article\b.{0,30}\bbe\s+referred\b)"), "referred"))
+RULED = re.compile(r"(?i)\bpass(?:ed|es)\b|\bcarried\b|\bfail(?:ed|s)?\b|\bdefeated\b")
+
+
+# Where an article's rulings end inside its block: the night adjourns, the clerk attests, or a note on the order taken.
+SESSION_END = re.compile(r"(?i)at\s*\d{1,2}:\d{2}[\s\S]{0,90}?(?:dissolve|adjourn)|a\s+motion\s+was\s+made\s+to\s+adjourn|"
+                         r"true\s+cop\s*y\s+at|\(\s*article\s+\d+\s+was\s+voted")
+
+
+def vote_count(s: str) -> tuple[int, int] | None:
+    m = VOTE_COUNT.search(s) or COUNT_FIRST.search(s)
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
 AG = re.compile(r"Approved\s+by\s+the\s+Attorney\s+General\s+on\s+([A-Z][a-z]+\s+\d{1,2},\s*\d{4})")
 HELD = re.compile(r"\[\s*These\s+budgets\s+were\s+held\s*:\s*([^\]]+?)\.?\s*\]", re.I)
 ATTEND = re.compile(r"(\d{2,4})\s+(?:registered\s+)?voters\s+(?:attended|were\s+checked\s+in|checked\s+in)", re.I)
 MODERATOR = re.compile(r"Moderator\s+((?:[A-Z][\w.]*\s+){1,3}[A-Z][a-z]+)\s+called", re.M)
 CLOSE = re.compile(r"^[ \t]*(?:the\s+)?motion\s+to\s+(?:dissolve|adjourn)", re.I | re.M)
+# One motion for several articles: "That the following articles be combined for one vote and to pass them: Articles 2, 3, 4."
+BATCH = re.compile(r"(?is)\b(?:following\s+articles|matters\s+contained\s+in\s+articles?)\b(.{0,400}?)(?=\n[ \t]*ARTICLE[ \t]+\d+[ \t]*:|"
+                   r"\bMOTION\s+PASSED\b|\bMOTION\s+FAILED\b|\Z)")
+
+
+def batch_motions(body: str) -> dict[int, tuple[str, str, int]]:
+    """{article: (action, the motion's words, offset)} for motions that dispose of several articles at once."""
+    out: dict[int, tuple[str, str, int]] = {}
+    for m in BATCH.finditer(body):
+        words = norm(body[max(0, body.rfind("\n", 0, m.start())): m.end()])
+        low = words.lower()
+        action = ("referred" if re.search(r"\bbe\s+referred\b", low) else
+                  "postponed_indefinitely" if re.search(r"postponed?\s+indefinitely|indefinitely\s+postpone", low) else
+                  "consent" if re.search(r"consent|one\s+vote|combined|pass\s+them", low) else None)
+        if not action:
+            continue
+        listed = PAGE.sub(" ", m.group(1))
+        listed = listed.split(":", 1)[1] if ":" in listed else listed
+        listed = re.split(r"(?i)\bbe\s+(?:postponed|passed|combined|referred|indefinitely)|\bMOTION\b|\bArticle \d+ was\b", listed)[0]
+        for a, b in re.findall(r"(\d{1,2})(?:\s*(?:-|–|through)\s*(\d{1,2}))?", listed):
+            for n in range(int(a), int(b or a) + 1):
+                out[n] = (action, words[:400], m.start())
+    return out
 
 
 def _threshold(s: str) -> str | None:
@@ -656,8 +746,14 @@ def _verdict(s: str) -> str | None:
         return "consent"
     if re.search(r"\bwithdr[ae]wn?\b", low):
         return "withdrawn_motion"
-    if re.search(r"postpone[ds]?\s+indefinitely", low):
-        return "postponed_indefinitely"
+    # a motion to postpone (or refer) that passes disposes of the article; one that fails leaves it open.
+    # "INDEFINITELY POSTPONED - COMBINED LIST" is itself the ruling.
+    for pat, action in DISPOSE:
+        if pat.search(low):
+            if re.search(r"\bfail(?:ed|s)?\b|\bdefeated\b", low):
+                return None
+            ruled = RULED.search(low) or re.search(r"postponed\s*[–—-]|was\s+(indefinitely\s+)?postponed|be\s+referred", low)
+            return action if ruled else None
     if re.search(r"\btabled\b", low):
         return "tabled"
     if re.search(r"\bfail(?:ed|s)?\b|\bdefeated\b", low):
@@ -671,6 +767,9 @@ def _statements(region: str) -> list[tuple[int, str]]:
     """Split a result region into statements (offset, normalized text): each starts at a Motion / Amendment line."""
     out: list[list] = []
     pos = 0
+    # "MAIN MOTION AS AMENDEDPASSED", and a second ruling on the same line as an amendment's
+    region = re.sub(r"(?i)amended(?=passed|failed)", "amended ", region)
+    region = re.sub(r"(?<=[.])[ \t]+(?=(?:MAIN )?MOTION AS AMENDED\b)", "\n", region)
     for line in region.splitlines(keepends=True):
         if PAGE.match(line) or re.match(r"^\s*(Report of the Southborough Town Clerk|Minutes of the .*Town Meeting|"
                                          r"[A-Z][a-z]+ \d{1,2}, ?20\s*\d\s*\d?|ATM .*\.docx.*|STM .*\.docx.*|\d{1,3})\s*$", line):
@@ -700,8 +799,11 @@ def parse_minutes(body: str, summaries: dict[int, str] | None = None) -> tuple[d
         facts["attendance"] = int(m.group(1))
     if (m := MODERATOR.search(norm(head))):
         facts["moderator"] = m.group(1).strip()
-    if (c := CLOSE.search(body)):
+    # cut at the closing motion after the last article; an adjournment between two nights is not the end
+    last_head = max((h.start() for h in ARTICLE.finditer(body)), default=0)
+    if (c := CLOSE.search(body, last_head)):
         body = body[:c.start()]
+    batched = batch_motions(body)
     heads = list(ARTICLE.finditer(body))
     sum_key = {n: despace(s)[:60] for n, s in summaries.items() if s and len(despace(s)) >= 30}
     out: dict[int, dict] = {}
@@ -719,20 +821,48 @@ def parse_minutes(body: str, summaries: dict[int, str] | None = None) -> tuple[d
                              f"no text layer (page {page_at(body, h.start() + sm.start())} or before)")
                 num = owner
         start = (sm.end() if sm else prop.end() if prop else 0)
-        first = re.search(r"(?im)^[ \t]*(motion\b|main\s+motion|amendment|this\s+article\s+was|a\s+motion\s+was)", block[start:])
+        first = re.search(r"(?m)^[ \t]*(?:(?i:motion\b|main\s+motion|amendment|this\s+article\s+was|a\s+motion\s+was)|"
+                          r"(?:THE )?ARTICLE (?:AS [A-Z ]+ )?(?:PASSED|FAILED)\b|(?:PASSED|FAILED|INDEFINITELY POSTPONED)[ \t]*[–—-]|"
+                          r"(?i:(?:the\s+)?article\s+was\s+not\s+moved))", block[start:])
         if not first:
             warns.append(f"Article {num}: no motion or result found in the minutes")
             continue
         region = block[start + first.start():]
+        if (end := SESSION_END.search(region)):
+            region = region[:end.start()]
         stmts = _statements(region)
         main: tuple[int, str, str] | None = None
         motion: str | None = None
         amendments: list[dict] = []
         pending: dict | None = None
+        skip_bare = False           # the next bare ruling answers a procedural motion
+        disposing: str | None = None    # a motion to postpone or refer is waiting for its ruling
+        disposed = False
         for off, st in stmts:
             low = st.lower()
             v = _verdict(st)
-            if re.search(r"move\s+the\s+question|previous\s+question|to\s+dispense", low):
+            if PROCEDURAL.search(low):
+                skip_bare = not RULED.search(low)
+                continue
+            if skip_bare:
+                skip_bare = False
+                if BARE.match(st):
+                    continue
+            moved = next((a for pat, a in DISPOSE if pat.search(low)), None)
+            if moved and not v:
+                disposing = None if RULED.search(low) else moved
+                pending = None
+                continue
+            if disposing:
+                was, disposing = disposing, None
+                if BARE.match(st):
+                    if v == "passed":
+                        main, disposed = (off, st, was), True
+                    continue
+            if moved and v:
+                main, disposed = (off, st, v), True
+                continue
+            if disposed:
                 continue
             is_amend = low.startswith("amendment") or bool(re.search(r"\bto\s+amend\b", low)) and "as amended" not in low
             if is_amend:
@@ -741,8 +871,8 @@ def parse_minutes(body: str, summaries: dict[int, str] | None = None) -> tuple[d
                 what = re.sub(r"\s*\b(passed|failed)\b.*$", "", what, flags=re.I).strip(" .:")
                 if v in ("passed", "failed"):
                     a = pending if pending and (not what or len(what) < 15) else {"what": what[:400] or None}
-                    c = VOTE_COUNT.search(st)
-                    a.update(result=v, method=_method(st), yes=int(c.group(1)) if c else None, no=int(c.group(2)) if c else None)
+                    c = vote_count(st)
+                    a.update(result=v, method=_method(st), yes=c[0] if c else None, no=c[1] if c else None)
                     amendments.append(a)
                     pending = None
                 else:
@@ -760,7 +890,7 @@ def parse_minutes(body: str, summaries: dict[int, str] | None = None) -> tuple[d
             warns.append(f"Article {num}: the minutes give no result")
             continue
         off, st, v = main
-        c = VOTE_COUNT.search(st)
+        c = vote_count(st)
         mtext = re.sub(r"^motion\s*[:|]?\s*", "", motion or "", flags=re.I)
         mtext = re.sub(r"\s*\b(passed|failed)\b.*$", "", mtext, flags=re.I).strip(" .") or None
         as_printed = bool(mtext and re.search(r"as\s+(printed|stated|written)\s+in\s+the\s+warrant", mtext, re.I)) or v in ("consent", "passed_over")
@@ -774,7 +904,7 @@ def parse_minutes(body: str, summaries: dict[int, str] | None = None) -> tuple[d
                 f"Budgets held for a separate vote: {norm(hm.group(1))}.")
         if any(a.get("result") == "passed" for a in amendments) and action == "failed":
             notes.append("Amended at the meeting, then failed.")
-        if action == "failed" and c and int(c.group(1)) > int(c.group(2)) and _threshold(st) in ("two_thirds", "four_fifths", "nine_tenths"):
+        if action == "failed" and c and c[0] > c[1] and _threshold(st) in ("two_thirds", "four_fifths", "nine_tenths"):
             notes.append("A majority voted yes, short of the " + {"two_thirds": "two thirds", "four_fifths": "four fifths",
                                                                    "nine_tenths": "nine tenths"}[_threshold(st)] + " needed.")
         failed_amend = [a for a in amendments if a.get("result") == "failed"]
@@ -786,18 +916,31 @@ def parse_minutes(body: str, summaries: dict[int, str] | None = None) -> tuple[d
         if (d := re.search(r"(?:by\s+)?(moderator\s+declared[^.;(]*|\d/\d\s+majority[^.;(]*)", st, re.I)):
             declared = norm(d.group(1))
         out[num] = {
-            "action": action, "method": _method(st), "yes": int(c.group(1)) if c else None, "no": int(c.group(2)) if c else None,
+            "action": action, "method": _method(st), "yes": c[0] if c else None, "no": c[1] if c else None,
             "threshold": _threshold(st), "declared": declared,
             "motion": (mtext[:1500] if mtext and not as_printed else mtext),
             "motion_differs": not as_printed and bool(mtext),
             "amendments": amendments, "note": " ".join(notes) or None, "page": page_at(body, h.end() + start + first.start() + off),
             "statement": st[:400],
         }
+    for num, (action, words, pos) in batched.items():
+        o = out.get(num)
+        # a bare "Motion passed." printed after the last article of a combined motion belongs to the combined motion
+        if o is None or (action != "consent" and o["action"] == "passed" and not o["motion"] and not o["declared"]
+                         and o["yes"] is None):
+            out[num] = {"action": action, "method": _method(words), "yes": None, "no": None, "threshold": _threshold(words),
+                        "declared": None, "motion": None, "motion_differs": False, "amendments": [],
+                        "note": "Voted together with other articles in one motion.", "page": page_at(body, pos),
+                        "statement": words}
+            warns = [w for w in warns if not w.startswith(f"Article {num}:")]
     return out, facts, warns
 
 
-def _load_minutes(conn, town: str, key: str, doc: dict, known: set[int]) -> tuple[int, list[str]]:
-    summaries = {r["num"]: r["warrant_summary"] for r in conn.execute(
+def _load_minutes(conn, town: str, key: str, doc: dict, known: set[int],
+                  by_summary: bool = True) -> tuple[int, list[str]]:
+    # by_summary repairs a heading lost on a blank page of the minutes. Not for an annual report, where the warrant text
+    # and the minutes are the same page and look-alike articles ("return the unused funds ...") would be swapped.
+    summaries = {} if not by_summary else {r["num"]: r["warrant_summary"] for r in conn.execute(
         "SELECT num, warrant_summary FROM tm_articles WHERE town_slug=%s AND tm_key=%s", (town, key)).fetchall()}
     found, facts, warns = parse_minutes(doc["body"] or "", summaries)
     conn.execute("DELETE FROM tm_outcomes WHERE town_slug=%s AND tm_key=%s AND source_kind='minutes' AND by='rules'", (town, key))

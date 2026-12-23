@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { FilterList } from "@/components/filter-list";
 import { Icon } from "@/components/visual";
 import { getRun, getSources, type RunError, type SourceProgress } from "@/lib/admin";
-import { explain, fmtDuration, fmtWhen, kindLabel } from "@/lib/sources";
+import { causeText, explain, fmtDuration, fmtWhen, kindLabel } from "@/lib/sources";
 import { AdminHeader } from "../../admin-header";
 import { RunLog } from "../../run-log";
 import { LiveRuns, labelFor, StatusBadge, StepRow, windowText } from "../../run-views";
@@ -43,7 +43,7 @@ async function Run({ params }: { params: Promise<{ id: string }> }) {
           title={<span className="flex flex-wrap items-center gap-3">{kindLabel(run.kind)} run #{run.id} <StatusBadge status={run.status} /></span>} />
         <dl className="-mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
           <dt className="text-stone-500">Started</dt>
-          <dd>{fmtWhen(run.started_at)} · {run.finished_at ? `took ${fmtDuration(run.started_at, run.finished_at)}` : `running for ${fmtDuration(run.started_at)}`} · by {run.trigger}</dd>
+          <dd>{fmtWhen(run.started_at)} · {run.finished_at ? `took ${fmtDuration(run.started_at, run.finished_at)}` : `running for ${fmtDuration(run.started_at)}`} · {causeText(run.options?.started_by) ?? `by ${run.trigger}`}</dd>
           {windowText(run) && <>
             <dt className="text-stone-500">Meetings</dt>
             <dd>{windowText(run)}{run.options?.explicit_window ? " (chosen dates)" : " (plus each source's own look-back)"}</dd>
