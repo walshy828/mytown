@@ -260,6 +260,13 @@ matcher `lib/page-match.ts`). Schools, boards, departments and explainers come f
 `web/src/lib/site-pages.ts` (the menus read it too; `OTHER_PAGES` for one no menu lists), with other words people use for it in
 `names`. Design, and people search (next): [docs/search-design.md](docs/search-design.md) §9-10.
 
+## Local news articles as topic evidence
+
+MySouthborough posts (kind `news`) are matched to topics but are not town records. `textutil.news_publisher` labels them (`publisher`) in the
+topic writer's evidence and in MCP `get_topic`; the dossier validator rejects a key number, dollar figure or percent printed only in one,
+and a sentence that rests on articles alone must name the publication. Give any new pass that reads `topic_mentions` documents the same
+label. Reader comments and the Facebook group are not collected (docs/community-pulse-design.md).
+
 ## Topic areas (grouping)
 
 Every topic has a home `area_id` (topic_areas: Budgets and taxes, Schools, ...), optional `also_area_ids`, and

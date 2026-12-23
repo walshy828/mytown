@@ -12,6 +12,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit
 
 log = logging.getLogger(__name__)
 
@@ -20,6 +21,15 @@ def clean_text(text: str) -> str:
     """Text that can be encoded as UTF-8. Some PDFs' text layers carry surrogate code points, which raise on encode:
     a high + low pair becomes its character, a lone one becomes U+FFFD."""
     return text.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
+
+
+def news_publisher(kind: str | None, url: str | None) -> str | None:
+    """How a local news article (documents.kind 'news', from an RSS source) is labeled wherever a model reads topic
+    evidence, so a writer can tell a blog's reporting and views from a town record. None for everything else."""
+    if kind != "news":
+        return None
+    host = (urlsplit(url or "").hostname or "").removeprefix("www.")
+    return f"{host or 'local news'} (local news site, not a town record)"
 
 
 def sha256(data: bytes | str) -> str:

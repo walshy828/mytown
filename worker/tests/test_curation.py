@@ -196,6 +196,46 @@ def test_editors_add_and_password(settings):  # noqa: F811
         assert editors.list_editors(conn)[0]["disabled_at"] is not None
 
 
+def test_dossier_news_article_is_labeled_and_never_backs_a_figure_alone(settings, tmp_path):  # noqa: F811
+    with db.connect(settings.database_url) as conn:
+        town, mid = _topic_with_summary(conn)
+        doc, _ = db.upsert_document(
+            conn, town.slug, source_id="blog", kind="news", external_key="news:blog:1", url="https://www.mysouthborough.com/a/",
+            content_hash="n1", body="The override could reach $7 million, I think.", title="Override talk",
+            published_at=None, content_type="text/plain", text_path=None, meta={})
+        conn.execute(
+            """INSERT INTO topic_mentions (town_slug, ref, topic_id, raw_topic_id, source, document_id, event_date, title, quote, found_by)
+               VALUES (%s,'sweep:news',%s,%s,'sweep',%s,'2020-01-01','Override talk','could reach $7 million, or 37%%','model:x')""",
+            (town.slug, TID, TID, doc))
+        conn.commit()
+        ev = topic_passes.evidence(conn, town.slug, TID)
+        news = next(e for e in ev if e.get("document") == "Override talk")
+        assert news["publisher"] == "mysouthborough.com (local news site, not a town record)"
+        assert [e["id"] for e in ev if "publisher" in e] == [news["id"]]   # the meeting item is not labeled
+
+        topic_passes.export_dossiers(conn, town.slug, tmp_path, topic_ids=[TID])
+        out = tmp_path / f"dossier-out-{TID}.json"
+
+        def problems(text, evidence, numbers=()):
+            out.write_text(json.dumps({
+                "topic_id": TID, "title": "x", "status": "open", "what_it_is": text, "why_it_matters": "", "who_decides": None,
+                "next_deadline": None, "key_numbers": list(numbers), "timeline": [], "open_questions": [], "risks": [],
+                "opportunities": [], "sources": [{"field": "what_it_is", "index": None, "text": text, "evidence": evidence}]}))
+            return topic_passes.validate_dossier(out)
+
+        n, item = news["id"], next(e["id"] for e in ev if e.get("meeting_id") == mid)
+        assert any("name the publication" in p for p in problems("An override is being discussed.", [n]))
+        assert problems("My Southborough reported that an override is being discussed.", [n]) == []
+        assert problems("An override is being discussed.", [n, item]) == []
+        assert any("only in a news article" in p for p in problems("MySouthborough reported an override of $7 million.", [n]))
+        assert any("only in a news article" in p for p in problems("The override could be 37% of the budget.", [n, item]))
+        assert problems("The shortfall is about $2.61 million.", [item, n]) == []
+        kn = {"label": "Override", "value": 7000000, "unit": "usd", "as_of": None, "is_estimate": True, "role": "gap",
+              "scope": "whole", "stage": None}
+        assert any("key number 'Override'" in p and "news article" in p
+                   for p in problems("The town is planning its budget.", [item], [kn]))
+
+
 def test_dossier_sentence_sources(settings, tmp_path):  # noqa: F811
     """Every sentence names the evidence that states it; figures must be printed there; import stores links."""
     with db.connect(settings.database_url) as conn:

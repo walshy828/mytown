@@ -32,6 +32,7 @@ work and ideas.
 | 18 | [Headlines](#18-headlines-a-newspaper-view-of-meetings) | `shipped` 2026-12-17 (from Inbox) |
 | 19 | [The Five's "most important number"](#19-the-fives-most-important-number-not-the-biggest) | `built` 2026-12-20 (pin built; data gaps open) |
 | 20 | [Topic pages that tell the story](#20-topic-pages-that-tell-the-story) | `building`: reorder, discussion notes and story pass built 2026-12-20 (FY28 written); other topics and a nightly step next; [docs/topic-story-design.md](docs/topic-story-design.md) |
+| 22 | [What residents are saying (community pulse)](#22-what-residents-are-saying-community-pulse) | `parked` 2026-12-23: comment volume too low to collect; blog labeling fix built; [docs/community-pulse-design.md](docs/community-pulse-design.md) |
 
 ---
 
@@ -552,3 +553,17 @@ source with link following, and the linked copy winning over earlier uploads (CL
    meeting (governance study: 41 vacancies, not 48; $400,000 to $1,000,000, not $750,000).
 3. **On the site:** "Town posted the final report" under The latest, and a small "From the town" list on Home or Headlines.
 4. **Spreadsheets:** 42 kept Excel files (mostly FY2011 and FY2014 budgets) are still unread.
+
+---
+
+## 22. What residents are saying: community pulse
+
+`parked` · 2026-12-23. Design and the numbers behind the decision: [docs/community-pulse-design.md](docs/community-pulse-design.md).
+
+**Decision (Dan):** don't collect MySouthborough comments. There are too few (148 reader comments in six months, over half from five people).
+An editor brings one in by hand if needed. The Facebook group is private and Meta bars collection, so nothing there either.
+
+**Built:** topic writers are told when evidence is a MySouthborough article, and the validator won't let one back a figure alone.
+
+**Left as ideas:** show residents' public-meeting comments together on topic pages (already stored for 195 agenda items, no AI needed);
+stop a blog post alone from making a topic page due; skip the blog's weekly calendars as topic evidence.

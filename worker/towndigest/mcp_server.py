@@ -30,6 +30,7 @@ from mcp.types import ToolAnnotations
 
 from . import curation, db, editor_content, rank, topics, work
 from .config import Settings, Town
+from .textutil import news_publisher
 
 READ = ToolAnnotations(read_only_hint=True, open_world_hint=False)
 WRITE = ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world_hint=False)
@@ -200,13 +201,15 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
     def _evidence(c, tid: str, n: int, *, extra_where: str = "", args: tuple = ()) -> list[dict]:
         rows = c.execute(
             f"""SELECT m.ref, m.source, m.relevance, m.event_date AS date, m.title, m.quote, m.board, m.meeting_id, m.document_id,
-                       m.page, d.title AS document, d.url
+                       m.page, d.title AS document, d.url, d.kind AS doc_kind
                   FROM topic_mentions m LEFT JOIN documents d ON d.id=m.document_id
                  WHERE m.town_slug=%s AND m.topic_id=%s AND m.status='accepted' {extra_where}
                  ORDER BY m.event_date DESC NULLS LAST, m.id DESC LIMIT %s""", (slug, tid, *args, max(1, min(n, 200)))).fetchall()
         for r in rows:
             r["link"] = meeting_link(r["meeting_id"]) if r["source"] == "meeting_item" else page_link(r["url"], r["page"])
-            r.pop("url")
+            # a local news article, not a town record: say so, so its views aren't quoted as the town's
+            if publisher := news_publisher(r.pop("doc_kind"), r.pop("url")):
+                r["publisher"] = publisher
         return rows
 
     @mcp.tool(annotations=READ)

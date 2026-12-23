@@ -100,6 +100,9 @@ Written from the topic's accepted evidence only (you get it all, newest first, w
   exactly with the evidence ids (E1, E2, ...) that state it, at most 3. The page shows each as a numbered source mark
   that opens the meeting item or document page. `[]` only for a sentence explaining a general term. A dollar figure or
   percent must be printed in an evidence line the sentence cites (the validator checks).
+- Evidence with a `publisher` is a local news article (MySouthborough), not a town record. Leave out its writer's views and
+  estimates. It can't be the only source of a key number, dollar figure, percent, vote, board position or who decides. A
+  sentence that rests on it alone names it: "MySouthborough reported that ...". (The validator checks figures and naming.)
 
 ### Topic roadmap (Pass R, step 7b) → `roadmap-out-<id>.json`
 The few stages a topic goes through to its decision, drawn as a rail of dots on the home page and the topic page.
