@@ -373,7 +373,7 @@ database. "Delete working files" / "Clean up all" (`transcribe_cleanup`, `transc
 `transcribe-out/-job`, `names`, `compare`, `review`, `speakers-in/-out` files and `work/<video_id>/` (audio, 16 kHz PCM, word
 chunks; the 21 GB), only after `check_imported` proves the stored copy is the same run. Unimported runs are never touched.
 "Clean up all" also takes `work/<video_id>/` folders whose `transcribe-out` file is gone (`transcript_review.orphans`: imported, same
-run stored, no job file beside it, nothing newer than the stored copy). The page shows the two Mac commands (list, then transcribe)
+run stored, no job file beside it, nothing newer than the stored copy). The page shows the one Mac command (`--flagged --no-push`)
 with the worker's address from `MYTOWN_SERVER` (default `http://localhost:8077`).
 Voices: import and meeting-page corrections enroll every named speaker with 60 s+ of talk (`speaker_voices.enroll`); opening a
 review and importing re-match unnamed voices against the library as it is now (the Mac only has the library from when it pulled
