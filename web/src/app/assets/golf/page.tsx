@@ -110,7 +110,8 @@ async function Golf() {
           <li><strong>Run</strong> by {g.operator.company}, which pays the operating bills and keeps the revenue, less the town&apos;s share of 12% to 20%.</li>
           <li><strong>The town&apos;s share</strong> was about {usd(townShare(played[played.length - 1].gross!, g.deal))} on {usd(played[played.length - 1].gross!)} of revenue in {played[played.length - 1].year}. It goes to a fund for the course.</li>
           <li><strong>Irrigation</strong>: a $1,087,296 replacement is funded, mostly from Community Preservation money, with bids planned for April 2027.</li>
-          <li><strong>Not public</strong>: the management agreement itself and the course&apos;s full income and expense statements.</li>
+          <li><strong>The agreement</strong> was released through a public records request; its terms are below.</li>
+          <li><strong>Not public</strong>: the course&apos;s full income and expense statements.</li>
         </ul>
       </Card>
 
@@ -154,7 +155,7 @@ async function Golf() {
       <Fold id="operator" title="Who runs it, and the deal" gist={`${g.operator.company}, to Dec. 31, 2027`} open={open}>
         <div className="space-y-4">
           <p className="text-sm text-stone-700">
-            <strong>{g.operator.company}</strong>. {g.operator.contract_name} The agreement itself is not in the public record we hold; these terms come from committee reports and meetings.
+            <strong>{g.operator.company}</strong>. {g.operator.contract_name} Terms come from the signed 2021 agreement, released on the town&apos;s public records portal, with later changes from meetings and reports.
           </p>
           <Labeled rows={g.operator.terms} />
         </div>

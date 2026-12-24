@@ -1,6 +1,6 @@
 {
  "town": "southborough-ma",
- "as_of": "2026-12-22",
+ "as_of": "2026-12-24",
  "topic": "golf-course",
  "board": "golf-course-committee",
  "name": "Southborough Golf Club",
@@ -47,8 +47,8 @@
    "value": "12% / 20%",
    "note": "12% of gross up to $550,000, then 20% above it",
    "cite": {
-    "href": "/documents/199?page=1",
-    "label": "Document 199, page 1"
+    "href": "https://southboroughtown.nextrequest.com/documents/62498779",
+    "label": "Signed management agreement, p. 2 (town records portal)"
    }
   },
   {
@@ -123,11 +123,23 @@
    }
   },
   {
-   "when": "2021",
-   "text": "The management contract is bid again: five years with two possible one-year extensions.",
+   "when": "Late 2021",
+   "text": "The management contract is bid again. The scoring sheet records one proposal, from New England Golf Corporation.",
    "cite": {
-    "href": "/meetings/478",
-    "label": "Meeting 478"
+    "href": "https://southboroughtown.nextrequest.com/documents/62145233",
+    "label": "2021 bid scoring sheet (town records portal)"
+   }
+  },
+  {
+   "when": "December 2021",
+   "text": "The town signs with St. Mark's Golf Club, Inc., at New England Golf's Westwood address: five years with two possible one-year extensions.",
+   "cite": {
+    "href": "https://southboroughtown.nextrequest.com/documents/62498779",
+    "label": "Signed management agreement, p. 1 (town records portal)"
+   },
+   "also": {
+    "href": "https://southboroughtown.nextrequest.com/documents/62498779",
+    "label": "Signed management agreement, p. 9 (town records portal)"
    }
   },
   {
@@ -321,18 +333,38 @@
   "terms": [
    {
     "label": "Runs",
-    "text": "Daily operation and maintenance, under a management and maintenance agreement.",
+    "text": "Daily operation and maintenance. The agreement says it is not a lease, and the company holds no property interest in the course.",
     "cite": {
-     "href": "/documents/199?page=1",
-     "label": "Document 199, page 1"
+     "href": "https://southboroughtown.nextrequest.com/documents/62498779",
+     "label": "Signed management agreement, p. 1 (town records portal)"
     }
    },
    {
     "label": "Town's share",
-    "text": "12% of gross revenue up to $550,000, and 20% of gross revenue above $550,000. It goes to the golf revolving fund.",
+    "text": "12% of gross revenue up to $550,000, and 20% of gross revenue above $550,000, paid in ten equal installments from February through November. The request for proposals set a floor of 10%; the company offered 12% and 20%.",
     "cite": {
-     "href": "/documents/199?page=1",
-     "label": "Document 199, page 1"
+     "href": "https://southboroughtown.nextrequest.com/documents/62498779",
+     "label": "Signed management agreement, p. 2 (town records portal)"
+    },
+    "also": {
+     "href": "https://southboroughtown.nextrequest.com/documents/62145237",
+     "label": "Price proposal, p. 2 (town records portal)"
+    }
+   },
+   {
+    "label": "Term",
+    "text": "January 1, 2022 through December 31, 2026. The town may grant two one-year extensions after negotiating with the company.",
+    "cite": {
+     "href": "https://southboroughtown.nextrequest.com/documents/62498779",
+     "label": "Signed management agreement, p. 1 (town records portal)"
+    }
+   },
+   {
+    "label": "Extension",
+    "text": "First extension used on a 5-0 vote, to December 31, 2027.",
+    "cite": {
+     "href": "/documents/77?page=28",
+     "label": "Document 77, page 28"
     }
    },
    {
@@ -344,19 +376,91 @@
     }
    },
    {
-    "label": "Term",
-    "text": "Bid in 2021 as five years with two one-year extensions. The five years end December 31, 2026.",
+    "label": "Utilities",
+    "text": "The company also pays heat, utilities and electricity for the pro shop and maintenance facilities.",
     "cite": {
-     "href": "/meetings/478",
-     "label": "Meeting 478"
+     "href": "https://southboroughtown.nextrequest.com/documents/62498779",
+     "label": "Signed management agreement, p. 5 (town records portal)"
     }
    },
    {
-    "label": "Extension",
-    "text": "First extension used on a 5-0 vote, to December 31, 2027.",
+    "label": "Fees",
+    "text": "The company proposes fees each year for the town to approve. A rise of more than 5% needs documentation for the town's approval.",
     "cite": {
-     "href": "/documents/77?page=28",
-     "label": "Document 77, page 28"
+     "href": "https://southboroughtown.nextrequest.com/documents/62498779",
+     "label": "Signed management agreement, p. 3 (town records portal)"
+    }
+   },
+   {
+    "label": "Rates in 2021",
+    "text": "9 holes $20 on weekdays and $22 on weekends; seniors and juniors $18 and $20; league $19; cart $9 per person. These are the rates attached to the agreement, not today's.",
+    "cite": {
+     "href": "https://southboroughtown.nextrequest.com/documents/62498779",
+     "label": "Signed management agreement, p. 27 (town records portal)"
+    }
+   },
+   {
+    "label": "Capital work",
+    "text": "The town oversees capital improvements and awards them by competitive bid. The company is not liable for capital improvements to the clubhouse, or for structural or mechanical repairs to it or the maintenance building unless it caused the damage.",
+    "cite": {
+     "href": "https://southboroughtown.nextrequest.com/documents/62498779",
+     "label": "Signed management agreement, p. 5 (town records portal)"
+    },
+    "also": {
+     "href": "https://southboroughtown.nextrequest.com/documents/62498779",
+     "label": "Signed management agreement, p. 14 (town records portal)"
+    }
+   },
+   {
+    "label": "Upkeep",
+    "text": "The company keeps the premises in good repair and hands them back in the condition received, apart from ordinary wear and certain fire or natural damage.",
+    "cite": {
+     "href": "https://southboroughtown.nextrequest.com/documents/62498779",
+     "label": "Signed management agreement, p. 5 (town records portal)"
+    }
+   },
+   {
+    "label": "When it ends",
+    "text": "Alterations, repairs and improvements become the town's unless agreed otherwise in writing. Town equipment stays the town's. The company's own equipment stays the company's and leaves within 10 days.",
+    "cite": {
+     "href": "https://southboroughtown.nextrequest.com/documents/62498779",
+     "label": "Signed management agreement, p. 6 (town records portal)"
+    },
+    "also": {
+     "href": "https://southboroughtown.nextrequest.com/documents/62498779",
+     "label": "Signed management agreement, p. 14 (town records portal)"
+    }
+   },
+   {
+    "label": "Ending it early",
+    "text": "The town can end the agreement if a violation is not corrected within 30 days of written notice, and on 7 days' notice for insurance failures. The draft in the request for proposals also let the town end it for any reason on 50 days' notice; that clause is not in the signed copy.",
+    "cite": {
+     "href": "https://southboroughtown.nextrequest.com/documents/62498779",
+     "label": "Signed management agreement, p. 8 (town records portal)"
+    },
+    "also": {
+     "href": "https://southboroughtown.nextrequest.com/documents/62145236",
+     "label": "2021 request for proposals, p. 28 (town records portal)"
+    }
+   },
+   {
+    "label": "Books",
+    "text": "The company owes the town monthly financial statements by the 15th of the next month and audited annual statements by January 31.",
+    "cite": {
+     "href": "https://southboroughtown.nextrequest.com/documents/62498779",
+     "label": "Signed management agreement, p. 2 (town records portal)"
+    },
+    "also": {
+     "href": "https://southboroughtown.nextrequest.com/documents/62498779",
+     "label": "Signed management agreement, p. 3 (town records portal)"
+    }
+   },
+   {
+    "label": "Guarantee",
+    "text": "A performance bond equal to the year's fee to the town, or a $25,000 security deposit.",
+    "cite": {
+     "href": "https://southboroughtown.nextrequest.com/documents/62498779",
+     "label": "Signed management agreement, p. 4 (town records portal)"
     }
    },
    {
@@ -369,7 +473,7 @@
    },
    {
     "label": "Earlier rent",
-    "text": "In 2019, under an earlier two-year agreement, local news reported the town waived the company's rent for a season; the Town Administrator put it at $20,000 to $22,000 a year. The record we hold doesn't say whether the current contract has rent.",
+    "text": "In 2019, under an earlier two-year agreement, local news reported the town waived the company's rent for a season; the Town Administrator put it at $20,000 to $22,000 a year. The 2021 agreement sets no separate rent; the company pays the share of gross revenue.",
     "cite": {
      "href": "https://www.mysouthborough.com/2019/04/04/golf-course-update-woes-at-the-1st-management-rental-fees-waived/",
      "label": "mysouthborough.com, Apr. 4, 2019"
@@ -659,13 +763,8 @@
  ],
  "missing": [
   {
-   "what": "The management agreement and the 2021 request for bids",
-   "why": "Rent, who pays for repairs and capital work, fee-setting, termination, and what happens to new equipment or irrigation when the contract ends.",
-   "get": "Public records request to the Town Administrator."
-  },
-  {
    "what": "The company's annual financial statements",
-   "why": "The only real income-and-expense statement for the course: labor, water, carts, food and drink, and profit. A Select Board member said the town receives them.",
+   "why": "The only real income-and-expense statement for the course: labor, water, carts, food and drink, and profit. The agreement requires audited statements by January 31 each year, and monthly ones.",
    "get": "Public records request; they may hold company information the town can withhold in part."
   },
   {
@@ -679,8 +778,8 @@
    "get": "Ask the Golf Course Committee for its 2025 season report."
   },
   {
-   "what": "Fee schedule",
-   "why": "Weekday, weekend, resident, senior, cart and league prices, and who can change them.",
+   "what": "Today's fee schedule",
+   "why": "The agreement attaches 2021 rates. Current weekday, weekend, senior, cart and league prices are not in the record.",
    "get": "Ask the course or the Committee."
   },
   {

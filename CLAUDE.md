@@ -600,7 +600,8 @@ A new page joins a family there if it can; the menus, tabs and site search all r
   `web/content/golf/golf.json`; with `DATABASE_URL` every dollar figure must be printed on its cited page or meeting).
   Update it after each Golf Committee season report, revolving fund update, irrigation step and management contract step.
   The town's share is worked out from the 12% / 20% formula (`townShare` in `web/src/lib/golf.ts`); change it with the new
-  contract. The management agreement and the company's statements are not in the record yet (listed on the page).
+  contract. The signed 2021 agreement and bid papers are cited by their public records portal
+  address (not imported, so their figures aren't machine-checked); the company's statements are not in the record yet (listed on the page).
 
 ## School newsletters and each school's Five
 

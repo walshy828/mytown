@@ -1,6 +1,6 @@
 {
  "town": "southborough-ma",
- "as_of": "2026-12-14",
+ "as_of": "2026-12-24",
  "ledger": {
   "cite": {
    "href": "/documents/203?page=36",
@@ -154,12 +154,192 @@
       "label": "Fire Department apparatus page, read 2026-12-14"
      },
      "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2025 Chevrolet Silverado",
+     "year": 2025,
+     "what": "Chevrolet Silverado",
+     "notes": "Cost new on the schedule: $58,099.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 93"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2024 E-One Typhoon fire apparatus",
+     "year": 2024,
+     "what": "E-One Typhoon fire apparatus",
+     "notes": "Cost new on the schedule: $1,353,089. Printed as \"EMON\" on the schedule.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 70"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2023 Ford F-550 ambulance",
+     "year": 2023,
+     "what": "Ford F-550 ambulance",
+     "notes": "Cost new on the schedule: $268,900.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 69"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2022 Load Rite trailer",
+     "year": 2022,
+     "what": "Load Rite trailer",
+     "notes": "Cost new on the schedule: $1,895.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 67"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2018 Solar utility trailer",
+     "year": 2018,
+     "what": "Solar utility trailer",
+     "notes": "Cost new on the schedule: $14,860.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 63"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2017 Big Tex utility trailer",
+     "year": 2017,
+     "what": "Big Tex utility trailer",
+     "notes": "Cost new on the schedule: $2,495.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 62"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2013 Triton utility trailer",
+     "year": 2013,
+     "what": "Triton utility trailer",
+     "notes": "Cost new on the schedule: $3,000.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 58"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2012 Cargo utility trailer",
+     "year": 2012,
+     "what": "Cargo utility trailer",
+     "notes": "Cost new on the schedule: $18,445.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 57"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2009 Carry On utility trailer",
+     "year": 2009,
+     "what": "Carry On utility trailer",
+     "notes": "Cost new on the schedule: $3,995.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 56"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2008 Asti utility trailer",
+     "year": 2008,
+     "what": "Asti utility trailer",
+     "notes": "Cost new on the schedule: $14,000.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 72"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2008 Magnum utility trailer",
+     "year": 2008,
+     "what": "Magnum utility trailer",
+     "notes": "Cost new on the schedule: $7,600.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 73"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2007 Carmate trailer",
+     "year": 2007,
+     "what": "Carmate trailer",
+     "notes": "Cost new on the schedule: $7,450.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 55"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2001 Ingersoll Rand utility trailer",
+     "year": 2001,
+     "what": "Ingersoll Rand utility trailer",
+     "notes": "Cost new on the schedule: $7,500.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 71"
+     },
+     "missing": []
     }
    ],
    "gaps": [
     {
+     "kind": "vehicle",
+     "state": "partial",
+     "what": "Which unit is which on the insurance schedule",
+     "known": [
+      {
+       "text": "The schedule has no unit numbers. It shows no 2010 Smeal aerial (Tower 21) or 2014 ambulance (Ambulance 29), and does show a 2024 E-One fire apparatus and a 2023 ambulance; it does not say what replaced what.",
+       "cite": {
+        "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+        "label": "Insurer's fleet schedule, effective July 2025 (town records portal)"
+       }
+      },
+      {
+       "text": "Engine 23, Squad 24, Engine 22, Ambulance 28 and Cars 20, 26 and 27 were matched to schedule rows by make and year; the schedule gives 2016 for Engine 23 and 2015 for Squad 24, a year off the department's page.",
+       "cite": {
+        "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+        "label": "Insurer's fleet schedule, effective July 2025 (town records portal)"
+       }
+      }
+     ],
+     "fill": [
+      "ask_department"
+     ]
+    },
+    {
      "kind": "equipment",
-     "state": "empty",
+     "state": "partial",
      "what": "Medical, rescue and breathing equipment (stretchers, cardiac devices, SCBA, hose, radios)",
      "known": [
       {
@@ -211,12 +391,217 @@
     "equipment",
     "building"
    ],
-   "assets": [],
+   "assets": [
+    {
+     "kind": "vehicle",
+     "name": "2025 Ford Explorer (1)",
+     "year": 2025,
+     "what": "Ford Explorer",
+     "notes": "Cost new on the schedule: $58,702.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 96"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2025 Ford Explorer (2)",
+     "year": 2025,
+     "what": "Ford Explorer",
+     "notes": "Cost new on the schedule: $58,702.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 97"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2024 Chevrolet Silverado",
+     "year": 2024,
+     "what": "Chevrolet Silverado",
+     "notes": "Cost new on the schedule: $83,161.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 95"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2023 Ford Explorer (1)",
+     "year": 2023,
+     "what": "Ford Explorer",
+     "notes": "Cost new on the schedule: $71,503.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 87"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2023 Ford Explorer (2)",
+     "year": 2023,
+     "what": "Ford Explorer",
+     "notes": "Cost new on the schedule: $68,961.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 88"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2022 Ford Explorer",
+     "year": 2022,
+     "what": "Ford Explorer",
+     "notes": "Cost new on the schedule: $45,111.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 85"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2021 Ford Explorer (1)",
+     "year": 2021,
+     "what": "Ford Explorer",
+     "notes": "Cost new on the schedule: $35,000.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 82"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2021 Ford Explorer (2)",
+     "year": 2021,
+     "what": "Ford Explorer",
+     "notes": "Cost new on the schedule: $44,000.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 83"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2021 Ford Explorer (3)",
+     "year": 2021,
+     "what": "Ford Explorer",
+     "notes": "Cost new on the schedule: $35,000.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 84"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2019 Ford Explorer (1)",
+     "year": 2019,
+     "what": "Ford Explorer",
+     "notes": "Cost new on the schedule: $50,022.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 80"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2019 Ford Explorer (2)",
+     "year": 2019,
+     "what": "Ford Explorer",
+     "notes": "Cost new on the schedule: $50,022.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 81"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2018 Ford Explorer",
+     "year": 2018,
+     "what": "Ford Explorer",
+     "notes": "Cost new on the schedule: $45,147.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 79"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2017 Ford Explorer",
+     "year": 2017,
+     "what": "Ford Explorer",
+     "notes": "Cost new on the schedule: $40,000.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 78"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2016 Ford Interceptor",
+     "year": 2016,
+     "what": "Ford Interceptor",
+     "notes": "Cost new on the schedule: $32,920.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 76"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2016 Ford Explorer",
+     "year": 2016,
+     "what": "Ford Explorer",
+     "notes": "Cost new on the schedule: $40,000.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 77"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2013 Kris utility trailer",
+     "year": 2013,
+     "what": "Kris utility trailer",
+     "notes": "Cost new on the schedule: $6,000.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 75"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2003 Harley-Davidson motorcycle",
+     "year": 2003,
+     "what": "Harley-Davidson motorcycle",
+     "notes": "Cost new on the schedule: $14,500.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 74"
+     },
+     "missing": []
+    }
+   ],
    "gaps": [
     {
      "kind": "vehicle",
-     "state": "empty",
-     "what": "Cruisers and other police vehicles (year, make, unit number)",
+     "state": "partial",
+     "what": "Unit numbers, and which vehicles are in daily service",
      "known": [
       {
        "text": "FY28 request: one replacement cruiser, $77,252 fully equipped. The department asked for one, not the usual two.",
@@ -241,13 +626,12 @@
       }
      ],
      "fill": [
-      "records_request",
       "ask_department"
      ]
     },
     {
      "kind": "equipment",
-     "state": "empty",
+     "state": "partial",
      "what": "Body cameras, Tasers, radios, drone and other equipment",
      "known": [
       {
@@ -286,13 +670,577 @@
    "assets": [
     {
      "kind": "equipment",
-     "name": "Loader",
-     "year": 2001,
-     "what": "Wheel loader (make and model needed)",
-     "notes": "The 2025 Annual Town Meeting article 15 would replace it, with a 2010 utility dump truck, through lease-purchase financing. Check the outcome of the vote.",
+     "name": "2025 Spec Tec trailer (1)",
+     "year": 2025,
+     "what": "Spec Tec trailer",
+     "notes": "Cost new on the schedule: $99,549.",
      "cite": {
-      "href": "/documents/160?page=74",
-      "label": "Document 160, page 74"
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 49"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2025 Spec Tec trailer (2)",
+     "year": 2025,
+     "what": "Spec Tec trailer",
+     "notes": "Cost new on the schedule: $99,549.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 50"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2025 Caterpillar 938 wheel loader",
+     "year": 2025,
+     "what": "Caterpillar 938 wheel loader",
+     "notes": "Cost new on the schedule: $258,300. Added to the schedule September 2025; a 2001 Caterpillar front loader is marked deleted.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 94"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2025 Falcon RME-3T Dump 1",
+     "year": 2025,
+     "what": "Falcon RME-3T Dump 1",
+     "notes": "Cost new on the schedule: $40,353.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 98"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2023 Peterbilt 348 truck",
+     "year": 2023,
+     "what": "Peterbilt 348 truck",
+     "notes": "Cost new on the schedule: $239,428.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 47"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2023 Ford F-250",
+     "year": 2023,
+     "what": "Ford F-250",
+     "notes": "Cost new on the schedule: $62,840.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 48"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2022 CMSU deckover trailer",
+     "year": 2022,
+     "what": "CMSU deckover trailer",
+     "notes": "Cost new on the schedule: $13,699.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 43"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2022 Ford F-550",
+     "year": 2022,
+     "what": "Ford F-550",
+     "notes": "Cost new on the schedule: $87,993.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 44"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2022 Ford F-350",
+     "year": 2022,
+     "what": "Ford F-350",
+     "notes": "Cost new on the schedule: $59,866.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 45"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2022 Ford F-350 Super Duty",
+     "year": 2022,
+     "what": "Ford F-350 Super Duty",
+     "notes": "Cost new on the schedule: $70,316.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 46"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2020 Spec Tec trailer",
+     "year": 2020,
+     "what": "Spec Tec trailer",
+     "notes": "Cost new on the schedule: $62,756.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 42"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2018 Wachs utility trailer",
+     "year": 2018,
+     "what": "Wachs utility trailer",
+     "notes": "Cost new on the schedule: $17,595.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 39"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2018 Trackless sidewalk plow",
+     "year": 2018,
+     "what": "Trackless sidewalk plow",
+     "notes": "Cost new on the schedule: $152,800.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 40"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2018 Wanco solar trailer",
+     "year": 2018,
+     "what": "Wanco solar trailer",
+     "notes": "Cost new on the schedule: $15,000.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 41"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2017 Elgin street sweeper",
+     "year": 2017,
+     "what": "Elgin street sweeper",
+     "notes": "Cost new on the schedule: $216,203.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 37"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2017 Ford F-550",
+     "year": 2017,
+     "what": "Ford F-550",
+     "notes": "Cost new on the schedule: $134,166.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 38"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2016 Big Tex utility trailer",
+     "year": 2016,
+     "what": "Big Tex utility trailer",
+     "notes": "Cost new on the schedule: $3,350.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 33"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2016 Bobcat 5600",
+     "year": 2016,
+     "what": "Bobcat 5600",
+     "notes": "Cost new on the schedule: $65,826.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 34"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2016 Mack dump truck",
+     "year": 2016,
+     "what": "Mack dump truck",
+     "notes": "Cost new on the schedule: $223,759.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 35"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2016 International dump truck",
+     "year": 2016,
+     "what": "International dump truck",
+     "notes": "Cost new on the schedule: $196,845.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 36"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2015 Warren utility trailer",
+     "year": 2015,
+     "what": "Warren utility trailer",
+     "notes": "Cost new on the schedule: $52,990.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 29"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2015 Chevrolet Silverado",
+     "year": 2015,
+     "what": "Chevrolet Silverado",
+     "notes": "Cost new on the schedule: $40,000.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 30"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2015 Ford F-350 pickup",
+     "year": 2015,
+     "what": "Ford F-350 pickup",
+     "notes": "Cost new on the schedule: $38,923.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 31"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2015 International dump truck",
+     "year": 2015,
+     "what": "International dump truck",
+     "notes": "Cost new on the schedule: $94,300.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 32"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2014 Mack dump truck",
+     "year": 2014,
+     "what": "Mack dump truck",
+     "notes": "Cost new on the schedule: $200,000.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 28"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2013 International dump truck",
+     "year": 2013,
+     "what": "International dump truck",
+     "notes": "Cost new on the schedule: $176,426.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 27"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2012 Carmate trailer",
+     "year": 2012,
+     "what": "Carmate trailer",
+     "notes": "Cost new on the schedule: $5,000.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 23"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2012 Missi utility trailer",
+     "year": 2012,
+     "what": "Missi utility trailer",
+     "notes": "Cost new on the schedule: $2,985.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 24"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2012 Cam utility trailer",
+     "year": 2012,
+     "what": "Cam utility trailer",
+     "notes": "Cost new on the schedule: $10,000.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 25"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2012 Ford F-550 pickup",
+     "year": 2012,
+     "what": "Ford F-550 pickup",
+     "notes": "Cost new on the schedule: $60,000.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 26"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2011 Ford F-350",
+     "year": 2011,
+     "what": "Ford F-350",
+     "notes": "Cost new on the schedule: $50,000.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 21"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2011 Ford F-350 pickup",
+     "year": 2011,
+     "what": "Ford F-350 pickup",
+     "notes": "Cost new on the schedule: $44,000.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 22"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2010 Mack tractor",
+     "year": 2010,
+     "what": "Mack tractor",
+     "notes": "Cost new on the schedule: $120,000.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 18"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2010 Mini utility trailer",
+     "year": 2010,
+     "what": "Mini utility trailer",
+     "notes": "Cost new on the schedule: $18,000.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 19"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2010 International dump truck",
+     "year": 2010,
+     "what": "International dump truck",
+     "notes": "Cost new on the schedule: $100,000.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 20"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2009 John Deere tractor",
+     "year": 2009,
+     "what": "John Deere tractor",
+     "notes": "Cost new on the schedule: $99,000.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 17"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2009 Ford F-550",
+     "year": 2009,
+     "what": "Ford F-550",
+     "notes": "Cost new on the schedule: $57,000.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 51"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2008 Caterpillar wheel loader",
+     "year": 2008,
+     "what": "Caterpillar wheel loader",
+     "notes": "Cost new on the schedule: $135,389.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 14"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2008 Big Tex trailer",
+     "year": 2008,
+     "what": "Big Tex trailer",
+     "notes": "Cost new on the schedule: $2,343.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 15"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2008 Ford F-350 pickup",
+     "year": 2008,
+     "what": "Ford F-350 pickup",
+     "notes": "Cost new on the schedule: $34,162.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 16"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2007 Cat backhoe loader",
+     "year": 2007,
+     "what": "Cat backhoe loader",
+     "notes": "Cost new on the schedule: $72,744.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 12"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2007 Morbark brush chipper",
+     "year": 2007,
+     "what": "Morbark brush chipper",
+     "notes": "Cost new on the schedule: $33,000.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 13"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2006 Ingersoll-Rand portable air compressor",
+     "year": 2006,
+     "what": "Ingersoll-Rand portable air compressor",
+     "notes": "Cost new on the schedule: $11,451.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 10"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2004 EH Wachs trailer",
+     "year": 2004,
+     "what": "EH Wachs trailer",
+     "notes": "Cost new on the schedule: $11,210.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 9"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2001 Big Tex trailer",
+     "year": 2001,
+     "what": "Big Tex trailer",
+     "notes": "Cost new on the schedule: $2,300.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 6"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2001 Trackless tractor",
+     "year": 2001,
+     "what": "Trackless tractor",
+     "notes": "Cost new on the schedule: $72,730.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 7"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "1998 Elgin street sweeper",
+     "year": 1998,
+     "what": "Elgin street sweeper",
+     "notes": "Cost new on the schedule: $89,000.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 4"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "1985 Mack truck",
+     "year": 1985,
+     "what": "Mack truck",
+     "notes": "Cost new on the schedule: $63,000.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 3"
      },
      "missing": []
     }
@@ -300,9 +1248,23 @@
    "gaps": [
     {
      "kind": "vehicle",
-     "state": "empty",
-     "what": "Plow trucks, dump trucks, pickups and heavy equipment (unit number, year, make)",
+     "state": "partial",
+     "what": "Unit numbers, and anything bought or retired since late 2025",
      "known": [
+      {
+       "text": "The insurance schedule does not separate the Water Department, so some rows here may be the water trucks listed below.",
+       "cite": {
+        "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+        "label": "Insurer's fleet schedule, effective July 2025 (town records portal)"
+       }
+      },
+      {
+       "text": "2025 Annual Town Meeting article 15 proposed replacing a 2001 loader and a 2010 utility dump truck; the schedule marks a 2001 loader deleted and lists a 2025 one.",
+       "cite": {
+        "href": "/documents/160?page=74",
+        "label": "Document 160, page 74"
+       }
+      },
       {
        "text": "FY28 request: first replacement plow truck is a must; a second (Truck 49) could wait a year. Unit numbers come from meeting captions, so check them.",
        "cite": {
@@ -543,6 +1505,42 @@
      "missing": [
       "year"
      ]
+    },
+    {
+     "kind": "vehicle",
+     "name": "2017 Chevrolet Silverado",
+     "year": 2017,
+     "what": "Chevrolet Silverado",
+     "notes": "Cost new on the schedule: $39,699.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 54"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2016 Ford Transit van",
+     "year": 2016,
+     "what": "Ford Transit van",
+     "notes": "Cost new on the schedule: $29,991.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 53"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2013 Ford Explorer",
+     "year": 2013,
+     "what": "Ford Explorer",
+     "notes": "Cost new on the schedule: $38,704.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 52"
+     },
+     "missing": []
     }
    ],
    "gaps": [
@@ -659,6 +1657,18 @@
      "missing": [
       "year"
      ]
+    },
+    {
+     "kind": "equipment",
+     "name": "2012 Cam utility trailer",
+     "year": 2012,
+     "what": "Cam utility trailer",
+     "notes": "Cost new on the schedule: $3,800.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 92"
+     },
+     "missing": []
     }
    ],
    "gaps": []
@@ -680,6 +1690,30 @@
      "cite": {
       "href": "/documents/199?page=1",
       "label": "Document 199, page 1"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2023 Ford Transit T-350",
+     "year": 2023,
+     "what": "Ford Transit T-350",
+     "notes": "Cost new on the schedule: $49,568.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 91"
+     },
+     "missing": []
+    },
+    {
+     "kind": "vehicle",
+     "name": "2016 Ford Transit van",
+     "year": 2016,
+     "what": "Ford Transit van",
+     "notes": "Cost new on the schedule: $22,995.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 90"
      },
      "missing": []
     }
@@ -711,11 +1745,44 @@
      ]
     }
    ]
+  },
+  {
+   "id": "health-building",
+   "name": "Board of Health and Building Department",
+   "slug": "board-of-health",
+   "expects": [],
+   "assets": [
+    {
+     "kind": "vehicle",
+     "name": "2018 Ford EcoSport",
+     "year": 2018,
+     "what": "Ford EcoSport",
+     "notes": "Cost new on the schedule: $22,963. Building Department.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 2"
+     },
+     "missing": []
+    },
+    {
+     "kind": "equipment",
+     "name": "2009 Carmate trailer",
+     "year": 2009,
+     "what": "Carmate trailer",
+     "notes": "Cost new on the schedule: $3,195. Board of Health.",
+     "cite": {
+      "href": "https://southboroughtown.nextrequest.com/documents/58654991",
+      "label": "Insurance schedule, row 1"
+     },
+     "missing": []
+    }
+   ],
+   "gaps": []
   }
  ],
  "totals": {
-  "assets": 30,
-  "gaps": 10,
+  "assets": 115,
+  "gaps": 11,
   "details_needed": 15
  }
 }

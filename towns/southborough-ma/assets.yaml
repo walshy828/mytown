@@ -10,7 +10,7 @@
 # `gaps` adds what we do know about a missing kind (`known`, each cited) and how to fill it (`fill`):
 #   records_request | department_page | capital_plan | assessor_gis | audit_ledger | ask_department
 town: southborough-ma
-as_of: 2026-12-14
+as_of: 2026-12-24
 
 # What the audited books say the town owns in total (governmental activities, cost before depreciation).
 ledger:
@@ -54,7 +54,52 @@ departments:
          cite: {url: "https://southboroughma.gov/317/Apparatus", label: "Fire Department apparatus page, read 2026-12-14"}}
       - {kind: vehicle, name: Utility 1, year: 2023, what: Polaris Ranger 4x4,
          cite: {url: "https://southboroughma.gov/317/Apparatus", label: "Fire Department apparatus page, read 2026-12-14"}}
+      - {kind: vehicle, name: "2025 Chevrolet Silverado", year: 2025, what: "Chevrolet Silverado",
+         notes: "Cost new on the schedule: $58,099.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 93"}}
+      - {kind: vehicle, name: "2024 E-One Typhoon fire apparatus", year: 2024, what: "E-One Typhoon fire apparatus",
+         notes: "Cost new on the schedule: $1,353,089. Printed as \"EMON\" on the schedule.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 70"}}
+      - {kind: vehicle, name: "2023 Ford F-550 ambulance", year: 2023, what: "Ford F-550 ambulance",
+         notes: "Cost new on the schedule: $268,900.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 69"}}
+      - {kind: equipment, name: "2022 Load Rite trailer", year: 2022, what: "Load Rite trailer",
+         notes: "Cost new on the schedule: $1,895.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 67"}}
+      - {kind: equipment, name: "2018 Solar utility trailer", year: 2018, what: "Solar utility trailer",
+         notes: "Cost new on the schedule: $14,860.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 63"}}
+      - {kind: equipment, name: "2017 Big Tex utility trailer", year: 2017, what: "Big Tex utility trailer",
+         notes: "Cost new on the schedule: $2,495.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 62"}}
+      - {kind: equipment, name: "2013 Triton utility trailer", year: 2013, what: "Triton utility trailer",
+         notes: "Cost new on the schedule: $3,000.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 58"}}
+      - {kind: equipment, name: "2012 Cargo utility trailer", year: 2012, what: "Cargo utility trailer",
+         notes: "Cost new on the schedule: $18,445.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 57"}}
+      - {kind: equipment, name: "2009 Carry On utility trailer", year: 2009, what: "Carry On utility trailer",
+         notes: "Cost new on the schedule: $3,995.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 56"}}
+      - {kind: equipment, name: "2008 Asti utility trailer", year: 2008, what: "Asti utility trailer",
+         notes: "Cost new on the schedule: $14,000.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 72"}}
+      - {kind: equipment, name: "2008 Magnum utility trailer", year: 2008, what: "Magnum utility trailer",
+         notes: "Cost new on the schedule: $7,600.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 73"}}
+      - {kind: equipment, name: "2007 Carmate trailer", year: 2007, what: "Carmate trailer",
+         notes: "Cost new on the schedule: $7,450.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 55"}}
+      - {kind: equipment, name: "2001 Ingersoll Rand utility trailer", year: 2001, what: "Ingersoll Rand utility trailer",
+         notes: "Cost new on the schedule: $7,500.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 71"}}
     gaps:
+      - kind: vehicle
+        what: Which unit is which on the insurance schedule
+        known:
+          - {text: "The schedule has no unit numbers. It shows no 2010 Smeal aerial (Tower 21) or 2014 ambulance (Ambulance 29), and does show a 2024 E-One fire apparatus and a 2023 ambulance; it does not say what replaced what.", cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurer's fleet schedule, effective July 2025 (town records portal)"}}
+          - {text: "Engine 23, Squad 24, Engine 22, Ambulance 28 and Cars 20, 26 and 27 were matched to schedule rows by make and year; the schedule gives 2016 for Engine 23 and 2015 for Squad 24, a year off the department's page.", cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurer's fleet schedule, effective July 2025 (town records portal)"}}
+        fill: [ask_department]
       - kind: equipment
         what: Medical, rescue and breathing equipment (stretchers, cardiac devices, SCBA, hose, radios)
         known:
@@ -71,15 +116,66 @@ departments:
     name: Police Department
     slug: police
     expects: [vehicle, equipment, building]
-    assets: []
+    assets:
+      - {kind: vehicle, name: "2025 Ford Explorer (1)", year: 2025, what: "Ford Explorer",
+         notes: "Cost new on the schedule: $58,702.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 96"}}
+      - {kind: vehicle, name: "2025 Ford Explorer (2)", year: 2025, what: "Ford Explorer",
+         notes: "Cost new on the schedule: $58,702.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 97"}}
+      - {kind: vehicle, name: "2024 Chevrolet Silverado", year: 2024, what: "Chevrolet Silverado",
+         notes: "Cost new on the schedule: $83,161.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 95"}}
+      - {kind: vehicle, name: "2023 Ford Explorer (1)", year: 2023, what: "Ford Explorer",
+         notes: "Cost new on the schedule: $71,503.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 87"}}
+      - {kind: vehicle, name: "2023 Ford Explorer (2)", year: 2023, what: "Ford Explorer",
+         notes: "Cost new on the schedule: $68,961.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 88"}}
+      - {kind: vehicle, name: "2022 Ford Explorer", year: 2022, what: "Ford Explorer",
+         notes: "Cost new on the schedule: $45,111.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 85"}}
+      - {kind: vehicle, name: "2021 Ford Explorer (1)", year: 2021, what: "Ford Explorer",
+         notes: "Cost new on the schedule: $35,000.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 82"}}
+      - {kind: vehicle, name: "2021 Ford Explorer (2)", year: 2021, what: "Ford Explorer",
+         notes: "Cost new on the schedule: $44,000.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 83"}}
+      - {kind: vehicle, name: "2021 Ford Explorer (3)", year: 2021, what: "Ford Explorer",
+         notes: "Cost new on the schedule: $35,000.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 84"}}
+      - {kind: vehicle, name: "2019 Ford Explorer (1)", year: 2019, what: "Ford Explorer",
+         notes: "Cost new on the schedule: $50,022.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 80"}}
+      - {kind: vehicle, name: "2019 Ford Explorer (2)", year: 2019, what: "Ford Explorer",
+         notes: "Cost new on the schedule: $50,022.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 81"}}
+      - {kind: vehicle, name: "2018 Ford Explorer", year: 2018, what: "Ford Explorer",
+         notes: "Cost new on the schedule: $45,147.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 79"}}
+      - {kind: vehicle, name: "2017 Ford Explorer", year: 2017, what: "Ford Explorer",
+         notes: "Cost new on the schedule: $40,000.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 78"}}
+      - {kind: vehicle, name: "2016 Ford Interceptor", year: 2016, what: "Ford Interceptor",
+         notes: "Cost new on the schedule: $32,920.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 76"}}
+      - {kind: vehicle, name: "2016 Ford Explorer", year: 2016, what: "Ford Explorer",
+         notes: "Cost new on the schedule: $40,000.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 77"}}
+      - {kind: equipment, name: "2013 Kris utility trailer", year: 2013, what: "Kris utility trailer",
+         notes: "Cost new on the schedule: $6,000.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 75"}}
+      - {kind: vehicle, name: "2003 Harley-Davidson motorcycle", year: 2003, what: "Harley-Davidson motorcycle",
+         notes: "Cost new on the schedule: $14,500.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 74"}}
     gaps:
       - kind: vehicle
-        what: Cruisers and other police vehicles (year, make, unit number)
+        what: Unit numbers, and which vehicles are in daily service
         known:
           - {text: "FY28 request: one replacement cruiser, $77,252 fully equipped. The department asked for one, not the usual two.", cite: {meeting: 10}}
           - {text: "The reduced FY28 budget (Budget B) would cut one officer and one scheduled cruiser replacement.", cite: {doc: 1630, page: 9}}
           - {text: "Town Meeting 2024 approved $150,000 from free cash for two police cruisers.", cite: {meeting: 654}}
-        fill: [records_request, ask_department]
+        fill: [ask_department]
       - kind: equipment
         what: Body cameras, Tasers, radios, drone and other equipment
         known:
@@ -94,13 +190,156 @@ departments:
     slug: public-works
     expects: [vehicle, equipment, building]
     assets:
-      - {kind: equipment, name: Loader, year: 2001, what: Wheel loader (make and model needed),
-         notes: "The 2025 Annual Town Meeting article 15 would replace it, with a 2010 utility dump truck, through lease-purchase financing. Check the outcome of the vote.",
-         cite: {doc: 160, page: 74}}
+      - {kind: equipment, name: "2025 Spec Tec trailer (1)", year: 2025, what: "Spec Tec trailer",
+         notes: "Cost new on the schedule: $99,549.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 49"}}
+      - {kind: equipment, name: "2025 Spec Tec trailer (2)", year: 2025, what: "Spec Tec trailer",
+         notes: "Cost new on the schedule: $99,549.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 50"}}
+      - {kind: equipment, name: "2025 Caterpillar 938 wheel loader", year: 2025, what: "Caterpillar 938 wheel loader",
+         notes: "Cost new on the schedule: $258,300. Added to the schedule September 2025; a 2001 Caterpillar front loader is marked deleted.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 94"}}
+      - {kind: equipment, name: "2025 Falcon RME-3T Dump 1", year: 2025, what: "Falcon RME-3T Dump 1",
+         notes: "Cost new on the schedule: $40,353.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 98"}}
+      - {kind: vehicle, name: "2023 Peterbilt 348 truck", year: 2023, what: "Peterbilt 348 truck",
+         notes: "Cost new on the schedule: $239,428.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 47"}}
+      - {kind: vehicle, name: "2023 Ford F-250", year: 2023, what: "Ford F-250",
+         notes: "Cost new on the schedule: $62,840.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 48"}}
+      - {kind: equipment, name: "2022 CMSU deckover trailer", year: 2022, what: "CMSU deckover trailer",
+         notes: "Cost new on the schedule: $13,699.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 43"}}
+      - {kind: vehicle, name: "2022 Ford F-550", year: 2022, what: "Ford F-550",
+         notes: "Cost new on the schedule: $87,993.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 44"}}
+      - {kind: vehicle, name: "2022 Ford F-350", year: 2022, what: "Ford F-350",
+         notes: "Cost new on the schedule: $59,866.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 45"}}
+      - {kind: vehicle, name: "2022 Ford F-350 Super Duty", year: 2022, what: "Ford F-350 Super Duty",
+         notes: "Cost new on the schedule: $70,316.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 46"}}
+      - {kind: equipment, name: "2020 Spec Tec trailer", year: 2020, what: "Spec Tec trailer",
+         notes: "Cost new on the schedule: $62,756.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 42"}}
+      - {kind: equipment, name: "2018 Wachs utility trailer", year: 2018, what: "Wachs utility trailer",
+         notes: "Cost new on the schedule: $17,595.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 39"}}
+      - {kind: equipment, name: "2018 Trackless sidewalk plow", year: 2018, what: "Trackless sidewalk plow",
+         notes: "Cost new on the schedule: $152,800.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 40"}}
+      - {kind: equipment, name: "2018 Wanco solar trailer", year: 2018, what: "Wanco solar trailer",
+         notes: "Cost new on the schedule: $15,000.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 41"}}
+      - {kind: equipment, name: "2017 Elgin street sweeper", year: 2017, what: "Elgin street sweeper",
+         notes: "Cost new on the schedule: $216,203.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 37"}}
+      - {kind: vehicle, name: "2017 Ford F-550", year: 2017, what: "Ford F-550",
+         notes: "Cost new on the schedule: $134,166.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 38"}}
+      - {kind: equipment, name: "2016 Big Tex utility trailer", year: 2016, what: "Big Tex utility trailer",
+         notes: "Cost new on the schedule: $3,350.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 33"}}
+      - {kind: equipment, name: "2016 Bobcat 5600", year: 2016, what: "Bobcat 5600",
+         notes: "Cost new on the schedule: $65,826.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 34"}}
+      - {kind: vehicle, name: "2016 Mack dump truck", year: 2016, what: "Mack dump truck",
+         notes: "Cost new on the schedule: $223,759.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 35"}}
+      - {kind: vehicle, name: "2016 International dump truck", year: 2016, what: "International dump truck",
+         notes: "Cost new on the schedule: $196,845.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 36"}}
+      - {kind: equipment, name: "2015 Warren utility trailer", year: 2015, what: "Warren utility trailer",
+         notes: "Cost new on the schedule: $52,990.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 29"}}
+      - {kind: vehicle, name: "2015 Chevrolet Silverado", year: 2015, what: "Chevrolet Silverado",
+         notes: "Cost new on the schedule: $40,000.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 30"}}
+      - {kind: vehicle, name: "2015 Ford F-350 pickup", year: 2015, what: "Ford F-350 pickup",
+         notes: "Cost new on the schedule: $38,923.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 31"}}
+      - {kind: vehicle, name: "2015 International dump truck", year: 2015, what: "International dump truck",
+         notes: "Cost new on the schedule: $94,300.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 32"}}
+      - {kind: vehicle, name: "2014 Mack dump truck", year: 2014, what: "Mack dump truck",
+         notes: "Cost new on the schedule: $200,000.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 28"}}
+      - {kind: vehicle, name: "2013 International dump truck", year: 2013, what: "International dump truck",
+         notes: "Cost new on the schedule: $176,426.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 27"}}
+      - {kind: equipment, name: "2012 Carmate trailer", year: 2012, what: "Carmate trailer",
+         notes: "Cost new on the schedule: $5,000.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 23"}}
+      - {kind: equipment, name: "2012 Missi utility trailer", year: 2012, what: "Missi utility trailer",
+         notes: "Cost new on the schedule: $2,985.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 24"}}
+      - {kind: equipment, name: "2012 Cam utility trailer", year: 2012, what: "Cam utility trailer",
+         notes: "Cost new on the schedule: $10,000.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 25"}}
+      - {kind: vehicle, name: "2012 Ford F-550 pickup", year: 2012, what: "Ford F-550 pickup",
+         notes: "Cost new on the schedule: $60,000.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 26"}}
+      - {kind: vehicle, name: "2011 Ford F-350", year: 2011, what: "Ford F-350",
+         notes: "Cost new on the schedule: $50,000.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 21"}}
+      - {kind: vehicle, name: "2011 Ford F-350 pickup", year: 2011, what: "Ford F-350 pickup",
+         notes: "Cost new on the schedule: $44,000.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 22"}}
+      - {kind: vehicle, name: "2010 Mack tractor", year: 2010, what: "Mack tractor",
+         notes: "Cost new on the schedule: $120,000.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 18"}}
+      - {kind: equipment, name: "2010 Mini utility trailer", year: 2010, what: "Mini utility trailer",
+         notes: "Cost new on the schedule: $18,000.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 19"}}
+      - {kind: vehicle, name: "2010 International dump truck", year: 2010, what: "International dump truck",
+         notes: "Cost new on the schedule: $100,000.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 20"}}
+      - {kind: equipment, name: "2009 John Deere tractor", year: 2009, what: "John Deere tractor",
+         notes: "Cost new on the schedule: $99,000.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 17"}}
+      - {kind: vehicle, name: "2009 Ford F-550", year: 2009, what: "Ford F-550",
+         notes: "Cost new on the schedule: $57,000.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 51"}}
+      - {kind: equipment, name: "2008 Caterpillar wheel loader", year: 2008, what: "Caterpillar wheel loader",
+         notes: "Cost new on the schedule: $135,389.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 14"}}
+      - {kind: equipment, name: "2008 Big Tex trailer", year: 2008, what: "Big Tex trailer",
+         notes: "Cost new on the schedule: $2,343.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 15"}}
+      - {kind: vehicle, name: "2008 Ford F-350 pickup", year: 2008, what: "Ford F-350 pickup",
+         notes: "Cost new on the schedule: $34,162.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 16"}}
+      - {kind: equipment, name: "2007 Cat backhoe loader", year: 2007, what: "Cat backhoe loader",
+         notes: "Cost new on the schedule: $72,744.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 12"}}
+      - {kind: equipment, name: "2007 Morbark brush chipper", year: 2007, what: "Morbark brush chipper",
+         notes: "Cost new on the schedule: $33,000.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 13"}}
+      - {kind: equipment, name: "2006 Ingersoll-Rand portable air compressor", year: 2006, what: "Ingersoll-Rand portable air compressor",
+         notes: "Cost new on the schedule: $11,451.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 10"}}
+      - {kind: equipment, name: "2004 EH Wachs trailer", year: 2004, what: "EH Wachs trailer",
+         notes: "Cost new on the schedule: $11,210.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 9"}}
+      - {kind: equipment, name: "2001 Big Tex trailer", year: 2001, what: "Big Tex trailer",
+         notes: "Cost new on the schedule: $2,300.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 6"}}
+      - {kind: equipment, name: "2001 Trackless tractor", year: 2001, what: "Trackless tractor",
+         notes: "Cost new on the schedule: $72,730.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 7"}}
+      - {kind: equipment, name: "1998 Elgin street sweeper", year: 1998, what: "Elgin street sweeper",
+         notes: "Cost new on the schedule: $89,000.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 4"}}
+      - {kind: vehicle, name: "1985 Mack truck", year: 1985, what: "Mack truck",
+         notes: "Cost new on the schedule: $63,000.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 3"}}
     gaps:
       - kind: vehicle
-        what: Plow trucks, dump trucks, pickups and heavy equipment (unit number, year, make)
+        what: Unit numbers, and anything bought or retired since late 2025
         known:
+          - {text: "The insurance schedule does not separate the Water Department, so some rows here may be the water trucks listed below.", cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurer's fleet schedule, effective July 2025 (town records portal)"}}
+          - {text: "2025 Annual Town Meeting article 15 proposed replacing a 2001 loader and a 2010 utility dump truck; the schedule marks a 2001 loader deleted and lists a 2025 one.", cite: {doc: 160, page: 74}}
           - {text: "FY28 request: first replacement plow truck is a must; a second (Truck 49) could wait a year. Unit numbers come from meeting captions, so check them.", cite: {meeting: 27}}
           - {text: "2024 Town Meeting borrowing included a trash trailer and a sidewalk tractor.", cite: {meeting: 654}}
           - {text: "2024 purchases list a Swaploader hook-lift truck and a diesel F-350.", cite: {doc: 154, page: 108}}
@@ -160,6 +399,15 @@ departments:
       - {kind: building, name: Public Safety Building, what: Police and fire,
          notes: Fire apparatus were moved here in late 2020.,
          cite: {doc: 266, page: 62}}
+      - {kind: vehicle, name: "2017 Chevrolet Silverado", year: 2017, what: "Chevrolet Silverado",
+         notes: "Cost new on the schedule: $39,699.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 54"}}
+      - {kind: vehicle, name: "2016 Ford Transit van", year: 2016, what: "Ford Transit van",
+         notes: "Cost new on the schedule: $29,991.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 53"}}
+      - {kind: vehicle, name: "2013 Ford Explorer", year: 2013, what: "Ford Explorer",
+         notes: "Cost new on the schedule: $38,704.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 52"}}
     gaps:
       - kind: building
         what: Town House, library, senior center, DPW garage, Fayville Hall and other town buildings (address, year built, size)
@@ -191,6 +439,9 @@ departments:
       - {kind: building, name: Woodward School, what: Elementary school,
          notes: Entrance stairs replacement requested at $250,000.,
          cite: {meeting: 10}}
+      - {kind: equipment, name: "2012 Cam utility trailer", year: 2012, what: "Cam utility trailer",
+         notes: "Cost new on the schedule: $3,800.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 92"}}
     gaps: []
 
   - id: parks
@@ -201,6 +452,12 @@ departments:
       - {kind: land, name: Southborough Golf Club, year: 2017, what: Nine-hole public golf course on about 55.7 acres,
          notes: Bought from St. Mark's School. See the Town golf course page.,
          cite: {doc: 199, page: 1}}
+      - {kind: vehicle, name: "2023 Ford Transit T-350", year: 2023, what: "Ford Transit T-350",
+         notes: "Cost new on the schedule: $49,568.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 91"}}
+      - {kind: vehicle, name: "2016 Ford Transit van", year: 2016, what: "Ford Transit van",
+         notes: "Cost new on the schedule: $22,995.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 90"}}
     gaps:
       - kind: land
         what: Other fields, parks (Fay Park, Fayville Park), trails and conservation land (Breakneck Hill Farm)
@@ -208,3 +465,15 @@ departments:
           - {text: "The Recreation Commission schedules all town-owned fields and gyms.", cite: {doc: 160, page: 42}}
           - {text: "Recreation 10-year capital plan includes a Fayville Park spray and dog park and Neary field upgrades.", cite: {meeting: 73}}
         fill: [assessor_gis, department_page]
+
+  - id: health-building
+    name: Board of Health and Building Department
+    slug: board-of-health
+    expects: []
+    assets:
+      - {kind: vehicle, name: "2018 Ford EcoSport", year: 2018, what: "Ford EcoSport",
+         notes: "Cost new on the schedule: $22,963. Building Department.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 2"}}
+      - {kind: equipment, name: "2009 Carmate trailer", year: 2009, what: "Carmate trailer",
+         notes: "Cost new on the schedule: $3,195. Board of Health.",
+         cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 1"}}

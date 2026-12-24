@@ -2,7 +2,7 @@
 
 Hand-kept and cited, like schools.yaml. Every entry with a `cite` gets a link; with a database, the check also
 confirms that the document page (or meeting) exists and that each dollar figure in the entry is printed there.
-Figures on a `url` cite (local news) are not checked.
+Figures on a `url` cite (local news, the town records portal) are not checked.
 
 Run:  cd worker && python -m towndigest.golf            (add --check to validate without writing)
       DATABASE_URL set = figures are checked against the sources.
