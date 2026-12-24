@@ -19,7 +19,8 @@ import { getTopic } from "@/lib/dashboard";
 import { nextOf, offRoadmap, stepDate, topicPath, type Step } from "@/lib/decision-path";
 import type { ItemRow } from "@/lib/dashboard";
 import { type Area, getAreas, inArea } from "@/lib/areas";
-import { getTopicAliases, getTopicScore, getTopicScores, type TopicScore, TRAIL_WEEKS } from "@/lib/priority";
+import { getTopicAliases, getTopicScore, getTopicScores, isActive, type TopicScore, TRAIL_WEEKS } from "@/lib/priority";
+import { getPossiblyRelated } from "@/lib/related";
 import { getView } from "@/lib/view";
 import { schoolPagesForTopic } from "@/lib/schools";
 import { figureHref, type NumberSource } from "@/lib/source";
@@ -86,12 +87,14 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
   const [raw, s, all, view, areas, editor, curations, sp] = await Promise.all([getTopic(topicId), getTopicScore(topicId), getTopicScores(),
     getView(), getAreas(), getEditor(), getCurations(topicId), searchParams]);
   const todayIso = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
-  const [added, activity, gaps, shelfAll, shared] = await Promise.all([getEditorContent(topicId), getTopicActivity([topicId], shiftDay(todayIso, -90), shiftDay(todayIso, 21)),
-    getGaps({ topicId }), getKeyDocuments(topicId, 10), getSharedRecord([topicId])]);
+  const [added, activity, gaps, shelfAll, shared, maybe] = await Promise.all([getEditorContent(topicId), getTopicActivity([topicId], shiftDay(todayIso, -90), shiftDay(todayIso, 21)),
+    getGaps({ topicId }), getKeyDocuments(topicId, 10), getSharedRecord([topicId]), getPossiblyRelated(topicId)]);
   const comingUp = activity.filter((a) => a.kind === "agenda" && a.date >= todayIso);
   const lately = byBoard(activity.filter((a) => a.date < todayIso), topicId, todayIso);
   const cites = await getCiteTitles(added);
   if (!raw) notFound();
+  // A board's routine business (licenses, minutes, donations) lives on the board's page.
+  if (raw.topic?.routine_board) redirect(`/boards/${raw.topic.routine_board}`);
   // Not a topic yet, or taken off the list and watched (docs/topic-promotion-design.md): the newest meeting item says what there is to know.
   if (!raw.topic || raw.topic.data?.watch) {
     const [, meeting, item] = (raw.items[0]?.ref ?? "").split(":");
@@ -293,7 +296,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
         {s && (
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
             <HeatBadge heat={s.heat} score={research ? s.score : undefined} />
-            {s.status !== "closed" && <span>#{s.rank} of {all.length} topics <RankMove t={s} words className="ml-1" />{research && <ScoreHelp />}</span>}
+            {s.status === "closed" ? <span>Closed: decided and done</span> : s.asleep ? <span className="inline-flex items-center gap-1"><Icon name="Clock" size={13} />Asleep: no meeting in three months and nothing dated ahead</span> : <span>#{s.rank} of {all.filter(isActive).length} active topics <RankMove t={s} words className="ml-1" />{research && <ScoreHelp />}</span>}
             <TrendTag trend={s.trend} />
             {t.items[0] && <span>Last discussed {short(t.items[0].meeting_date)}</span>}
             <EditorNote t={s} research={research} />
@@ -453,6 +456,20 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
         </Fold>
       )}
 
+      {maybe.length > 0 && (
+        <Fold title="Possibly related" id="possibly-related" open={open} gist={count(maybe.length, "meeting item", "meeting items")}>
+          <p className="mb-2 max-w-2xl text-sm text-stone-600">These items read like this topic but are filed elsewhere. A computer matched the wording; nobody has checked them yet.</p>
+          <ul className="divide-y divide-stone-100">
+            {maybe.map((m) => (
+              <li key={m.ref} className="py-2">
+                <Link href={`/meetings/${m.meeting_id}?item=${m.idx}#item-${m.idx}`} className="text-sm font-medium hover:underline">{m.title}</Link>
+                <p className="text-xs text-stone-500">{m.board}, {fmtDate(m.date)}</p>
+              </li>
+            ))}
+          </ul>
+        </Fold>
+      )}
+
       {warrant.length > 0 && (
         <Fold title="At Town Meeting" id="town-meeting" open={open} gist={count(warrant.length, "article", "articles")}>
           <TmArticleList rows={warrant} />
@@ -566,8 +583,8 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
       </Fold>
 
       {research && s && (
-        <Fold title="Why it ranks where it does" id="priority" open gist={`#${s.rank}, score ${s.score} of 100`}>
-          {s.status !== "closed" && (
+        <Fold title="Why it ranks where it does" id="priority" open gist={isActive(s) ? `#${s.rank}, score ${s.score} of 100` : "not ranked now"}>
+          {isActive(s) && (
             <div className="mb-4 rounded-xl border border-stone-200 bg-white p-4">
               <p className="text-sm font-medium text-stone-900">Rank over the last {TRAIL_WEEKS} weeks</p>
               <RankTrail trail={s.trail} wide />

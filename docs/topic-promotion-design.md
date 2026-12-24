@@ -15,7 +15,8 @@ same matter returns, over time, and is still going. An editor approves it.
 | Watch list | A second meeting within 12 months | Admin only; the AI is told its id so later items join it |
 | Recommended | **2+ boards at 2+ meetings, at least 14 days apart**, or **3+ meetings of one board over at least 30 days**; within 12 months, and still open | Admin → Review queue |
 | Topic | An editor approves | Topic page, ranking, AI writing |
-| Closed | Decided with nothing pending, or no meeting for 12 months (recommended, an editor confirms) | Page stays, leaves the ranking |
+| Asleep | No meeting in 90 days, no dated step in the next 60 days, not on a coming agenda, no active sub-project (automatic, wakes by itself) | Page stays, leaves the ranking and the AI rewrites |
+| Closed | A final outcome is on record, or 12 months asleep (recommended, an editor confirms) | Page stays, leaves the ranking |
 
 What counts:
 
@@ -93,19 +94,83 @@ or get AI-written pages. Mark them as a separate kind.
 This review matched items by keyword and then read the titles and summaries. Check the merges before approving them. Older meetings are only partly
 summarized, so counts for before 2026 run low.
 
-## How new content would flow
+## Sleep and close (built 2026-12-24)
 
-1. **Summarize.** The AI gets every open topic and watch-list matter as id and title (briefs only when the text names them, as now). Routine business uses the
-   board's catch-all; anything specific gets its own id, even at first mention.
-2. **Hold.** An unknown id is stored on the item but creates no topic.
-3. **Regroup (nightly).** For each new id, find likely matches by name, address and search terms among topics, the watch list and catch-all items.
-   Haiku answers only "same matter or not", with a reason. Because it looks back, the order meetings are summarized in stops mattering.
-4. **Count.** Apply the threshold by rule, no AI.
-5. **Recommend.** One card in the review queue: "Subdivision rules: 6 meetings, 1 board, February to September, next step spring Town Meeting", with
-   its items and Create / Merge / Keep watching. "Keep watching" asks again only after two more meetings.
-6. **Retire.** Monthly, recommend closing what is decided or quiet.
+**Quiet does not mean finished, so sleeping is automatic and closing is an editor's decision.** Replayed on the first of each month, May to
+September 2026, over the topics listed today:
 
-AI pages are written only after approval, so one-off items stop using writing tokens.
+| No meeting for | Asleep on those dates (5 added up) | Came up again within 60 days | Within 90 days |
+|---|---|---|---|
+| 60 days | 111 | 48% | 59% |
+| **90 days** | **65** | **43%** | **55%** |
+| 120 days | 33 | 36% | 55% |
+
+- Closing at 90 days would be wrong about half the time. Sleeping costs little when wrong: the next meeting wakes the topic.
+- A final vote is no better a sign. Of 63 times a topic's latest items were all settled with no next step, it came back within 180 days 60 times.
+- Limits: 2026 is the only year with near-full summaries, summer is slow and fall is busy, and today's topics are ones that lasted, so the
+  return rates run high. Check them again in mid-2027.
+
+**Sleep** is worked out from the meeting record each time, not stored. `status` (open / watching) is set by the page writer and doesn't track activity:
+15 of 34 "watching" topics met in the last 60 days, and 9 of 67 "open" ones hadn't in 90. A sleeping topic is still offered to the AI and still matched, or
+nothing could wake it. A parent stays awake while a sub-project is awake.
+
+**Close** is recommended when a final outcome is on record (project approved, contract signed, article done, appeal ended), the page has no
+open question a board still has to answer, and it has been quiet 30 days; or after 12 months asleep. A yearly matter (tax rate, budget process) sleeps between
+rounds and isn't closed. A closed topic that comes up again goes to the review queue to reopen.
+
+### Today's 101 open topics
+
+| Group | Topics | Which |
+|---|---|---|
+| Active | 63 | The ranked list, with the school calendar (one live matter at three committees, not routine business) |
+| Asleep | 18 | 21 Highland, ADA transition plan, budget process policy, cable TV license, clean energy permitting, economic development, Northboro Road land, OPEB and pensions, police drone, police staffing, property assessing, school health services, school technology and AI, sidewalks and roads, substance misuse prevention, transfer station, trash contract, zoning enforcement policy |
+| Routine business | 16 | Not topics any more: they live on their committee's page (below) |
+| Close | 2 | Fay School addition (approved November 2; planting to finish in spring), teachers' contract (settled October 14) |
+| Merge | 1 | Town dump project → Breakneck Hill Farm, where its restoration continues (contract awarded November 19) |
+| Take off the list | 1 | 17 Whistler Lane: no meeting item, two passages from one report |
+
+Sleep is the view `topic_rest` (migration 0069), read by `rank.py`, the rewrite steps and the site, so there is one definition. Featured and boosted topics
+stay awake. Closing suggestions are rules in `filing.suggest_rest`; a page writer can no longer close a topic.
+
+**Routine business is not a topic.** Licenses, minutes, appointments and donations are already on the meeting page and the committee's page. The 16
+general ones (`topics.routine_board`) are off the site and `/topics/<id>` opens the committee's page. The AI can still file items there, so
+routine items don't turn into made-up topics.
+
+## How new content flows: daily and weekly
+
+Boards post about ten meetings a week, some 40 items. So the daily run stays cheap and the careful matching is weekly.
+
+| When | What | AI |
+|---|---|---|
+| Daily, after collection | Meeting summaries. The same call files each item under a topic, from the full list of topics, held matters and routine ids | the summary call only |
+| Daily | **Possibly related** (`related.py`): each recent item's wording is scored against every topic. An item filed elsewhere that reads most like this topic shows on the topic page as unchecked | none |
+| Weekly | **Filing check** (`filing.py`, enrich step `filing`): new items in routine and broad topics, and those the wording points elsewhere; then the repeated matters inside each broad topic; missing search terms; topics to close or reopen | lite model |
+| Weekly | You decide in Admin → Review queue. Nothing moves, closes or becomes a topic by itself | none |
+| Weekly at most | Topic pages are rewritten (cool-down 7 days for every topic, the Five too; a decision within 7 days goes first) | Sonnet, when you ask for a refresh |
+
+### Why the word match doesn't file anything
+
+Measured on the 846 items of the 120 days to 2026-12-24, each scored against earlier meetings only, compared with where the AI filed it:
+
+| Items filed under | Same topic first | In the first three |
+|---|---|---|
+| a specific topic (527) | 75% | 90% |
+| a broad topic (225) | 60% | 84% |
+| routine business (94) | 36% | 65% |
+
+Even its surest matches (score 0.2 and up, 10% of items) agree only 86% of the time. But the AI's filing isn't the truth either: many of the confident disagreements are
+items the AI misfiled (0 Southville Road hearings under wetlands permitting, Fayville Park grants under community preservation). So the score points,
+and the weekly check and an editor settle it. The site shows matches from 0.15.
+
+### What the lite model can and can't do
+
+- Asked item by item it is careful: few wrong moves, but it left eight items on the 55-plus housing bylaw as "affordable housing in general", whatever the wording.
+- Shown one broad topic's titles as a list and asked what repeats, the same model found that bylaw, the Peninsula Trail footbridge, the two-family zoning
+  change and the MassTrails grant. That is `find_matters`.
+- The larger Gemini model refused every request while this was tested ("high demand"), so the schedule doesn't depend on it.
+- A move from one place into another broad topic is never suggested: those were the weak ones.
+
+Still to come: a deeper audit every month or quarter over all topics, not only new items.
 
 ## Build order
 
@@ -117,8 +182,8 @@ topic is still suggested as a merge at first sight. Held ids are offered to the 
    `/topics/<id>` (such as `decision-row.tsx`) must fall back to the meeting when there is no topic. Update the existing tests.
 2. **Clean up.** Apply the approved rows of the review, moving items before merging or removing anything.
 3. **Offer the full list** of topics and watch-list matters to the AI.
-4. **Catch-all kind**: a column on `topics`, left out of ranking and page writing (`rank.py` and `priority.ts` together).
+4. **Catch-all kind**: a column on `topics`, left out of ranking and page writing (`rank.py` and `priority.ts` together); the sleep rule goes in at the same place.
 5. **Regroup step** and the watch list in Admin.
 6. **Closing recommendations.**
 
-Steps 1 and 2 fix what you see now. Step 5 keeps it fixed.
+All six are built (2026-12-24). Step 5 became the weekly filing check above.

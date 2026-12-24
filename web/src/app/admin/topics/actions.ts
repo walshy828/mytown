@@ -120,3 +120,15 @@ export async function deleteArea(_prev: TopicState, f: FormData): Promise<TopicS
   return send({ action: "area_delete", area_id: str(f, "area_id"), move_to: str(f, "move_to") || null },
     (r) => `Deleted. ${r.moved} topic${r.moved === 1 ? "" : "s"} ${r.to ? `moved to ${r.to}` : "left without an area"}.`);
 }
+
+/** One suggested change to an existing topic (weekly filing check): approve or dismiss. */
+export async function decideSuggestion(_prev: TopicState, f: FormData): Promise<TopicState> {
+  if (!(await actionEditor())) return { ok: false, message: SIGNED_OUT };
+  return send({ action: "suggestion", id: Number(str(f, "id")), decision: str(f, "decision"),
+    refs: f.has("choose") ? f.getAll("ref").map(String) : undefined, terms: f.has("terms") ? str(f, "terms") : undefined }, () => "Saved.");
+}
+
+export async function approveAllTerms(_prev: TopicState, _f: FormData): Promise<TopicState> {
+  if (!(await actionEditor())) return { ok: false, message: SIGNED_OUT };
+  return send({ action: "approve_terms" }, (r) => `Saved search terms for ${r.approved} topics.`);
+}

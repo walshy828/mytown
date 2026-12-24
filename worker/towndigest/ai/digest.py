@@ -158,8 +158,8 @@ def apply_topic_updates(conn, town_slug: str, week: str, digest: WeeklyDigest) -
         data = t.model_dump(mode="json", exclude={"topic_id", "title", "status", "timeline"})
         first = min((e.date for e in t.timeline), default=None)
         conn.execute(
-            """UPDATE topics SET title=%s, status=%s, data=data || %s, first_seen=LEAST(first_seen, %s), updated_at=now()
-                WHERE town_slug=%s AND topic_id=%s""", (t.title, t.status, Jsonb(data), first, town_slug, t.topic_id))
+            """UPDATE topics SET title=%s, status=CASE WHEN status='closed' OR %s='closed' THEN status ELSE %s END, data=data || %s, first_seen=LEAST(first_seen, %s), updated_at=now()
+                WHERE town_slug=%s AND topic_id=%s""", (t.title, t.status, t.status, Jsonb(data), first, town_slug, t.topic_id))
         for e in t.timeline:
             mid = e.meeting_id
             if mid is not None and not conn.execute("SELECT 1 FROM meetings WHERE id=%s", (mid,)).fetchone():

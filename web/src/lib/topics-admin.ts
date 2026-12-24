@@ -176,7 +176,10 @@ export async function getProposalResearch(id: number, query: string | null, sort
          LEFT JOIN doc_catalog_main c ON c.document_id=m.document_id
          LEFT JOIN document_cards k ON k.document_id=m.document_id AND m.source='card'
                                     AND k.part = nullif(split_part(m.ref,':',3),'')::int
-        WHERE m.town_slug=$1 AND m.topic_id=$2 AND m.status='accepted'
+        WHERE m.town_slug=$1 AND m.status='accepted' AND (m.topic_id=$2
+              -- items filed elsewhere that the filing check counts under this id
+              OR (m.source='meeting_item' AND EXISTS (SELECT 1 FROM filing_checks f WHERE f.town_slug=m.town_slug AND f.meeting_id=m.meeting_id
+                    AND f.title=m.title AND f.from_topic=m.topic_id AND f.verdict='matter' AND f.to_id=$2 AND NOT f.dismissed)))
         ORDER BY m.event_date DESC NULLS LAST, m.ref`, [TOWN, p.topic_id]),
     // Topics with evidence in the same documents, plus the suggested ones, with their own first/last dates.
     q<RelatedTopic>(
@@ -278,4 +281,27 @@ export async function getGrouping() {
        LEFT JOIN LATERAL (SELECT count(*)::int AS n, max(event_date) AS last FROM topic_mentions m
                            WHERE m.town_slug=t.town_slug AND m.topic_id=t.topic_id AND m.status='accepted') e ON true
       WHERE t.town_slug=$1 ORDER BY t.title`, [TOWN]);
+}
+
+// ---------------- changes to topics we already have (worker/towndigest/filing.py) ----------------
+
+export type SuggestedItem = { ref?: string; meeting_id: number; date: string; board: string; title: string; from_topic?: string; from_title?: string; reason?: string };
+export type Suggestion = {
+  id: number; kind: "move" | "close" | "reopen" | "terms"; topic_id: string; title: string;
+  payload: { why?: string; items?: SuggestedItem[]; questions?: string[]; terms?: { term: string; hits: number }[] };
+};
+
+/** What the weekly filing check suggests for existing topics: items to move, topics to close or reopen, search terms. */
+export async function getSuggestions(): Promise<Suggestion[]> {
+  const [rows, names] = await Promise.all([
+    q<Suggestion>(
+      `SELECT s.id::int, s.kind, s.topic_id, coalesce(t.title, s.topic_id) AS title, s.payload
+         FROM topic_suggestions s LEFT JOIN topics t ON t.town_slug=s.town_slug AND t.topic_id=s.topic_id
+        WHERE s.town_slug=$1 AND s.status='pending'
+        ORDER BY array_position(ARRAY['reopen','move','close','terms'], s.kind), t.title`, [TOWN]),
+    q<{ topic_id: string; title: string }>("SELECT topic_id, title FROM topics WHERE town_slug=$1", [TOWN]),
+  ]);
+  const title = new Map(names.map((n) => [n.topic_id, n.title]));
+  for (const r of rows) for (const i of r.payload.items ?? []) if (i.from_topic) i.from_title = title.get(i.from_topic) ?? i.from_topic;
+  return rows;
 }

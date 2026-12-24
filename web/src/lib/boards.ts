@@ -204,7 +204,7 @@ export const getBoardActivity = cache(async (slug: string): Promise<BoardActivit
   const top = [...topics.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
   if (top.length) {
     const t = await q<{ topic_id: string; title: string }>(
-      "SELECT topic_id, title FROM topics WHERE town_slug=$1 AND topic_id = ANY($2) AND status <> 'merged'", [TOWN, top.map((x) => x[0])]);
+      "SELECT topic_id, title FROM topics WHERE town_slug=$1 AND topic_id = ANY($2) AND NOT hidden", [TOWN, top.map((x) => x[0])]);
     const title = new Map(t.map((r) => [r.topic_id, r.title]));
     out.topics = top.filter(([id]) => title.has(id)).map(([topic_id, n]) => ({ topic_id, title: title.get(topic_id)!, n }));
   }

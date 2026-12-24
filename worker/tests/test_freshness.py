@@ -69,9 +69,9 @@ def test_queue_cooldown_allowance_and_tonight_export(settings, tmp_path):  # noq
         conn.execute("UPDATE topic_mentions SET created_at = now() WHERE topic_id=%s", (tid,))
         conn.commit()
         q = freshness.queue(conn, town.slug)
-        assert [(x["topic_id"], x["layers"], x["cooling"]) for x in q] == [(tid, ["dossier"], True)]   # Five: 3 days
+        assert [(x["topic_id"], x["layers"], x["cooling"]) for x in q] == [(tid, ["dossier"], True)]   # a week, the Five too
 
-        conn.execute("UPDATE topics SET dossier_at = now() - interval '5 days' WHERE topic_id=%s", (tid,))
+        conn.execute("UPDATE topics SET dossier_at = now() - interval '8 days' WHERE topic_id=%s", (tid,))
         conn.commit()
         freshness.set_allowance(conn, town.slug, daily_tokens=10)          # smaller than one topic: still goes
         t = freshness.tonight(conn, town.slug)

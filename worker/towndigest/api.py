@@ -356,6 +356,15 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
                     elif action == "decide":
                         out = topics.decide_proposal(conn, town.slug, int(body.get("id", 0)), str(body.get("decision", "")),
                                                      target=body.get("into") or None, title=body.get("title") or None)
+                    elif action == "suggestion":
+                        from . import filing
+
+                        out = filing.decide(conn, town.slug, int(body.get("id", 0)), str(body.get("decision", "")),
+                                            refs=body.get("refs"), terms=body.get("terms"))
+                    elif action == "approve_terms":
+                        from . import filing
+
+                        out = filing.approve_terms(conn, town.slug)
                     elif action == "area":
                         out = topics.save_area(conn, town.slug, body)
                     elif action == "area_delete":
@@ -453,7 +462,7 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
 
                         out = curation.revoke(conn, town.slug, int(body.get("id", 0)), by=str(body.get("author") or ""))
                     else:
-                        return self._json(400, {"error": "action must be create, update, merge, decide, area, area_delete, confirm_grouping, sync, match, curate, uncurate, content_save, content_archive, correction_save, correction_revoke, speaker_save, speaker_undo, range_save, range_detect, transcribe_flag, transcribe_unflag, transcribe_names_save, transcribe_import, transcribe_cleanup or radar"})
+                        return self._json(400, {"error": "action must be create, update, merge, decide, suggestion, area, area_delete, confirm_grouping, sync, match, curate, uncurate, content_save, content_archive, correction_save, correction_revoke, speaker_save, speaker_undo, range_save, range_detect, transcribe_flag, transcribe_unflag, transcribe_names_save, transcribe_import, transcribe_cleanup or radar"})
             except (ValueError, json.JSONDecodeError) as e:   # TopicError is a ValueError
                 return self._json(400, {"error": str(e)})
             except Exception as e:  # noqa: BLE001

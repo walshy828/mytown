@@ -8,6 +8,10 @@ Steps, in order (each is skipped when it has nothing to do):
   previews   upcoming meetings whose agenda or packet changed -> meeting previews (ai/preview.py), checked like agent files
   agenda-links  no AI: posted agendas -> topics by learned wording and search terms (agenda_links.py)
   links      no AI: referrals between boards, addresses, warrant articles, case numbers (links.py)
+  related    items whose wording points at another topic: "Possibly related" on topic pages, hints for filing (related.py; no AI)
+  filing     new items in routine and broad topics -> the topic or matter they are about; search terms for topics with
+             none; closing and reopening suggestions (filing.py). An editor decides
+             each one. Weekly, not nightly
   match      new or changed document text -> passages; topics' search terms -> candidates (no AI)
   judge      pending candidates -> API verdicts through the same checker as agent files (opt-in: off nightly)
   rank       today's scores -> topic_score_history; the Five before and after
@@ -38,9 +42,9 @@ from .runctx import Progress
 
 log = logging.getLogger(__name__)
 
-STEPS = ("sort-titles", "download", "roles", "summaries", "headlines", "previews", "agenda-links", "links", "projects", "match", "judge", "rank", "radar", "school-five", "budget", "freshness")
+STEPS = ("sort-titles", "download", "roles", "summaries", "headlines", "previews", "agenda-links", "links", "projects", "related", "filing", "match", "judge", "rank", "radar", "school-five", "budget", "freshness")
 # roles first: the summaries read each enhanced transcript's speakers and their roles
-NIGHTLY = ("roles", "summaries", "headlines", "previews", "agenda-links", "links", "projects", "match", "rank", "radar", "school-five", "budget", "freshness")
+NIGHTLY = ("roles", "summaries", "headlines", "previews", "agenda-links", "links", "projects", "related", "match", "rank", "radar", "school-five", "budget", "freshness")
 JUDGE_MAX_TASKS = 12          # per run: 12 × 25 passages; the rest wait for the next run
 _locks: dict[str, threading.Lock] = {}
 
@@ -262,6 +266,23 @@ def _run(settings, town, steps, trigger, label, topic_ids, provider, schedule=No
                     progress.finish(step, "ok", new=len(res["proposed"]) or None,
                                     note=f"{len(res['proposed'])} development projects queued for review, "
                                          f"{len(res['covered'])} already have a topic")
+                elif step == "related":  # a word match, no AI (related.py)
+                    from . import related
+                    res = related.build(conn, town.slug)
+                    progress.finish(step, "ok", new=res["elsewhere"] or None,
+                                    note=f"{res['items']} recent items compared, {res['elsewhere']} read like another topic")
+                elif step == "filing":   # what belongs elsewhere, terms, closing (filing.py)
+                    from . import filing
+                    res = filing.run(conn, town.slug, provider or get_provider("triage"), today=today, progress=progress)
+                    it = res.get("items") or {}
+                    counts["filing_checked"], counts["suggestions_waiting"] = it.get("checked", 0), res["pending"]
+                    errors += [{"source": step, "error": e} for e in res["errors"]]
+                    progress.finish(step, "error" if res["errors"] else "ok", new=it.get("topic", 0) or None,
+                                    errors=len(res["errors"]) or None,
+                                    note=(f"{it['checked']} items checked, {it['topic']} belong to another topic, {res['matters']['matters']} separate matters inside broad topics"
+                                          + (f", {it['waiting']} wait for the next run" if it["waiting"] else "")
+                                          if it else "no API provider: only the closing rules ran")
+                                    + f"; {res['pending']} suggestions wait for you")
                 elif step == "match":
                     progress.detail("indexing new or changed documents")
                     indexed = sweep.index_new(conn, town.slug)     # always every topic, whatever topic_ids says

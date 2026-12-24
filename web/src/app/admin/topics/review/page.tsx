@@ -3,10 +3,11 @@ import { Suspense } from "react";
 import { FilterList, type FilterDef, type FilterItem } from "@/components/filter-list";
 import { RouteModal } from "@/components/modal";
 import { Icon } from "@/components/visual";
-import { freshness, getAdminTopics, getQueue, QUEUE_SORTS, type QueueSort } from "@/lib/topics-admin";
+import { freshness, getAdminTopics, getQueue, getSuggestions, QUEUE_SORTS, type QueueSort } from "@/lib/topics-admin";
 import { AdminHeader, BTN_MAIN } from "../../admin-header";
 import { NextUp } from "../../next-up";
 import { TopicList } from "../forms";
+import { Suggestions } from "../suggestions";
 import { FreshBadge, Span } from "../review-bits";
 import { Done, reviewHref, ReviewModal } from "../review-modal";
 
@@ -23,7 +24,7 @@ async function ReviewQueue({ searchParams }: { searchParams: PageProps<"/admin/t
   const item = typeof sp.item === "string" && /^\d+$/.test(sp.item) ? Number(sp.item) : null;
   const words = typeof sp.words === "string" && sp.words.trim() ? sp.words : null;
   const done = typeof sp.done === "string" ? sp.done : null;
-  const [{ rows, total }, topics] = await Promise.all([getQueue(1000, sort), getAdminTopics()]);
+  const [{ rows, total }, topics, changes] = await Promise.all([getQueue(1000, sort), getAdminTopics(), getSuggestions()]);
   const options = topics.filter((t) => !t.hidden).map((t) => ({ id: t.topic_id, title: t.title }));
   const titleOf = (id: string | null | undefined) => options.find((o) => o.id === id)?.title ?? id ?? "";
 
@@ -65,14 +66,14 @@ async function ReviewQueue({ searchParams }: { searchParams: PageProps<"/admin/t
   return (
     <>
       <TopicList options={options} />
-      <AdminHeader title="Review queue" intro="Subjects the AI or the agenda rules picked out that no topic covers yet. Look at the evidence, then merge, create, or say it isn't a topic."
+      <AdminHeader title="Review queue" intro="Subjects the AI or the agenda rules picked out that no topic covers yet. Look at the evidence, then merge, create, or say it isn't a topic. Below them: changes the weekly check suggests for topics you already have."
         actions={rows[0] && <Link href={reviewHref(rows[0].id, sort)} scroll={false} className={BTN_MAIN}>Start with the first<Icon name="ArrowRight" size={15} /></Link>} />
       {item !== null && (
         <Suspense fallback={<RouteModal closeHref={reviewHref(null, sort)} title="Opening the review…"><p className="text-sm text-stone-500">Gathering the research…</p></RouteModal>}>
           <ReviewModal id={item} sort={sort} query={words} done={done} />
         </Suspense>
       )}
-      {total === 0 ? <NextUp after="review" clear="The review queue is clear." done={done} /> : (
+      {total === 0 ? changes.length === 0 && <NextUp after="review" clear="The review queue is clear." done={done} /> : (
         <div className="space-y-3">
           {done && item === null && <Done message={`${done} ${total} still waiting.`} />}
           <nav aria-label="Order" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
@@ -84,6 +85,12 @@ async function ReviewQueue({ searchParams }: { searchParams: PageProps<"/admin/t
           </nav>
           <FilterList items={items} filters={filters} placeholder="Search the queue" noun="waiting" empty="Nothing in the queue matches." />
         </div>
+      )}
+      {changes.length > 0 && (
+        <section id="changes" className="mt-8 scroll-mt-28 space-y-3">
+          <h2 className="text-lg font-semibold text-stone-900">Changes to existing topics ({changes.length})</h2>
+          <Suggestions rows={changes} />
+        </section>
       )}
     </>
   );

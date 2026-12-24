@@ -37,7 +37,7 @@ const many = (n: number, one: string, more = `${one}s`) => `${n.toLocaleString()
 export const getYourTasks = cache(async (): Promise<Task[]> => {
   if (!(await getEditor())) return [];
   const sources = await getSources();
-  const [[daily], next, [queue], outputs, corrections, [areas], ocr, databank, [sched], [toCheck]] = await Promise.all([
+  const [[daily], next, [queue], outputs, corrections, [areas], ocr, databank, [sched], [toCheck], [changes]] = await Promise.all([
     getRunHistory(sources, { kind: "daily", limit: 2 }).then((r) => r.filter((x) => x.status !== "running")),
     getNextRun(),
     q<{ n: number; first: number | null }>(
@@ -52,6 +52,7 @@ export const getYourTasks = cache(async (): Promise<Task[]> => {
     getOcrQueue(), getDatabankStatus(),
     q<{ value: SavedSchedules }>(`SELECT value FROM app_settings WHERE town_slug=$1 AND key='schedules'`, [TOWN]),
     q<{ n: number }>(`SELECT count(*)::int AS n FROM doc_catalog WHERE town_slug=$1 AND sort_review AND status='live'`, [TOWN]),
+    q<{ n: number }>(`SELECT count(*)::int AS n FROM topic_suggestions WHERE town_slug=$1 AND status='pending'`, [TOWN]),
   ]);
   const out: Task[] = [];
   const add = (t: Omit<Task, "who">) => out.push({ who: "you", ...t });
@@ -68,6 +69,9 @@ export const getYourTasks = cache(async (): Promise<Task[]> => {
   if (queue?.n) add({ id: "review", page: "review", tone: "attention", n: queue.n, flow: true,
     title: `${many(queue.n, "new topic")} to review`, why: "Merge each into a topic, make it a new one, or say it isn't a topic. Deciding opens the next.",
     href: `/admin/topics/review?item=${queue.first}`, cta: "Start reviewing" });
+  if (changes?.n) add({ id: "topic-changes", page: "review", tone: "open", n: changes.n,
+    title: `${many(changes.n, "suggested change")} to topics`, why: "From the weekly check: items that belong elsewhere, topics to close or reopen, and search terms.",
+    href: "/admin/topics/review#changes", cta: "Look at them" });
   const ready = outputs.ok ? outputs.data.outputs.filter((o) => !o.error && o.meeting_id && o.state !== "imported") : [];
   ready.sort((a, b) => String(b.date).localeCompare(String(a.date)));   // the order the review steps through
   if (ready.length) add({ id: "transcripts", page: "transcripts", tone: "attention", n: ready.length, flow: true,

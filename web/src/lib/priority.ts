@@ -69,6 +69,8 @@ export type TopicScore = {
   interest: number;       // reader-interest points (0–10)
   readers_14d: number;    // unique readers of the topic page in the last 14 days
   featured: boolean;
+  /** No meeting in 90 days and nothing dated ahead (view topic_rest, migration 0069): ranked after the active ones until it comes up again. */
+  asleep: boolean;
   origin: "discovered" | "admin";
   brief: string | null;   // admin description, shown until the topic has a written summary
   raw: number;
@@ -114,7 +116,7 @@ type MentionRow = {
 type TopicRow = {
   topic_id: string; title: string; status: string; data: TopicDetail["data"]; first_seen: string | null;
   origin: "discovered" | "admin"; brief: string | null; boost: number; boost_reason: string | null; boost_until: string | null; featured: boolean; usd_ignore: string[];
-  area_id: string | null; also_area_ids: string[]; parent_topic_id: string | null;
+  area_id: string | null; also_area_ids: string[]; parent_topic_id: string | null; asleep: boolean;
 };
 
 /** Names where a mention's dollar figure comes from, so an editor can set it aside (topics.usd_ignore). */
@@ -138,13 +140,17 @@ export function moneyFactor(usd: number | null) {
   return Math.min(1, (Math.log10(usd) - 4) / 3);
 }
 
-/** Every topic, ranked. Cached per request. */
+/** Neither closed nor asleep: the topics the ranking is about. */
+export const isActive = (t: { status: string; asleep: boolean }) => t.status !== "closed" && !t.asleep;
+
+/** Every topic, ranked: active first, then asleep, then closed. Cached per request. */
 export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
   const [topics, mentions, events, views, pinRows] = await Promise.all([
     q<TopicRow>(
       `SELECT topic_id, title, status, data, to_char(first_seen,'YYYY-MM-DD') AS first_seen, origin, featured, brief,
               CASE WHEN boost_until IS NULL OR boost_until >= current_date THEN boost ELSE 0 END AS boost,
-              boost_reason, to_char(boost_until,'YYYY-MM-DD') AS boost_until, usd_ignore, area_id, also_area_ids, parent_topic_id
+              boost_reason, to_char(boost_until,'YYYY-MM-DD') AS boost_until, usd_ignore, area_id, also_area_ids, parent_topic_id,
+              EXISTS (SELECT 1 FROM topic_rest z WHERE z.town_slug=topics.town_slug AND z.topic_id=topics.topic_id AND z.asleep) AS asleep
          FROM topics WHERE town_slug=$1 AND NOT hidden`, [TOWN]),
     q<MentionRow>(
       `SELECT m.topic_id, m.source, m.relevance, to_char(m.event_date,'YYYY-MM-DD') AS meeting_date, coalesce(m.board,'') AS board,
@@ -222,7 +228,7 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
       topic_id: t.topic_id, title: t.title, status: t.status, data: t.data,
       rank: 0, score: 0, base_score: 0, boost: Number(t.boost) || 0, boost_reason: t.boost_reason, boost_until: t.boost_until,
       readers_14d: readers.get(t.topic_id) ?? 0, interest: interestPoints(readers.get(t.topic_id) ?? 0, median),
-      featured: t.featured, origin: t.origin, brief: t.brief,
+      featured: t.featured, asleep: t.asleep, origin: t.origin, brief: t.brief,
       raw, activity, money, money_usd: moneyUsd, biggest_usd: biggest, headline, headline_also: also,
       mentions: ms.length, documents: docs.size, mentions_30d: m30, mentions_prev_30d: mPrev,
       meetings: new Set(ms.filter((m) => m.meeting_id).map((m) => m.meeting_id)).size,
@@ -236,13 +242,14 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
     };
   });
 
-  const max = Math.max(0, ...rows.filter((r) => r.status !== "closed").map((r) => r.raw)) || 1;
+  const max = Math.max(0, ...rows.filter(isActive).map((r) => r.raw)) || 1;
   for (const r of rows) {
     r.base_score = Math.min(100, Math.round((100 * r.raw) / max));
     r.score = Math.min(100, r.base_score + r.boost + r.interest);
     r.heat = r.score >= 50 ? "hot" : r.score >= 20 ? "warm" : r.score >= 8 ? "steady" : "quiet";
   }
-  rows.sort((a, b) => (a.status === "closed" ? 1 : 0) - (b.status === "closed" ? 1 : 0) || b.score - a.score || b.raw - a.raw);
+  const rest = (r: { status: string; asleep: boolean }) => (r.status === "closed" ? 2 : r.asleep ? 1 : 0);   // keep in step with rank.py
+  rows.sort((a, b) => rest(a) - rest(b) || b.score - a.score || b.raw - a.raw);
   // A featured topic is always in the top five: it takes the fifth place unless it ranks higher on its own.
   const f = rows.findIndex((r) => r.featured && r.status !== "closed");
   if (f >= TOP_N) rows.splice(TOP_N - 1, 0, ...rows.splice(f, 1));
@@ -257,8 +264,8 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
  * tracked went from 54 to 125 in December 2026, which moves every rank without anything happening in town.
  * An editor's points and reader interest are left out, so a move always means the record changed.
  */
-function setTrails(rows: { status: string; past: number[]; trail: (number | null)[]; moved: number | null }[]) {
-  const open = rows.filter((r) => r.status !== "closed");
+function setTrails(rows: { status: string; asleep: boolean; past: number[]; trail: (number | null)[]; moved: number | null }[]) {
+  const open = rows.filter(isActive);
   for (let k = TRAIL_WEEKS; k >= 0; k--) {
     const order = open.filter((r) => r.past[k] > 0).sort((a, b) => b.past[k] - a.past[k]);
     const at = new Map(order.map((r, i) => [r, i + 1]));

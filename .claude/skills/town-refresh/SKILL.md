@@ -48,7 +48,7 @@ Runs on its own in the `ocr` service. Only act on documents whose text is missin
 meeting names), plus `summaries-shared.md` (instructions, read once per agent); agents write
 `summary-out-<id>.json` and run `summarize --validate FILE` until OK (it also warns about dollar amounts not printed in
 the documents); spot-check, then `summarize --town southborough-ma --import DIR/summary-out-*.json`.
-Importing rebuilds the meeting's topic evidence; an item with a new topic id creates a `discovered` topic.
+Importing rebuilds the meeting's topic evidence; an item with a new topic id is held, and recommended in the review queue when it keeps coming back.
 
 ### 2b. Meeting previews — `town-reader` (Haiku) — *built*
 For meetings in the next two weeks whose agenda or packet is new or changed (the nightly `previews` step does the same
@@ -91,7 +91,7 @@ Agents write `reconcile-out-NNN.json` (merge / create / reject, each with a reas
 ### 7. Topic pages — `town-writer` (Sonnet) — *built*
 **Default: tonight's slice.** `towndigest freshness --town southborough-ma` (also run by the nightly `freshness` step)
 picks the topics to rewrite today: material evidence only (votes, scheduled decisions, dollar figures, dates, "about"
-passages), a weekly cool-down per topic (3 days for the Five), a decision within 7 days or editor additions first,
+passages), a weekly cool-down per topic, a decision within 7 days or editor additions first,
 then tier, up to the daily token allowance (`--allowance N`, `--auto-tiers high`). Run steps 7 and 7b and the story export with
 `--tonight` instead of whole exports: `topics export --dossier DIR --tonight`, import, then `--roadmap DIR --tonight`,
 import, then `--story DIR --tonight`, then `--latest DIR --tonight` (the partial pass: topics whose only change is new

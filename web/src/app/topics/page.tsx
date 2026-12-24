@@ -11,7 +11,7 @@ import { SimpleFoot } from "@/components/view";
 import { AreaMark, BodyIcon } from "@/components/visual";
 import { type Area, getAreas, inArea } from "@/lib/areas";
 import { shortBoardName } from "@/lib/board-order";
-import { getTopicScores, type TopicScore, TRAIL_WEEKS } from "@/lib/priority";
+import { getTopicScores, isActive, type TopicScore, TRAIL_WEEKS } from "@/lib/priority";
 import { figureHref } from "@/lib/source";
 import { searchTopics, sectionQuery } from "@/lib/search";
 import { getTopicCards, type TopicCardInfo } from "@/lib/topic-cards";
@@ -138,7 +138,8 @@ async function List({ searchParams }: { searchParams: PageProps<"/topics">["sear
 
 /** Simple: a card for each topic that is active now, a line for the ones ticking along, the quiet ones folded. */
 function Ranked({ rows, of }: { rows: TopicScore[]; of: (t: TopicScore) => { t: TopicScore; info?: TopicCardInfo; area?: Area } }) {
-  const open = rows.filter((t) => t.status !== "closed");
+  const open = rows.filter(isActive);
+  const asleep = rows.filter((t) => t.status !== "closed" && t.asleep);
   const top = open.filter((t) => t.heat === "hot" || t.heat === "warm");
   const steady = open.filter((t) => t.heat === "steady");
   const quiet = [...open.filter((t) => t.heat === "quiet"), ...rows.filter((t) => t.status === "closed")];
@@ -155,6 +156,7 @@ function Ranked({ rows, of }: { rows: TopicScore[]; of: (t: TopicScore) => { t: 
         </section>
       )}
       {quiet.length > 0 && <More count={quiet.length} noun="" label={`Show ${quiet.length} quiet topic${quiet.length === 1 ? "" : "s"}`}>{lines(quiet)}</More>}
+      {asleep.length > 0 && <More count={asleep.length} noun="" label={`Show ${asleep.length} sleeping topic${asleep.length === 1 ? "" : "s"} (no meeting in three months, nothing dated ahead)`}>{lines(asleep)}</More>}
     </>
   );
 }
@@ -205,8 +207,8 @@ function Table({ rows, areaById, cards }: { rows: TopicScore[]; areaById: Map<st
             const area = t.area_id ? areaById.get(t.area_id) : undefined;
             const next = cards.get(t.topic_id)?.next;
             return (
-              <tr key={t.topic_id} className={`align-top hover:bg-stone-50 ${t.status === "closed" ? "text-stone-400" : ""}`}>
-                <td className="px-3 py-2.5 tabular-nums"><span className="block font-semibold text-stone-800">{t.rank}</span>{t.status !== "closed" && <RankMove t={t} />}</td>
+              <tr key={t.topic_id} className={`align-top hover:bg-stone-50 ${!isActive(t) ? "text-stone-500" : ""}`}>
+                <td className="px-3 py-2.5 tabular-nums"><span className="block font-semibold text-stone-800">{t.rank}</span>{isActive(t) && <RankMove t={t} />}</td>
                 <td className="min-w-64 px-3 py-2.5">
                   <Link href={`/topics/${t.topic_id}`} className="font-medium hover:underline">{t.title}</Link>
                   {(t.boost > 0 || t.featured) && <> <EditorNote t={t} research /></>}
@@ -215,7 +217,7 @@ function Table({ rows, areaById, cards }: { rows: TopicScore[]; areaById: Map<st
                     <span>{area?.title}{t.also_area_ids.length > 0 && <>, also {t.also_area_ids.map((a) => areaById.get(a)?.title ?? a).join(", ")}</>}<span className="block"><Bodies t={t} max={2} /></span></span>
                   </span>
                 </td>
-                <td className="min-w-36 px-3 py-2.5 text-xs text-stone-600">{t.status === "closed" ? "Closed" : weekWords(t)}</td>
+                <td className="min-w-36 px-3 py-2.5 text-xs text-stone-600">{t.status === "closed" ? "Closed" : t.asleep ? "Asleep" : weekWords(t)}</td>
                 <td className="px-3 py-2.5"><ScoreMeter score={t.score} heat={t.heat} /></td>
                 <td className="px-3 py-2.5"><RankTrail trail={t.trail} /></td>
                 <td className="px-3 py-2.5"><Sparkline weekly={t.weekly} heat={t.heat} /></td>

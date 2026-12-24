@@ -263,7 +263,7 @@ before any preview (`agenda_links.py`, table `agenda_links`, enrich step `agenda
 (migration 0051) + board profiles from the board files (`freshness.py`, web twin `lib/freshness.ts`, keep in step), shown on
 Admin → What's behind; enrich step `freshness` alerts when a Five topic (or a decision within 7 days) is a week behind.
 Only material evidence makes a topic page due (`topic_mentions.material`, migration 0052). Topic rewrites go in daily
-slices, not all at once: `freshness.tonight` (daily token allowance, weekly cool-down per topic, 3 days for the Five)
+slices, not all at once: `freshness.tonight` (daily token allowance, weekly cool-down per topic)
 → `topics export --dossier/--roadmap/--story DIR --tonight` (dossiers, import, then roadmaps, then stories).
 A re-summary moves every stored `mi:` ref, source, curation, correction and note with its item (`item_refs.py`).
 Between full rewrites, a topic with only new meeting items (page under 30 days old, or in cool-down) gets the partial
@@ -323,6 +323,14 @@ its newest meeting item). `topics.propose_unknown` (after each summary or card i
 Held ids are offered to the model with the known topics (`held_matters`), so the next item reuses the id; previews get real topics only.
 `topics.watch_topic` takes a topic off the site and holds its matter again (hidden + `data.watch`; creating it from the queue, or unhiding it, brings the
 page back); hidden without the mark = removed. `topics.move_mentions` moves an item for good: the stored summary carries the new id, after a re-summary too.
+
+**Daily is cheap, weekly is careful.** Enrich step `related` (`related.py`, no AI, nightly, table `topic_related`) scores each recent item's wording against every
+topic: "Possibly related" on the topic page (unchecked), and hints for step `filing` (`filing.py`, lite model, **weekly**, its own schedule "Weekly topic check"):
+items that belong to another topic, separate matters inside a broad topic (`topics.broad`; counted by `propose_unknown`), search terms for topics with none, topics to
+close or reopen. All wait in Admin → Review queue (`topic_suggestions`, answers per item in `filing_checks`); nothing moves by itself.
+**Routine business is not a topic**: `topics.routine_board` (set with `topics.make_routine`) hides it, `/topics/<id>` opens the board page, and the AI may still file items there.
+**Asleep** (view `topic_rest`, migration 0069): no meeting in 90 days, nothing dated in 60, not on an agenda, not featured or boosted, no awake sub-project. Ranked after
+the active ones, not rewritten (an explicit `--topic` still works), wakes at the next item. Use `isActive` (`lib/priority.ts`) for "topics in play". Only an editor closes.
 
 ## Topic areas (grouping)
 

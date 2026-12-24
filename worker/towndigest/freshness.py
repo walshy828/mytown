@@ -100,7 +100,7 @@ def alert(settings, town, conn, *, now: datetime | None = None) -> dict:
 # ---------------- tonight's slice: a daily token allowance, not a weekly spike (design doc §7) ----------------
 
 COOLDOWN_DAYS = 7          # a topic page is rewritten at most once a week...
-COOLDOWN_FIVE_DAYS = 3     # ...a Five topic twice
+COOLDOWN_FIVE_DAYS = 7     # ...the Five too: boards meet weekly at most (a decision within 7 days still jumps the queue)
 STARVE_DAYS = 21           # behind this long: up one tier, so low-ranked topics don't wait forever
 DEFAULT_ALLOWANCE = {"daily_tokens": 120_000, "auto_tiers": ["high"]}
 EST_PER_EVIDENCE = 90      # tokens per evidence record in a dossier task (ai/topic_passes.evidence, capped)

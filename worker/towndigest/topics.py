@@ -32,6 +32,13 @@ SPREAD_ONE_BOARD_DAYS = 30
 OPEN_DAYS = 120             # with no next step on record, how recently it must have come up
 EARLY_USD = 1_000_000       # an item this large is recommended at its first meeting
 WATCHED = "(t.hidden AND t.data ? 'watch')"   # taken off the site but still counted (watch_topic)
+# Items the filing check (filing.py) found to be about a separate matter, counted under that matter's id until an editor
+# decides. They stay filed where they are.
+FILED = """SELECT m.town_slug, f.to_id AS topic_id, f.to_name AS name, m.ref, m.title, m.event_date, m.meeting_id, m.board,
+                  m.decision, m.decide_by, m.max_usd, m.document_id
+             FROM filing_checks f JOIN topic_mentions m ON m.town_slug=f.town_slug AND m.meeting_id=f.meeting_id AND m.title=f.title
+                  AND m.topic_id=f.from_topic AND m.source='meeting_item' AND m.status='accepted'
+            WHERE f.verdict='matter' AND NOT f.dismissed"""
 HELD_LIMIT = 60             # held matters offered to the model beside the known topics
 # Items that say a matter was on the agenda, not that a board took it up.
 _NOT_TAKEN_UP = re.compile(r"\bminutes\b.*\bapprov|\bapprov\w*\b.*\bminutes\b|\bconsent (agenda|items?)\b|\bno update\b|"
@@ -280,17 +287,22 @@ def propose_unknown(conn, town_slug: str, *, today: date | None = None) -> dict:
     watched = {r["topic_id"]: r["title"] for r in conn.execute(
         f"SELECT topic_id, title FROM topics t WHERE town_slug=%s AND {WATCHED}", (town_slug,))}
     rows = conn.execute(
-        f"""SELECT m.topic_id, array_agg(m.title) AS titles, count(*)::int AS n, count(DISTINCT m.document_id)::int AS docs,
+        f"""WITH ev AS (
+             SELECT town_slug, topic_id, NULL AS name, ref, title, event_date, meeting_id, board, decision, decide_by, max_usd,
+                    document_id, source FROM topic_mentions WHERE source IN ('card', 'meeting_item') AND status='accepted'
+             UNION ALL SELECT town_slug, topic_id, name, ref, title, event_date, meeting_id, board, decision, decide_by, max_usd,
+                    document_id, 'meeting_item' FROM ({FILED}) f)
+           SELECT m.topic_id, array_agg(m.title) AS titles, max(m.name) AS filed_name, count(m.name)::int AS filed, count(*)::int AS n, count(DISTINCT m.document_id)::int AS docs,
                   count(DISTINCT m.meeting_id)::int AS meetings, max(m.event_date) AS last,
                   (array_agg(it->>'topic' ORDER BY m.event_date DESC) FILTER (WHERE it->>'topic' <> ''))[1] AS name,
                   coalesce(jsonb_agg(jsonb_build_object('meeting_id', m.meeting_id, 'date', m.event_date, 'board', m.board,
                       'title', m.title, 'summary', it->>'summary', 'decision', m.decision, 'decide_by', m.decide_by,
                       'next_step', it->'decision'->>'next_step', 'max_usd', m.max_usd))
                     FILTER (WHERE m.source='meeting_item' AND m.event_date IS NOT NULL), '[]'::jsonb) AS items
-             FROM topic_mentions m
+             FROM ev m
              LEFT JOIN meeting_summaries s ON m.source='meeting_item' AND s.meeting_id=m.meeting_id
              LEFT JOIN LATERAL (SELECT s.summary->'items'->(split_part(m.ref, ':', 3)::int) AS it) i ON m.source='meeting_item'
-            WHERE m.town_slug=%s AND m.source IN ('card', 'meeting_item') AND m.status='accepted'
+            WHERE m.town_slug=%s
               AND NOT EXISTS (SELECT 1 FROM topics t WHERE t.town_slug=m.town_slug AND t.topic_id=m.topic_id AND NOT {WATCHED})
               AND NOT EXISTS (SELECT 1 FROM topic_proposals p WHERE p.town_slug=m.town_slug AND p.topic_id=m.topic_id
                                 AND (p.status <> 'pending' OR p.payload ? 'project'))
@@ -299,10 +311,11 @@ def propose_unknown(conn, town_slug: str, *, today: date | None = None) -> dict:
     for r in rows:
         if r["topic_id"] in aliases:
             continue
-        title = watched.get(r["topic_id"]) or r["name"] or (Counter(t for t in r["titles"] if t).most_common(1)[0][0] if any(r["titles"]) else r["topic_id"])
+        title = watched.get(r["topic_id"]) or r["filed_name"] or r["name"] or (Counter(t for t in r["titles"] if t).most_common(1)[0][0] if any(r["titles"]) else r["topic_id"])
         best, score = suggest(r["topic_id"], title, topics, aliases)
-        # A watched topic had its own page: an editor already said it is a separate matter.
-        kind = "merge" if best and score >= MERGE_SUGGEST_AT and r["topic_id"] not in watched else "new_topic"
+        # A watched topic had its own page: an editor already said it is a separate matter. One the filing check found inside
+        # a topic isn't sent back to it.
+        kind = "merge" if best and score >= MERGE_SUGGEST_AT and r["topic_id"] not in watched and not r["filed"] else "new_topic"
         # A board's routine-business id (<board>-general) is a place to file items, never a matter of its own.
         why = None if r["topic_id"].endswith("-general") else recommend(
             [{**i, "date": date.fromisoformat(i["date"])} for i in r["items"]], today)
@@ -310,7 +323,9 @@ def propose_unknown(conn, town_slug: str, *, today: date | None = None) -> dict:
             made["held"] += 1
             continue
         payload = {"mentions": r["n"], "documents": r["docs"], "meetings": r["meetings"], "why": why,
-                   "last": str(r["last"]) if r["last"] else None, "suggested": best, "suggested_score": round(score, 2)}
+                   "last": str(r["last"]) if r["last"] else None, "filed": r["filed"],
+                   "items": [{k: i[k] for k in ("meeting_id", "date", "board", "title")} for i in
+                             sorted(r["items"], key=lambda i: i["date"], reverse=True)[:8]], "suggested": best, "suggested_score": round(score, 2)}
         conn.execute(
             """INSERT INTO topic_proposals (town_slug, kind, topic_id, target_id, title, payload, proposed_by)
                VALUES (%s,%s,%s,%s,%s,%s,%s)
@@ -379,17 +394,20 @@ def held_matters(conn, town_slug: str, limit: int = HELD_LIMIT) -> list[dict]:
         f"""SELECT m.topic_id, coalesce((SELECT w.title FROM topics w WHERE w.town_slug=%s AND w.topic_id=m.topic_id),
                     (array_agg(m.title ORDER BY m.event_date DESC))[1]) AS title, NULL AS brief,
                   '{{}}'::text[] AS search_terms, 'held' AS origin
-             FROM topic_mentions m
-            WHERE m.town_slug=%s AND m.source='meeting_item' AND m.status='accepted' AND m.event_date >= current_date - %s
+             FROM (SELECT town_slug, topic_id, title, event_date FROM topic_mentions
+                    WHERE source='meeting_item' AND status='accepted'
+                   UNION ALL SELECT town_slug, topic_id, name, event_date FROM ({FILED}) f) m
+            WHERE m.town_slug=%s AND m.event_date >= current_date - %s
               AND NOT EXISTS (SELECT 1 FROM topics t WHERE t.town_slug=m.town_slug AND t.topic_id=m.topic_id AND NOT {WATCHED})
             GROUP BY m.topic_id ORDER BY max(m.event_date) DESC, m.topic_id LIMIT %s""",
         (town_slug, town_slug, WINDOW_DAYS, limit)).fetchall()
 
 
-def known_topics(conn, town_slug: str, limit: int = 80, *, held: bool = False) -> list[dict]:
+def known_topics(conn, town_slug: str, limit: int | None = None, *, held: bool = False) -> list[dict]:
     """Topics to offer the model, most relevant first: every admin, featured or boosted topic, then by evidence in
-    the last 120 days, then recently updated. Hidden and closed topics are left out. held: add the matters that aren't
-    topics yet (summaries and cards, which may name one; previews may only use real topics)."""
+    the last 120 days, then recently updated; sleeping ones too, or nothing could wake them. Hidden and closed topics are
+    left out. held: add the matters that aren't topics yet and the boards' routine-business ids (summaries and cards,
+    which may name one; previews may only use real topics)."""
     rows = conn.execute(
         """SELECT t.topic_id, t.title, t.brief, t.search_terms, t.origin
              FROM topics t
@@ -399,7 +417,12 @@ def known_topics(conn, town_slug: str, limit: int = 80, *, held: bool = False) -
             WHERE t.town_slug=%s AND t.status <> 'closed' AND NOT t.hidden
             ORDER BY (t.origin='admin' OR t.featured OR t.boost > 0) DESC, r.n DESC, t.updated_at DESC
             LIMIT %s""", (town_slug, limit)).fetchall()
-    return rows + held_matters(conn, town_slug) if held else rows
+    if not held:
+        return rows
+    routine = conn.execute(
+        """SELECT topic_id, title, NULL AS brief, '{}'::text[] AS search_terms, 'routine' AS origin FROM topics
+            WHERE town_slug=%s AND routine_board IS NOT NULL ORDER BY topic_id""", (town_slug,)).fetchall()
+    return rows + held_matters(conn, town_slug) + routine
 
 
 @dataclass(frozen=True)
@@ -461,8 +484,13 @@ def topic_lines(topics: list[dict], text: str | None = None) -> str:
             s += f" [look for: {', '.join(parse_term(x).phrase for x in t['search_terms'])}]"
         return s
 
+    routine = [t for t in topics if t.get("origin") == "routine"]
+    topics = [t for t in topics if t.get("origin") != "routine"]
+    tail = ["Routine business (minutes, licenses, donations, schedules: use one of these only when the item is about nothing "
+            "more specific; a project, address, contract or policy gets its own id, known or new):",
+            *(f"- {t['topic_id']} ({t['title']})" for t in routine)] if routine else []
     if text is None:
-        return "\n" + "\n".join(full(t) for t in topics)
+        return "\n" + "\n".join([full(t) for t in topics] + tail)
     low = text.lower()
     named = [t for t in topics if topic_in_text(t, text, low)]
     rest = [t for t in topics if t not in named]
@@ -470,7 +498,7 @@ def topic_lines(topics: list[dict], text: str | None = None) -> str:
     if rest:
         lines += ["Other topics (id and title only; reuse the id if the text is about one of them):"]
         lines += [f"- {t['topic_id']} ({t['title']})" for t in rest]
-    return "\n" + "\n".join(lines)
+    return "\n" + "\n".join(lines + tail)
 
 
 # ---------------- admin operations ----------------
@@ -504,7 +532,7 @@ def _boost_fields(data: dict, today: date) -> dict:
 
 
 EDITABLE = {"title", "brief", "search_terms", "exclude_terms", "parent_topic_id", "status", "featured", "hidden",
-            "area_id", "also_area_ids", "usd_ignore"}
+            "area_id", "also_area_ids", "usd_ignore", "broad"}
 GROUPING = {"area_id", "also_area_ids", "parent_topic_id"}
 
 
@@ -516,7 +544,7 @@ def _fields(data: dict, today: date) -> dict:
             v = _clean_terms(v)
         elif k == "usd_ignore":
             v = [x.strip()[:200] for x in (v or []) if isinstance(x, str) and x.strip()][:50]
-        elif k in ("featured", "hidden"):
+        elif k in ("featured", "hidden", "broad"):
             v = bool(v)
         elif k == "status" and v not in ("open", "watching", "closed"):
             raise TopicError("status must be open, watching or closed")
@@ -556,16 +584,24 @@ def update_topic(conn, town_slug: str, topic_id: str, data: dict, *, today: date
     f = _fields(data, today or date.today())
     if not f:
         raise TopicError("nothing to change")
-    cur = conn.execute("SELECT area_id, also_area_ids, parent_topic_id FROM topics WHERE town_slug=%s AND topic_id=%s",
+    cur = conn.execute("SELECT area_id, also_area_ids, parent_topic_id, status, routine_board FROM topics WHERE town_slug=%s AND topic_id=%s",
                        (town_slug, topic_id)).fetchone()
     if not cur:
         raise TopicError(f"no topic {topic_id}")
+    if cur["routine_board"] and f.get("hidden") is False:
+        f["routine_board"] = None      # showing it again makes it a topic again
+    if f.get("status") == cur["status"]:
+        del f["status"]                # the admin form sends every field: saving a closed topic isn't closing it again
+        if not f:
+            return get_topic_admin(conn, town_slug, topic_id)
     if "parent_topic_id" in f:
         _check_parent(conn, town_slug, topic_id, f["parent_topic_id"])
     _check_areas(conn, town_slug, f)
     # Changing the area, the other areas or the parent makes the grouping yours; saving other fields leaves it as it was.
     if any(k in f and f[k] != cur[k] for k in GROUPING):
         f["grouping_by"] = "human"
+    if "status" in f:       # a meeting item after this day suggests reopening it (filing.suggest_rest)
+        f["closed_on"] = (today or date.today()) if f["status"] == "closed" else None
     if f.get("featured"):   # one featured topic at a time
         conn.execute("UPDATE topics SET featured=false WHERE town_slug=%s AND topic_id<>%s", (town_slug, topic_id))
     sets = ", ".join(f"{k}=%s" for k in f)
@@ -586,6 +622,19 @@ def watch_topic(conn, town_slug: str, topic_id: str, *, today: date | None = Non
         raise TopicError(f"no topic {topic_id}")
     conn.commit()
     return {"watching": topic_id}
+
+
+def make_routine(conn, town_slug: str, topic_id: str, board: str) -> dict:
+    """A board's routine business is not a topic: off the site, its link goes to the board's page, and items are still
+    filed there. board: a slug from towns/<slug>/boards/."""
+    if not conn.execute(
+            """UPDATE topics SET routine_board=%s, hidden=true, featured=false, broad=false, parent_topic_id=NULL,
+                      data=data - 'watch', updated_at=now() WHERE town_slug=%s AND topic_id=%s""",
+            (board, town_slug, topic_id)).rowcount:
+        raise TopicError(f"no topic {topic_id}")
+    conn.execute("UPDATE topics SET parent_topic_id=NULL WHERE town_slug=%s AND parent_topic_id=%s", (town_slug, topic_id))
+    conn.commit()
+    return {"routine": topic_id, "board": board}
 
 
 def _check_parent(conn, town_slug: str, topic_id: str, parent: str | None) -> None:
@@ -693,7 +742,9 @@ def decide_proposal(conn, town_slug: str, proposal_id: int, action: str, *, targ
             conn.execute("""UPDATE topics SET search_terms = ARRAY(SELECT DISTINCT unnest(search_terms || %s::text[]))
                              WHERE town_slug=%s AND topic_id=%s""", (project.get("search_terms") or [], town_slug,
                                                                      resolve(alias_map(conn, town_slug), into)))
-        return merge_topics(conn, town_slug, p["topic_id"], into)
+        from .filing import take_matter
+        out = merge_topics(conn, town_slug, p["topic_id"], into)
+        return {**out, "mentions_moved": out["mentions_moved"] + take_matter(conn, town_slug, p["topic_id"], out["into"])}
     if action == "create" and project:
         from . import projects, sweep
         fields = projects.topic_fields(project, title)
@@ -712,6 +763,8 @@ def decide_proposal(conn, town_slug: str, proposal_id: int, action: str, *, targ
                            SET hidden=false, status='open', title=EXCLUDED.title, data=t.data - 'watch' WHERE {WATCHED}""",
                      (town_slug, p["topic_id"], (title or p["title"] or p["topic_id"]).strip(), first))
         _settle_proposal(conn, town_slug, p["topic_id"], "approved")
+        from .filing import take_matter
+        take_matter(conn, town_slug, p["topic_id"], p["topic_id"])
         propose_unknown(conn, town_slug)   # other card ids may now look like the new topic
         propose_areas(conn, town_slug)
         conn.commit()
@@ -726,7 +779,7 @@ def decide_proposal(conn, town_slug: str, proposal_id: int, action: str, *, targ
 def get_topic_admin(conn, town_slug: str, topic_id: str) -> dict:
     t = conn.execute(
         """SELECT topic_id, title, status, origin, brief, search_terms, exclude_terms, parent_topic_id, boost,
-                  boost_reason, boost_until, featured, hidden, area_id, also_area_ids, grouping_by, usd_ignore
+                  boost_reason, boost_until, featured, hidden, area_id, also_area_ids, grouping_by, usd_ignore, broad, routine_board, closed_on
              FROM topics WHERE town_slug=%s AND topic_id=%s""",
         (town_slug, topic_id)).fetchone()
     return dict(t) if t else {}

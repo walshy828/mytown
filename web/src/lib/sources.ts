@@ -53,6 +53,8 @@ export const ENRICH_STEPS: { id: string; label: string; note: string; nightly: b
   { id: "agenda-links", label: "Agenda links", note: "Link newly posted agendas to topics by their wording and search terms, so topic pages show what's coming up before any preview is written (no AI)", nightly: true, ai: false },
   { id: "links", label: "Links by rule", note: "Find which board sends what to which, and the addresses, warrant articles and case numbers that tie meetings together (no AI)", nightly: true, ai: false },
   { id: "projects", label: "Development projects", note: "Find addresses and permits in Planning, ZBA and ConCom records and queue new project topics (no AI)", nightly: true, ai: false },
+  { id: "related", label: "Possibly related", note: "Compare the wording of recent meeting items with every topic, for \"Possibly related\" on topic pages and as hints for the filing check (no AI)", nightly: true, ai: false },
+  { id: "filing", label: "Filing check", note: "Read new items in broad and routine topics, and ones whose wording points elsewhere, and suggest where they belong; draft missing search terms; suggest topics to close or reopen. Meant for once a week; you decide each one in the Review queue", nightly: false, ai: true },
   { id: "match", label: "Topic matching", note: "Index new documents and match them against every topic's search terms (no AI). Run this after adding search terms to a topic", nightly: true, ai: false },
   { id: "judge", label: "Judge matches", note: "Decide whether matched passages are really about their topic (up to 300 passages a run)", nightly: false, ai: true },
   { id: "rank", label: "Topic ranking", note: "Save today's scores and note topics new to the Five (no AI)", nightly: true, ai: false },

@@ -37,13 +37,11 @@ areas:
       - school-programs-and-curriculum
       - school-committee-policies
       - {id: student-cell-phone-policy, parent: school-committee-policies}
-      - school-committee-general
       - school-health-services
       - school-food-services
       - school-transportation
       - school-calendar
       - school-technology-and-ai
-      - student-travel
       - regional-school-operations
       - algonquin-athletics
 
@@ -58,7 +56,6 @@ areas:
       - {id: comprehensive-permits-40b, parent: affordable-housing}
       - mbta-communities-housing
       - zoning-bylaw-updates
-      - zoning-cases
       - 21-highland
       - economic-development
       - downtown-initiative
@@ -104,7 +101,6 @@ areas:
       - {id: community-preservation-projects, also: [budget]}
       - trails-and-open-space
       - breakneck-hill-farm
-      - stewardship-committee-general
       - wetlands-permitting
       - recreation-fields
       - burnett-house-preservation
@@ -127,9 +123,6 @@ areas:
     topics:
       - town-meeting
       - governance-study
-      - select-board-general
-      - {id: select-board-schedule, parent: select-board-general}
-      - board-appointments
       - {id: personnel-and-pay, also: [budget]}
       - municipal-technology
       - vision-2032-strategic-plan

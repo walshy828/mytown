@@ -160,7 +160,7 @@ def build_input(conn, town_slug: str, town_name: str, meeting_id: int) -> tuple[
     docs = _docs(conn, meeting_id)
     if not m or "agenda" not in docs:
         return None
-    topics = known_topics(conn, town_slug, 120)
+    topics = known_topics(conn, town_slug)
     hinted = linked_topics(conn, meeting_id, [d["id"] for d in docs.values()])
     known = {t["topic_id"] for t in topics}
     extra = [r for r in conn.execute(

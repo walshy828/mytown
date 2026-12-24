@@ -48,7 +48,7 @@ export const getBoardMentions = cache(async (slug: string): Promise<Mention[]> =
             up.meeting_id AS up_meeting, up.date AS up_date, up.how AS up_how
        FROM board_mentions bm
        LEFT JOIN meeting_summaries s ON s.meeting_id = bm.meeting_id
-       LEFT JOIN topics t ON t.town_slug = bm.town_slug AND t.topic_id = bm.topic_id
+       LEFT JOIN topics t ON t.town_slug = bm.town_slug AND t.topic_id = bm.topic_id AND NOT t.hidden
        LEFT JOIN LATERAL (
          SELECT x.meeting_id, to_char(x.d,'YYYY-MM-DD') AS date, x.how FROM (
            SELECT tm.meeting_id, m.meeting_date AS d, 'discussed' AS how
