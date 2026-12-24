@@ -3,6 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { cache } from "react";
 import { q, TOWN } from "./db";
+import { BOARD_NAMES } from "./board-names";
+import { finalSay, isRoutine, normName, type FinalSay, type NamedBody } from "./final-say";
 import { getBodyHistory } from "./history";
 import { DEPARTMENTS } from "./org";
 import { getRoster, type Seat } from "./roster";
@@ -161,40 +163,64 @@ export function selectionOf(def: BoardDef, seats: RosterSeat[]): Selection {
 
 // ---------------- meetings and decisions ----------------
 
-export type BoardMeeting = { id: number; date: string; status: string; headline: string | null; summarized: boolean; agenda: boolean };
+export type BoardMeeting = {
+  id: number; date: string; status: string; headline: string | null; summarized: boolean; agenda: boolean;
+  /** Held together with another board, whose meeting has the video and the summary. */ joint: { meeting: number; board: string } | null;
+};
+/** One meeting-summary item, as the board's page lists it. */
+export type BoardItem = { meeting: number; date: string; idx: number; title: string; status: string | null; outcome: string | null; vote: string | null };
+/** A body that makes the final decision on things this board took up, with those items newest first. */
+export type Decider = FinalSay & { href: string | null; n: number; items: BoardItem[] };
 export type BoardActivity = {
   upcoming: BoardMeeting[]; recent: BoardMeeting[]; total: number; summarized: number; first: string | null;
-  items: number; voted: number; discussed: number; deferred: number; elsewhere: { body: string; n: number }[];
+  items: number; voted: number; discussed: number; deferred: number;
+  /** Who decides what it doesn't, most items first. */ deciders: Decider[];
   topics: { topic_id: string; title: string; n: number }[];
   /** Topics it took up in the last six months, most items first. */ lately: string[];
-  votes: { meeting: number; date: string; idx: number; title: string; outcome: string | null; vote: string | null }[];
+  /** Its votes, newest first, housekeeping left out. */ votes: BoardItem[];
+  /** The newest summarized meetings with what came out of each. */ latest: { meeting: BoardMeeting; items: BoardItem[] }[];
   perYear: { year: number; n: number }[];
   /** Dates of every summarized meeting, newest first (for "N since the profile was written"). */
   summarizedDates: string[];
 };
 
-const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+export type JointMeeting = { meeting_id: number; board: string; held_with: number; held_with_board: string };
+/**
+ * Meetings two boards held together, whose one video and summary sit under the other board (view `joint_meetings`,
+ * migration 0071). Empty on a database that doesn't have the view yet.
+ */
+export const getJointMeetings = cache(async (): Promise<JointMeeting[]> =>
+  q<JointMeeting>("SELECT meeting_id, board, held_with, held_with_board FROM joint_meetings WHERE town_slug=$1", [TOWN]).catch(() => []));
+
+const DECIDER_ITEMS = 6;
 
 export const getBoardActivity = cache(async (slug: string): Promise<BoardActivity> => {
   const def = getBoardDef(slug);
   const boards = def?.meeting_boards ?? [];
-  const empty: BoardActivity = { upcoming: [], recent: [], total: 0, summarized: 0, first: null, items: 0, voted: 0, discussed: 0, deferred: 0, elsewhere: [], topics: [], lately: [], votes: [], perYear: [], summarizedDates: [] };
-  if (!boards.length) return empty;
-  const meetings = await q<BoardMeeting & { summary: { items?: Record<string, unknown>[] } | null }>(
+  const out: BoardActivity = { upcoming: [], recent: [], total: 0, summarized: 0, first: null, items: 0, voted: 0, discussed: 0, deferred: 0, deciders: [], topics: [], lately: [], votes: [], latest: [], perYear: [], summarizedDates: [] };
+  if (!def || !boards.length) return out;
+  const joint = new Map((await getJointMeetings()).filter((j) => boards.includes(j.board)).map((j) => [j.meeting_id, j]));
+  const meetings = await q<Omit<BoardMeeting, "joint"> & { summary: { items?: Record<string, unknown>[] } | null }>(
     `SELECT m.id, to_char(m.meeting_date,'YYYY-MM-DD') AS date, m.status,
             COALESCE(s.summary->>'news_headline', s.summary->>'headline') AS headline, s.meeting_id IS NOT NULL AS summarized,
             EXISTS (SELECT 1 FROM documents d WHERE d.meeting_id = m.id AND d.kind IN ('agenda','packet')) AS agenda,
             s.summary
-       FROM meetings m JOIN boards b ON b.id = m.board_id LEFT JOIN meeting_summaries s ON s.meeting_id = m.id
-      WHERE m.town_slug = $1 AND b.slug = ANY($2) ORDER BY m.meeting_date DESC`, [TOWN, boards]);
+       FROM meetings m JOIN boards b ON b.id = m.board_id
+       LEFT JOIN jsonb_to_recordset($3::jsonb) AS j(meeting_id int, held_with int) ON j.meeting_id = m.id
+       LEFT JOIN meeting_summaries s ON s.meeting_id = COALESCE(j.held_with, m.id)
+      WHERE m.town_slug = $1 AND b.slug = ANY($2) ORDER BY m.meeting_date DESC`, [TOWN, boards, JSON.stringify([...joint.values()])]);
   const today = new Date().toISOString().slice(0, 10);
   const since = new Date(Date.now() - 183 * 86_400_000).toISOString().slice(0, 10);
-  const mine = new Set([def!.name, ...def!.roster_names].map(norm));
-  const isMine = (d: string) => { const n = norm(d); return [...mine].some((m) => m === n || m.includes(n) || n.includes(m)); };
-  const out = { ...empty, summarizedDates: [] as string[] };
-  const elsewhere = new Map<string, number>(), topics = new Map<string, number>(), recent = new Map<string, number>(), years = new Map<number, number>();
+  const bodies: NamedBody[] = load().map((d) => ({ slug: d.slug, name: d.name,
+    names: [d.name, d.name.replace(/^Southborough /, ""), ...d.roster_names, ...(BOARD_NAMES[d.slug] ?? [])] }));
+  // "School Committee" is also a nickname of the regional one; the town's own keeps the plain name.
+  const k8 = bodies.find((b) => b.slug === "school-committee");
+  if (k8) for (const b of bodies) if (b !== k8) b.names = b.names.filter((n) => normName(n) !== "school committee");
+  const deciders = new Map<string, Decider>(), topics = new Map<string, number>(), recent = new Map<string, number>(), years = new Map<number, number>();
   for (const m of meetings) {
-    const row = { id: m.id, date: m.date, status: m.status, headline: m.headline, summarized: m.summarized, agenda: m.agenda };
+    const j = joint.get(m.id);
+    const row: BoardMeeting = { id: m.id, date: m.date, status: m.status, headline: m.headline, summarized: m.summarized, agenda: m.agenda,
+      joint: j ? { meeting: j.held_with, board: getBoardDef(j.held_with_board)?.name ?? j.held_with_board } : null };
     if (m.status !== "canceled") {
       out.total++;
       if (m.date >= today) out.upcoming.unshift(row);
@@ -202,25 +228,38 @@ export const getBoardActivity = cache(async (slug: string): Promise<BoardActivit
     }
     if (m.summarized) { out.summarized++; out.summarizedDates.push(m.date); }
     out.first = m.date;
+    const list: BoardItem[] = [];
     (m.summary?.items ?? []).forEach((it, idx) => {
       if (it.editor_removed) return;
       const d = (it.decision ?? {}) as { status?: string; outcome?: string; vote?: string; decided_by_body?: string };
+      const item: BoardItem = { meeting: j?.held_with ?? m.id, date: m.date, idx, title: String(it.title ?? ""), status: d.status ?? null, outcome: d.outcome ?? null, vote: d.vote ?? null };
+      const routine = isRoutine(item.title);
       out.items++;
+      if (!routine) list.push(item);
       if (d.status === "voted") {
         out.voted++;
-        if (out.votes.length < 12) out.votes.push({ meeting: m.id, date: m.date, idx, title: String(it.title ?? ""), outcome: d.outcome ?? null, vote: d.vote ?? null });
+        if (out.votes.length < 12 && !routine) out.votes.push(item);
       } else if (d.status === "discussed") out.discussed++;
       else if (d.status === "deferred") out.deferred++;
-      if (d.decided_by_body && !isMine(d.decided_by_body)) elsewhere.set(d.decided_by_body, (elsewhere.get(d.decided_by_body) ?? 0) + 1);
+      if (d.decided_by_body) {
+        const f = finalSay(d.decided_by_body, def.slug, bodies);
+        if (f.kind !== "own") {
+          const x = deciders.get(f.key) ?? { ...f, href: f.kind === "board" ? `/boards/${f.key}` : f.kind === "town-meeting" ? "/town-meeting" : null, n: 0, items: [] };
+          x.n++;
+          if (x.items.length < DECIDER_ITEMS) x.items.push(item);
+          deciders.set(f.key, x);
+        }
+      }
       if (typeof it.topic_id === "string" && it.topic_id) {
         topics.set(it.topic_id, (topics.get(it.topic_id) ?? 0) + 1);
         if (m.date >= since) recent.set(it.topic_id, (recent.get(it.topic_id) ?? 0) + 1);
       }
     });
+    if (m.summarized && m.status !== "canceled" && m.date <= today && out.latest.length < 3) out.latest.push({ meeting: row, items: list });
   }
   out.upcoming = out.upcoming.slice(0, 4);
   out.recent = out.recent.slice(0, 8);
-  out.elsewhere = [...elsewhere.entries()].map(([body, n]) => ({ body, n })).sort((a, b) => b.n - a.n).slice(0, 6);
+  out.deciders = [...deciders.values()].sort((a, b) => b.n - a.n);
   out.lately = [...recent.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id);
   out.perYear = [...years.entries()].map(([year, n]) => ({ year, n })).sort((a, b) => a.year - b.year);
   const top = [...topics.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
@@ -232,6 +271,20 @@ export const getBoardActivity = cache(async (slug: string): Promise<BoardActivit
   }
   return out;
 });
+
+// ---------------- the charge document ----------------
+
+export type ChargeDoc = { id: number; title: string; url: string; pages: number | null };
+/** The board's own charge, when the town posts it as a file: a document with "charge" and the board's name in its title. The newest one wins. */
+export async function getChargeDoc(def: BoardDef): Promise<ChargeDoc | null> {
+  const rows = await q<ChargeDoc & { sort: number | null }>(
+    `SELECT d.id::int, d.title, d.url, (d.meta->>'page_count')::int AS pages, substring(d.url from 'View/([0-9]+)')::int AS sort
+       FROM documents d WHERE d.town_slug=$1 AND d.kind='catalog_doc' AND d.title ~* '(^|[^a-z])charge([^a-z]|$)'`, [TOWN]);
+  const names = [def.name, ...def.roster_names].map((n) => normName(n).replace(/^southborough /, "")).filter((n) => n.includes(" "));
+  // The town's file numbers only go up, so the highest is the latest version it posted.
+  const mine = rows.filter((r) => names.some((n) => ` ${normName(r.title)} `.includes(` ${n} `))).sort((a, b) => (b.sort ?? 0) - (a.sort ?? 0));
+  return mine[0] ? { id: mine[0].id, title: mine[0].title, url: mine[0].url, pages: mine[0].pages } : null;
+}
 
 /** For the list page: last and next meeting per meeting board slug. */
 export const getMeetingDates = cache(async () => {

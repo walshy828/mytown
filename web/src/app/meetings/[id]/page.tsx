@@ -6,6 +6,7 @@ import { SummaryView } from "@/components/summary";
 import { getItemDiscussions } from "@/lib/discussion";
 import { BodyIcon } from "@/components/visual";
 import { BoardSeats } from "@/components/board-seats";
+import { getBoardDef, getJointMeetings } from "@/lib/boards";
 import { getMeeting, getMeetingSummary } from "@/lib/data";
 import { parseN } from "@/lib/highlight";
 import { Icon, StatusPill } from "@/components/visual";
@@ -64,13 +65,15 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
   const focus = n != null && Number.isInteger(itemNo) && itemNo >= 0 ? { item: itemNo, n } : null;
   const from = safeFrom(sp.from);
   if (!Number.isInteger(id)) notFound();
-  const [m, ai, editor, pv] = await Promise.all([getMeeting(id), getMeetingSummary(id), getEditor(), getMeetingPreview(id)]);
+  const [m, ai, editor, pv, joints] = await Promise.all([getMeeting(id), getMeetingSummary(id), getEditor(), getMeetingPreview(id), getJointMeetings()]);
   if (!m) notFound();
+  // Held with another board: the one video and its summary are on that board's meeting.
+  const joint = joints.find((j) => j.meeting_id === id);
   // Town Meeting: the warrant's articles, each board's recommendation and the result (docs/town-meeting-design.md)
   const tm: TownMeeting | null = /^town meeting/i.test(m.board) ? await getTownMeetingOn(m.meeting_date) : null;
   const editing = !!editor && sp.edit === "1";
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
-  const { stage, steps } = meetingStage(m, !!ai, today);
+  const { stage, steps } = meetingStage(m, !!ai || !!joint, today);
   const before = STAGE[stage].before;
   const preview = pv?.preview ?? null;
   const topicIds = [...(preview?.items.map((i) => i.topic_id) ?? []), ...(ai?.summary.items.filter((i) => !i.editor_removed).map((i) => i.topic_id) ?? [])];
@@ -327,6 +330,11 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
                 credit={`AI summary (${ai.source === "claude_desktop" ? "Claude Desktop" : `${ai.provider}${ai.model ? ` · ${ai.model}` : ""}`}), ${new Date(ai.created_at).toLocaleDateString()}. May contain errors; check the documents and video.`}
               />
             </div>
+          ) : joint ? (
+            <p id="summary" className="scroll-mt-28 rounded-lg border border-stone-200 bg-white px-4 py-3 text-sm text-stone-700">
+              Held together with the {getBoardDef(joint.held_with_board)?.name ?? "other board"}. The video and the summary of the session are on{" "}
+              <Link href={`/meetings/${joint.held_with}`} className="font-medium text-[var(--brand)] hover:underline">that board&rsquo;s meeting page →</Link>
+            </p>
           ) : stage !== "canceled" && (
             <p id="summary" className="scroll-mt-28 rounded-lg border border-stone-200 bg-white px-4 py-3 text-sm text-stone-600">
               {transcripts.length ? "The transcript is in; the summary is being written." : "No transcript yet. Captions can take a few days to appear after a livestream; the summary follows."}

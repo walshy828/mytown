@@ -12,13 +12,17 @@ Goal: list every board, committee, commission and elected office, and give each 
   elected/appointed, standing/ad hoc, area. Search by name.
 - `/boards/<slug>`: one board.
   1. Header: name, icon, selection badge, kind badge, one-line purpose, seat grid.
-  2. **Why it exists**: the charge in plain words, the legal basis (Massachusetts General Laws section, town bylaw,
+  2. **Why does it exist?** The full charge first (`getChargeDoc`: a Document Center file with "charge" and the board's name in
+     its title, newest version; else the law on malegislature.gov or the page that describes it), then the charge in plain words, the legal basis (Massachusetts General Laws section, town bylaw,
      Town Meeting vote, Select Board charge), its powers, who it reports or recommends to, sunset/deliverable for
      ad hoc committees. Every line cited (document page with a verbatim quote, or a law link).
-  3. **What it does in practice**: the AI profile (summary, what it mostly discusses, its pattern: decides itself /
-     recommends / refers), next to counts from the meeting summaries (rules, no AI): items voted here, discussed,
-     put off, and items whose decision belongs to another body (who).
-  4. **Major outcomes**: dated milestones, each linked to the meeting item or report page.
+  3. **What has it done?** (`BoardResults`, components/board-work.tsx) Milestones: the profile's outcomes, with summarized
+     meetings newer than them on top (rules), so the list is never older than the record. Beside them the latest votes,
+     without minutes and other housekeeping. Research adds the counts.
+  4. **Who makes the final decision?** (`FinalSayPath`) This board → the boards it recommends to → Town Meeting → voters, each
+     with the items that were its to decide (`lib/final-say.ts` reads a summary's `decided_by_body`; the furthest step named
+     wins). A board set up around one subject also shows Town Meeting's votes on it.
+  4b. **What have other boards asked of it?** Still open, taken up, boards it works with; plain mentions folded.
   5. **Meetings**: next meetings (agenda posted or not) and the latest ones with their headlines.
   6. **Who serves**: the Town Clerk roster (seat, role, term end, open seats, appointed-by title), the board's own
      page roster (chair, emails), and **Members over time**: person × year grid from the annual reports (2013–) and

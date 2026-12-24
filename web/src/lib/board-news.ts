@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { shortBoardName } from "./board-order";
 import { BOARD_NAMES } from "./board-names";
-import { getBoardDates, getBoardDefsLive, getRosterSeats } from "./boards";
+import { getBoardDates, getBoardDefsLive, getJointMeetings, getRosterSeats } from "./boards";
 import { firstSentence } from "@/components/topic-bits";
 import { q, TOWN } from "./db";
 
@@ -26,15 +26,18 @@ const norm = (s: string) => s.toLowerCase().replace(/&/g, "and").replace(/[^a-z0
 
 /** Every board with its latest news and next step, in one round of queries (no AI). `today` is the town's date. */
 export const getBoardNews = cache(async (today: string): Promise<BoardNews[]> => {
+  const joint = await getJointMeetings();
   const [defs, dates, { seats }, heads, steps, names] = await Promise.all([
     getBoardDefsLive(), getBoardDates(), getRosterSeats(),
     q<{ slug: string; meeting: number; date: string; text: string }>(
-      `SELECT DISTINCT ON (b.slug) b.slug, m.id AS meeting, to_char(m.meeting_date,'YYYY-MM-DD') AS date,
+      `SELECT DISTINCT ON (b.slug) b.slug, COALESCE(j.held_with, m.id) AS meeting, to_char(m.meeting_date,'YYYY-MM-DD') AS date,
               COALESCE(s.summary->>'news_headline', s.summary->>'headline') AS text
-         FROM meeting_summaries s JOIN meetings m ON m.id = s.meeting_id JOIN boards b ON b.id = m.board_id
+         FROM meetings m JOIN boards b ON b.id = m.board_id
+         LEFT JOIN jsonb_to_recordset($3::jsonb) AS j(meeting_id int, held_with int) ON j.meeting_id = m.id
+         JOIN meeting_summaries s ON s.meeting_id = COALESCE(j.held_with, m.id)
         WHERE m.town_slug=$1 AND m.status <> 'canceled' AND m.meeting_date <= $2
           AND COALESCE(s.summary->>'news_headline', s.summary->>'headline') IS NOT NULL
-        ORDER BY b.slug, m.meeting_date DESC, m.id DESC`, [TOWN, today]),
+        ORDER BY b.slug, m.meeting_date DESC, m.id DESC`, [TOWN, today, JSON.stringify(joint)]),
     q<{ topic: string; date: string; body: string; what: string }>(
       `SELECT topic_id AS topic, data->'next_deadline'->>'date' AS date, data->'next_deadline'->>'body' AS body, data->'next_deadline'->>'what' AS what
          FROM topics WHERE town_slug=$1 AND NOT hidden AND status NOT IN ('closed','merged')

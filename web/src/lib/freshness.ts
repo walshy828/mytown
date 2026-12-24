@@ -34,7 +34,8 @@ export async function getBehind(): Promise<Behind[]> {
        FROM unnest($2::text[], $3::text[], $4::date[]) AS x(slug, boards, as_of)
        JOIN boards bo ON bo.town_slug=$1 AND bo.slug = ANY(string_to_array(x.boards, ','))
        JOIN meetings m ON m.board_id=bo.id AND m.meeting_date > x.as_of
-       JOIN meeting_summaries s ON s.meeting_id=m.id
+       LEFT JOIN joint_meetings jm ON jm.meeting_id=m.id
+       JOIN meeting_summaries s ON s.meeting_id=coalesce(jm.held_with, m.id)
       GROUP BY x.slug`,
     [TOWN, boards.map((b) => b.slug), boards.map((b) => b.meeting_boards.join(",")), boards.map((b) => b.profile!.as_of!)]) : [];
   const n = new Map(counts.map((c) => [c.slug, c]));

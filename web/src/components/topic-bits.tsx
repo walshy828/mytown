@@ -44,7 +44,8 @@ export function NextStep({ t, compact = false, step }: {
 
 export function firstSentence(s: string | undefined | null, max = 220) {
   if (!s) return "";
-  const m = s.match(/^.*?[.!?](\s|$)/);
+  // Not after an initial or a short title: "the Margaret A. Neary School", "St. Mark's", "M.G.L. c. 40".
+  const m = s.match(/^.*?(?<!\b[A-Z])(?<!\b(?:Mr|Mrs|Ms|Dr|St|No|vs|Rev|Jr|Sr|c|ch))[.!?](\s|$)/);
   const out = (m ? m[0] : s).trim();
   return out.length > max ? out.slice(0, max - 1).replace(/\s+\S*$/, "") + "…" : out;
 }

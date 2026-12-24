@@ -34,7 +34,8 @@ def board_rows(conn, towns_dir: Path, town_slug: str) -> list[dict]:
             continue
         r = conn.execute(
             """SELECT count(*)::int AS n, min(m.meeting_date) AS since FROM meetings m JOIN boards bo ON bo.id=m.board_id
-                 JOIN meeting_summaries s ON s.meeting_id=m.id
+                 LEFT JOIN joint_meetings jm ON jm.meeting_id=m.id
+                 JOIN meeting_summaries s ON s.meeting_id=coalesce(jm.held_with, m.id)
                 WHERE m.town_slug=%s AND bo.slug = ANY(%s) AND m.meeting_date > %s""",
             (town_slug, boards, p["as_of"])).fetchone()
         if r["n"] >= PROFILE_AFTER_MEETINGS:

@@ -533,9 +533,12 @@ never written and profiles 3+ summarized meetings behind. Seats, meetings, vote 
 else" and members over time (annual-report names by year + roster) are live/rules in `web/src/lib/boards.ts`.
 `/boards` (`components/board-browser.tsx`, `lib/board-news.ts`): live search and filters kept in the address; key boards first (`key: 1..6` in the
 board file, then `--build`), then by latest meeting. A board's page: figures, What it is working on (`TopicSteps`, shared with Schools) beside
-Meetings, then folded chapters; a topic's dated step with no posted agenda gets a dashed leaf and is never called a meeting. A board's annual
+Meetings, then folded chapters (`components/board-work.tsx`: What has it done?, Who makes the final decision?; `lib/final-say.ts` reads who decides); a topic's dated step with no posted agenda gets a dashed leaf and is never called a meeting. A board's annual
 reports are its `#reports` chapter (`components/body-reports.tsx`); only departments (`isDepartment`: `lib/org.ts` plus schools) keep
 `/government/<id>`, and `next.config.ts` redirects the rest. Link to either with `bodyHref`.
+
+Two boards that sat together get one video and one summary, filed under one of them. The view `joint_meetings` (migration 0071) says whose
+summary the other's meeting should use (the video's or meeting's title must name it); board pages, `/boards`, profiles and freshness read it.
 
 ## Menus and page families
 

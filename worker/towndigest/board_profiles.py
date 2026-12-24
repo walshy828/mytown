@@ -104,10 +104,12 @@ def roster_seats(conn, town: str, b: dict) -> tuple[str | None, list[dict]]:
 
 
 def meeting_items(conn, town: str, b: dict) -> list[dict]:
-    """The board's meeting-summary items, oldest first, with refs and decision fields."""
+    """The board's meeting-summary items, oldest first, with refs and decision fields. A session it held with another
+    board is summarized under that board's meeting (view joint_meetings), so its refs point there."""
     rows = conn.execute(
-        """SELECT m.id, m.meeting_date::text AS date, s.summary FROM meetings m JOIN boards bd ON bd.id = m.board_id
-             JOIN meeting_summaries s ON s.meeting_id = m.id
+        """SELECT s.meeting_id AS id, m.meeting_date::text AS date, s.summary FROM meetings m JOIN boards bd ON bd.id = m.board_id
+             LEFT JOIN joint_meetings jm ON jm.meeting_id = m.id
+             JOIN meeting_summaries s ON s.meeting_id = coalesce(jm.held_with, m.id)
             WHERE m.town_slug=%s AND bd.slug = ANY(%s) ORDER BY m.meeting_date""", (town, b.get("meeting_boards") or [])).fetchall()
     out = []
     for r in rows:
@@ -126,7 +128,8 @@ def meeting_counts(conn, town: str, b: dict) -> dict:
     r = conn.execute(
         """SELECT count(*)::int AS meetings, count(s.meeting_id)::int AS summarized, min(m.meeting_date)::text AS first,
                   max(m.meeting_date) FILTER (WHERE m.meeting_date < current_date)::text AS last
-             FROM meetings m JOIN boards bd ON bd.id = m.board_id LEFT JOIN meeting_summaries s ON s.meeting_id = m.id
+             FROM meetings m JOIN boards bd ON bd.id = m.board_id LEFT JOIN joint_meetings jm ON jm.meeting_id = m.id
+             LEFT JOIN meeting_summaries s ON s.meeting_id = coalesce(jm.held_with, m.id)
             WHERE m.town_slug=%s AND bd.slug = ANY(%s) AND m.status <> 'canceled'""", (town, b.get("meeting_boards") or [])).fetchone()
     return dict(r)
 
@@ -564,7 +567,8 @@ def due(conn, town: str, b: dict, key: str) -> bool:
         return not sec.get("as_of")
     n = conn.execute(
         """SELECT count(*)::int AS n FROM meetings m JOIN boards bo ON bo.id=m.board_id
-             JOIN meeting_summaries s ON s.meeting_id=m.id
+             LEFT JOIN joint_meetings jm ON jm.meeting_id=m.id
+             JOIN meeting_summaries s ON s.meeting_id=coalesce(jm.held_with, m.id)
             WHERE m.town_slug=%s AND bo.slug = ANY(%s) AND m.meeting_date > %s""", (town, boards, sec["as_of"])).fetchone()["n"]
     return n >= PROFILE_AFTER_MEETINGS
 
