@@ -6,11 +6,13 @@ import { BoardsPanel, SchoolsPanel } from "@/components/menu-panels";
 import { MobileMenu, NavLinks, NavLinksView, ViewSwitch } from "@/components/nav";
 import { HeaderSearch, SearchBox } from "@/components/search-box";
 import { getSchoolsPlan } from "@/lib/schools";
+import { SITE } from "@/lib/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Southborough Town Dashboard", template: "%s · Southborough Town Dashboard" },
-  description: "Unofficial, AI-assisted guide to what Southborough's town government is doing, why it matters and what it costs.",
+  title: { default: SITE.name, template: `%s · ${SITE.name}` },
+  description: SITE.description,
+  applicationName: SITE.name,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -21,12 +23,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-screen text-stone-900 antialiased">
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-1">Skip to content</a>
         <header className="sticky top-0 z-30 bg-[var(--brand)] text-white shadow-sm">
-          <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 xl:gap-4">
-            <Link href="/" aria-label="Southborough Town Dashboard, home" className="flex shrink-0 items-center gap-2.5">
-              <BrandMark className="h-9 w-9 shrink-0 rounded-full ring-1 ring-white/25" />
+          <div className="mx-auto flex h-14 max-w-6xl items-center gap-1.5 px-3 sm:gap-3 sm:px-4 xl:gap-4">
+            <Link href="/" aria-label={`${SITE.name}, home. ${SITE.tag}`} className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+              <BrandMark className="h-8 w-8 shrink-0 sm:h-9 sm:w-9 rounded-[22%] ring-1 ring-white/25" />
               <span className="leading-tight">
-                <span className="block font-display text-[17px] font-semibold tracking-tight">Southborough</span>
-                <span className="block text-[10px] uppercase tracking-[0.18em] text-white/60">Town Dashboard</span>
+                <span className="block font-display text-[14.5px] font-semibold tracking-tight sm:text-[17px]">{SITE.name}</span>
+                <span className="block text-[10px] text-white/75 sm:text-[11px]">{SITE.tag}</span>
               </span>
             </Link>
             <nav aria-label="Main" className="hidden lg:block">
@@ -34,7 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <NavLinks {...panels} />
               </Suspense>
             </nav>
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex items-center gap-1 sm:gap-2">
               <Suspense fallback={null}>
                 <HeaderSearch />
               </Suspense>
@@ -51,11 +53,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <footer className="mt-12 border-t border-stone-200 bg-white/60">
           <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 text-sm text-stone-600 md:grid-cols-3">
             <div>
-              <p className="font-display text-base font-semibold text-stone-800">Southborough Town Dashboard</p>
+              <p className="font-display text-base font-semibold text-stone-800">{SITE.name}</p>
               <p className="mt-1 text-xs leading-relaxed text-stone-500">
-                Unofficial, AI-assisted summaries of public records. Not affiliated with the Town of Southborough.
-                Summaries can contain errors; every item links to the agenda, minutes, report or video it came from. Always check the official record.
+                {SITE.notTheTown} Written with AI from public records. Summaries can contain errors, so follow the links to the agenda,
+                minutes, report or video and check the official record.
               </p>
+              <Link href={SITE.how} className="mt-2 inline-block text-xs text-[var(--brand)] underline">How this site works</Link>
             </div>
             <div>
               <p className="font-semibold text-stone-800">Find your way</p>

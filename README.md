@@ -1,4 +1,4 @@
-# Town Dashboard
+# Southborough Explained (repo: mytown)
 
 A private web app that keeps a resident up to date on local government: meetings, decisions, budget and
 taxes, risks and opportunities, and open volunteer seats. The first town is Southborough, MA.

@@ -10,6 +10,11 @@ export async function getView(): Promise<View> {
   return v === "research" || v === "deep" ? "research" : "simple";
 }
 
+/** Whether this reader closed Home's disclaimer box in the last 90 days (components/site-notice.tsx). */
+export async function noticeClosed(): Promise<boolean> {
+  return (await cookies()).has("noticed");
+}
+
 export type Dollars = "nominal" | "real";
 
 /** Whether dollar charts are shown as reported ("nominal") or adjusted for inflation ("real"). */

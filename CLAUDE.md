@@ -1,7 +1,11 @@
-# mytown (Town Dashboard)
+# mytown (the site is called "Southborough Explained")
 
 Python worker (`worker/`, package `towndigest`), Postgres 17 in Docker (`127.0.0.1:5433`), Next.js web app (`web/`, :3000).
 Plans and ideas live in [ROADMAP.md](ROADMAP.md).
+Name, header line and disclaimer: `web/src/lib/site.ts` (and `branding` in the town yaml, for the digest). The site is independent: nothing on it
+may look or sound like the town's own (no seal-like emblem). The full disclaimer is on `/how-it-works` and in a box on Home that
+a reader can close for 90 days (`components/site-notice.tsx`); update that page when what AI
+writes, the sources, the ranking or what is stored about readers changes.
 
 ## Delegating to subagents: use the cheapest model that can do the job
 

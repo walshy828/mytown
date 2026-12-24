@@ -87,6 +87,8 @@ export const MORE_GROUPS: { heading: string; items: (FamilyId | SitePage)[] }[] 
 
 /** Pages that no menu lists (another page links to them), for search only. */
 export const OTHER_PAGES: SitePage[] = [
+  { href: "/how-it-works", label: "How this site works", note: "Who it is not, where the records come from and what AI writes", icon: "CircleHelp",
+    names: ["About this site", "Disclaimer", "Not affiliated with the town", "AI", "Privacy", "Contact"] },
   { href: "/assets/golf", label: "Town golf course", note: "The Southborough Golf Club: seasons, money, irrigation and the management contract", icon: "Flag",
     names: ["Golf course", "Golf club", "Southborough Golf Club", "Golf", "St. Mark's Golf Club"] },
 ];

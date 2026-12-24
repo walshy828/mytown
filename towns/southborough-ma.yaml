@@ -5,11 +5,11 @@ state: MA
 timezone: America/New_York
 
 branding:
-  site_title: "Southborough Town Dashboard"
+  site_title: "Southborough Explained"   # keep in step with web/src/lib/site.ts
   primary_color: "#1f3a5f"
   accent_color: "#c8a23c"
-  logo: null            # town seal only with permission; a generic mark is used until then
-  disclaimer: "Unofficial, AI-assisted summaries of public records. Not affiliated with the Town of Southborough. Always check the official record."
+  logo: null            # the site's own mark is docs/brand/mark.svg; never the town seal or a seal-like emblem
+  disclaimer: "Not affiliated with the Town of Southborough. Written with AI from public records; it can contain errors, so check the official record."
 
 schedule:
   ingest_cron: "17 5 * * *"     # daily, local time

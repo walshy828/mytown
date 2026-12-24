@@ -9,6 +9,7 @@ import { LatestHeadlines } from "@/components/latest-headlines";
 import { LearnDeck } from "@/components/learn-deck";
 import { Bodies, ScoreHelp, ScoreMeter, Sparkline } from "@/components/priority";
 import { Empty, fmtDate, Loading, MoreLink, Section } from "@/components/ui";
+import { SiteNotice } from "@/components/site-notice";
 import { UnderRadar } from "@/components/under-radar";
 import { SimpleFoot } from "@/components/view";
 import { Icon } from "@/components/visual";
@@ -16,7 +17,7 @@ import { getMoneyItems, getRecentVotes, getRisksAndOpportunities } from "@/lib/d
 import { getNews, getVacancies } from "@/lib/data";
 import { getRankedDecisions, getTopicScores } from "@/lib/priority";
 import { MENU_PAGES } from "@/lib/site-pages";
-import { getView } from "@/lib/view";
+import { getView, noticeClosed } from "@/lib/view";
 import type { IconName } from "@/lib/visual";
 
 export default function Home() {
@@ -29,12 +30,12 @@ export default function Home() {
 
 async function Overview() {
   await connection();
-  const research = (await getView()) === "research", today = townToday();
+  const research = (await getView()) === "research", today = townToday(), notice = !(await noticeClosed());
   return (
     <div className="space-y-8 md:space-y-10">
       {/* First screen: the big issues, this week and what just happened. On phones they stack in that order. */}
       <div>
-        <Welcome today={today} />
+        <Welcome today={today} notice={notice} />
         <div className="grid items-stretch gap-4 lg:grid-cols-12">
           <HomeFive research={research} className="lg:col-span-7" />
           <div className="flex flex-col gap-4 lg:col-span-5">
@@ -80,8 +81,8 @@ async function Overview() {
   );
 }
 
-/** One line on what this is, the date, and (phones, where the rest is below the fold) a jump to each part. */
-function Welcome({ today }: { today: string }) {
+/** One line on what this is, the date, the disclaimer until it is closed, and (phones, where the rest is below the fold) a jump to each part. */
+function Welcome({ today, notice }: { today: string; notice: boolean }) {
   return (
     <div className="mb-3 md:mb-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6">
@@ -91,6 +92,7 @@ function Welcome({ today }: { today: string }) {
           <span className="hidden lg:inline"> · New here? <a href="#learn" className="text-[var(--brand)] hover:underline">Get to know your town ↓</a></span>
         </p>
       </div>
+      {notice && <SiteNotice />}
       <nav aria-label="On this page" className="mt-2 flex gap-2 text-sm lg:hidden">
         {[["#week", "This week", "CalendarDays"], ["#headlines", "Headlines", "Newspaper"], ["#learn", "Learn", "BookOpen"]].map(([href, label, icon]) => (
           <a key={href} href={href} className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-stone-300 bg-white px-2 text-stone-800">
