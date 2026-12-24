@@ -203,7 +203,8 @@ async function Budget() {
       <div>
       <FamilyHead family="money" at="/budget" className="pb-4" />
       <PageHeader title="Money: what the town spends, and what it costs you" search={<MoneySearchBox />}
-        intro={<>Your tax bill, where the town&apos;s money comes from and where it goes, how close it is to its legal limit on property taxes, what&apos;s pushing costs up, what&apos;s in its savings accounts, and what it plans to buy and borrow.</>} />
+        intro={<>Your tax bill, where the town&apos;s money comes from and where it goes, how close it is to its legal limit on property taxes, what&apos;s pushing costs up, what&apos;s in its savings accounts, and what it plans to buy and borrow.{" "}
+          <Link href="/budget/why" className="text-[var(--brand)] underline">Why taxes rose: people, staff and money over time</Link></>} />
       </div>
 
       <SectionNav items={[

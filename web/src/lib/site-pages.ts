@@ -46,6 +46,8 @@ export const FAMILIES: Record<FamilyId, Family> = {
   money: { label: "Money", note: "The budget, your tax bill and what the town buys and owns", icon: "Banknote", pages: [
     { href: "/budget", label: "Money", tab: "Budget and taxes", short: "Budget", note: "The budget, your tax bill and what's driving costs", icon: "Banknote",
       names: ["Budget", "Tax bill", "Taxes", "Property tax", "Tax rate", "Spending", "Free cash", "Debt"] },
+    { href: "/budget/why", label: "Why taxes rose", note: "Residents, students, staff and taxes over time, with the full research", icon: "Scale",
+      names: ["Tax increase", "Headcount", "Staffing", "Town staff", "School staff", "Why are my taxes going up", "Inflation"] },
     { href: "/capital", label: "Capital plan", note: "What the town bought and put off, year by year", icon: "Construction",
       names: ["Capital", "Capital requests", "Capital projects", "Capital budget"] },
     { href: "/about", label: "Town by the numbers", tab: "By the numbers", note: "Spending, taxes, savings, schools and people, year by year", icon: "TrendingUp",

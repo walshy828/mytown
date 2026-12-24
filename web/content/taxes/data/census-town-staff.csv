@@ -1,0 +1,288 @@
+year,town,function_code,function,full_time,full_time_march_payroll,part_time,full_time_flag
+2012,Ashland,000,Total,485,2404099,121,Z
+2012,Ashland,001,001,0,0,0,Q
+2012,Ashland,005,005,0,0,0,Q
+2012,Ashland,012,Schools: instructional,276,1333500,8,R
+2012,Ashland,023,Financial administration,11,54525,6,Q
+2012,Ashland,024,Fire: firefighters,19,148333,0,Q
+2012,Ashland,025,Judicial and legal,0,0,0,Q
+2012,Ashland,029,Other administration,5,36654,2,Q
+2012,Ashland,032,Health,2,10190,6,Q
+2012,Ashland,040,040,0,0,0,Q
+2012,Ashland,044,Highways,29,203786,0,Q
+2012,Ashland,050,Housing,0,0,0,Q
+2012,Ashland,052,Libraries,7,29580,12,Q
+2012,Ashland,059,Natural resources,0,0,0,Q
+2012,Ashland,061,Parks and recreation,3,12752,1,Q
+2012,Ashland,062,Police: sworn,24,201567,0,Q
+2012,Ashland,079,Public welfare,2,8946,6,Q
+2012,Ashland,080,Sewerage,0,0,0,Q
+2012,Ashland,081,Solid waste,0,0,0,Q
+2012,Ashland,087,087,0,0,0,Q
+2012,Ashland,089,All other,2,10102,1,Q
+2012,Ashland,091,Water supply,9,46840,0,Q
+2012,Ashland,092,Electric power,0,0,0,Q
+2012,Ashland,093,Gas,0,0,0,Q
+2012,Ashland,094,Transit,0,0,0,Q
+2012,Ashland,112,Schools: other,92,290570,64,R
+2012,Ashland,124,Fire: other,1,3950,0,Q
+2012,Ashland,162,Police: other,3,12804,15,Q
+2012,Hopkinton,000,Total,647,3122148,31,Z
+2012,Hopkinton,001,001,0,0,0,G
+2012,Hopkinton,005,005,0,0,0,G
+2012,Hopkinton,012,Schools: instructional,438,2106658,0,G
+2012,Hopkinton,016,016,0,0,0,G
+2012,Hopkinton,018,018,0,0,0,G
+2012,Hopkinton,023,Financial administration,8,40587,0,G
+2012,Hopkinton,024,Fire: firefighters,23,151720,5,G
+2012,Hopkinton,025,Judicial and legal,0,0,0,G
+2012,Hopkinton,029,Other administration,7,31230,1,G
+2012,Hopkinton,032,Health,2,15332,0,G
+2012,Hopkinton,040,040,0,0,0,G
+2012,Hopkinton,044,Highways,19,113937,0,G
+2012,Hopkinton,050,Housing,0,0,0,G
+2012,Hopkinton,052,Libraries,4,14568,10,G
+2012,Hopkinton,059,Natural resources,0,0,0,G
+2012,Hopkinton,061,Parks and recreation,0,0,2,G
+2012,Hopkinton,062,Police: sworn,21,137787,0,G
+2012,Hopkinton,079,Public welfare,2,5935,10,G
+2012,Hopkinton,080,Sewerage,0,0,0,G
+2012,Hopkinton,081,Solid waste,4,11015,0,G
+2012,Hopkinton,087,087,0,0,0,G
+2012,Hopkinton,089,All other,8,44905,3,G
+2012,Hopkinton,091,Water supply,5,23142,0,G
+2012,Hopkinton,092,Electric power,0,0,0,G
+2012,Hopkinton,093,Gas,0,0,0,G
+2012,Hopkinton,094,Transit,0,0,0,G
+2012,Hopkinton,112,Schools: other,95,396234,0,G
+2012,Hopkinton,124,Fire: other,1,3837,0,G
+2012,Hopkinton,162,Police: other,10,25261,0,G
+2012,Northborough,000,Total,361,1771049,112,Z
+2012,Northborough,012,Schools: instructional,211,1057128,24,G
+2012,Northborough,016,016,0,0,0,G
+2012,Northborough,018,018,0,0,0,G
+2012,Northborough,023,Financial administration,9,47297,1,R
+2012,Northborough,024,Fire: firefighters,17,104284,5,R
+2012,Northborough,029,Other administration,7,43763,5,R
+2012,Northborough,032,Health,3,16448,3,R
+2012,Northborough,044,Highways,10,54345,0,R
+2012,Northborough,052,Libraries,7,28443,9,R
+2012,Northborough,061,Parks and recreation,2,10011,5,R
+2012,Northborough,062,Police: sworn,20,115400,0,R
+2012,Northborough,079,Public welfare,3,13264,7,R
+2012,Northborough,080,Sewerage,7,37902,0,R
+2012,Northborough,081,Solid waste,2,12759,1,R
+2012,Northborough,089,All other,6,34691,12,R
+2012,Northborough,091,Water supply,0,0,0,C
+2012,Northborough,092,Electric power,0,0,1,R
+2012,Northborough,093,Gas,0,0,1,R
+2012,Northborough,112,Schools: other,50,160095,36,G
+2012,Northborough,124,Fire: other,1,4542,2,R
+2012,Northborough,162,Police: other,6,30677,0,R
+2012,Southborough,000,Total,286,1399125,128,Z
+2012,Southborough,012,Schools: instructional,149,777033,42,G
+2012,Southborough,016,016,0,0,0,G
+2012,Southborough,018,018,0,0,0,G
+2012,Southborough,023,Financial administration,7,36498,1,R
+2012,Southborough,024,Fire: firefighters,21,119264,0,R
+2012,Southborough,029,Other administration,10,45435,3,R
+2012,Southborough,032,Health,1,3191,1,R
+2012,Southborough,044,Highways,13,60519,0,R
+2012,Southborough,052,Libraries,6,21370,6,R
+2012,Southborough,061,Parks and recreation,3,11703,0,R
+2012,Southborough,062,Police: sworn,19,151457,17,R
+2012,Southborough,079,Public welfare,6,24933,3,R
+2012,Southborough,081,Solid waste,0,0,0,C
+2012,Southborough,089,All other,9,34109,43,R
+2012,Southborough,091,Water supply,4,28874,0,R
+2012,Southborough,112,Schools: other,38,84739,12,G
+2012,Southborough,124,Fire: other,0,0,0,C
+2012,Southborough,162,Police: other,0,0,0,C
+2012,Westborough,000,Total,656,3452997,182,Z
+2012,Westborough,012,Schools: instructional,417,2259234,88,R
+2012,Westborough,023,Financial administration,10,57682,1,R
+2012,Westborough,024,Fire: firefighters,35,188403,0,R
+2012,Westborough,025,Judicial and legal,1,10611,0,R
+2012,Westborough,029,Other administration,14,81776,1,R
+2012,Westborough,032,Health,5,29003,3,R
+2012,Westborough,044,Highways,31,152883,0,R
+2012,Westborough,052,Libraries,4,21753,21,R
+2012,Westborough,061,Parks and recreation,3,16481,0,R
+2012,Westborough,062,Police: sworn,28,173007,0,R
+2012,Westborough,079,Public welfare,2,8992,8,R
+2012,Westborough,080,Sewerage,6,26563,0,R
+2012,Westborough,081,Solid waste,0,0,0,C
+2012,Westborough,089,All other,3,12376,0,R
+2012,Westborough,091,Water supply,4,15757,0,R
+2012,Westborough,112,Schools: other,85,367671,60,R
+2012,Westborough,124,Fire: other,1,4203,0,R
+2012,Westborough,162,Police: other,7,26602,0,R
+2017,Ashland,000,Total,495,2916609,153,R
+2017,Ashland,012,Schools: instructional,322,1732364,66,R
+2017,Ashland,023,Financial administration,12,66716,7,Q
+2017,Ashland,024,Fire: firefighters,20,181498,0,Q
+2017,Ashland,029,Other administration,5,44849,2,Q
+2017,Ashland,032,Health,2,12468,7,Q
+2017,Ashland,044,Highways,31,249350,0,Q
+2017,Ashland,052,Libraries,7,36194,14,Q
+2017,Ashland,061,Parks and recreation,3,15603,1,Q
+2017,Ashland,062,Police: sworn,25,246635,0,Q
+2017,Ashland,079,Public welfare,2,10946,7,Q
+2017,Ashland,089,All other,2,12361,1,Q
+2017,Ashland,091,Water supply,9,57313,0,Q
+2017,Ashland,112,Schools: other,51,229812,31,R
+2017,Ashland,124,Fire: other,1,4833,0,Q
+2017,Ashland,162,Police: other,3,15667,17,Q
+2017,Hopkinton,000,Total,682,3628781,47,G
+2017,Hopkinton,012,Schools: instructional,459,2376263,0,G
+2017,Hopkinton,023,Financial administration,13,83888,2,R
+2017,Hopkinton,024,Fire: firefighters,23,174286,0,C
+2017,Hopkinton,029,Other administration,20,132206,8,R
+2017,Hopkinton,032,Health,2,8093,0,R
+2017,Hopkinton,044,Highways,14,93813,3,R
+2017,Hopkinton,052,Libraries,3,12535,11,R
+2017,Hopkinton,061,Parks and recreation,1,5365,2,R
+2017,Hopkinton,062,Police: sworn,23,180619,5,R
+2017,Hopkinton,079,Public welfare,6,25475,9,R
+2017,Hopkinton,080,Sewerage,2,14171,0,R
+2017,Hopkinton,091,Water supply,5,34224,0,R
+2017,Hopkinton,112,Schools: other,100,446943,0,G
+2017,Hopkinton,124,Fire: other,3,11038,0,C
+2017,Hopkinton,162,Police: other,8,29860,7,R
+2017,Northborough,000,Total,376,2050655,132,G
+2017,Northborough,012,Schools: instructional,221,1192417,29,G
+2017,Northborough,023,Financial administration,9,57872,1,G
+2017,Northborough,024,Fire: firefighters,18,127600,6,G
+2017,Northborough,029,Other administration,7,53548,6,G
+2017,Northborough,032,Health,3,20126,3,G
+2017,Northborough,044,Highways,11,66496,0,G
+2017,Northborough,052,Libraries,7,34802,10,G
+2017,Northborough,061,Parks and recreation,2,12249,6,G
+2017,Northborough,062,Police: sworn,21,141202,0,G
+2017,Northborough,079,Public welfare,3,16230,8,G
+2017,Northborough,080,Sewerage,7,46376,0,G
+2017,Northborough,081,Solid waste,2,15612,1,G
+2017,Northborough,089,All other,6,42447,14,G
+2017,Northborough,092,Electric power,0,0,1,G
+2017,Northborough,093,Gas,0,0,1,G
+2017,Northborough,112,Schools: other,52,180584,44,G
+2017,Northborough,124,Fire: other,1,5558,2,G
+2017,Northborough,162,Police: other,6,37536,0,G
+2017,Southborough,000,Total,292,1538721,130,G
+2017,Southborough,012,Schools: instructional,156,876476,52,G
+2017,Southborough,023,Financial administration,8,48657,1,R
+2017,Southborough,024,Fire: firefighters,21,124844,2,R
+2017,Southborough,029,Other administration,2,11136,0,R
+2017,Southborough,032,Health,0,0,2,R
+2017,Southborough,044,Highways,12,69892,1,R
+2017,Southborough,052,Libraries,2,11818,11,R
+2017,Southborough,061,Parks and recreation,2,9998,3,R
+2017,Southborough,062,Police: sworn,16,119899,14,R
+2017,Southborough,079,Public welfare,2,10308,0,R
+2017,Southborough,089,All other,15,96758,28,R
+2017,Southborough,091,Water supply,9,20493,0,R
+2017,Southborough,112,Schools: other,40,95584,15,G
+2017,Southborough,124,Fire: other,1,4540,1,C
+2017,Southborough,162,Police: other,6,38320,0,R
+2017,Westborough,000,Total,684,3877964,209,G
+2017,Westborough,012,Schools: instructional,437,2548365,108,G
+2017,Westborough,023,Financial administration,10,60875,3,R
+2017,Westborough,024,Fire: firefighters,37,220251,0,R
+2017,Westborough,029,Other administration,11,72301,1,R
+2017,Westborough,044,Highways,31,173720,2,R
+2017,Westborough,052,Libraries,6,36835,19,R
+2017,Westborough,061,Parks and recreation,3,14324,0,R
+2017,Westborough,062,Police: sworn,29,198524,0,R
+2017,Westborough,080,Sewerage,5,19787,0,R
+2017,Westborough,089,All other,7,38690,1,R
+2017,Westborough,091,Water supply,7,27344,0,C
+2017,Westborough,112,Schools: other,89,414725,74,G
+2017,Westborough,124,Fire: other,10,42683,1,R
+2017,Westborough,162,Police: other,2,9541,0,R
+2022,Ashland,000,Total,583,3574137,67,R
+2022,Ashland,012,Schools: instructional,371,2243098,33,R
+2022,Ashland,023,Financial administration,14,86940,0,G
+2022,Ashland,024,Fire: firefighters,26,199102,2,G
+2022,Ashland,029,Other administration,16,114669,4,G
+2022,Ashland,032,Health,2,12894,4,G
+2022,Ashland,044,Highways,12,77947,0,G
+2022,Ashland,052,Libraries,5,23863,4,G
+2022,Ashland,059,Natural resources,6,25730,0,G
+2022,Ashland,061,Parks and recreation,2,8600,2,G
+2022,Ashland,062,Police: sworn,28,278940,0,G
+2022,Ashland,079,Public welfare,6,29725,4,G
+2022,Ashland,080,Sewerage,8,50867,2,G
+2022,Ashland,081,Solid waste,1,5051,0,G
+2022,Ashland,089,All other,3,18731,0,G
+2022,Ashland,112,Schools: other,74,340007,7,R
+2022,Ashland,124,Fire: other,3,27741,0,G
+2022,Ashland,162,Police: other,6,30234,5,G
+2022,Hopkinton,000,Total,743,4431165,40,G
+2022,Hopkinton,012,Schools: instructional,498,2891734,0,G
+2022,Hopkinton,023,Financial administration,18,122639,0,R
+2022,Hopkinton,024,Fire: firefighters,29,222361,0,R
+2022,Hopkinton,029,Other administration,21,151169,6,R
+2022,Hopkinton,032,Health,4,28880,2,R
+2022,Hopkinton,044,Highways,12,78617,0,R
+2022,Hopkinton,052,Libraries,5,28864,11,R
+2022,Hopkinton,061,Parks and recreation,2,12707,1,R
+2022,Hopkinton,062,Police: sworn,19,163993,0,R
+2022,Hopkinton,079,Public welfare,8,40586,9,R
+2022,Hopkinton,080,Sewerage,2,14376,0,R
+2022,Hopkinton,091,Water supply,5,36639,0,R
+2022,Hopkinton,112,Schools: other,108,543897,0,G
+2022,Hopkinton,124,Fire: other,1,12988,1,R
+2022,Hopkinton,162,Police: other,11,81717,10,R
+2022,Northborough,000,Total,510,2814297,81,R
+2022,Northborough,012,Schools: instructional,333,1594582,0,R
+2022,Northborough,023,Financial administration,9,72263,1,G
+2022,Northborough,024,Fire: firefighters,19,159330,6,G
+2022,Northborough,029,Other administration,7,66863,6,G
+2022,Northborough,032,Health,3,25130,3,G
+2022,Northborough,044,Highways,11,83031,0,G
+2022,Northborough,052,Libraries,7,43456,11,G
+2022,Northborough,061,Parks and recreation,2,15294,6,G
+2022,Northborough,062,Police: sworn,22,176314,0,G
+2022,Northborough,079,Public welfare,3,20265,8,G
+2022,Northborough,080,Sewerage,7,57908,0,G
+2022,Northborough,081,Solid waste,2,19494,1,G
+2022,Northborough,089,All other,6,53002,15,G
+2022,Northborough,092,Electric power,0,0,1,G
+2022,Northborough,093,Gas,0,0,1,G
+2022,Northborough,112,Schools: other,72,373555,20,C
+2022,Northborough,124,Fire: other,1,6940,2,G
+2022,Northborough,162,Police: other,6,46870,0,G
+2022,Southborough,000,Total,341,2208530,70,R
+2022,Southborough,012,Schools: instructional,211,1351801,20,R
+2022,Southborough,023,Financial administration,8,58688,1,R
+2022,Southborough,024,Fire: firefighters,22,152486,0,R
+2022,Southborough,029,Other administration,8,57786,2,R
+2022,Southborough,032,Health,0,0,7,C
+2022,Southborough,044,Highways,11,77705,0,R
+2022,Southborough,052,Libraries,6,30377,13,R
+2022,Southborough,059,Natural resources,1,6131,0,R
+2022,Southborough,061,Parks and recreation,2,11959,1,R
+2022,Southborough,062,Police: sworn,20,194743,0,R
+2022,Southborough,079,Public welfare,4,19761,3,R
+2022,Southborough,089,All other,9,53096,6,R
+2022,Southborough,091,Water supply,2,6455,0,C
+2022,Southborough,112,Schools: other,31,140552,14,R
+2022,Southborough,124,Fire: other,1,6890,0,C
+2022,Southborough,162,Police: other,5,40101,3,C
+2022,Westborough,000,Total,849,5467423,238,R
+2022,Westborough,012,Schools: instructional,541,3548291,102,R
+2022,Westborough,023,Financial administration,9,71800,3,R
+2022,Westborough,024,Fire: firefighters,45,336611,0,R
+2022,Westborough,029,Other administration,5,43358,2,R
+2022,Westborough,032,Health,8,40871,0,R
+2022,Westborough,044,Highways,36,241918,0,R
+2022,Westborough,052,Libraries,8,48841,16,R
+2022,Westborough,061,Parks and recreation,4,22240,13,R
+2022,Westborough,062,Police: sworn,39,323992,0,R
+2022,Westborough,079,Public welfare,2,12628,10,R
+2022,Westborough,080,Sewerage,6,38363,1,R
+2022,Westborough,089,All other,9,64710,5,R
+2022,Westborough,091,Water supply,4,30849,0,R
+2022,Westborough,112,Schools: other,120,576790,80,R
+2022,Westborough,124,Fire: other,10,49239,6,R
+2022,Westborough,162,Police: other,3,16922,0,R
