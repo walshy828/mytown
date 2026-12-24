@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { LineChart } from "@/components/charts";
 import { Fold } from "@/components/fold";
+import { FamilyHead } from "@/components/family-tabs";
 import { Card, Empty, Loading, PageHeader, Stat } from "@/components/ui";
 import { StatusPill } from "@/components/visual";
 import { getGolf, townShare, type Cite } from "@/lib/golf";
@@ -85,6 +86,7 @@ async function Golf() {
   const last = g.seasons[g.seasons.length - 1];
   return (
     <>
+      <FamilyHead family="money" at="/assets" className="pb-4" />
       <PageHeader
         title={g.name}
         intro={`The town's nine-hole course, formerly ${g.former_name}: how the town came to own it, what it cost, who runs it, what it brings in, and what is planned.`}

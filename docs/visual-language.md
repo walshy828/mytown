@@ -360,7 +360,7 @@ For a page that covers a whole subject (`/schools`, each school). Pieces: `web/s
   open. Side topics and lists that have a page of their own stay folded in both; their gist shows the figure.
 - **Section menu** (`SectionNav`): at most about eight items, one or two words each. When they don't fit the row, an "All 7" button stays
   pinned at the end with the full list. Put it beside the page's content, not inside a block of it, or it stops sticking.
-- **Pages that are one family** share a row of tabs at the top (`SchoolTabs`, in `SchoolHead`), in the same place on each page, and the same
+- **Pages that are one family** share a row of tabs at the top (`TabRow`; §16), in the same place on each page, and the same
   chapter order, so a reader who knows one knows the others.
 - Grid children need `min-w-0` (`[&>*]:min-w-0`), or a wide table or chart makes a phone page scroll sideways.
 
@@ -394,3 +394,24 @@ Pieces: `components/article-story.tsx`, `components/record-chart.tsx`. Use them 
 - **`VoteBar`**: yes and no with the counts beside them, and a tick at the number needed. Only for a counted vote.
 - **`ResultBar`** / the square chart: always in the order passed, set aside, failed, with the words beside it or a legend.
 - **Order within a meeting:** turned down, set aside or disputed first, then approved, then routine (folded).
+
+## 16. Page families (added and built 2026-12-24)
+
+For pages about one subject (Boards, Schools, Money, Town votes): `FAMILIES` in `web/src/lib/site-pages.ts`, `FamilyHead` on each page. Design and mockups: [menus-and-boards-design.md](menus-and-boards-design.md).
+
+- **One subject, one door.** A family is one menu entry. Its pages are tabs, not more entries. Give a new page a family before giving it a
+  place in the menu.
+- **Same tabs, same place.** The tab row sits at the top of every page of the family, beside the family's name, with the current tab marked. One
+  component for all families; don't restyle it per page. On a phone it scrolls sideways.
+- **The same thing is listed in one place.** Other pages link to that list, filtered if needed. Don't draw it again.
+- **One thing, one page.** A board, school or topic has one address; its history and records are chapters on it.
+- **A list page opens on the list.** Title and tabs, then one row with search and filters, then content. No introduction and no empty promo box.
+  The search filters as you type and lives in the address.
+- **Key items keep a fixed place** (tiles: icon, name, latest headline with its date, next step). The rest follow by most recent activity, one or
+  two lines each. Quiet ones fold, with a count.
+- **A page about one member of a family** (a school, a board) follows §13: tabs, name and one line, figures, what is being decided beside what just
+  happened, then questions as folded chapters. What rarely changes (why it exists, who set it up) goes last. On a phone, activity comes
+  before the figures.
+- **Say how fresh a line is.** A headline from an older meeting shows its own date. A date from a topic is a next step; only a posted agenda is
+  a "Next meeting". A date not posted yet gets a dashed `DateLeaf` and the words "No agenda posted yet".
+- **Menu panels** (Boards, Schools) look alike: key items, newest, pages. Everything in a panel is also on the page it opens.

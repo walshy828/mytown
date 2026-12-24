@@ -96,7 +96,7 @@ function Capital({ plan, cap, research }: { plan: Plan; cap: Cap; research: bool
             <Link href="/capital#next" className="mt-2 inline-block text-sm font-medium text-[var(--brand)] hover:underline">Every item, and what was put off in past years →</Link>
           </div>
         )}
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
           <DebtOutlook plan={plan} research={research} />
           <BondPlan plan={plan} research={research} />
         </div>
@@ -279,7 +279,7 @@ function Debt({ debt, o, home, cur, research }: {
       </SourceFoot>
 
       {fut && (
-        <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_20rem]">
+        <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_20rem] [&>*]:min-w-0">
           <div className="rounded-2xl border border-stone-200 bg-white p-6">
             <h3 className="font-display text-xl font-semibold">All town bonds: payments still due each year</h3>
             <p className="mb-4 text-sm text-stone-500">

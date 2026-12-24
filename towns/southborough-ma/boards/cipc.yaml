@@ -8,6 +8,7 @@ meeting_boards:
 - capital-planning-pre-town-presentation
 history: null
 parent: null
+key: 6  # a tile on /boards and a line in the Boards menu, in this order
 charter:
   by: agent
   as_of: '2026-12-21'

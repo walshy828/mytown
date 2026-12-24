@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FamilyHead } from "@/components/family-tabs";
 import { Card, Empty, PageHeader, Section } from "@/components/ui";
 import { BodyIcon, Icon, IconHeading, StatusPill } from "@/components/visual";
 import { FILL, getAssets, KIND, KIND_ORDER, type Asset, type AssetKind, type Department, type Gap, type Link as Cite } from "@/lib/assets";
@@ -121,6 +122,7 @@ export default function AssetsPage() {
   if (!data) {
     return (
       <>
+        <FamilyHead family="money" at="/assets" className="pb-4" />
         <PageHeader title="Town assets" />
         <Empty>The assets list has not been built yet. Run <code>python -m towndigest.assets</code> in the worker.</Empty>
       </>
@@ -130,6 +132,7 @@ export default function AssetsPage() {
   const allGaps = depts.flatMap((d) => d.gaps.map((g) => ({ d, g })));
   return (
     <>
+      <FamilyHead family="money" at="/assets" className="pb-4" />
       <PageHeader
         title="Town assets"
         intro="The vehicles, equipment, buildings and land the town owns, by department: what it is, the year, and notes. Where a list isn't public yet, a dashed box says what is missing and how to get it."

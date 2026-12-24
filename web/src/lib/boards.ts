@@ -4,6 +4,7 @@ import path from "node:path";
 import { cache } from "react";
 import { q, TOWN } from "./db";
 import { getBodyHistory } from "./history";
+import { DEPARTMENTS } from "./org";
 import { getRoster, type Seat } from "./roster";
 
 /**
@@ -26,7 +27,7 @@ export type Outcome = { date: string; what: string; kind: string; ref: string };
 export type Profile = { by: "agent" | "human"; as_of?: string; summary: string; focus: string[]; pattern: string; outcomes: Outcome[]; good_to_know?: string[] };
 export type BoardDef = {
   slug: string; name: string; area: string; roster_names: string[]; meeting_boards: string[];
-  history: string | null; parent: string | null; charter: Charter | null; profile: Profile | null;
+  history: string | null; parent: string | null; /** Its place among the key boards (`key:` in the board file), else null. */ key?: number | null; charter: Charter | null; profile: Profile | null;
 };
 
 const FILE = path.join(process.cwd(), "content", "government", "boards.json");
@@ -52,6 +53,8 @@ export const getBoardDefsLive = cache(async (): Promise<BoardDef[]> => {
   }));
 });
 export const getBoardDefLive = async (slug: string) => (await getBoardDefsLive()).find((b) => b.slug === slug) ?? null;
+/** The boards that get a tile on /boards and a line in the Boards menu, in order. */
+export const getKeyBoards = () => load().filter((b) => b.key).sort((a, b) => a.key! - b.key!);
 /** The board page for a meeting board slug (meetings.board → its page), e.g. golf-committee → golf-course-committee. */
 export function boardPageFor(meetingBoard: string | null | undefined): string | null {
   if (!meetingBoard) return null;
@@ -61,6 +64,19 @@ export function boardPageFor(meetingBoard: string | null | undefined): string | 
 /** The board page for a Town Clerk roster heading. */
 export function boardPageForRoster(name: string): string | null {
   const b = load().find((x) => x.roster_names.includes(name));
+  return b ? `/boards/${b.slug}` : null;
+}
+
+/** Annual-report names that are a department first, whatever board oversees them: they keep a page of their own. */
+const DEPARTMENT_IDS = new Set([...DEPARTMENTS.map((t) => t.history), "schools"]);
+export const isDepartment = (historyId: string) => DEPARTMENT_IDS.has(historyId);
+/**
+ * Where a name from the annual reports, or a board slug, is written up: a board's own page, else the department's.
+ * next.config.ts sends the old /government/<board> addresses the same way.
+ */
+export function bodyHref(id: string): string | null {
+  const b = load().find((x) => x.history === id || x.slug === id);
+  if (getBodyHistory(id) && (!b || isDepartment(id))) return `/government/${id}`;
   return b ? `/boards/${b.slug}` : null;
 }
 
@@ -150,6 +166,7 @@ export type BoardActivity = {
   upcoming: BoardMeeting[]; recent: BoardMeeting[]; total: number; summarized: number; first: string | null;
   items: number; voted: number; discussed: number; deferred: number; elsewhere: { body: string; n: number }[];
   topics: { topic_id: string; title: string; n: number }[];
+  /** Topics it took up in the last six months, most items first. */ lately: string[];
   votes: { meeting: number; date: string; idx: number; title: string; outcome: string | null; vote: string | null }[];
   perYear: { year: number; n: number }[];
   /** Dates of every summarized meeting, newest first (for "N since the profile was written"). */
@@ -161,7 +178,7 @@ const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 export const getBoardActivity = cache(async (slug: string): Promise<BoardActivity> => {
   const def = getBoardDef(slug);
   const boards = def?.meeting_boards ?? [];
-  const empty: BoardActivity = { upcoming: [], recent: [], total: 0, summarized: 0, first: null, items: 0, voted: 0, discussed: 0, deferred: 0, elsewhere: [], topics: [], votes: [], perYear: [], summarizedDates: [] };
+  const empty: BoardActivity = { upcoming: [], recent: [], total: 0, summarized: 0, first: null, items: 0, voted: 0, discussed: 0, deferred: 0, elsewhere: [], topics: [], lately: [], votes: [], perYear: [], summarizedDates: [] };
   if (!boards.length) return empty;
   const meetings = await q<BoardMeeting & { summary: { items?: Record<string, unknown>[] } | null }>(
     `SELECT m.id, to_char(m.meeting_date,'YYYY-MM-DD') AS date, m.status,
@@ -171,10 +188,11 @@ export const getBoardActivity = cache(async (slug: string): Promise<BoardActivit
        FROM meetings m JOIN boards b ON b.id = m.board_id LEFT JOIN meeting_summaries s ON s.meeting_id = m.id
       WHERE m.town_slug = $1 AND b.slug = ANY($2) ORDER BY m.meeting_date DESC`, [TOWN, boards]);
   const today = new Date().toISOString().slice(0, 10);
+  const since = new Date(Date.now() - 183 * 86_400_000).toISOString().slice(0, 10);
   const mine = new Set([def!.name, ...def!.roster_names].map(norm));
   const isMine = (d: string) => { const n = norm(d); return [...mine].some((m) => m === n || m.includes(n) || n.includes(m)); };
   const out = { ...empty, summarizedDates: [] as string[] };
-  const elsewhere = new Map<string, number>(), topics = new Map<string, number>(), years = new Map<number, number>();
+  const elsewhere = new Map<string, number>(), topics = new Map<string, number>(), recent = new Map<string, number>(), years = new Map<number, number>();
   for (const m of meetings) {
     const row = { id: m.id, date: m.date, status: m.status, headline: m.headline, summarized: m.summarized, agenda: m.agenda };
     if (m.status !== "canceled") {
@@ -194,12 +212,16 @@ export const getBoardActivity = cache(async (slug: string): Promise<BoardActivit
       } else if (d.status === "discussed") out.discussed++;
       else if (d.status === "deferred") out.deferred++;
       if (d.decided_by_body && !isMine(d.decided_by_body)) elsewhere.set(d.decided_by_body, (elsewhere.get(d.decided_by_body) ?? 0) + 1);
-      if (typeof it.topic_id === "string" && it.topic_id) topics.set(it.topic_id, (topics.get(it.topic_id) ?? 0) + 1);
+      if (typeof it.topic_id === "string" && it.topic_id) {
+        topics.set(it.topic_id, (topics.get(it.topic_id) ?? 0) + 1);
+        if (m.date >= since) recent.set(it.topic_id, (recent.get(it.topic_id) ?? 0) + 1);
+      }
     });
   }
   out.upcoming = out.upcoming.slice(0, 4);
   out.recent = out.recent.slice(0, 8);
   out.elsewhere = [...elsewhere.entries()].map(([body, n]) => ({ body, n })).sort((a, b) => b.n - a.n).slice(0, 6);
+  out.lately = [...recent.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id);
   out.perYear = [...years.entries()].map(([year, n]) => ({ year, n })).sort((a, b) => a.year - b.year);
   const top = [...topics.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
   if (top.length) {
@@ -219,6 +241,19 @@ export const getMeetingDates = cache(async () => {
             count(*) FILTER (WHERE m.meeting_date >= current_date - 365)::int AS n
        FROM meetings m JOIN boards b ON b.id = m.board_id WHERE m.town_slug=$1 AND m.status <> 'canceled' GROUP BY b.slug`, [TOWN]);
   return new Map(rows.map((r) => [r.slug, r]));
+});
+
+/** Last and next posted meeting of each board page: a board can have several meeting slugs (golf-committee, golf-course-committee). */
+export const getBoardDates = cache(async () => {
+  const dates = await getMeetingDates();
+  return new Map(load().map((d) => {
+    const mine = d.meeting_boards.map((s) => dates.get(s)).filter((x) => !!x);
+    return [d.slug, {
+      last: mine.map((m) => m.last).filter((x) => !!x).sort().at(-1) ?? null,
+      next: mine.map((m) => m.next).filter((x) => !!x).sort()[0] ?? null,
+      n: mine.reduce((a, m) => a + m.n, 0),
+    }] as const;
+  }));
 });
 
 // ---------------- members over time ----------------

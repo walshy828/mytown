@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { CopyText } from "@/components/copy-text";
 import { Icon, StatusPill } from "@/components/visual";
+import { bodyHref } from "@/lib/boards";
 import { type Gap, gapCiteHref, gapCiteLabel } from "@/lib/gaps";
-import { getBodyHistory } from "@/lib/history";
 
 /**
  * "Questions the record doesn't answer yet": each gap with what the record says (cited), what it doesn't, who could
@@ -26,7 +26,7 @@ export function OpenGaps({ gaps, showWho = true, research = false }: { gaps: Gap
 }
 
 function GapCard({ g, showWho, research }: { g: Gap; showWho: boolean; research: boolean }) {
-  const page = g.who && getBodyHistory(g.who) ? `/government/${g.who}` : null;
+  const page = g.who ? bodyHref(g.who) : null;
   return (
     <article className="flex h-full flex-col gap-2 rounded-lg border border-stone-200 bg-white p-3 text-sm">
       <div className="flex items-start justify-between gap-2">

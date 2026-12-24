@@ -5,6 +5,7 @@ import { RangeToggle } from "@/components/range";
 import { SectionNav } from "@/components/section-nav";
 import { SimpleFoot } from "@/components/view";
 import { FORMATS, type FmtName } from "@/lib/fmt";
+import { FamilyHead } from "@/components/family-tabs";
 import { Card, Empty, Loading, PageHeader, Section, Stat } from "@/components/ui";
 import { at, getDemographics, getDistrictEnrollment, getPeerRows, getPeerSeries, share, type DemoPoint } from "@/lib/about";
 import type { ChartHelp } from "@/lib/budget-help";
@@ -200,9 +201,12 @@ async function About() {
 
   return (
     <div className="space-y-10">
+      <div>
+      <FamilyHead family="money" at="/about" className="pb-4" />
       <PageHeader title="Town by the numbers" intro="Spending, taxes, savings, schools and people, year by year. Updated when the state and the town publish new figures, not week to week.">
         <RangeToggle />
       </PageHeader>
+      </div>
 
       <SectionNav items={[
         { id: "glance", label: "At a glance" }, { id: "money", label: "Where the money goes" }, ...(hasAid ? [{ id: "state-aid", label: "State aid" }] : []), { id: "taxes", label: "Taxes" },

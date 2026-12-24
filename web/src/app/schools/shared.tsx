@@ -1,12 +1,11 @@
 /** The pieces every Schools page opens with, so /schools and each school read as one family (docs/visual-language.md §13). */
 import Link from "next/link";
+import { FamilyBar } from "@/components/family-tabs";
 import { FoldLine } from "@/components/fold";
-import { Line } from "@/components/home-five";
 import { More } from "@/components/more";
 import { SchoolTabs } from "@/components/school-tabs";
-import { StepBar } from "@/components/topic-row";
-import { Empty } from "@/components/ui";
-import { BodyIcon, Icon } from "@/components/visual";
+import { soonest, TopicSteps } from "@/components/topic-steps";
+import { BodyIcon } from "@/components/visual";
 import { inArea } from "@/lib/areas";
 import type { TopicScore } from "@/lib/priority";
 import type { SchoolsPlan } from "@/lib/schools";
@@ -14,6 +13,7 @@ import type { TopicCardInfo } from "@/lib/topic-cards";
 import { Bar, millions, Src } from "./parts";
 
 export { StatStrip } from "@/components/stat-strip";
+export { soonest };
 
 type School = SchoolsPlan["schools"][number];
 type Event = SchoolsPlan["calendar"]["events"][number];
@@ -28,21 +28,7 @@ export const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("
 
 /** "Schools" and the school tabs in the same place on every page; a school's own name goes on the line below. */
 export function SchoolHead({ schools, at, name, line }: { schools: School[]; at: string | null; name?: string; line?: React.ReactNode }) {
-  const label = "text-2xl font-semibold tracking-tight text-stone-900";
-  return (
-    <div className="pb-2">
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
-        {name ? <p aria-hidden className={`${label} max-sm:hidden`}>Schools</p> : <h1 className={label}>Schools</h1>}
-        <div className="min-w-0 max-sm:w-full"><SchoolTabs schools={schools} at={at} /></div>
-      </div>
-      {name && (
-        <div className="mt-2.5 flex flex-wrap items-baseline gap-x-3">
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-[var(--brand-ink)]">{name}</h1>
-          {line && <p className="text-sm text-stone-600">{line}</p>}
-        </div>
-      )}
-    </div>
-  );
+  return <FamilyBar label="Schools" front={!name} name={name} line={line} className="pb-2" tabs={<SchoolTabs schools={schools} at={at} />} />;
 }
 
 /** Catch-all topics (a board's routine business) hold no decision of their own. */
@@ -70,13 +56,6 @@ export function topicsFor(scores: TopicScore[], schools: School[], school: Schoo
   return [...own.map((x) => ({ topic: x.topic, own: true })), ...shared.map((x) => ({ topic: x.topic, own: false }))];
 }
 
-/** The first `n` for the card: topics with a step dated in the next four months come first, since those are really being decided. */
-export function soonest<T extends { topic: TopicScore }>(topics: T[], cards: Map<string, TopicCardInfo>, n: number, today = todayHere()): T[] {
-  const limit = new Date(Date.parse(today) + 120 * 864e5).toISOString().slice(0, 10);
-  const soon = (t: T) => { const d = cards.get(t.topic.topic_id)?.next?.date; return !!d && d <= limit; };
-  return [...topics.filter(soon), ...topics.filter((t) => !soon(t))].slice(0, n);
-}
-
 /** Most topics under What's being decided; the committees' headlines sit below them. */
 const DECIDING = 2;
 
@@ -101,44 +80,10 @@ export function datesFor(events: Event[], schools: School[], school: School, tod
   return events.filter((e) => e.date >= today && (mentions(e.what, school) || (!skip.includes(e.body ?? "") && !others.some((s) => mentions(e.what, s)))));
 }
 
-/** First screen, left: the open decisions with the last and next step of each, and the next date underneath. */
-export function DecidingCard({ topics, cards, next, total, className = "" }: {
-  topics: { topic: TopicScore; /** Say whose it is, when the page is about one school. */ tag?: string }[];
-  cards: Map<string, TopicCardInfo>; next?: Event; total: number; className?: string;
-}) {
-  return (
-    <section aria-labelledby="deciding" className={`flex flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm ${className}`}>
-      <div className="flex items-center justify-between gap-3 bg-[var(--brand)] px-4 py-2.5 text-white md:px-5">
-        <h2 id="deciding" className="flex items-center gap-2 font-display text-lg font-semibold leading-tight"><Icon name="Gavel" size={18} className="text-[var(--accent)]" />What&apos;s being decided</h2>
-        <Link href="/topics?area=schools" className="shrink-0 whitespace-nowrap rounded-full border border-white/30 px-3 py-1 text-sm hover:bg-white/10">All {total}<span className="max-sm:sr-only"> school topics</span> →</Link>
-      </div>
-      {topics.length ? (
-        <ul className="flex flex-1 flex-col divide-y divide-stone-100">
-          {topics.map(({ topic: t, tag }, i) => {
-            const info = cards.get(t.topic_id);
-            return (
-              <li key={t.topic_id} className={`relative flex flex-1 flex-col justify-center gap-1.5 px-4 py-2.5 transition-colors hover:bg-stone-50 md:px-5 ${i > 2 ? "max-lg:hidden" : ""}`}>
-                <h3 className="font-display text-base font-semibold leading-snug text-stone-900 sm:text-[17px]">
-                  <Link href={`/topics/${t.topic_id}`} className="after:absolute after:inset-0 hover:underline">{t.title}</Link>
-                  {tag && <span className="ml-2 whitespace-nowrap font-sans text-xs font-normal text-stone-500">{tag}</span>}</h3>
-                <div className="grid gap-x-5 gap-y-0.5 xl:grid-cols-2 [&>*]:min-w-0 xl:[&>*]:grid-cols-[1.125rem_max-content_minmax(0,1fr)] xl:[&>*>*:last-child]:line-clamp-2">
-                  {info?.last && <Line kind={info.last.kind} s={info.last} />}
-                  {info?.next ? <Line kind="next" s={info.next} overdue={info.next.overdue} /> : <p className="text-sm text-stone-500">No next step announced yet.</p>}
-                </div>
-                {info?.progress && <StepBar steps={info.progress.steps} />}
-              </li>
-            );
-          })}
-        </ul>
-      ) : <div className="p-4"><Empty>No school topics yet.</Empty></div>}
-      {next && (
-        <a href="#next" className="flex items-baseline gap-2 border-t border-stone-100 bg-stone-50 px-4 py-2.5 text-sm hover:bg-stone-100 md:px-5">
-          <Icon name="CalendarClock" size={14} className="translate-y-0.5 text-[var(--brand)]" />
-          <span className="min-w-0"><span className="font-semibold text-stone-900">Next date, {day(next.date)}:</span> <span className="text-stone-700">{next.what}</span></span>
-        </a>
-      )}
-    </section>
-  );
+/** First screen, left: the open school decisions and the next date on the school calendar. */
+export function DecidingCard({ next, total, ...rest }: Pick<React.ComponentProps<typeof TopicSteps>, "topics" | "cards" | "className"> & { next?: Event; total: number }) {
+  return <TopicSteps {...rest} title="What's being decided" all={{ href: "/topics?area=schools", label: <>All {total}<span className="max-sm:sr-only"> school topics</span> →</> }}
+    empty="No school topics yet." foot={next && { href: "#next", date: next.date, what: next.what }} />;
 }
 
 /** Dated steps ahead: the date in its own column, so the eye runs down it. */

@@ -15,7 +15,7 @@ import { Icon } from "@/components/visual";
 import { getMoneyItems, getRecentVotes, getRisksAndOpportunities } from "@/lib/dashboard";
 import { getNews, getVacancies } from "@/lib/data";
 import { getRankedDecisions, getTopicScores } from "@/lib/priority";
-import { REFERENCE_GROUPS } from "@/lib/site-pages";
+import { MENU_PAGES } from "@/lib/site-pages";
 import { getView } from "@/lib/view";
 import type { IconName } from "@/lib/visual";
 
@@ -126,14 +126,13 @@ async function Help() {
 }
 
 /** The reference pages people ask for most, from the same list the menus read (lib/site-pages.ts). */
-const DOORS = ["/budget", "/government", "/who-serves", "/capital", "/meetings", "/documents", "/assets", "/town-meeting"];
+const DOORS = ["/budget", "/boards", "/who-serves", "/capital", "/meetings", "/documents", "/assets", "/town-meeting"];
 
 function Explore() {
-  const pages = REFERENCE_GROUPS.flatMap((g) => g.items);
   return (
     <Section title="Look something up" action={<MoreLink href="/search">Search everything</MoreLink>}>
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {DOORS.map((h) => pages.find((p) => p.href === h)).filter((p) => !!p).map((p) => (
+        {DOORS.map((h) => MENU_PAGES.find((p) => p.href === h)).filter((p) => !!p).map((p) => (
           <li key={p.href}>
             <Link href={p.href} className="flex h-full flex-col rounded-xl border border-stone-200 bg-white p-3.5 transition-colors hover:border-[var(--brand)]">
               <Icon name={p.icon} size={22} className="text-[var(--brand)]" />

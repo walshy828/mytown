@@ -608,7 +608,7 @@ def build(towns_dir: Path, town: str) -> tuple[dict, list[str]]:
             c["cites"] = [cite_link(x) | ({"label": titles[(x['doc'], x['page'])]} if "doc" in x and (x['doc'], x['page']) in titles else {})
                           for x in c.get("cites") or []]
         p = dict(b.get("profile") or {})
-        out.append({k: b.get(k) for k in ("slug", "name", "area", "roster_names", "meeting_boards", "history", "parent")}
+        out.append({k: b.get(k) for k in ("slug", "name", "area", "roster_names", "meeting_boards", "history", "parent", "key")}
                    | {"charter": c or None, "profile": p or None})
     return {"town": town, "built": date.today().isoformat(), "boards": out}, errs
 

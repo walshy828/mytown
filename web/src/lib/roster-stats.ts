@@ -13,6 +13,7 @@ export type RosterStats = {
   endingSoon: { elected: number; appointed: number };
   /** Terms already past but still listed. */
   pastTerm: number;
+  all: Person[];                // everyone, by surname
   multi: Person[];              // people with 2+ seats, most first
   mostPosts: { n: number; names: string[] };
   /** How many people hold 1, 2, 3... seats. */
@@ -20,6 +21,7 @@ export type RosterStats = {
 };
 
 const nameOf = (s: Seat) => [s.first_name, s.last_name].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+const surname = (n: string) => n.replace(/,?\s+(II|III|IV|Jr\.?|Sr\.?)$/i, "").split(" ").at(-1) ?? n;
 const keyOf = (n: string) => n.toLowerCase().replace(/[^a-z]+/g, " ").trim();
 
 export function rosterStats(boards: BoardRoster[], today: string, soonDays = 183): RosterStats {
@@ -53,6 +55,7 @@ export function rosterStats(boards: BoardRoster[], today: string, soonDays = 183
   return {
     people: all.length, filledSeats: filled, openSeats: open, electedSeats: elected, appointedSeats: appointed,
     endingSoon: soon, pastTerm: past, multi,
+    all: [...all].sort((a, b) => surname(a.name).localeCompare(surname(b.name)) || a.name.localeCompare(b.name)),
     mostPosts: { n: top, names: multi.filter((p) => p.posts.length === top).map((p) => p.name) },
     spread: [...counts.entries()].sort((a, b) => a[0] - b[0]).map(([seats, people]) => ({ seats, people })),
   };

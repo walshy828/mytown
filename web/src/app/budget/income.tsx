@@ -257,11 +257,12 @@ function NewGrowth({ years }: { years: IncomeYear[] }) {
       </h4>
       <p className="text-xs text-stone-500">Extra property tax room from new construction and new business equipment. Earlier years are the town&apos;s budget figure; {fy(LA13_FY27.fy)} is the Assessors&apos; actual.</p>
       <div className="mt-4 flex items-end gap-1.5" style={{ height: 130 }} role="img" aria-label={all.map((p) => `${fy(p.fy)} ${usd(p.v)}`).join(", ")}>
-        {all.map((p) => (
-          <div key={p.fy} className="flex flex-1 flex-col items-center justify-end" title={`${fy(p.fy)}: ${usd(p.v)}`}>
-            <p className="mb-0.5 text-[11px] tabular-nums text-stone-500">{usd(p.v)}</p>
+        {/* On a phone the columns are narrower than their labels, so every other one is labeled, counted back from the newest. */}
+        {all.map((p, i) => (
+          <div key={p.fy} className={`flex min-w-0 flex-1 flex-col items-center justify-end ${(all.length - 1 - i) % 2 ? "max-sm:[&>p]:invisible" : ""}`} title={`${fy(p.fy)}: ${usd(p.v)}`}>
+            <p className="mb-0.5 whitespace-nowrap text-[11px] tabular-nums text-stone-500 max-sm:text-[9px] max-sm:tracking-tight">{usd(p.v)}</p>
             <div className="w-full rounded-t bg-[var(--brand)]" style={{ height: Math.max(3, (p.v / max) * 95), opacity: p.est ? 1 : 0.55 }} />
-            <p className="mt-1 text-[11px] text-stone-500">{fy(p.fy)}</p>
+            <p className="mt-1 whitespace-nowrap text-[11px] text-stone-500">{fy(p.fy)}</p>
           </div>
         ))}
       </div>

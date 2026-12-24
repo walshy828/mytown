@@ -178,26 +178,6 @@ export const countResults = (rows: RecordRow[]): Record<Result, number> => {
   return t;
 };
 
-/** The voting pages as one family, the same row on each. */
-export function RecordTabs({ at }: { at: "articles" | "votes" | "elections" | null }) {
-  const tabs = [
-    { key: "articles", href: "/town-meeting", label: "Town Meeting articles", short: "Articles", icon: "Landmark" },
-    { key: "votes", href: "/town-meeting/votes", label: "How the town votes", short: "How we vote", icon: "Scale" },
-    { key: "elections", href: "/elections", label: "Town elections", short: "Elections", icon: "Vote" },
-  ] as const;
-  return (
-    <nav aria-label="Voting record" className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
-      {tabs.map((t) => (
-        <Link key={t.key} href={t.href} aria-current={at === t.key ? "page" : undefined}
-          className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-sm transition-colors ${at === t.key
-            ? "border-[var(--brand)] bg-[var(--brand)]/5 font-semibold text-[var(--brand)]" : "border-stone-200 bg-white text-stone-700 hover:border-stone-400"}`}>
-          <Icon name={t.icon} size={15} className="text-[var(--brand)]" /><span className="max-sm:hidden">{t.label}</span><span className="sm:hidden">{t.short}</span>
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
 export const AiNote = () => (
   <p className="text-xs leading-relaxed text-stone-500">
     Titles, summaries and the points for and against were written by AI from the warrant, the Town Clerk&apos;s minutes, the Advisory report and

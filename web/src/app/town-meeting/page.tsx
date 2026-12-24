@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { AiNote, ArticleGroup, ArticleStory, countResults, RecordTabs, ResultBar, RoutineArticles } from "@/components/article-story";
+import { AiNote, ArticleGroup, ArticleStory, countResults, ResultBar, RoutineArticles } from "@/components/article-story";
+import { FamilyHead } from "@/components/family-tabs";
 import { DateLeaf } from "@/components/date-leaf";
 import { FilterMenu } from "@/components/filter-menu";
 import { RecordChart } from "@/components/record-chart";
@@ -56,7 +57,7 @@ async function Record({ searchParams }: { searchParams: PageProps<"/town-meeting
 
   return (
     <div className="space-y-4">
-      <RecordTabs at="articles" />
+      <FamilyHead family="votes" at="/town-meeting" className="" />
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5">
         <div className="min-w-0 flex-1 basis-80">
           <h1 className="text-2xl font-semibold tracking-tight text-stone-900">Town Meeting articles</h1>

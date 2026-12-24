@@ -175,11 +175,11 @@ Not yet: a nightly step, and a cheaper refresh of `latest` alone.
   `headlines` fills any still missing from the stored summary via the API. Hand-off: `towndigest headlines --town X
   --export DIR` → `town-reader` (Haiku) writes `headlines-out-NNN.json`, `headlines --validate` (length, no hype, every
   number printed in the summary) → `--import` (keeps existing ones unless `--force`). Editors correct it like any summary text.
-- Top bar: Topics · Headlines · Calendar · Schools · Reference. `/headlines` (`web/src/lib/headlines.ts`): summarized
+- Top bar: Topics · Headlines · Calendar · Boards ▾ · Schools ▾ · More ▾ ("Menus and page families" below). `/headlines` (`web/src/lib/headlines.ts`): summarized
   meetings as stories by day (news headline, start of the summary, a fact strip read off the summary: main vote, money,
   next decision date, residents who spoke), board / time / Votes-only filters and full-text search, and a Today card from
   the day's agendas and previews (no AI). `/decisions` is retired: `/calendar` has the meetings, dated decisions on their
-  day and undated decisions; `/decisions?q=` goes to `/headlines?q=`. The meeting archive (`/meetings`) is under Reference.
+  day and undated decisions; `/decisions?q=` goes to `/headlines?q=`. The meeting archive (`/meetings`) is under More.
   Home shows the newest four beside the Five (`components/latest-headlines.tsx`, routine ones left out). Design and next steps: [docs/headlines-and-navigation-design.md](docs/headlines-and-navigation-design.md).
 
 - Both pages run by day under a date leaf (`DayGroup` / `DateLeaf`, `components/date-leaf.tsx`; docs/visual-language.md §14). `/calendar`:
@@ -200,7 +200,7 @@ also loaded on worker start. Vote counts are always for the article – against 
 pages (same readers; `tidy_report` fixes the PDF's odd letters; no summary-matching of headings there). Rulings are
 tricky: a bare "Motion passed" answers the motion before it (postpone, refer, bring an article forward), so after
 changing `parse_minutes` diff `tm_outcomes` before and after.
-**The list** (`/town-meeting`, Reference → Records): every article with both boards' latest recommendation and the result,
+**The list** (`/town-meeting`, More → Town votes): every article with both boards' latest recommendation and the result,
 filters in the address, CSV at `/town-meeting/download` (`web/src/lib/town-record.ts`, `town-record-shared.ts`). It shows no
 spending totals ([docs/town-record-design.md](docs/town-record-design.md)).
 **Article cards and pages** (`/town-meeting/<meeting>/<num>`; [docs/town-article-design.md](docs/town-article-design.md)): Pass U,
@@ -229,7 +229,7 @@ routine and consent apart. After each Town Meeting add any ask that came back to
 **What moved the tax bill** (`/budget#moved`, `web/src/lib/levy-moves.ts`): computed from the Databank levy limit report;
 mark a new ballot question that borrows outside the limit with `exclusion: true` in `elections.yaml`.
 
-**Elections** (`/elections`, Reference → Records; `worker/towndigest/elections.py`, `towns/<slug>/elections.yaml`): after each
+**Elections** (`/elections`, More → Town votes; `worker/towndigest/elections.py`, `towns/<slug>/elections.yaml`): after each
 town election add its results document and pages to `SOURCES`, then `python -m towndigest.elections --export DIR` → one
 `town-reader` (Haiku) agent → `--validate` → `--merge` → add `about` and `article` to each ballot question by hand →
 `python -m towndigest.elections` (writes `web/content/elections/elections.json`; rebuild the web image).
@@ -330,7 +330,7 @@ information gaps turned into questions for boards, and a capital ledger of defer
   minutes for an address plus a permit, skips addresses a topic already covers, and queues the rest as `new_topic`
   proposals with `payload.project`. Run it with `towndigest topics projects --town X [--dry-run]` or the enrichment step
   `projects` (in `NIGHTLY`). Creating one in Admin → Review queue sets the area, parent and search terms and runs the match.
-- `/development` (Reference menu, `web/src/lib/development.ts`) lists them with the next step and an attention line.
+- `/development` (More menu, `web/src/lib/development.ts`) lists them with the next step and an attention line.
 - `topics.move_mentions` moves evidence between topics and marks it `found_by='human'`, so a resync keeps it there.
 - YouTube auto-transcripts hear "Southville" as "South Hill"; the printed packets are right.
 - Gaps ("Questions the record doesn't answer yet", table `gaps`, migration 0036, `worker/towndigest/gaps.py`): what the
@@ -339,8 +339,8 @@ information gaps turned into questions for boards, and a capital ledger of defer
   load too. `towndigest gaps --town X --load` (`--check` validates: cited page exists, every $ figure printed on it,
   trailing-$ spreadsheet figures included). Editor-made and answered gaps are never overwritten; a loaded gap that leaves
   its file is marked dropped. MCP: `list_gaps`, `add_gap`, `answer_gap`. Shown on topic pages (`#unanswered`) and
-  `/government/<who>` (`components/open-gaps.tsx`). The site never sends a question; it offers a copy button.
-- Capital ledger (`/capital`, Reference menu; table `capital_requests`, migration 0037, `worker/towndigest/capital.py`,
+  the board's or department's page (`bodyHref`, `components/open-gaps.tsx`). The site never sends a question; it offers a copy button.
+- Capital ledger (`/capital`, More → Money; table `capital_requests`, migration 0037, `worker/towndigest/capital.py`,
   `web/src/lib/capital.ts`): one row per capital item per stage (planned, requested, recommended, warrant, voted,
   not_funded, deferred, removed, reduced, reassigned) per source page, with a verbatim quote that prints the amount.
   `towndigest capital --town X --export DIR --doc ID ...` (capital pages found by keyword, or `--pages 30-32`) →
@@ -523,7 +523,18 @@ does in practice, focus, pattern, dated outcomes with `mi:`/`doc:` refs). `pytho
 → `--build` (writes `web/content/government/boards.json`: identity and human sections). `--due` exports only charters
 never written and profiles 3+ summarized meetings behind. Seats, meetings, vote counts, "decided by someone
 else" and members over time (annual-report names by year + roster) are live/rules in `web/src/lib/boards.ts`.
-/government tiles and /who-serves link to the board pages.
+`/boards` (`components/board-browser.tsx`, `lib/board-news.ts`): live search and filters kept in the address; key boards first (`key: 1..6` in the
+board file, then `--build`), then by latest meeting. A board's page: figures, What it is working on (`TopicSteps`, shared with Schools) beside
+Meetings, then folded chapters; a topic's dated step with no posted agenda gets a dashed leaf and is never called a meeting. A board's annual
+reports are its `#reports` chapter (`components/body-reports.tsx`); only departments (`isDepartment`: `lib/org.ts` plus schools) keep
+`/government/<id>`, and `next.config.ts` redirects the rest. Link to either with `bodyHref`.
+
+## Menus and page families
+
+Design: [docs/menus-and-boards-design.md](docs/menus-and-boards-design.md); rules: docs/visual-language.md §16. Pages about one subject are a family
+(`FAMILIES` in `web/src/lib/site-pages.ts`: boards, schools, money, votes): one menu entry, one tab row on every page (`FamilyHead`).
+A new page joins a family there if it can; the menus, tabs and site search all read that file. Only `/boards` lists the boards:
+`/who-serves` is people and seats, `/government` the chart and departments, `/involved` how to take part.
 
 ## News Flash posts and the files they link to
 
@@ -544,7 +555,7 @@ else" and members over time (annual-report names by year + roster) are live/rule
 - The catalog downloads `fetch_per_run` kept files a night (25). Its scan for new IDs resumes from `source_state scan_top`,
   not the highest ID on record, so files added by a folder listing or a post don't hide the ones between.
 
-## Police activity page (/police, Reference → Records)
+## Police activity page (/police, More menu)
 
 - Source `police-logs` (`adapters/police_logs.py`, runs after `documents`) downloads the log PDFs the document catalog lists
   into `DATA_DIR/police-logs/` and parses them by rules (`worker/towndigest/police.py`, no AI) into `police_calls` /
@@ -560,7 +571,7 @@ else" and members over time (annual-report names by year + roster) are live/rule
   link to the log page). Rows carry no names; well-being and missing-person calls are in neither. A corner is one place
   whichever street the log names first (`cornerKey`).
 
-## Town assets page (/assets, Reference menu)
+## Town assets page (/assets, More → Money)
 
 - Vehicles, equipment, buildings and land by department, one cited row each: `towns/southborough-ma/assets.yaml` ->
   `cd worker && .venv/bin/python -m towndigest.assets` (writes `web/content/assets/assets.json`; `--check` only validates).
@@ -698,7 +709,7 @@ else" and members over time (annual-report names by year + roster) are live/rule
   source to the town yaml.
 - Who serves on every board and committee comes from the `roster_pdf` source (the Town Clerk's "Board and Committee Members"
   PDF, parsed from `pdftotext -layout`): members, roles, term ends and vacant seats go in `roster_snapshots` / `roster_entries`
-  (one snapshot per change of the PDF), shown on `/who-serves` (Reference menu). The Select Board page roster above still wins for the
+  (one snapshot per change of the PDF), shown on `/who-serves` (Boards → People and seats). The Select Board page roster above still wins for the
   current chair. The annual report's Town Officers page (page 12) is the cross-check.
 - Request pacing to a host is shared by every client in the worker process, so a catalog run beside the daily run
   still keeps the site's 3-second pace.

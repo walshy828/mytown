@@ -1,20 +1,22 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { FamilyHead } from "@/components/family-tabs";
 import { SeatGrid, SeatLegend } from "@/components/seats";
-import { Card, Empty, fmtDate, Loading, PageHeader, Section } from "@/components/ui";
-import { BodyIcon, BodyName, Icon, StatusPill } from "@/components/visual";
+import { Card, Empty, fmtDate, Loading, Section } from "@/components/ui";
+import { BodyName, Icon, StatusPill } from "@/components/visual";
+import { boardPageForRoster } from "@/lib/boards";
 import { getVacancies } from "@/lib/data";
 import { getRoster } from "@/lib/roster";
 import type { IconName } from "@/lib/visual";
-import { getBoards, getVolunteerMentions } from "@/lib/dashboard";
+import { getVolunteerMentions } from "@/lib/dashboard";
 
-export const metadata = { title: "Get involved" };
+export const metadata = { title: "Take part" };
 
 export default function InvolvedPage() {
   return (
-    <div className="space-y-10">
-      <PageHeader title="Get involved"
-        intro="Open seats on town boards, ways to speak up, and which boards meet when." />
+    <div>
+      <FamilyHead family="boards" at="/involved" name="Take part" line="Speak up, vote, or join a board." />
+      <div className="space-y-10">
       <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <p className="flex items-center gap-2 font-medium"><WayIcon name="MessagesSquare" />Speak at a meeting</p>
@@ -38,9 +40,7 @@ export default function InvolvedPage() {
       <Suspense fallback={<Loading />}>
         <Mentions />
       </Suspense>
-      <Suspense fallback={<Loading />}>
-        <Directory />
-      </Suspense>
+      </div>
     </div>
   );
 }
@@ -56,6 +56,7 @@ async function Vacancies() {
   const today = new Date().toISOString().slice(0, 10);
   // The Clerk's member list has every seat on the board; the vacancy list only counts the open ones.
   const seatsOf = new Map((roster?.boards ?? []).map((b) => [norm(b.name), b.seats]));
+  const pageOf = new Map((roster?.boards ?? []).map((b) => [norm(b.name), boardPageForRoster(b.name)]));
   return (
     <Section title="Open seats">
       {!v ? <Empty>The Town Clerk&apos;s vacancy list hasn&apos;t been collected yet.</Empty> : (
@@ -73,7 +74,7 @@ async function Vacancies() {
               return (
                 <li key={r.board_name} className="rounded-lg border border-stone-200 bg-white px-3 py-2">
                   <div className="flex items-start justify-between gap-2">
-                    <span className="flex items-center gap-2 font-medium"><BodyIcon name={r.board_name} />{r.board_name}</span>
+                    <BodyName name={r.board_name} href={pageOf.get(norm(r.board_name)) ?? undefined} className="font-medium" />
                     <StatusPill kind="open">{r.open_seats} open</StatusPill>
                   </div>
                   <div className="mt-1.5">
@@ -105,33 +106,6 @@ async function Mentions() {
           <li key={i}>{r.text} <Link href={`/meetings/${r.meeting_id}`} className="text-xs text-stone-500 hover:underline">{r.board}, {fmtDate(r.meeting_date)}</Link></li>
         ))}
       </ul>
-    </Section>
-  );
-}
-
-async function Directory() {
-  const boards = await getBoards();
-  return (
-    <Section title="Boards and committees">
-      <div className="overflow-x-auto rounded-lg border border-stone-200 bg-white">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-stone-200 text-stone-500">
-            <tr><th className="px-4 py-2 font-normal">Board</th><th className="px-4 py-2 font-normal">Last met</th><th className="px-4 py-2 font-normal">Next meeting</th><th className="px-4 py-2 text-right font-normal">Open seats</th></tr>
-          </thead>
-          <tbody>
-            {boards.map((b) => (
-              <tr key={b.id} className="border-b border-stone-100 last:border-0">
-                <td className="px-4 py-2">
-                  <BodyName slug={b.slug} name={b.name} href={`/meetings?board=${b.slug}`} className={b.priority <= 1 ? "font-medium" : ""} />
-                </td>
-                <td className="px-4 py-2 text-stone-600">{b.last_meeting ? fmtDate(b.last_meeting, { month: "short", day: "numeric" }) : "—"}</td>
-                <td className="px-4 py-2 text-stone-600">{b.next_meeting ? fmtDate(b.next_meeting, { month: "short", day: "numeric" }) : "—"}</td>
-                <td className="px-4 py-2 text-right tabular-nums">{b.open_seats ?? ""}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
     </Section>
   );
 }

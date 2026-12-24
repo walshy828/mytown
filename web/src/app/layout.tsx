@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BrandMark } from "@/components/brand";
+import { BoardsPanel, SchoolsPanel } from "@/components/menu-panels";
 import { MobileMenu, NavLinks, NavLinksView, ViewSwitch } from "@/components/nav";
 import { HeaderSearch, SearchBox } from "@/components/search-box";
+import { getSchoolsPlan } from "@/lib/schools";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -12,6 +14,8 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  const panels = { boards: <BoardsPanel />, schools: <SchoolsPanel /> };
+  const schools = (getSchoolsPlan()?.schools ?? []).map((s) => ({ id: s.id, short: s.short }));
   return (
     <html lang="en">
       <body className="min-h-screen text-stone-900 antialiased">
@@ -26,8 +30,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </span>
             </Link>
             <nav aria-label="Main" className="hidden lg:block">
-              <Suspense fallback={<NavLinksView path={null} />}>
-                <NavLinks />
+              <Suspense fallback={<NavLinksView path={null} {...panels} />}>
+                <NavLinks {...panels} />
               </Suspense>
             </nav>
             <div className="ml-auto flex items-center gap-2">
@@ -37,7 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <div className="hidden lg:block"><ViewSwitch compact /></div>
               <div className="lg:hidden">
                 <Suspense fallback={null}>
-                  <MobileMenu search={<SearchBox label="Search the site" placeholder="Search pages, topics, meetings" />} />
+                  <MobileMenu schools={schools} search={<SearchBox label="Search the site" placeholder="Search pages, topics, meetings" />} />
                 </Suspense>
               </div>
             </div>
@@ -60,7 +64,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <li><Link href="/headlines" className="hover:underline">Headlines: what happened at meetings</Link></li>
                 <li><Link href="/calendar" className="hover:underline">Calendar: meetings and decisions coming up</Link></li>
                 <li><Link href="/budget" className="hover:underline">Money: budget and taxes</Link></li>
-                <li><Link href="/government" className="hover:underline">How your government works</Link></li>
+                <li><Link href="/boards" className="hover:underline">Boards: who decides, and what they are working on</Link></li>
                 <li><Link href="/search" className="hover:underline">Search everything</Link></li>
               </ul>
             </div>

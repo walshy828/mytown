@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { BondPlan, DebtOutlook, Fy28List, Fy28Pending, PriorityBadge } from "@/components/capital-outlook";
 import { OpenGaps } from "@/components/open-gaps";
+import { FamilyHead } from "@/components/family-tabs";
 import { Empty, Loading, PageHeader, Section } from "@/components/ui";
 import { Icon, StatusPill } from "@/components/visual";
 import { type CapRow, type Entry, STAGE_LABEL, citeHref, getCapital } from "@/lib/capital";
@@ -22,6 +23,7 @@ const full = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 export default function CapitalPage({ searchParams }: PageProps<"/capital">) {
   return (
     <div>
+      <FamilyHead family="money" at="/capital" className="pb-4" />
       <PageHeader title="Capital plan"
         intro={<>Vehicles, equipment, buildings, roads and water work the town pays for outside the operating budget: what
           departments asked for, what Town Meeting voted, and what was put off. Putting off a replacement can cost more
@@ -63,7 +65,7 @@ async function Ledger({ searchParams }: { searchParams: Promise<Record<string, s
             The capital committee&apos;s ten-year plan lists every project departments expect to borrow for; it assumes every request is
             approved, so it is the most it could be, not a decision.
           </p>
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
             <BondPlan plan={plan} research={research} />
             <DebtOutlook plan={plan} research={research} />
           </div>
@@ -88,7 +90,7 @@ async function Ledger({ searchParams }: { searchParams: Promise<Record<string, s
                 </td>
                 <td className="py-1.5 pr-3">
                   <span className="flex items-center gap-2">
-                    <span className="h-2.5 rounded-sm bg-stone-500" style={{ width: `${Math.max(2, (y.voted / max) * 180)}px` }} aria-hidden />
+                    <span className="h-2.5 rounded-sm bg-stone-500" style={{ width: `max(2px, calc(${y.voted / max} * min(180px, 20vw)))` }} aria-hidden />
                     <span className="tabular-nums">{y.voted ? usd(y.voted) : "none on record"}</span>
                   </span>
                 </td>

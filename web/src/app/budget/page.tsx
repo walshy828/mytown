@@ -10,6 +10,7 @@ import { WaffleDrill } from "@/components/waffle-drill";
 import { Term } from "@/components/help";
 import { DollarsToggle } from "@/components/nav";
 import { SectionNav } from "@/components/section-nav";
+import { FamilyHead } from "@/components/family-tabs";
 import { Card, Empty, Loading, PageHeader, Section, Stat, usd } from "@/components/ui";
 import { buildDrill } from "@/lib/budget-detail";
 import { buildTree } from "@/lib/budget-tree";
@@ -57,8 +58,11 @@ async function MoneySearch({ query, page }: { query: string; page: number }) {
   const href = (n: number) => `/budget?${new URLSearchParams({ q: query, ...(n ? { page: String(n) } : {}) })}`;
   return (
     <div className="space-y-8">
+      <div>
+      <FamilyHead family="money" at="/budget" className="pb-4" />
       <PageHeader title={<>Money matters that mention &ldquo;{query}&rdquo;</>} search={<MoneySearchBox query={query} />}
         intro={<Link href="/budget" className="text-[var(--brand)] hover:underline">← Back to the budget</Link>} />
+      </div>
       <Section title={`In meetings (${items.total})`}>
         {items.hits.length ? <ItemHits hits={items.hits} view={view} money />
           : <Empty>No spending, grants or tax items in the meeting summaries mention {query}.</Empty>}
@@ -196,8 +200,11 @@ async function Budget() {
 
   return (
     <div className="space-y-10">
+      <div>
+      <FamilyHead family="money" at="/budget" className="pb-4" />
       <PageHeader title="Money: what the town spends, and what it costs you" search={<MoneySearchBox />}
         intro={<>Your tax bill, where the town&apos;s money comes from and where it goes, how close it is to its legal limit on property taxes, what&apos;s pushing costs up, what&apos;s in its savings accounts, and what it plans to buy and borrow.</>} />
+      </div>
 
       <SectionNav items={[
         { id: "income", label: "Where it comes from" }, { id: "spending", label: "Where it goes" }, { id: "limit", label: "The limit" }, { id: "moved", label: "What moved it" },

@@ -5,58 +5,81 @@ import type { IconName } from "@/lib/visual";
  * added here is in the menu and can be searched. `names` are other words readers use for the page ("tax bill" for Money).
  * Schools, boards, departments and explainers are not listed: search takes them from their own data.
  */
-export type SitePage = { href: string; label: string; note: string; icon: IconName; also?: string[]; names?: string[] };
+export type SitePage = {
+  href: string; label: string; note: string; icon: IconName; also?: string[]; names?: string[];
+  /** What the page is called in its family's tab row, and shorter still on a phone, when `label` is too long there. */
+  tab?: string; short?: string;
+};
 
 // The logo goes home, so Home isn't repeated in the desktop bar; the phone menu lists it.
-// The main questions get the top bar (docs/headlines-and-navigation-design.md): the big issues (Topics), what happened
-// (Headlines), what's coming (Calendar) and Schools. Everything else sits in Reference.
+// Top bar: Topics, Headlines and Calendar, then the Boards and Schools panels, then More (docs/menus-and-boards-design.md).
 export const LINKS: SitePage[] = [
   { href: "/topics", label: "Topics", note: "Everything the town is working on, ranked", icon: "Tag", names: ["Issues"] },
   { href: "/headlines", label: "Headlines", note: "What happened at every board's meetings, newest first", also: ["/meetings/"], icon: "Newspaper",
     names: ["News", "Meeting summaries"] },
   { href: "/calendar", label: "Calendar", note: "Meetings, decisions and deadlines coming up", also: ["/decisions"], icon: "CalendarDays",
     names: ["Decisions", "Upcoming meetings", "Meeting schedule", "Deadlines"] },
-  { href: "/schools", label: "Schools", note: "Students, staff, the school budget and plans", icon: "GraduationCap",
-    names: ["School", "School budget", "School enrollment", "Class sizes", "MCAS"] },
 ];
 
-export const REFERENCE_GROUPS: { heading: string; items: SitePage[] }[] = [
-  { heading: "Money and plans", items: [
-    { href: "/budget", label: "Money", note: "The budget, your tax bill and what's driving costs", icon: "Banknote",
+/**
+ * A family: pages about one subject behind one menu entry, with one row of tabs on each of them (components/family-tabs.tsx,
+ * docs/visual-language.md §16). A new page about a subject here is a tab in its family, not a new menu entry. The first
+ * page is the family's front door. The Schools tabs are the schools themselves, from schools.yaml.
+ */
+export type FamilyId = "boards" | "schools" | "money" | "votes";
+export type Family = { label: string; note: string; icon: IconName; pages: SitePage[] };
+export const FAMILIES: Record<FamilyId, Family> = {
+  boards: { label: "Boards", note: "Who decides, what they are working on and how to take part", icon: "Users", pages: [
+    { href: "/boards", label: "Boards and committees", tab: "All boards", note: "Every board: its latest news, members and meetings", icon: "Users",
+      names: ["Boards", "Committees", "Commissions", "Subcommittees"] },
+    { href: "/who-serves", label: "People and seats", short: "People", note: "Who serves, term ends and open seats", icon: "IdCard",
+      names: ["Who serves", "Board members", "Committee members", "Open seats", "Vacancies", "Elected officials"] },
+    { href: "/government", label: "How the town runs", short: "How it runs", note: "Who decides what, and the town's departments", icon: "Landmark",
+      names: ["Government", "Departments", "Town departments", "Who decides", "Boards and who's who"] },
+    { href: "/involved", label: "Take part", note: "Speak, vote, or apply for an open seat", icon: "Megaphone",
+      names: ["Get involved", "Volunteer", "Public comment", "Open seats"] },
+  ] },
+  schools: { label: "Schools", note: "Students, staff, the school budget and plans", icon: "GraduationCap", pages: [
+    { href: "/schools", label: "Schools", tab: "All schools", note: "Students, staff, the school budget and plans", icon: "GraduationCap",
+      names: ["School", "School budget", "School enrollment", "Class sizes", "MCAS"] },
+  ] },
+  money: { label: "Money", note: "The budget, your tax bill and what the town buys and owns", icon: "Banknote", pages: [
+    { href: "/budget", label: "Money", tab: "Budget and taxes", short: "Budget", note: "The budget, your tax bill and what's driving costs", icon: "Banknote",
       names: ["Budget", "Tax bill", "Taxes", "Property tax", "Tax rate", "Spending", "Free cash", "Debt"] },
     { href: "/capital", label: "Capital plan", note: "What the town bought and put off, year by year", icon: "Construction",
       names: ["Capital", "Capital requests", "Capital projects", "Capital budget"] },
-    { href: "/about", label: "Town by the numbers", note: "Spending, taxes, savings, schools and people, year by year", icon: "TrendingUp",
+    { href: "/about", label: "Town by the numbers", tab: "By the numbers", note: "Spending, taxes, savings, schools and people, year by year", icon: "TrendingUp",
       names: ["Population", "Demographics", "Town statistics", "Statistics"] },
     { href: "/assets", label: "Town assets", note: "Vehicles, equipment, buildings and land, and what's missing", icon: "Truck",
       names: ["Town vehicles", "Town buildings", "Town equipment", "Town land"] },
   ] },
-  { heading: "Government", items: [
-    { href: "/government", label: "Boards and who's who", note: "How the town is run and who decides what", icon: "Landmark",
-      names: ["Government", "Departments", "Town departments", "Who decides"] },
-    { href: "/boards", label: "Boards and committees", note: "Every board: its charge, members, meetings and what it has done", icon: "Users",
-      names: ["Boards", "Committees", "Commissions", "Subcommittees"] },
-    { href: "/who-serves", label: "Who serves", note: "Board members, term ends and open seats", icon: "IdCard",
-      names: ["Board members", "Committee members", "Open seats", "Vacancies"] },
-    { href: "/involved", label: "Get involved", note: "Open seats, public comment and ways to help", icon: "Megaphone",
-      names: ["Volunteer", "Public comment", "Open seats"] },
+  votes: { label: "Town votes", note: "Town Meeting and the ballot box since 2013", icon: "Vote", pages: [
+    { href: "/town-meeting", label: "Town Meeting articles", tab: "Town Meeting", note: "Every article since 2013: recommendations and results", icon: "Landmark",
+      names: ["Town Meeting", "Warrant", "Warrant articles", "Town Meeting votes", "Citizen petitions"] },
+    { href: "/town-meeting/votes", label: "How the town votes", short: "How we vote", note: "Town Meeting beside what the boards advised", icon: "Scale",
+      names: ["Town votes", "Voting record", "Against advice", "Spending approved", "Town Meeting history"] },
+    { href: "/elections", label: "Town elections", tab: "Elections", note: "Ballot questions and who was elected since 2013", icon: "Vote",
+      names: ["Elections", "Ballot questions", "Override", "Debt exclusion", "Election results"] },
+  ] },
+};
+
+/** The More panel: a family by its id (shown with its pages as small links), or a page on its own. */
+export const MORE_GROUPS: { heading: string; items: (FamilyId | SitePage)[] }[] = [
+  { heading: "Money and projects", items: [
+    "money",
+    { href: "/development", label: "Development projects", note: "Housing and building proposals before the land-use boards", icon: "Building2",
+      names: ["Housing projects", "Building projects", "Developments"] },
+  ] },
+  { heading: "Votes and terms", items: [
+    "votes",
     { href: "/learn", label: "Learn the terms", note: "Levy, free cash, 40B and more", icon: "BookOpen", names: ["Glossary", "Definitions"] },
   ] },
   { heading: "Records", items: [
-    { href: "/town-meeting", label: "Town Meeting articles", note: "Every article since 2013: recommendations and results", icon: "Vote",
-      names: ["Town Meeting", "Warrant", "Warrant articles", "Town Meeting votes", "Citizen petitions"] },
-    { href: "/town-meeting/votes", label: "How the town votes", note: "Town Meeting beside what the boards advised", icon: "Scale",
-      names: ["Voting record", "Against advice", "Spending approved", "Town Meeting history"] },
-    { href: "/elections", label: "Town elections", note: "Ballot questions and who was elected since 2013", icon: "Vote",
-      names: ["Elections", "Ballot questions", "Override", "Debt exclusion", "Election results"] },
     { href: "/meetings", label: "Meeting archive", note: "Every meeting with its agenda, packet, minutes and video", icon: "Video",
       names: ["Meetings", "Minutes", "Agendas", "Meeting videos"] },
     { href: "/documents", label: "Documents", note: "Everything the town has posted", icon: "Files", names: ["Reports", "Town documents"] },
     { href: "/police", label: "Police activity", note: "Calls, stops and arrests from the daily logs, on a map", icon: "Siren",
       names: ["Police log", "Police logs", "Arrests", "Traffic stops", "Crime"] },
-    { href: "/development", label: "Development projects", note: "Housing and building proposals before the land-use boards", icon: "Building2",
-      names: ["Housing projects", "Building projects", "Developments"] },
-    { href: "/search", label: "Search everything", note: "Pages, boards, topics, meetings and documents", icon: "SearchCheck" },
   ] },
 ];
 
@@ -64,4 +87,10 @@ export const REFERENCE_GROUPS: { heading: string; items: SitePage[] }[] = [
 export const OTHER_PAGES: SitePage[] = [
   { href: "/assets/golf", label: "Town golf course", note: "The Southborough Golf Club: seasons, money, irrigation and the management contract", icon: "Flag",
     names: ["Golf course", "Golf club", "Southborough Golf Club", "Golf", "St. Mark's Golf Club"] },
+];
+
+/** Every page a menu leads to, families' pages included. */
+export const MENU_PAGES: SitePage[] = [
+  ...LINKS, ...Object.values(FAMILIES).flatMap((f) => f.pages),
+  ...MORE_GROUPS.flatMap((g) => g.items.filter((i): i is SitePage => typeof i !== "string")),
 ];

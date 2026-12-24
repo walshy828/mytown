@@ -543,6 +543,11 @@ See the design doc §6.
 
 ---
 
+## 23. Simpler menus and boards pages
+
+`built` 2026-12-24. Design: [docs/menus-and-boards-design.md](docs/menus-and-boards-design.md). Pages about one subject are one menu entry with
+tabs; Boards is in the top bar; the boards list and each board's page have the Schools layout; the pages that repeated the boards are trimmed.
+
 ## Inbox
 
 - _(drop ideas here, one line each)_

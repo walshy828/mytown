@@ -2,26 +2,39 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { SelectionTag } from "@/components/boards";
 import { MentionsSection } from "@/components/board-mentions";
-import { FollowBoard } from "@/components/my-boards";
+import { SelectionTag } from "@/components/boards";
+import { BodyReports } from "@/components/body-reports";
+import { DateLeaf } from "@/components/date-leaf";
+import { FamilyHead } from "@/components/family-tabs";
+import { FilterMenu } from "@/components/filter-menu";
+import { Fold } from "@/components/fold";
 import { Help } from "@/components/help";
+import { FollowBoard } from "@/components/my-boards";
 import { OpenGaps } from "@/components/open-gaps";
-import { TmArticleList, tmRows } from "@/components/tm-article-list";
-import { NewTag, WrittenNote } from "@/components/written-note";
-import { MemberCards, SeatGrid, SeatLegend } from "@/components/seats";
+import { OpenOnHash } from "@/components/open-on-hash";
+import { MemberCards, SeatLegend } from "@/components/seats";
 import { SectionNav } from "@/components/section-nav";
-import { Empty, fmtDate, Loading, Section } from "@/components/ui";
-import { AreaMark, BodyIcon, Icon, StatusPill } from "@/components/visual";
+import { Stat, StatStrip } from "@/components/stat-strip";
+import { TmArticleList, tmRows } from "@/components/tm-article-list";
+import { firstSentence } from "@/components/topic-bits";
+import { soonest, TopicSteps } from "@/components/topic-steps";
+import { Empty, fmtDate, Loading } from "@/components/ui";
+import { BodyIcon, Icon } from "@/components/visual";
+import { NewTag, WrittenNote } from "@/components/written-note";
+import { getBoardNews } from "@/lib/board-news";
+import { shortBoardName } from "@/lib/board-order";
 import {
-  AREAS, BASIS_LABEL, bodyWords, getBoardActivity, getBoardDef, getBoardDefLive, getBoardDefs, getBoardGoalsDoc, getRosterSeats, KIND_LABEL, POWERS_LABEL,
-  selectionOf, seatSources, serviceHistory, type BoardDef, type Charter, type Cite, type Outcome,
+  BASIS_LABEL, bodyWords, getBoardActivity, getBoardDates, getBoardDef, getBoardDefLive, getBoardDefs, getBoardGoalsDoc, getRosterSeats, isDepartment, KIND_LABEL,
+  POWERS_LABEL, selectionOf, seatSources, serviceHistory, type BoardDef, type Charter, type Cite, type Outcome,
 } from "@/lib/boards";
 import { getGaps } from "@/lib/gaps";
-import { getReferrals, type BodyCount, type Referrals } from "@/lib/links";
 import { getRosters } from "@/lib/government";
 import { displayName, getBodyHistory } from "@/lib/history";
-import { getBoardMentions } from "@/lib/mentions";
+import { getReferrals, type BodyCount, type Referrals } from "@/lib/links";
+import { countMentions, getBoardMentions } from "@/lib/mentions";
+import { getTopicScores, type TopicScore } from "@/lib/priority";
+import { getTopicCards } from "@/lib/topic-cards";
 import { getMyBoards, getView } from "@/lib/view";
 import type { IconName } from "@/lib/visual";
 
@@ -55,124 +68,202 @@ async function Board({ params }: { params: PageProps<"/boards/[slug]">["params"]
   const { slug } = await params;
   const d = await getBoardDefLive(slug);
   if (!d) notFound();
-  const [view, { as_of, seats: all }, act, rosters, gaps, refs, mentions, mine, goalsDoc] = await Promise.all([
-    getView(), getRosterSeats(), getBoardActivity(slug), getRosters(), getGaps({ who: slug }), getReferrals(slug),
-    getBoardMentions(slug), getMyBoards(), getBoardGoalsDoc(slug),
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  // Its annual reports: here for a board, on the department's own page for one that is both (the Library, the Senior Center).
+  const department = d.history && isDepartment(d.history) ? d.history : null;
+  const [view, { as_of, seats: all }, act, dates, rosters, gaps, gaps2, refs, mentions, mine, goalsDoc, news, scores, warrant] = await Promise.all([
+    getView(), getRosterSeats(), getBoardActivity(slug), getBoardDates(), getRosters(), getGaps({ who: slug }), d.history && d.history !== slug && !department ? getGaps({ who: d.history }) : [],
+    getReferrals(slug), getBoardMentions(slug), getMyBoards(), getBoardGoalsDoc(slug), getBoardNews(today), getTopicScores(), tmRows((r) => r.proposed_by_body === d.slug),
   ]);
   const research = view === "research";
   const seats = all.filter((s) => d.roster_names.includes(s.board_name));
   const sel = selectionOf(d, seats);
   const c = d.charter, p = d.profile;
-  const today = new Date().toISOString().slice(0, 10);
-  const area = AREAS.find((a) => a.id === d.area);
   const parent = d.parent ? getBoardDef(d.parent) : null;
   const subs = getBoardDefs().filter((x) => x.parent === d.slug);
   const pageRoster = d.meeting_boards.map((b) => rosters.get(b)).find(Boolean);
-  const hist = d.history ? getBodyHistory(d.history) : null;
+  const hist = d.history ? getBodyHistory(d.history) : null, reports = department ? null : hist;
   const service = serviceHistory(d, seats, as_of ? +as_of.slice(0, 4) : null);
   const open = seats.filter((s) => s.vacant).length;
+  const step = news.find((b) => b.slug === d.slug)?.step ?? null;
+  const asks = countMentions(mentions, today);
+  const questions = [...gaps, ...gaps2];
 
-  const warrant = await tmRows((r) => r.proposed_by_body === d.slug);
+  // Open topics it took up in the last six months, the ones with a step dated soon first.
+  const lately = act.lately.map((id) => scores.find((t) => t.topic_id === id)).filter((t) => !!t && t.status !== "closed" && !/-(general|operations|schedule)$/.test(t.topic_id)).slice(0, 8) as TopicScore[];
+  const cards = await getTopicCards(lately);
+  const working = soonest(lately.map((topic) => ({ topic })), cards, 4, today);
+  const yearly = dates.get(d.slug)?.n ?? 0;
+  const passed = warrant.filter((r) => ["passed", "passed_amended", "consent"].includes(r.action ?? "")).length, failed = warrant.filter((r) => r.action === "failed").length;
+  // A board that has hardly met has little to show but what it is for, so that comes first and open.
+  const quiet = act.summarized === 0;
+  const since = act.first ? `since ${fmtDate(act.first, { month: "short", year: "numeric" })}` : "";
+  const figures = [
+    yearly > 0 && <Stat key="m" icon="CalendarDays" label="Meetings" value={String(yearly)} note="in the last 12 months" href="#meetings" />,
+    act.items > 0 && <Stat key="v" icon="Gavel" label="Voted on" value={act.voted.toLocaleString("en-US")} note={`of ${act.items.toLocaleString("en-US")} items ${since}`} href="#practice" />,
+    act.items > 0 && <Stat key="d" icon="Clock" label="Put off" value={String(act.deferred)} note="to a later meeting" href="#practice" />,
+    asks.asks > 0 && <Stat key="a" icon="MessagesSquare" label="Asked by other boards" value={String(asks.asks)} note={asks.open ? `${asks.open} with no sign yet` : "in the last 12 months"} href="#mentioned" />,
+    seats.length > 0 && <Stat key="s" icon="Users" label="Seats" value={String(seats.length)} note={open ? `${open} open` : "all filled"} href="#members" />,
+  ].filter((x) => !!x);
+
+  const why = (
+    <Fold key="why" id="why" title="Why does it exist?" open={research || quiet} gist={c ? (c.basis === "unknown" ? "Its charge, power and sources" : `Set up by: ${BASIS_LABEL[c.basis]}`) : "Its charge isn't in the record yet"}>
+      <Why d={d} c={c} sel={sel.label} seats={seats.length} subs={subs} />
+    </Fold>
+  );
   const nav = [
-    { id: "why", label: "Why it exists" }, { id: "practice", label: "What it does" },
-    ...(p?.outcomes.length ? [{ id: "outcomes", label: "Major outcomes" }] : []),
-    ...(mentions.length ? [{ id: "mentioned", label: "Mentioned elsewhere" }] : []),
-    ...(refs.incoming.length || refs.outgoing.length ? [{ id: "works-with", label: "Works with" }] : []),
-    ...(warrant.length ? [{ id: "town-meeting", label: "At Town Meeting" }] : []),
-    { id: "meetings", label: "Meetings" }, { id: "members", label: "Who serves" },
+    { id: "now", label: "Right now" }, ...(questions.length ? [{ id: "unanswered", label: "Open questions" }] : []),
+    ...(act.items || p ? [{ id: "practice", label: "What it decides" }] : []),
+    ...(mentions.length || refs.incoming.length || refs.outgoing.length ? [{ id: "mentioned", label: "Other boards" }] : []),
+    ...(warrant.length ? [{ id: "town-meeting", label: "Town Meeting" }] : []),
+    { id: "members", label: "Who serves" }, { id: "why", label: "Why it exists" }, ...(reports ? [{ id: "reports", label: "Did it do it?" }] : []),
   ];
 
   return (
-    <div className="space-y-10">
-      <header className="max-w-4xl">
-        <p className="flex flex-wrap items-center gap-2 text-sm">
-          <Link href="/boards" className="text-[var(--brand)] hover:underline">← Boards and committees</Link>
-          {area && <span className="inline-flex items-center gap-1.5 text-stone-500"><AreaMark area={{ area_id: area.id, title: area.title }} size={18} />{area.title}</span>}
-          {parent && <span className="text-stone-500">· Part of <Link href={`/boards/${parent.slug}`} className="text-[var(--brand)] hover:underline">{parent.name}</Link></span>}
-        </p>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-          <h1 className="flex items-center gap-3 font-display text-3xl font-semibold tracking-tight text-stone-900 md:text-4xl">
-            <BodyIcon slug={d.slug} name={d.name} size={30} />{d.name}
-          </h1>
-          <FollowBoard slug={d.slug} picked={mine} />
-        </div>
-        <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
+    <div>
+      <OpenOnHash />
+      <FamilyHead family="boards" at="/boards" className="pb-2" name={<span className="inline-flex items-center gap-2.5"><BodyIcon slug={d.slug} name={d.name} size={24} />{d.name}</span>}
+        line={<span className="inline-flex flex-wrap items-center gap-x-4 gap-y-1">
           <SelectionTag s={sel} size={15} />
-          {c?.kind && <span className="inline-flex items-center gap-1 text-xs text-stone-600"><Icon name="Milestone" size={15} className="text-[var(--brand)]" />{KIND_LABEL[c.kind]}</span>}
           {c && (
             <Help label={POWERS_LABEL[c.powers].means} trigger={
               <span className="inline-flex items-center gap-1 text-xs text-stone-600"><Icon name="Gavel" size={15} className="text-[var(--brand)]" />{POWERS_LABEL[c.powers].word}</span>
             }>{POWERS_LABEL[c.powers].means}</Help>
           )}
-          </div>
-        {seats.length > 0 && (
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <SeatGrid seats={seats} today={today} names />{open > 0 && <StatusPill kind="open">{open} open</StatusPill>}
-          </div>
-        )}
-        {(c?.charge || p?.summary) && <p className="mt-4 max-w-3xl text-lg leading-relaxed text-stone-800">{c?.charge ?? p?.summary}</p>}
-      </header>
-
+          {c?.kind && c.kind !== "standing" && <span className="inline-flex items-center gap-1 text-xs text-stone-600"><Icon name="Milestone" size={15} className="text-[var(--brand)]" />{KIND_LABEL[c.kind]}</span>}
+          {parent && <span className="text-xs">Part of <Link href={`/boards/${parent.slug}`} className="text-[var(--brand)] hover:underline">{parent.name}</Link></span>}
+        </span>}
+        side={<span className="max-sm:hidden"><FilterMenu label="Board" all="All boards" allHref="/boards" current={d.slug} end
+          options={[...getBoardDefs()].map((b) => ({ key: b.slug, label: shortBoardName(b.name), href: `/boards/${b.slug}`, icon: <BodyIcon slug={b.slug} name={b.name} size={16} className="text-stone-500" /> }))
+            .sort((x, y) => x.label.localeCompare(y.label))} /></span>} />
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 pb-2">
+        <p className="line-clamp-3 min-w-0 max-w-4xl flex-1 basis-80 leading-snug text-stone-700 sm:line-clamp-2">{firstSentence(c?.charge ?? p?.summary, 260)}</p>
+        <FollowBoard slug={d.slug} picked={mine} />
+      </div>
       <SectionNav items={nav} />
 
-      {gaps.length > 0 && (
-        <Section title="Questions the record doesn't answer yet">
-          <OpenGaps gaps={gaps} showWho={false} research={research} />
-        </Section>
-      )}
+      <div id="now" className="flex scroll-mt-28 flex-col gap-4 pt-4">
+        {figures.length > 1 && <div className="max-lg:order-last"><StatStrip>{figures}</StatStrip></div>}
+        <div className="grid items-start gap-4 lg:grid-cols-12 [&>*]:min-w-0">
+          {working.length > 0 && <TopicSteps className="lg:col-span-7" title="What it is working on" topics={working} cards={cards} empty="" />}
+          <MeetingsCard className={working.length ? "lg:col-span-5" : "lg:col-span-12"} d={d} act={act} today={today} step={step} rows={working.length > 2 ? 5 : 4} />
+        </div>
+      </div>
 
-      <Why d={d} c={c} sel={sel.label} seats={seats.length} subs={subs} />
-      <Practice d={d} act={act} research={research} />
-      {p && p.outcomes.length > 0 && <Outcomes outcomes={p.outcomes} />}
-      {mentions.length > 0 && (
-        <Section id="mentioned" title="Mentioned elsewhere">
-          <MentionsSection mentions={mentions} today={today} research={research} />
-        </Section>
-      )}
-      <WorksWith refs={refs} />
-      {warrant.length > 0 && (
-        <Section id="town-meeting" title="At Town Meeting" action={<Link href="/town-meeting/votes" className="text-xs text-[var(--brand)] hover:underline">How the town votes →</Link>}>
-          <p className="mb-2 text-sm text-stone-600">
-            {warrant.length} warrant article{warrant.length === 1 ? "" : "s"} it proposed since 2013: {warrant.filter((r) => ["passed", "passed_amended", "consent"].includes(r.action ?? "")).length} passed, {warrant.filter((r) => r.action === "failed").length} failed.
-          </p>
-          <TmArticleList rows={warrant} />
-        </Section>
-      )}
-      <Meetings d={d} act={act} since={d.profile?.by !== "human" ? d.profile?.as_of : undefined} />
+      <div className="mt-6">
+        {quiet && why}
+        {questions.length > 0 && (
+          <Fold id="unanswered" title="Questions the record doesn't answer yet" gist={`${questions.length} ${questions.length === 1 ? "question" : "questions"}`} open={research}>
+            <OpenGaps gaps={questions} showWho={false} research={research} />
+          </Fold>
+        )}
+        {(act.items > 0 || p) && (
+          <Fold id="practice" title="What does it decide?" open={research} gist={act.items ? <>{act.voted} votes in {act.summarized} {act.summarized === 1 ? "meeting" : "meetings"} {since}</> : undefined}>
+            <Practice d={d} act={act} research={research} />
+            {p && p.outcomes.length > 0 && <Outcomes outcomes={p.outcomes} />}
+          </Fold>
+        )}
+        {(mentions.length > 0 || refs.incoming.length > 0 || refs.outgoing.length > 0) && (
+          <Fold id="mentioned" title="What do other boards want from it?" open={research}
+            gist={asks.asks ? <>{asks.asks} asked in 12 months{asks.open ? `, ${asks.open} with no sign yet` : ""}</> : asks.total ? `Named ${asks.total} times in 12 months` : "Matters sent back and forth"}>
+            {mentions.length > 0 && <MentionsSection mentions={mentions} today={today} research={research} />}
+            <WorksWith refs={refs} />
+          </Fold>
+        )}
+        {warrant.length > 0 && (
+          <Fold id="town-meeting" title="What has it brought to Town Meeting?" open={research} gist={<>{warrant.length} {warrant.length === 1 ? "article" : "articles"} since 2013: {passed} passed, {failed} failed</>}>
+            <TmArticleList rows={warrant} />
+            <p className="mt-2 text-sm"><Link href="/town-meeting/votes" className="text-[var(--brand)] hover:underline">How the town votes →</Link></p>
+          </Fold>
+        )}
+        <Fold id="members" title="Who serves?" open={research} gist={seats.length ? <>{seats.length} seats{open ? `, ${open} open` : ", all filled"}</> : undefined}>
+          {seats.length > 0 ? (
+            <>
+              <p className="mb-3 max-w-3xl text-sm text-stone-500">
+                From the Town Clerk&rsquo;s list of board members{as_of ? ` (${longDate(as_of)})` : ""}.
+                {seatSources(seats).length > 0 && <> Seats: {seatSources(seats).map((x) => `${x.n} ${x.label.toLowerCase()}`).join(", ")}.</>}
+              </p>
+              <MemberCards seats={seats} today={today} />
+              <SeatLegend className="mt-3" />
+              {open > 0 && <p className="mt-2 text-sm"><Link href="/involved" className="text-[var(--brand)] hover:underline">How to apply for an open seat →</Link></p>}
+            </>
+          ) : <Empty>This body isn&rsquo;t on the Town Clerk&rsquo;s list of board members.</Empty>}
+          {pageRoster?.group_email && <p className="mt-2 text-sm text-stone-600">Write to the whole board: <a href={`mailto:${pageRoster.group_email}`} className="text-[var(--brand)] hover:underline">{pageRoster.group_email}</a></p>}
+          {service.rows.length > 1 && service.years.length > 1 && <ServiceGrid service={service} research={research} />}
+        </Fold>
+        {!quiet && why}
+        {reports && (
+          <Fold id="reports" title="Did it do what it said?" open={research} gist={`Its annual reports, ${reports.years[0]}–${reports.years.at(-1)}`}>
+            <BodyReports h={reports} research={research} sub />
+          </Fold>
+        )}
+      </div>
 
-      <Section id="members" title="Who serves">
-        {seats.length > 0 ? (
-          <>
-            <p className="-mt-1 mb-3 max-w-3xl text-sm text-stone-500">
-              From the Town Clerk&rsquo;s list of board members{as_of ? ` (${longDate(as_of)})` : ""}.
-              {seatSources(seats).length > 0 && <> Seats: {seatSources(seats).map((x) => `${x.n} ${x.label.toLowerCase()}`).join(", ")}.</>}
-            </p>
-            <MemberCards seats={seats} today={today} />
-            <SeatLegend className="mt-3" />
-            {open > 0 && <p className="mt-2 text-sm"><Link href="/involved" className="text-[var(--brand)] hover:underline">How to apply for an open seat →</Link></p>}
-          </>
-        ) : <Empty>This body isn&rsquo;t on the Town Clerk&rsquo;s list of board members.</Empty>}
-        {pageRoster?.group_email && <p className="mt-2 text-sm text-stone-600">Write to the whole board: <a href={`mailto:${pageRoster.group_email}`} className="text-[var(--brand)] hover:underline">{pageRoster.group_email}</a></p>}
-        {service.rows.length > 1 && service.years.length > 1 && <ServiceGrid service={service} research={research} />}
-      </Section>
-
-      <Section title="More about it">
-        <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-          {hist && <li><Link href={`/government/${d.history}`} className="text-[var(--brand)] hover:underline">{displayName(hist)}: annual reports {hist.years[0]}–{hist.years.at(-1)}, promises kept →</Link></li>}
-          {d.meeting_boards.length > 0 && <li><Link href={`/meetings?board=${d.meeting_boards[0]}`} className="text-[var(--brand)] hover:underline">Every meeting, with agendas, minutes and video →</Link></li>}
+      <div className="mt-6 space-y-2 text-sm">
+        <ul className="flex flex-wrap gap-x-6 gap-y-2">
+          {hist && department && <li><Link href={`/government/${department}`} className="text-[var(--brand)] hover:underline">{displayName(hist)}, the department: numbers, plans and annual reports {hist.years[0]}–{hist.years.at(-1)} →</Link></li>}
           {goalsDoc && <li><a href={goalsDoc.url} target="_blank" rel="noreferrer" className="text-[var(--brand)] hover:underline">{goalsDoc.title} (town PDF) ↗</a></li>}
-          <li><Link href="/who-serves" className="text-[var(--brand)] hover:underline">Every board&rsquo;s seats and terms →</Link></li>
         </ul>
         {(c || p) && (
-          <p className="mt-3 text-xs text-stone-500">
-            {c && <>The charter section was {c.by === "human" ? "written by an editor" : "drafted by AI from the cited pages and checked against them"}{c.as_of ? ` (${longDate(c.as_of)})` : ""}. </>}
-            {p && <>What it does and its outcomes were {p.by === "human" ? "written by an editor" : "summarized by AI from its meeting summaries and annual reports"}; each outcome links to its source.</>}
+          <p className="text-xs text-stone-500">
+            {c && <>Why it exists was {c.by === "human" ? "written by an editor" : "drafted by AI from the cited pages and checked against them"}{c.as_of ? ` (${longDate(c.as_of)})` : ""}. </>}
+            {p && <>What it decides and its outcomes were {p.by === "human" ? "written by an editor" : "summarized by AI from its meeting summaries and annual reports"}; each outcome links to its source.</>}
           </p>
         )}
-      </Section>
+      </div>
     </div>
   );
 }
+
+/** What is posted next, then the latest meetings with their headlines. A dated step with no posted meeting gets a dashed leaf, so it never reads as one. */
+function MeetingsCard({ d, act, today, step, rows, className }: {
+  d: BoardDef; act: Awaited<ReturnType<typeof getBoardActivity>>; today: string; step: { date: string; what: string; topic: string } | null; rows: number; className: string;
+}) {
+  const written = d.profile?.by !== "human" ? d.profile?.as_of : undefined;
+  const next = act.upcoming.filter((m) => m.date >= today).slice(0, 2);
+  const expected = step && !next.some((m) => m.date <= step.date) ? step : null;
+  const row = "grid grid-cols-[2.5rem_minmax(0,1fr)] items-start gap-x-3 px-4 py-2 md:px-5";
+  return (
+    <section id="meetings" aria-labelledby="meetings-title" className={`scroll-mt-28 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm ${className}`}>
+      <div className="flex items-center justify-between gap-3 bg-[var(--brand)] px-4 py-2.5 text-white md:px-5">
+        <h2 id="meetings-title" className="flex items-center gap-2 font-display text-lg font-semibold leading-tight"><Icon name="CalendarDays" size={18} className="text-[var(--accent)]" />Meetings</h2>
+        {act.total > 0 && <Link href={`/meetings?board=${d.meeting_boards[0]}`} className="shrink-0 whitespace-nowrap rounded-full border border-white/30 px-3 py-1 text-sm hover:bg-white/10">All {act.total} →</Link>}
+      </div>
+      {act.total === 0 && !expected ? <p className="p-4 text-sm text-stone-600">No meetings of this body are in the town&rsquo;s agenda center or on video.</p> : (
+        <ul className="divide-y divide-stone-100">
+          {next.map((m) => (
+            <li key={m.id} className={`${row} bg-[var(--brand)]/5`}>
+              <DateLeaf date={m.date} />
+              <p className="text-sm"><Link href={`/meetings/${m.id}`} className="font-semibold text-stone-900 hover:underline">{m.date === today ? "Today" : "Next meeting"}</Link>
+                <span className="block text-stone-600">{m.agenda ? "Agenda posted" : "No agenda yet"}</span></p>
+            </li>
+          ))}
+          {expected && (
+            <li className={`${row} bg-stone-50`}>
+              <DateLeaf date={expected.date} className="border-dashed opacity-75" />
+              <p className="min-w-0 text-sm"><Link href={`/topics/${expected.topic}`} className="line-clamp-2 text-stone-800 hover:underline">{expected.what}</Link>
+                <span className="block text-xs text-stone-500">Expected. No agenda posted yet.</span></p>
+            </li>
+          )}
+          {act.recent.slice(0, rows).map((m) => (
+            <li key={m.id} className={row}>
+              <DateLeaf date={m.date} />
+              <p className="min-w-0 self-center text-sm leading-snug">
+                <Link href={`/meetings/${m.id}`} className={`hover:underline ${m.headline ? "line-clamp-2 text-stone-900" : "text-stone-600"}`}>{m.headline ?? (m.summarized ? "Meeting" : "No summary yet")}</Link>
+                {written && m.summarized && m.date > written && <NewTag />}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** A part inside a fold: a smaller heading, and an anchor other pages link to. */
+const Part = ({ id, title, children }: { id: string; title: string; children: React.ReactNode }) => (
+  <section id={id} className="mt-8 scroll-mt-28"><h3 className="mb-3 font-semibold text-stone-900">{title}</h3>{children}</section>
+);
 
 function CiteLinks({ cites, field }: { cites: Cite[]; field: string | string[] }) {
   const fields = typeof field === "string" ? [field] : field;
@@ -206,14 +297,12 @@ function Fact({ icon, label, children }: { icon: IconName; label: string; childr
 function Why({ d, c, sel, seats, subs }: { d: BoardDef; c: Charter | null; sel: string; seats: number; subs: BoardDef[] }) {
   if (!c) {
     return (
-      <Section id="why" title="Why it exists">
-        <Empty>We haven&rsquo;t found this body&rsquo;s charge in the record yet.</Empty>
-      </Section>
+      <Empty>We haven&rsquo;t found this body&rsquo;s charge in the record yet.</Empty>
     );
   }
   const unknown = <span className="text-stone-400">The record we hold doesn&rsquo;t say</span>;
   return (
-    <Section id="why" title="Why it exists">
+    <>
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <dl className="divide-y divide-stone-100 rounded-2xl border border-stone-200 bg-white px-5">
           <Fact icon="ScrollText" label="Its charge">{c.charge ?? unknown}<CiteLinks cites={c.cites} field="charge" /></Fact>
@@ -251,7 +340,7 @@ function Why({ d, c, sel, seats, subs }: { d: BoardDef; c: Charter | null; sel: 
           </aside>
         )}
       </div>
-    </Section>
+    </>
   );
 }
 
@@ -264,7 +353,7 @@ function Practice({ d, act, research }: { d: BoardDef; act: Awaited<ReturnType<t
   ];
   const max = Math.max(1, ...bars.map((b) => b.n));
   return (
-    <Section id="practice" title="What it does in practice">
+    <>
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="space-y-4">
           {p ? (
@@ -322,6 +411,20 @@ function Practice({ d, act, research }: { d: BoardDef; act: Awaited<ReturnType<t
               </ul>
             </div>
           )}
+          {act.perYear.length > 1 && (
+            <div className="mt-4">
+              <p className="font-medium text-stone-900">Meetings on record by year</p>
+              <ul className="mt-1.5 flex items-end gap-2">
+                {act.perYear.map((y) => (
+                  <li key={y.year} className="flex flex-col items-center gap-0.5 text-[11px] text-stone-500">
+                    <span className="tabular-nums">{y.n}</span>
+                    <span className="block w-6 rounded-t bg-[var(--brand)]/60" style={{ height: `${(y.n / Math.max(...act.perYear.map((x) => x.n))) * 40 + 2}px` }} />
+                    <span>{y.year}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </aside>
       </div>
       {act.votes.length > 0 && (
@@ -340,14 +443,14 @@ function Practice({ d, act, research }: { d: BoardDef; act: Awaited<ReturnType<t
           </ul>
         </div>
       )}
-    </Section>
+    </>
   );
 }
 
 function Outcomes({ outcomes }: { outcomes: Outcome[] }) {
   const sorted = [...outcomes].sort((a, b) => b.date.localeCompare(a.date));
   return (
-    <Section id="outcomes" title="Major outcomes">
+    <Part id="outcomes" title="Major outcomes">
       <ol className="relative space-y-4 border-l border-stone-200 pl-6">
         {sorted.map((o, i) => {
           const k = OUTCOME[o.kind] ?? OUTCOME.changed;
@@ -363,7 +466,7 @@ function Outcomes({ outcomes }: { outcomes: Outcome[] }) {
           );
         })}
       </ol>
-    </Section>
+    </Part>
   );
 }
 
@@ -393,7 +496,7 @@ function WorksWith({ refs }: { refs: Referrals }) {
     </div>
   );
   return (
-    <Section id="works-with" title="Works with">
+    <Part id="works-with" title="Works with">
       <p className="-mt-1 mb-3 max-w-3xl text-sm text-stone-500">
         Where a meeting summary says the decision goes to another body. Counted from the summaries, not from any charter.
       </p>
@@ -401,56 +504,7 @@ function WorksWith({ refs }: { refs: Referrals }) {
         {col("Sends on to", "ArrowRight", refs.outgoing, "No item here has been sent on to another body.")}
         {col("Sent here by", "Network", refs.incoming, "No other body has sent an item here.")}
       </div>
-    </Section>
-  );
-}
-
-function Meetings({ d, act, since }: { d: BoardDef; act: Awaited<ReturnType<typeof getBoardActivity>>; since?: string }) {
-  const maxYear = Math.max(1, ...act.perYear.map((y) => y.n));
-  return (
-    <Section id="meetings" title="Meetings" action={d.meeting_boards.length ? <Link href={`/meetings?board=${d.meeting_boards[0]}`} className="text-xs text-[var(--brand)] hover:underline">All {act.total} →</Link> : undefined}>
-      {act.total === 0 ? <Empty>No meetings of this body are in the town&rsquo;s agenda center or on video.</Empty> : (
-        <div className="grid gap-6 md:grid-cols-2">
-          <div>
-            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-stone-500"><Icon name="CalendarDays" size={13} />Coming up</p>
-            {act.upcoming.length ? (
-              <ul className="mt-1 space-y-1.5 text-sm">
-                {act.upcoming.map((m) => (
-                  <li key={m.id}><Link href={`/meetings/${m.id}`} className="font-medium text-[var(--brand)] hover:underline">{fmtDate(m.date, { weekday: "long", month: "long", day: "numeric" })}</Link>
-                    <span className="ml-2 text-stone-500">{m.agenda ? "Agenda posted" : "No agenda yet"}</span></li>
-                ))}
-              </ul>
-            ) : <p className="mt-1 text-sm text-stone-500">Nothing posted yet. Boards post agendas at least 48 hours ahead.</p>}
-            {act.perYear.length > 1 && (
-              <div className="mt-5">
-                <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">Meetings on record by year</p>
-                <ul className="mt-1.5 flex items-end gap-2">
-                  {act.perYear.map((y) => (
-                    <li key={y.year} className="flex flex-col items-center gap-0.5 text-[11px] text-stone-500">
-                      <span className="tabular-nums">{y.n}</span>
-                      <span className="block w-6 rounded-t bg-[var(--brand)]/60" style={{ height: `${(y.n / maxYear) * 48 + 2}px` }} />
-                      <span>{y.year}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-          <div>
-            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-stone-500"><Icon name="History" size={13} />Latest</p>
-            <ul className="mt-1 divide-y divide-stone-100">
-              {act.recent.map((m) => (
-                <li key={m.id} className="py-1.5 text-sm">
-                  <Link href={`/meetings/${m.id}`} className="text-stone-500 tabular-nums hover:underline">{longDate(m.date)}</Link>
-                  <span className="ml-2 text-stone-800">{m.headline ?? (m.summarized ? "" : <span className="text-stone-400">Not summarized</span>)}</span>
-                  {since && m.summarized && m.date > since && <span className="ml-2"><NewTag /></span>}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      )}
-    </Section>
+    </Part>
   );
 }
 

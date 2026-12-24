@@ -1,46 +1,33 @@
 import { citeHref } from "@/lib/source";
 import Link from "next/link";
 import { Suspense } from "react";
-import { SectionNav } from "@/components/section-nav";
-import { Empty, Loading, Section, usd } from "@/components/ui";
-import { getVacancies } from "@/lib/data";
-import { boardPageFor } from "@/lib/boards";
+import { FamilyHead } from "@/components/family-tabs";
+import { Fold } from "@/components/fold";
+import { OpenOnHash } from "@/components/open-on-hash";
+import { Empty, Loading, usd } from "@/components/ui";
+import { bodyHref } from "@/lib/boards";
 import { getBoardCounts, getLatestAnnualReport, getRosters, plainName, type Profile, type Roster } from "@/lib/government";
 import { PromiseBar, PromiseLegend } from "@/components/history";
-import { AreaMark, BodyIcon, Icon, MoneyTag, StatusPill } from "@/components/visual";
-import { BOARDS, DEPARTMENTS, FINANCE, type OrgTile } from "@/lib/org";
+import { BodyIcon, Icon, MoneyTag, StatusPill } from "@/components/visual";
+import { DEPARTMENTS, type OrgTile } from "@/lib/org";
 import { PersonToken } from "@/components/person";
 import { bodyIcon, type IconName } from "@/lib/visual";
 import { displayName, getAllHistories, getBodyHistory, historyId, tally } from "@/lib/history";
 import { getView } from "@/lib/view";
 
-export const metadata = { title: "Your government" };
+export const metadata = { title: "How the town runs" };
 
+/** How the town runs: who decides what, the departments, and whether plans were kept. Boards have their own pages (docs/menus-and-boards-design.md §6). */
 export default function GovernmentPage() {
   return (
-    <div className="space-y-14">
-      <header className="max-w-3xl">
-        <p className="text-sm font-medium uppercase tracking-[0.16em] text-[var(--accent)]">Your government</p>
-        <h1 className="mt-1 font-display text-4xl font-semibold tracking-tight text-[var(--brand-ink)] md:text-5xl">How Southborough is run</h1>
-        <p className="mt-3 text-lg leading-relaxed text-stone-600">
-          Southborough is governed by its voters. They elect the boards, and at Town Meeting they approve the budget, the bylaws and any borrowing.
-          Here is who does what, what the town is aiming for, and how you can take part.
-        </p>
-      </header>
-      <SectionNav items={[
-        { id: "structure", label: "Who decides what" }, { id: "explore", label: "Explore" },
-        { id: "promises", label: "Promises kept" }, { id: "departments", label: "Departments and boards" },
-      ]} />
-      <Suspense fallback={<Loading />}>
-        <Structure />
-      </Suspense>
-      <Suspense fallback={<Loading />}>
-        <Paths />
-      </Suspense>
-      <PromisesKept />
-      <Suspense fallback={<Loading />}>
-        <Departments />
-      </Suspense>
+    <div>
+      <OpenOnHash />
+      <FamilyHead family="boards" at="/government" name="How the town runs" line="Voters elect the boards, and approve the budget, bylaws and borrowing at Town Meeting." />
+      <Suspense fallback={<Loading />}><Structure /></Suspense>
+      <div className="mt-8">
+        <Suspense fallback={<Loading />}><Departments /></Suspense>
+        <Suspense fallback={<Loading />}><PromisesKept /></Suspense>
+      </div>
     </div>
   );
 }
@@ -60,20 +47,12 @@ function Box({ title, sub, tone = "white", icon, children }: { title: string; su
 
 const Arrow = () => <div aria-hidden className="mx-auto h-6 w-px bg-stone-300" />;
 
-/** Where a tile links: a board's own page first, then the department's history page, then the board's meetings. */
-function tileHref(t: OrgTile): string | null {
-  const b = boardPageFor(t.board);
-  if (b) return b;
-  const h = t.history ? historyId(t.history) : null;
-  return h ? `/government/${h}` : t.board ? `/meetings?board=${t.board}` : null;
-}
-
 function Tile({ t }: { t: OrgTile }) {
-  const href = tileHref(t);
+  const href = t.history ? `/government/${t.history}` : null;
   const inner = (
     <>
       <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--brand)]/8">
-        <Icon name={bodyIcon(t.history ?? t.board)} size={19} className="text-[var(--brand)]" />
+        <Icon name={bodyIcon(t.history)} size={19} className="text-[var(--brand)]" />
       </span>
       <span className="min-w-0">
         <span className="block text-sm font-medium leading-snug text-stone-900">{t.name}</span>
@@ -98,9 +77,9 @@ function Group({ icon, title, sub, children }: { icon: IconName; title: string; 
 }
 
 async function Structure() {
-  const [[c]] = await Promise.all([getBoardCounts()]);
+  const [c] = await getBoardCounts();
   return (
-    <Section id="structure" title="Who decides what">
+    <section id="structure" aria-label="Who decides what" className="scroll-mt-28">
       <div className="mx-auto max-w-5xl">
         <div className="mx-auto max-w-4xl">
           <Box tone="accent" icon="Users" title="You, the voters" sub="Elect the Select Board and other boards. Every registered voter can speak and vote at Town Meeting." />
@@ -120,46 +99,12 @@ async function Structure() {
             {DEPARTMENTS.map((t) => <li key={t.name}><Tile t={t} /></li>)}
           </ul>
         </Group>
-        <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_2.2fr]">
-          <Group icon="Calculator" title="Finance & planning committees" sub="Review spending and recommend votes to Town Meeting.">
-            <ul className="grid grid-cols-2 gap-2 lg:grid-cols-1">{FINANCE.map((t) => <li key={t.name}><Tile t={t} /></li>)}</ul>
-          </Group>
-          <Group icon="Users" title="Elected & appointed boards"
-            sub={`${c?.total ?? "Dozens of"} boards we follow. The main ones, by what they look after; see who serves on each at Who serves.`}>
-            <div className="space-y-4">
-              {BOARDS.map((g) => (
-                <div key={g.area}>
-                  <p className="mb-1.5 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-stone-500">
-                    <AreaMark area={{ area_id: g.area, title: g.title }} size={20} />{g.title}
-                  </p>
-                  <ul className="grid grid-cols-2 gap-2">{g.tiles.map((t) => <li key={t.name}><Tile t={t} /></li>)}</ul>
-                </div>
-              ))}
-              <Link href="/boards" className="inline-block text-sm text-[var(--brand)] hover:underline">Every board and committee: charge, members, meetings and outcomes →</Link>
-            </div>
-          </Group>
-        </div>
-      </div>
-    </Section>
-  );
-}
-
-async function Paths() {
-  const v = await getVacancies();
-  const cards = [
-    { href: "/about", kicker: "Town by the numbers", title: "Spending, taxes, schools, people", body: "The numbers that describe Southborough, and how they're changing." },
-    { href: "/involved", kicker: "Take part", title: v ? `${v.total_open} open seats` : "Get involved", body: "Join a board, speak at a meeting, or vote at Town Meeting." },
-    { href: "/learn", kicker: "Plain English", title: "Learn the terms", body: "Levy limit, free cash, overrides, 40B and other words you'll hear at meetings." },
-  ];
-  return (
-    <section id="explore" aria-label="Explore" className="scroll-mt-28 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      {cards.map((x) => (
-        <Link key={x.href} href={x.href} className="group rounded-2xl border border-stone-200 bg-white p-5 transition hover:border-stone-300 hover:shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--accent)]">{x.kicker}</p>
-          <p className="mt-1 font-display text-xl font-semibold text-[var(--brand-ink)]">{x.title}</p>
-          <p className="mt-1 text-sm leading-relaxed text-stone-600">{x.body}</p>
+        <Link href="/boards" className="mt-4 flex items-center gap-3 rounded-xl border border-stone-200 bg-white p-4 transition hover:border-[var(--brand)]">
+          <Icon name="Users" size={20} className="text-[var(--brand)]" />
+          <span className="min-w-0"><span className="block font-display text-lg font-semibold text-stone-900">Boards and committees →</span>
+            <span className="block text-sm text-stone-600">Elected or appointed volunteers who review, recommend and in some cases decide: {c?.total ?? "dozens"} we follow, each with its latest news.</span></span>
         </Link>
-      ))}
+      </div>
     </section>
   );
 }
@@ -168,33 +113,37 @@ async function Departments() {
   const [r, view, rosters] = await Promise.all([getLatestAnnualReport(), getView(), getRosters()]);
   if (!r) return <Empty>Department profiles appear once the annual reports have been read.</Empty>;
   const research = view === "research";
-  const maxBudget = Math.max(0, ...r.profiles.map((p) => p.budget ?? 0));
+  // A board's report is on the board's own page.
+  const profiles = r.profiles.filter((p) => !bodyHref(historyId(p.body) ?? p.body)?.startsWith("/boards/"));
+  const maxBudget = Math.max(0, ...profiles.map((p) => p.budget ?? 0));
   return (
-    <Section id="departments" title={`Departments and boards, in their own words (${r.year} Annual Report)`}>
-      <p className="-mt-1 mb-5 max-w-3xl text-sm text-stone-500">
-        Each year every department and board reports what it did, who leads it, and what it plans next.
+    <Fold id="departments" title="Departments, in their own words" open={research} gist={`${profiles.length} departments, ${r.year} Annual Report`}>
+      <p className="mb-5 max-w-3xl text-sm text-stone-500">
+        Each year every department reports what it did, who leads it, and what it plans next.
         AI summaries of the <a href={citeHref({ url: r.url })} className="text-[var(--brand)] hover:underline">{r.year} Annual Town Report</a>, with page numbers so you can check them.
         {!research && " Tap the counts on a card to see what it did, its plans and its challenges."}
       </p>
       <ul className="grid gap-4 md:grid-cols-2">
-        {r.profiles.map((p) => <ProfileCard key={p.body} p={p} research={research} url={r.url} hid={historyId(p.body)} roster={rosters.get(p.body)} maxBudget={maxBudget} />)}
+        {profiles.map((p) => <ProfileCard key={p.body} p={p} research={research} url={r.url} hid={historyId(p.body)} roster={rosters.get(p.body)} maxBudget={maxBudget} />)}
       </ul>
-    </Section>
+    </Fold>
   );
 }
 
 /** Across departments: how many of the plans in their annual reports a later report says were done. */
-function PromisesKept() {
+async function PromisesKept() {
+  const research = (await getView()) === "research";
   const hs = getAllHistories().filter((h) => (h.promises?.length ?? 0) >= 3)
     .map((h) => ({ h, t: tally(h.promises!), n: h.promises!.length }))
     .sort((a, b) => b.n - a.n);
   if (!hs.length) return null;
+  const href = (id: string) => { const to = bodyHref(id) ?? "/boards"; return to.startsWith("/boards/") ? `${to}#reports` : to; };
   const all = tally(hs.flatMap((x) => x.h.promises!));
   const total = hs.reduce((a, x) => a + x.n, 0);
   const first = Math.min(...hs.flatMap((x) => x.h.years));
   return (
-    <Section id="promises" title="Did they do what they said?">
-      <p className="-mt-1 mb-5 max-w-3xl text-sm text-stone-500">
+    <Fold id="promises" title="Did they do what they said?" open={research} gist={`${all.done} of ${total} plans done, by later reports`}>
+      <p className="mb-5 max-w-3xl text-sm text-stone-500">
         Every plan departments and boards put in their annual reports since {first}, checked against the reports that came after.
         Later reports say <strong className="text-stone-800">{all.done} of {total}</strong> were done and {all.in_progress} were under way.
         Most of the rest are never mentioned again, which isn't the same as failing: annual reports rarely look back.
@@ -202,7 +151,7 @@ function PromisesKept() {
       <ul className="grid gap-x-8 gap-y-3 md:grid-cols-2">
         {hs.map(({ h, t, n }) => (
           <li key={h.body}>
-            <Link href={`/government/${h.body}`} className="group block">
+            <Link href={href(h.body)} className="group block">
               <span className="flex items-baseline justify-between gap-3 text-sm">
                 <span className="inline-flex items-center gap-2 font-medium text-stone-900 group-hover:text-[var(--brand)] group-hover:underline">
                   <BodyIcon slug={h.body} size={15} />{displayName(h)}
@@ -215,7 +164,7 @@ function PromisesKept() {
         ))}
       </ul>
       <PromiseLegend className="mt-3" />
-    </Section>
+    </Fold>
   );
 }
 

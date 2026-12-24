@@ -1,201 +1,89 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
-import { PersonToken } from "@/components/person";
-import { SeatGrid, SeatLegend, seatView } from "@/components/seats";
-import { Empty, fmtDate, Loading, PageHeader, Section } from "@/components/ui";
-import { BodyIcon, Icon, StatusPill } from "@/components/visual";
-import { boardPageForRoster } from "@/lib/boards";
+import { FamilyHead } from "@/components/family-tabs";
+import { PeopleFinder } from "@/components/people-finder";
+import { SeatGrid, SeatLegend } from "@/components/seats";
+import { Stat, StatStrip } from "@/components/stat-strip";
+import { Empty, fmtDate, Loading, Section } from "@/components/ui";
+import { BodyIcon } from "@/components/visual";
+import { boardPageForRoster, getBoardDefsLive } from "@/lib/boards";
 import { getRoster, type BoardRoster } from "@/lib/roster";
-import { rosterStats, type Person, type RosterStats } from "@/lib/roster-stats";
-import { orderSeats } from "@/lib/seats";
-import type { IconName } from "@/lib/visual";
+import { rosterStats } from "@/lib/roster-stats";
+import { TERM_SOON_DAYS } from "@/lib/seats";
 
-export const metadata = { title: "Who serves" };
+export const metadata = { title: "People and seats" };
 
-const boardAnchor = (b: BoardRoster) => b.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const anchor = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-function BoardCard({ b, today }: { b: BoardRoster; today: string }) {
-  const open = b.seats.filter((s) => s.vacant).length;
-  const id = boardAnchor(b);
-  return (
-    <section id={id} className="scroll-mt-20 rounded-lg border border-stone-200 bg-white">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-stone-100 px-4 py-2">
-        <h3 className="flex items-center gap-2 font-medium">
-          <BodyIcon slug={b.board_slug} name={b.name} />
-          {(() => { const href = boardPageForRoster(b.name) ?? (b.board_slug ? `/meetings?board=${b.board_slug}` : null); return href ? <Link href={href} className="hover:underline">{b.name}</Link> : b.name; })()}
-        </h3>
-        {open > 0 && <StatusPill kind="open">{open} open</StatusPill>}
-      </div>
-      <ul className="divide-y divide-stone-100 text-sm">
-        {orderSeats(b.seats).map((s, i) => {
-          const p = seatView(s, today);
-          const soon = p.state === "soon" || p.state === "past";
-          return (
-            <li key={i} className="flex items-center gap-x-3 px-4 py-1.5">
-              <PersonToken {...p} size={26} />
-              <span className="flex min-w-0 flex-1 flex-col gap-x-4 gap-y-0.5 sm:flex-row sm:items-center sm:justify-between">
-                <span>
-                {s.vacant ? <StatusPill kind="open">Open seat</StatusPill> : p.name}
-                {p.role && <span className="ml-2 text-xs font-medium text-stone-500">{p.role}</span>}
-                {p.title && <span className="ml-2 text-xs text-stone-500">{p.title}</span>}
-                </span>
-                {soon ? <StatusPill kind="attention">{p.term}</StatusPill> : <span className="text-xs text-stone-500">{p.term}</span>}
-              </span>
-              {p.email && (
-                <a href={`mailto:${p.email}`} title={p.email} aria-label={`Email ${p.name}`} className="relative text-[var(--brand)] before:absolute before:-inset-2 before:content-['']">
-                  <Icon name="Mail" size={16} />
-                </a>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
-function Stat({ icon, value, label, note }: { icon: IconName; value: React.ReactNode; label: string; note?: React.ReactNode }) {
-  return (
-    <div className="rounded-lg border border-stone-200 bg-white px-4 py-3">
-      <div className="flex items-center gap-1.5 text-xs font-medium text-stone-500"><Icon name={icon} size={14} className="text-[var(--brand)]" />{label}</div>
-      <div className="mt-1 text-2xl font-semibold tabular-nums text-stone-900">{value}</div>
-      {note && <div className="mt-0.5 text-xs text-stone-500">{note}</div>}
-    </div>
-  );
-}
-
-function SummaryStats({ st, boards }: { st: RosterStats; boards: number }) {
-  const soon = st.endingSoon.elected + st.endingSoon.appointed;
-  const top = st.mostPosts;
-  return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <Stat icon="Users" value={st.people} label="People serving" note={`${st.filledSeats} seats filled on ${boards} boards`} />
-      <Stat icon="Vote" value={st.electedSeats} label="Elected seats" note="chosen by voters" />
-      <Stat icon="Stamp" value={st.appointedSeats} label="Appointed seats" note="named by the Select Board or others" />
-      <Stat icon="CircleDashed" value={st.openSeats} label="Open seats"
-        note={<Link href="/involved" className="text-[var(--brand)] hover:underline">See how to apply</Link>} />
-      <Stat icon="Clock" value={soon} label="Terms ending in 6 months"
-        note={`${st.endingSoon.elected} elected, ${st.endingSoon.appointed} appointed`} />
-      <Stat icon="CircleAlert" value={st.pastTerm} label="Term ended, still listed"
-        note="often serving until a successor is named" />
-      <Stat icon="Medal" value={top.n} label="Most seats held by one person"
-        note={top.n > 1 ? `${top.names.slice(0, 3).join(", ")}${top.names.length > 3 ? ` and ${top.names.length - 3} more` : ""}` : "no one holds more than one"} />
-      <Stat icon="Users" value={st.multi.length} label="People on 2+ boards"
-        note={st.people ? `${Math.round((st.multi.length / st.people) * 100)}% of everyone serving` : undefined} />
-    </div>
-  );
-}
-
-const anchorOf = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-
-function MultiBoard({ st }: { st: RosterStats }) {
-  if (!st.multi.length) return <Empty>No one is listed on more than one board.</Empty>;
-  const max = st.multi[0].posts.length;
-  return (
-    <div>
-      <p className="mb-3 text-sm text-stone-600">
-        {st.multi.length} of {st.people} people hold more than one seat.{" "}
-        {st.spread.map((x) => `${x.people} ${x.people === 1 ? "person has" : "people have"} ${x.seats}`).join("; ")}.
-        {" "}People are matched by name, so two people who share a name would be counted as one.
-      </p>
-      <ul className="grid gap-2 lg:grid-cols-2">
-        {st.multi.map((p: Person) => (
-          <li key={p.name} className="rounded-lg border border-stone-200 bg-white px-4 py-2.5">
-            <div className="flex items-center justify-between gap-3">
-              <span className="font-medium text-stone-900">{p.name}</span>
-              <span className="flex items-center gap-2 text-xs text-stone-600">
-                <span className="inline-flex gap-0.5" aria-hidden>
-                  {Array.from({ length: max }, (_, i) => (
-                    <span key={i} className={`h-2 w-3 rounded-sm ${i < p.posts.length ? "bg-[var(--brand)]/80" : "bg-stone-200"}`} />
-                  ))}
-                </span>
-                {p.posts.length} seats
-              </span>
-            </div>
-            <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-700">
-              {p.posts.map((x, i) => (
-                <li key={i} className="inline-flex items-center gap-1.5">
-                  <BodyIcon slug={x.board_slug} name={x.board} size={13} />
-                  <a href={`#${anchorOf(x.board)}`} className="hover:text-[var(--brand)] hover:underline">{x.board}</a>
-                  {(x.role || x.title) && <span className="text-stone-500">{[x.role, x.title].filter(Boolean).join(", ")}</span>}
-                  {x.elected && <span className="text-stone-500">(elected)</span>}
-                </li>
-              ))}
-            </ul>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
+/** Who holds which seat (docs/menus-and-boards-design.md §6): find a person, then every board's seats. A board's full member list is on its own page. */
 export default function WhoServesPage() {
   return (
-    <Suspense fallback={<Loading />}>
-      <WhoServes />
-    </Suspense>
+    <div>
+      <FamilyHead family="boards" at="/who-serves" name="People and seats" line="Who serves on each board, and when their terms end." />
+      <Suspense fallback={<Loading />}><WhoServes /></Suspense>
+    </div>
   );
 }
 
 async function WhoServes() {
-  const r = await getRoster();
-  const today = new Date().toISOString().slice(0, 10);
-  if (!r) {
-    return (
-      <div>
-        <PageHeader title="Who serves" intro="Elected and appointed members of town boards and committees, with when each term ends." />
-        <Empty>The Town Clerk&apos;s member list hasn&apos;t been collected yet.</Empty>
-      </div>
-    );
-  }
-  const elected = r.boards.filter((b) => b.elected);
-  const appointed = r.boards.filter((b) => !b.elected);
-  const stats = rosterStats(r.boards, today);
+  await connection();
+  const [r, defs] = await Promise.all([getRoster(), getBoardDefsLive()]);
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  if (!r) return <Empty>The Town Clerk&apos;s member list hasn&apos;t been collected yet.</Empty>;
+  const st = rosterStats(r.boards, today, TERM_SOON_DAYS);
+  const adHoc = new Set(defs.filter((d) => d.charter?.kind === "ad_hoc").flatMap((d) => d.roster_names));
+  const groups: { title: string; note: string; list: BoardRoster[] }[] = [
+    { title: "Elected", note: "Chosen by voters at the town election in May.", list: r.boards.filter((b) => b.elected) },
+    { title: "Appointed", note: "Named by the Select Board, the Moderator or another board.", list: r.boards.filter((b) => !b.elected && !adHoc.has(b.name)) },
+    { title: "Set up for one job", note: "Appointed, until the work is done.", list: r.boards.filter((b) => !b.elected && adHoc.has(b.name)) },
+  ].filter((g) => g.list.length);
   const asOf = r.as_of ? fmtDate(r.as_of, { month: "long", day: "numeric", year: "numeric" }) : null;
-  const stale = r.as_of ? (new Date(today).getTime() - new Date(r.as_of).getTime()) / 86_400_000 > 90 : false;
+  const stale = r.as_of ? (Date.parse(today) - Date.parse(r.as_of)) / 86_400_000 > 90 : false;
+  const soon = st.endingSoon.elected + st.endingSoon.appointed;
   return (
-    <div className="space-y-10">
-      <PageHeader title="Who serves"
-        intro={<>Elected and appointed members of town boards and committees, with when each term ends. {stats.people} people hold {stats.filledSeats} seats on {r.boards.length} boards; <Link href="/involved" className="text-[var(--brand)] hover:underline">{r.total_vacant} seats are open</Link>.</>} />
-      <p className="-mt-6 text-sm text-stone-600">
-        From the Town Clerk&apos;s &ldquo;Board and Committee Members&rdquo; list{asOf && <>, as of {asOf}</>}.
-        {stale && <> That list is more than three months old, so recent appointments may be missing.</>}{" "}
-        A past term end means the seat is still listed as held (members often serve until a successor is appointed) or the list hasn&apos;t caught up.
-        To confirm a seat or apply, contact the <a className="text-[var(--brand)] hover:underline" href="mailto:townclerk@southboroughma.gov">Town Clerk</a>.
-      </p>
-      <SummaryStats st={stats} boards={r.boards.length} />
-      <Section title="Every board at a glance">
-        <p className="mb-3 text-sm text-stone-600">One circle per seat, chair first. Hover or tap one for the name, term and email; tap a board for its full list.</p>
+    <div className="space-y-8">
+      <StatStrip>
+        <Stat icon="Users" label="People serving" value={String(st.people)} note={`${st.multi.length} on 2 or more boards`} href="#people" />
+        <Stat icon="Vote" label="Elected seats" value={String(st.electedSeats)} note="chosen by voters" href="#seats" />
+        <Stat icon="Stamp" label="Appointed seats" value={String(st.appointedSeats)} note="named by a board or official" href="#seats" />
+        <Stat icon="CircleDashed" label="Open seats" value={String(st.openSeats)} note="see how to apply" href="/involved" />
+        <Stat icon="Clock" label="Terms ending soon" value={String(soon)} note={st.pastTerm ? `and ${st.pastTerm} already past` : "in the next six months"} href="#people" />
+      </StatStrip>
+      <Section id="people" title="Find a person">
+        <PeopleFinder today={today} soonDays={TERM_SOON_DAYS}
+          people={st.all.map((p) => ({ name: p.name, posts: p.posts.map((x) => ({ board: x.board, slug: x.board_slug, href: boardPageForRoster(x.board), elected: x.elected, role: [x.role, x.title].filter(Boolean).join(", "), term_end: x.indefinite ? null : x.term_end })) }))} />
+      </Section>
+      <Section id="seats" title="Every board's seats">
+        <p className="mb-3 text-sm text-stone-600">One circle per seat, chair first. Tap one for the name, term and email; tap a board for its page.</p>
         <SeatLegend className="mb-4" />
-        <div className="grid gap-x-10 gap-y-6 md:grid-cols-2">
-          {[["Elected", elected], ["Appointed", appointed]].map(([label, list]) => (
-            <div key={label as string}>
-              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-stone-500">{label as string}</h3>
-              <ul className="space-y-2">
-                {(list as BoardRoster[]).map((b) => (
-                  <li key={b.name} className="grid items-center gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,16rem)_1fr]">
-                    <a href={`#${boardAnchor(b)}`} className="flex min-w-0 items-center gap-2 text-sm text-stone-800 hover:text-[var(--brand)] hover:underline">
-                      <BodyIcon slug={b.board_slug} name={b.name} size={15} /><span className="truncate">{b.name}</span>
-                    </a>
-                    <SeatGrid seats={b.seats} today={today} />
-                  </li>
-                ))}
+        <div className="space-y-6">
+          {groups.map((g) => (
+            <div key={g.title}>
+              <h3 className="flex flex-wrap items-baseline gap-x-2 border-b border-stone-200 pb-1 text-sm font-semibold text-stone-900">{g.title}<span className="font-normal tabular-nums text-stone-500">{g.list.length}</span><span className="font-normal text-stone-500">{g.note}</span></h3>
+              <ul className="grid gap-x-10 md:grid-cols-2 [&>*]:min-w-0">
+                {g.list.map((b) => {
+                  const href = boardPageForRoster(b.name), name = <><BodyIcon slug={b.board_slug} name={b.name} size={15} /><span className="truncate" title={b.name}>{b.name}</span></>;
+                  return (
+                    <li key={b.name} id={anchor(b.name)} className="grid scroll-mt-28 items-center gap-x-3 gap-y-1 border-b border-stone-100 py-2 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
+                      {href ? <Link href={href} className="flex min-w-0 items-center gap-2 text-sm font-medium text-stone-800 hover:text-[var(--brand)] hover:underline">{name}</Link>
+                        : <span className="flex min-w-0 items-center gap-2 text-sm text-stone-800">{name}</span>}
+                      <SeatGrid seats={b.seats} today={today} max={10} />
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           ))}
         </div>
       </Section>
-      <Section title="Who serves on more than one board">
-        <MultiBoard st={stats} />
-      </Section>
-      <Section title="Elected officials">
-        <p className="mb-3 text-sm text-stone-600">Chosen by voters at the annual town election in May.</p>
-        <div className="grid gap-4 lg:grid-cols-2">{elected.map((b) => <BoardCard key={b.name} b={b} today={today} />)}</div>
-      </Section>
-      <Section title="Appointed boards and committees">
-        <p className="mb-3 text-sm text-stone-600">Appointed by the Select Board, the Moderator or another authority, mostly for terms ending June 30.</p>
-        <div className="grid gap-4 lg:grid-cols-2">{appointed.map((b) => <BoardCard key={b.name} b={b} today={today} />)}</div>
-      </Section>
+      <p className="text-sm text-stone-600">
+        From the Town Clerk&apos;s &ldquo;Board and Committee Members&rdquo; list{asOf && <>, as of {asOf}</>}.
+        {stale && <> That list is more than three months old, so recent appointments may be missing.</>}{" "}
+        A past term end means the seat is still listed as held (members often serve until a successor is appointed) or the list hasn&apos;t caught up.
+        People are matched by name, so two who share a name count as one.
+        To confirm a seat or apply, contact the <a className="text-[var(--brand)] hover:underline" href="mailto:townclerk@southboroughma.gov">Town Clerk</a>.
+      </p>
     </div>
   );
 }

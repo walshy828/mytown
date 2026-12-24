@@ -22,7 +22,7 @@ Built 2026-12-23. Builds on [town-meeting-design.md](town-meeting-design.md) (th
 | `/elections` | Ballot questions, turnout, who ran |
 | `/meetings/<id>` of a Town Meeting | The same article rows under "Article by article" |
 
-The first, third and fourth share a row of tabs (`RecordTabs`). Rows and marks are in
+The first, third and fourth share a row of tabs (`FamilyHead family="votes"`). Rows and marks are in
 `web/src/components/article-story.tsx`; one article's data is `web/src/lib/town-article.ts`.
 
 ## The card (Pass U)

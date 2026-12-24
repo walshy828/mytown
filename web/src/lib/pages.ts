@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { firstSentence } from "@/components/topic-bits";
+import { BOARD_NAMES } from "@/lib/board-names";
 import { getBoardDefsLive } from "@/lib/boards";
 import { q, TOWN } from "@/lib/db";
 import { displayName, getAllHistories } from "@/lib/history";
@@ -9,7 +10,7 @@ import { DEPARTMENTS } from "@/lib/org";
 import { matchName, readings } from "@/lib/page-match";
 import { getSchoolsPlan, proposalHref } from "@/lib/schools";
 import { PAGE_KIND, type PageKind, type Suggestion } from "@/lib/page-kinds";
-import { LINKS, OTHER_PAGES, REFERENCE_GROUPS } from "@/lib/site-pages";
+import { MENU_PAGES, OTHER_PAGES } from "@/lib/site-pages";
 import { bodyIcon, type IconName } from "@/lib/visual";
 
 /**
@@ -19,26 +20,6 @@ import { bodyIcon, type IconName } from "@/lib/visual";
 export { PAGE_KIND };
 export type PageEntry = { kind: PageKind; href: string; title: string; note: string; icon: IconName; names: string[] };
 
-/** Names people use that the board files don't have. A board's title, slug and roster headings are already names. */
-const BOARD_NAMES: Record<string, string[]> = {
-  "select-board": ["Board of Selectmen", "Selectmen", "Selectboard"],
-  "cipc": ["Capital Planning Committee", "Capital Committee"],
-  "zba": ["Zoning Board"],
-  "conservation": ["ConCom"],
-  "community-preservation-committee": ["CPC", "Community Preservation Act"],
-  "council-on-aging": ["COA"],
-  "board-of-health": ["BOH", "Health Department"],
-  "economic-development-committee": ["EDC"],
-  "affordable-housing-trust": ["Housing Trust"],
-  "school-committee": ["SSC", "K-8 School Committee"],
-  "regional-school-committee": ["RSC", "School Committee", "Regional School Committee", "Algonquin School Committee"],
-  "esbc": ["School Building Committee", "Neary Building Committee"],
-  "metrowest-regional-transit-authority": ["MWRTA"],
-  "library-board-of-trustees": ["Library Trustees"],
-  "open-space-preservation-commission": ["OSPC"],
-  "golf-course-committee": ["Golf Committee"],
-  "tricentennial-committee": ["300th anniversary"],
-};
 const SCHOOL_NAMES: Record<string, string[]> = { algonquin: ["ARHS", "Algonquin", "High School", "Regional High School"], trottier: ["Middle School"] };
 const DEPARTMENT_NAMES: Record<string, string[]> = {
   "public-works": ["DPW", "Department of Public Works", "Highway Department"], "library": ["Southborough Library"],
@@ -47,7 +28,7 @@ const DEPARTMENT_NAMES: Record<string, string[]> = {
 };
 
 export const getPageIndex = cache(async (): Promise<PageEntry[]> => {
-  const site = [...LINKS, ...REFERENCE_GROUPS.flatMap((g) => g.items), ...OTHER_PAGES].filter((p) => p.href !== "/search")
+  const site = [...MENU_PAGES, ...OTHER_PAGES]
     .map((p): PageEntry => ({ kind: "page", href: p.href, title: p.label, note: p.note, icon: p.icon, names: p.names ?? [] }));
 
   const plan = getSchoolsPlan();
@@ -70,10 +51,10 @@ export const getPageIndex = cache(async (): Promise<PageEntry[]> => {
   }));
 
   // Departments: the /government chart's tiles, then any other annual-report body that has no board page.
-  const tiles = DEPARTMENTS.filter((t) => t.history);
-  const covered = new Set([...tiles.map((t) => t.history!), ...defs.flatMap((d) => [d.slug, d.history ?? ""]), "schools"]);
+  const tiles = DEPARTMENTS;
+  const covered = new Set([...tiles.map((t) => t.history), ...defs.flatMap((d) => [d.slug, d.history ?? ""]), "schools"]);
   const departments = [
-    ...tiles.map((t) => ({ id: t.history!, title: t.name, note: t.what })),
+    ...tiles.map((t) => ({ id: t.history, title: t.name, note: t.what })),
     ...getAllHistories().filter((h) => !covered.has(h.body))
       .map((h) => ({ id: h.body, title: displayName(h), note: firstSentence(h.timeline.at(-1)?.summary, 140) })),
   ].map((t): PageEntry => ({

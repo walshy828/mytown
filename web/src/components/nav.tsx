@@ -4,74 +4,100 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Help } from "@/components/help";
-import { LINKS, REFERENCE_GROUPS } from "@/lib/site-pages";
-
-const REFERENCE_PATHS = REFERENCE_GROUPS.flatMap((g) => g.items.map((i) => i.href));
+import { PanelColumn, PanelLink } from "@/components/panel-parts";
+import { Icon } from "@/components/visual";
+import { FAMILIES, type FamilyId, LINKS, MORE_GROUPS, type SitePage } from "@/lib/site-pages";
 
 const isActive = (path: string | null, l: { href: string; also?: string[] }) =>
   path !== null && (l.href === "/" ? path === "/" : [l.href, ...(l.also ?? [])].some((h) => path.startsWith(h)));
+const inFamily = (path: string | null, id: FamilyId) => FAMILIES[id].pages.some((p) => isActive(path, p));
+/** A top-bar section wins: a meeting page (/meetings/123) lights Headlines, not the archive in More. */
+const inMore = (path: string | null) => !LINKS.some((l) => isActive(path, l))
+  && MORE_GROUPS.some((g) => g.items.some((i) => (typeof i === "string" ? inFamily(path, i) : isActive(path, i))));
 
-export function NavLinks() {
-  return <NavLinksView path={usePathname()} />;
+/** What the Boards and Schools panels hold, made on the server (components/menu-panels.tsx). */
+export type Panels = { boards: React.ReactNode; schools: React.ReactNode };
+
+export function NavLinks(panels: Panels) {
+  return <NavLinksView path={usePathname()} {...panels} />;
 }
 
+const barItem = (on: boolean) => `relative whitespace-nowrap rounded-md px-2 py-1.5 transition-colors xl:px-3 ${on ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10 hover:text-white"}`;
+const underline = <span aria-hidden className="absolute inset-x-2 -bottom-[5px] h-0.5 rounded bg-[var(--accent)] xl:inset-x-3" />;
+
 /** Also used as the Suspense fallback (no active highlight) while the pathname streams in. */
-export function NavLinksView({ path }: { path: string | null }) {
+export function NavLinksView({ path, boards, schools }: { path: string | null } & Panels) {
   return (
     <div className="flex items-center gap-0.5 text-[14px] xl:text-[15px]">
       {LINKS.map((l) => {
         const active = isActive(path, l);
         return (
-          <Link key={l.href} href={l.href} aria-current={active ? "page" : undefined}
-            className={`relative whitespace-nowrap rounded-md px-2.5 py-1.5 transition-colors xl:px-3 ${active ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10 hover:text-white"}`}>
-            {l.label}
-            {active && <span aria-hidden className="absolute inset-x-2.5 -bottom-[5px] xl:inset-x-3 h-0.5 rounded bg-[var(--accent)]" />}
+          <Link key={l.href} href={l.href} aria-current={active ? "page" : undefined} className={barItem(active)}>
+            {l.label}{active && underline}
           </Link>
         );
       })}
-      <Reference path={path} />
+      <Panel label={FAMILIES.boards.label} active={inFamily(path, "boards")} path={path}>{boards}</Panel>
+      <Panel label={FAMILIES.schools.label} active={inFamily(path, "schools")} path={path}>{schools}</Panel>
+      <Panel label="More" active={inMore(path)} path={path}><MorePanel /></Panel>
     </div>
   );
 }
 
-function Reference({ path }: { path: string | null }) {
+/** A top-bar button with a panel under it. Closes on a pick, a new page, Escape or a click elsewhere. */
+function Panel({ label, active, path, children }: { label: string; active: boolean; path: string | null; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null);
   useEffect(() => setOpen(false), [path]);
   useEffect(() => {
     if (!open) return;
-    const close = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false);
+    const click = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      button.current?.focus();
     };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", close);
-    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", close); };
+    document.addEventListener("mousedown", click);
+    document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("mousedown", click); document.removeEventListener("keydown", key); };
   }, [open]);
-  // A top-bar section wins: a meeting page (/meetings/123) lights Headlines, not the archive in here.
-  const active = path !== null && !LINKS.some((l) => isActive(path, l)) && REFERENCE_PATHS.some((h) => path.startsWith(h));
   return (
     <div ref={ref} className="relative">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
-        className={`whitespace-nowrap rounded-md px-2.5 py-1.5 xl:px-3 ${active ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10 hover:text-white"}`}>
-        Reference <span aria-hidden className="text-xs">▾</span>
+      <button ref={button} type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={barItem(active || open)}>
+        {label} <span aria-hidden className="text-xs">▾</span>{active && underline}
       </button>
       {open && (
-        <div className="fixed left-1/2 top-14 z-30 grid w-[min(46rem,calc(100vw-2rem))] -translate-x-1/2 grid-cols-3 divide-x divide-stone-100 overflow-hidden rounded-xl border border-stone-200 bg-white py-1 text-stone-800 shadow-xl">
-          {REFERENCE_GROUPS.map((g) => (
-            <div key={g.heading} className="py-1">
-              <p className="px-4 pb-0.5 pt-1.5 text-xs font-semibold uppercase tracking-wide text-stone-500">{g.heading}</p>
-              {g.items.map((l) => (
-                <Link key={l.href} href={l.href} className="block px-4 py-2 hover:bg-stone-50">
-                  <span className="block font-medium">{l.label}</span>
-                  <span className="block text-xs text-stone-500">{l.note}</span>
-                </Link>
-              ))}
-            </div>
-          ))}
+        // A link to the page (or a part of the page) the reader is on changes no path, so a pick closes it too.
+        <div onClick={(e) => { if ((e.target as Element).closest("a")) setOpen(false); }}
+          className="fixed left-1/2 top-14 z-30 grid max-h-[calc(100vh-4rem)] w-[min(50rem,calc(100vw-2rem))] -translate-x-1/2 grid-cols-3 divide-x divide-stone-100 overflow-y-auto rounded-xl border border-stone-200 bg-white py-1 text-[15px] text-stone-800 shadow-xl">
+          {children}
         </div>
       )}
     </div>
   );
+}
+
+const pageName = (p: SitePage) => p.tab ?? p.label;
+
+function MorePanel() {
+  return MORE_GROUPS.map((g) => (
+    <PanelColumn key={g.heading} heading={g.heading}>
+      {g.items.map((i) => {
+        if (typeof i !== "string") return <PanelLink key={i.href} href={i.href} icon={i.icon} label={i.label} note={i.note} />;
+        const f = FAMILIES[i];
+        return (
+          <div key={i}>
+            <PanelLink href={f.pages[0].href} icon={f.icon} label={f.label} note={f.note} />
+            <ul className="mb-1.5 ml-[2.6rem] mr-3 border-l border-stone-200">
+              {f.pages.map((p) => (
+                <li key={p.href}><Link href={p.href} className="block rounded-r px-3 py-1 text-sm text-[var(--brand)] hover:bg-stone-50">{pageName(p)}</Link></li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+    </PanelColumn>
+  ));
 }
 
 const readView = () => (typeof document !== "undefined" && /(?:^|; )view=(research|deep)/.test(document.cookie) ? "research" : "simple");
@@ -137,11 +163,13 @@ export function DollarsToggle({ dollars }: { dollars: "nominal" | "real" }) {
   );
 }
 
+type PhoneRow = Pick<SitePage, "href" | "label" | "note" | "also"> & { icon: SitePage["icon"]; sub?: { href: string; label: string }[]; on?: boolean };
+
 /**
- * Phones and tablets: a Menu button that opens a card under the header with search, the sections (with a line
- * on what each is for), the reference pages and the Simple / Research switch. Closes on navigation, Escape or a tap outside.
+ * Phones and tablets: a Menu button that opens a card under the header with search, one list of every section (a
+ * family shows its pages as links under its name) and the Simple / Research switch. Closes on a pick, Escape or a tap outside.
  */
-export function MobileMenu({ search }: { search: React.ReactNode }) {
+export function MobileMenu({ search, schools }: { search: React.ReactNode; schools: { id: string; short: string }[] }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
@@ -155,7 +183,15 @@ export function MobileMenu({ search }: { search: React.ReactNode }) {
     panel.current?.focus();   // the panel, not the search field: focusing a field would open the phone keyboard
     return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = overflow; };
   }, [open]);
-  const home = { href: "/", label: "Home", note: "This week's Southborough Five" };
+  const family = (id: FamilyId): PhoneRow => {
+    const f = FAMILIES[id];
+    return { href: f.pages[0].href, label: f.label, note: f.note, icon: f.icon, on: inFamily(path, id),
+      sub: id === "schools" ? schools.map((x) => ({ href: `/schools/${x.id}`, label: x.short })) : f.pages.map((p) => ({ href: p.href, label: p.short ?? pageName(p) })) };
+  };
+  const groups: { heading: string; rows: PhoneRow[] }[] = [
+    { heading: "", rows: [{ href: "/", label: "Home", note: "This week's Southborough Five", icon: "House" }, ...LINKS, family("boards"), family("schools")] },
+    { heading: "More", rows: MORE_GROUPS.flatMap((g) => g.items).map((i) => (typeof i === "string" ? family(i) : i)) },
+  ];
   return (
     <>
       <button type="button" aria-expanded={open} aria-controls="site-menu" onClick={() => setOpen(!open)}
@@ -172,41 +208,37 @@ export function MobileMenu({ search }: { search: React.ReactNode }) {
           <div id="site-menu" ref={panel} role="dialog" aria-modal="true" aria-label="Site menu" tabIndex={-1}
             className="relative outline-none mx-auto max-h-full max-w-xl overflow-y-auto rounded-b-2xl bg-[var(--paper,#faf8f5)] px-4 pb-6 pt-4 text-stone-800 shadow-2xl">
             {search}
-            <nav aria-label="Sections" className="mt-4">
-              <ul className="divide-y divide-stone-200 overflow-hidden rounded-xl border border-stone-200 bg-white">
-                {[home, ...LINKS].map((l) => {
-                  const on = isActive(path, l);
-                  return (
-                    <li key={l.href}>
-                      <Link href={l.href} aria-current={on ? "page" : undefined}
-                        className={`flex items-center justify-between gap-3 px-4 py-3 ${on ? "bg-[var(--brand)]/5" : "active:bg-stone-50"}`}>
-                        <span>
-                          <span className={`block font-medium ${on ? "text-[var(--brand)]" : ""}`}>{l.label}</span>
-                          <span className="block text-xs text-stone-500">{l.note}</span>
-                        </span>
-                        <span aria-hidden className="text-stone-300">›</span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
+            <nav aria-label="Sections" onClick={(e) => { if ((e.target as Element).closest("a")) setOpen(false); }}>
+              {groups.map((g) => (
+                <div key={g.heading} className="mt-4">
+                  {g.heading && <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-stone-500">{g.heading}</p>}
+                  <ul className="divide-y divide-stone-200 overflow-hidden rounded-xl border border-stone-200 bg-white">
+                    {g.rows.map((l) => {
+                      const on = l.on ?? (isActive(path, l) && !(l.href === "/meetings" && !inMore(path)));
+                      return (
+                        <li key={l.href} className={on ? "bg-[var(--brand)]/5" : ""}>
+                          <Link href={l.href} aria-current={on ? "page" : undefined} className="flex items-start gap-3 px-4 py-2.5 active:bg-stone-50">
+                            <Icon name={l.icon} size={18} className="mt-0.5 shrink-0 text-[var(--brand)]" />
+                            <span className="min-w-0">
+                              <span className={`block font-medium ${on ? "text-[var(--brand)]" : ""}`}>{l.label}</span>
+                              {!l.sub && <span className="block text-xs text-stone-500">{l.note}</span>}
+                            </span>
+                          </Link>
+                          {l.sub && (
+                            <ul className="-mt-1 flex flex-wrap gap-x-1 pb-2 pl-[2.4rem] pr-3">
+                              {l.sub.map((x) => (
+                                <li key={x.href}><Link href={x.href} aria-current={path === x.href ? "page" : undefined}
+                                  className={`inline-flex min-h-9 items-center rounded px-2 text-sm text-[var(--brand)] active:bg-stone-100 ${path === x.href ? "font-semibold underline" : ""}`}>{x.label}</Link></li>
+                              ))}
+                            </ul>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
             </nav>
-            {REFERENCE_GROUPS.map((g) => (
-              <div key={g.heading}>
-                <p className="mb-1.5 mt-5 text-xs font-semibold uppercase tracking-wide text-stone-500">{g.heading}</p>
-                <ul className="grid grid-cols-2 gap-2">
-                  {g.items.map((l) => (
-                    <li key={l.href}>
-                      <Link href={l.href} aria-current={isActive(path, l) ? "page" : undefined}
-                        className="block h-full rounded-lg border border-stone-200 bg-white px-3 py-2 active:bg-stone-50">
-                        <span className="block text-sm font-medium">{l.label}</span>
-                        <span className="block text-xs leading-snug text-stone-500">{l.note}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
             <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200 bg-white px-4 py-3">
               <span className="text-sm">
                 <span className="block font-medium">How much detail</span>

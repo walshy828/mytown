@@ -2,7 +2,8 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Chapter, Panel } from "@/app/schools/parts";
-import { AdviceMark, ArticleLine, countResults, RecordTabs, RESULT_KIND, ResultBar, ResultPill } from "@/components/article-story";
+import { AdviceMark, ArticleLine, countResults, RESULT_KIND, ResultBar, ResultPill } from "@/components/article-story";
+import { FamilyHead } from "@/components/family-tabs";
 import { Fold } from "@/components/fold";
 import { More } from "@/components/more";
 import { Stat, StatStrip } from "@/components/stat-strip";
@@ -61,7 +62,7 @@ async function Votes() {
   return (
     <div className="space-y-10">
       <div className="space-y-4">
-        <RecordTabs at="votes" />
+        <FamilyHead family="votes" at="/town-meeting/votes" className="" />
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-stone-900">How the town votes</h1>
           <p className="mt-0.5 text-sm text-stone-600">What the boards advised and what voters did at {meetings} Town Meetings, {years[0]} to {years.at(-1)}, in counts and dollars.</p>

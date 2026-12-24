@@ -13,6 +13,8 @@ are on. The Today card is a line or two per meeting; its votes and hearings fold
 the previews are cut to two lines. The first story starts about 250 px down at 1440x900 (was 534) and 375 px on a phone (was
 909). This replaces the board and time chips in §3.
 
+The menu in §1 is under review: [menus-and-boards-design.md](menus-and-boards-design.md) (2026-12-24).
+
 ## Why
 
 The Decisions page mixes three jobs: decisions ahead (ranked by topic), a calendar, and recent votes. The calendar is

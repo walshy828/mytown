@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Chapter, Panel } from "@/app/schools/parts";
-import { RecordTabs, VoteBar } from "@/components/article-story";
+import { VoteBar } from "@/components/article-story";
+import { FamilyHead } from "@/components/family-tabs";
 import { DateLeaf } from "@/components/date-leaf";
 import { Fold } from "@/components/fold";
 import { Stat, StatStrip } from "@/components/stat-strip";
@@ -42,7 +43,7 @@ async function Elections() {
   return (
     <div className="space-y-10">
       <div className="space-y-4">
-        <RecordTabs at="elections" />
+        <FamilyHead family="votes" at="/elections" className="" />
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
           <div className="max-w-3xl">
             <h1 className="text-2xl font-semibold tracking-tight text-stone-900">Town elections</h1>
