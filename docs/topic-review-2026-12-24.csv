@@ -1,0 +1,138 @@
+rank,topic_id,title,status,origin,meetings_filed_here,boards_filed_here,last_meeting_item,passes_gate_as_filed,recommendation,merge_into,reason
+1,capital-plan,"Capital plan: buildings, vehicles and equipment requests",open,discovered,67,14,2026-12-16,yes,keep,,Passes the gate
+2,fy28-town-budget,FY28 town budget and a potential Proposition 2½ override,open,discovered,33,13,2026-12-22,yes,keep,,Passes the gate
+3,neary-school-project,Neary School building project,open,discovered,87,8,2026-12-17,yes,keep,,Passes the gate
+4,regional-school-budget,Regional (Algonquin) school budget and assessments,open,discovered,30,10,2026-12-16,yes,keep,,Passes the gate
+5,costco-dell-site,Costco Project (21 Coslin Drive),open,discovered,48,8,2026-12-14,yes,keep,,Passes the gate
+6,governance-study,"Governance study: how the town government is structured (charter, boards)",open,discovered,34,11,2026-12-21,yes,keep,,Passes the gate
+7,golf-course,Town golf course: contract renewal and irrigation,open,discovered,48,11,2026-12-22,yes,keep,,Passes the gate
+8,trails-and-open-space,"Trails, conservation land and the Peninsula Trail footbridge",open,discovered,54,12,2026-12-21,yes,keep,,Passes the gate
+9,zoning-bylaw-updates,Zoning bylaw updates,open,discovered,55,7,2026-12-16,yes,keep,,Passes the gate
+10,tricentennial-2027,Southborough's 300th anniversary (2027),open,discovered,49,11,2026-12-21,yes,keep,,Passes the gate
+11,water-system,"Water system: tanks, mains, meters, rates and bills",open,discovered,32,6,2026-11-30,yes,keep,,Passes the gate
+12,southborough-school-budget,Southborough K-8 school budget,open,discovered,29,5,2026-12-09,yes,keep,,Passes the gate
+13,town-meeting,"Town Meeting: warrants, articles and participation",open,discovered,67,16,2026-12-17,yes,keep,,Passes the gate
+14,youth-and-family-services,Youth and Family Services: programs and budget,open,admin,13,3,2026-12-08,yes,keep,,Passes the gate
+15,120-turnpike-road,120 Turnpike Road (40B project),watching,admin,4,2,2026-12-15,yes,keep,,Passes the gate
+16,affordable-housing,Affordable housing and the 55-plus housing bylaw,open,discovered,52,9,2026-12-14,yes,keep,,Passes the gate
+17,municipal-technology,"Town technology, website and meeting tools",open,discovered,28,11,2026-12-15,yes,keep,,Passes the gate
+18,elementary-school-facilities,"Elementary school buildings: roofs, floors and long-term plan",open,discovered,25,5,2026-12-09,yes,keep,,Passes the gate
+19,employee-health-insurance,Employee health insurance costs (district and town employees),open,discovered,25,6,2026-11-18,yes,keep,,Passes the gate
+20,pilot-payments,PILOT payments from nonprofit property owners,watching,admin,9,2,2026-12-22,yes,keep,,Passes the gate
+21,select-board-general,Select Board routine business,open,discovered,60,6,2026-12-22,yes,catch-all,,"Routine business or a stream of separate small cases, not one matter"
+22,public-health,"Board of Health: septic permits, flu clinics and regional health staffing",open,discovered,12,1,2026-12-22,yes,keep,,Passes the gate
+23,250-turnpike-road,250 Turnpike Road (former Kaz site),open,admin,24,3,2026-12-16,yes,keep,,Passes the gate
+24,police-body-cameras,Police body-worn cameras and Tasers,watching,admin,4,1,2026-11-30,yes,keep,,Passes the gate
+25,community-preservation-projects,Community Preservation Act (CPA) projects and funding,open,discovered,56,14,2026-12-17,yes,keep,,Passes the gate
+26,opeb-and-pensions,Retiree health (OPEB) and pension liabilities,watching,admin,9,4,2026-04-28,yes,keep,,Passes the gate
+27,capital-improvement-committee-general,Capital Improvement and Planning Committee: routine business,watching,admin,8,2,2026-12-07,yes,catch-all,,"Routine business or a stream of separate small cases, not one matter"
+28,scenic-roads-and-trees,Scenic roads and public shade trees,open,discovered,17,4,2026-12-15,yes,keep,,Passes the gate
+29,school-food-services,School food services,open,discovered,16,3,2026-12-16,yes,keep,,Passes the gate
+30,trottier-roof-replacement,Trottier Middle School roof replacement,open,discovered,24,5,2026-12-09,yes,keep,,Passes the gate
+31,school-programs-and-curriculum,"School programs, curriculum and student achievement",watching,discovered,23,4,2026-12-16,yes,keep,,Passes the gate
+32,financial-policies,"Financial policies (Purchasing, Procurement, Reserves, Annual Budget, Capital Planning)",open,discovered,8,4,2026-12-22,yes,keep,,Passes the gate
+33,atwood-water-tower,Atwood water tank site: lead cleanup and future use,open,discovered,18,5,2026-12-02,yes,keep,,Passes the gate
+34,tax-rate-and-classification,Tax rate and classification,open,discovered,13,4,2026-11-04,yes,keep,,Passes the gate
+35,school-committee-general,School committee general business,open,discovered,34,4,2026-12-09,yes,catch-all,,"Routine business or a stream of separate small cases, not one matter"
+36,stormwater,Stormwater management and a possible enterprise fund,open,discovered,16,5,2026-11-04,yes,keep,,Passes the gate
+37,personnel-and-pay,"Town staff pay plan, job classifications and personnel policies",open,discovered,58,11,2026-11-30,yes,keep,,Passes the gate
+38,0-southville-road,"0 Southville Road (60 apartments, MBTA Communities)",open,admin,10,2,2026-12-14,yes,keep,,Passes the gate
+39,school-transportation,School transportation and bus safety cameras,watching,discovered,10,3,2026-11-18,yes,keep,,Passes the gate
+40,regional-dispatch,Regional Emergency Communications Center (RECC) dispatch,watching,discovered,11,3,2026-11-17,yes,keep,,Passes the gate
+41,substance-misuse-prevention,Substance misuse prevention and opioid settlement funds,watching,admin,5,4,2026-04-07,yes,keep,,Passes the gate
+42,school-committee-policies,School committee policies,open,discovered,18,3,2026-12-02,yes,keep,,Passes the gate
+43,housing-authority-operations,Southborough Housing Authority operations and building projects,open,discovered,11,2,2026-12-15,yes,keep,,Passes the gate
+44,cultural-arts-grants,Cultural Arts Council grants,open,discovered,6,2,2026-12-03,yes,keep,,Passes the gate
+45,zoning-cases,"Zoning appeals, variances and site plan reviews",watching,discovered,29,5,2026-12-16,yes,catch-all,,"Routine business or a stream of separate small cases, not one matter"
+46,breakneck-hill-farm,Breakneck Hill Farm conservation land,open,discovered,18,5,2026-11-19,yes,keep,,Passes the gate
+47,wetlands-permitting,Wetlands permits (Conservation Commission),open,discovered,17,3,2026-12-10,yes,keep,,Passes the gate
+48,youth-commission-general,Youth Commission: routine business,watching,admin,4,1,2026-04-14,yes,catch-all,,"Routine business or a stream of separate small cases, not one matter"
+49,cemetery-expansion,Cemetery expansion,open,discovered,16,5,2026-11-12,yes,keep,,Passes the gate
+50,route-9-wastewater,Route 9 wastewater (sewer) infrastructure,open,discovered,30,3,2026-12-17,yes,keep,,Passes the gate
+51,board-appointments,Board and committee appointments,watching,discovered,42,17,2026-12-22,yes,keep,,Passes the gate
+52,regional-school-operations,Regional school district operations,watching,discovered,19,3,2026-12-16,yes,keep,,Passes the gate
+53,planning-board-general,Planning Board routine business,open,discovered,17,2,2026-11-16,yes,catch-all,,"Routine business or a stream of separate small cases, not one matter"
+54,school-technology-and-ai,Technology and AI in schools,open,discovered,13,6,2026-09-16,yes,keep,,Passes the gate
+55,school-calendar,School calendar and religious holidays,open,discovered,11,3,2026-12-02,yes,catch-all,,"Routine business or a stream of separate small cases, not one matter"
+56,library-operations,"Library operations, budget and policies",open,discovered,13,3,2026-11-09,yes,keep,,Passes the gate
+57,recreation-fields,Recreation fields and facilities,open,discovered,18,6,2026-11-30,yes,keep,,Passes the gate
+58,senior-tax-relief,Tax relief for seniors and means-tested exemptions,open,discovered,18,5,2026-11-04,yes,keep,,Passes the gate
+59,sidewalks-and-roads,"Sidewalks, roads and traffic safety",watching,discovered,24,7,2026-09-15,yes,keep,,Passes the gate
+60,property-assessing,Property assessing: revaluation and cyclical inspections,watching,admin,7,2,2026-09-02,yes,keep,,Passes the gate
+61,fayville-park-improvements,Fayville Park Improvements,open,discovered,10,5,2026-11-04,yes,keep,,Passes the gate
+62,vision-2032-strategic-plan,Vision 2032 strategic plan,open,discovered,5,1,2026-12-02,yes,keep,,Passes the gate
+63,budget-process-policy,Who builds the town budget: the Annual Budget Process policy,open,discovered,14,2,2026-09-24,yes,keep,,Passes the gate
+64,town-dump-project,Town Dump project and conservation land repairs,open,discovered,7,4,2026-10-17,yes,keep,,Passes the gate
+65,nefc-fay-athletic-fields,Athletic fields at 0 Marlboro Junction (New England Football Club and Fay School),open,discovered,5,3,2026-11-19,yes,keep,,Passes the gate
+66,zoning-board-general,Zoning Board of Appeals routine business,open,discovered,11,2,2026-12-16,yes,catch-all,,"Routine business or a stream of separate small cases, not one matter"
+67,select-board-schedule,Select Board meeting schedule,watching,discovered,7,1,2026-12-02,yes,catch-all,,"Routine business or a stream of separate small cases, not one matter"
+68,emergency-notification,CodeRED Emergency Notification,open,discovered,0,0,,no,merge,municipal-technology,"A standing service, only in annual reports"
+69,master-plan-2030,Master Plan 2030 (Master Plan Implementation Committee),open,discovered,9,2,2026-10-19,yes,keep,,Passes the gate
+70,teachers-contract-unit-a,Teachers union contract (Unit A) and salary schedule,open,discovered,4,2,2026-10-14,yes,keep,,Passes the gate
+71,algonquin-athletics-boosters,"Algonquin athletics and the Booster Club (budget, uniforms, fundraising)",open,discovered,2,1,2026-11-18,no,merge,algonquin-athletics,Same subject
+72,student-cell-phone-policy,Student cell phone policy,open,discovered,6,2,2026-11-18,yes,keep,,Passes the gate
+73,fay-school,Fay School building addition,watching,discovered,5,1,2026-11-02,yes,keep,,Passes the gate
+74,student-travel,Student overnight trips,watching,discovered,10,3,2026-11-18,yes,catch-all,,"Routine business or a stream of separate small cases, not one matter"
+75,trash-disposal-contract,Solid waste disposal contract,open,discovered,4,1,2026-09-02,yes,keep,,Passes the gate
+76,amazon-drone-delivery,Amazon drone delivery in the region,watching,discovered,2,2,2026-10-23,yes,keep,,Passes the gate
+77,21-highland,21 Highland Street building,open,discovered,8,3,2026-06-30,yes,keep,,Passes the gate
+78,route-9-gateway-study,495/Route 9 Gateway Initiative (joint Westborough study),open,discovered,3,3,2026-10-06,yes,keep,,Passes the gate
+79,ada-transition-plan,ADA self-evaluation and transition plan,watching,admin,0,0,,no,keep,,"Made by an editor; 18 documents, latest Dec 2026"
+80,downtown-wayfinding,Downtown wayfinding signs,open,discovered,6,2,2026-10-06,yes,keep,,Passes the gate
+81,library-building,Library building and state construction grant,watching,discovered,5,3,2026-11-09,yes,keep,,Passes the gate
+82,algonquin-athletics,Algonquin athletics and the Boosters,watching,discovered,4,2,2026-09-16,yes,keep,,Passes the gate
+83,cable-tv-license,Cable TV license renewal and Access Media,watching,admin,6,3,2026-01-14,yes,keep,,Passes the gate
+84,recreation-commission-general,Recreation Commission routine business,open,discovered,2,1,2026-10-07,no,catch-all,,"Routine business or a stream of separate small cases, not one matter"
+85,stewardship-committee-general,Stewardship Committee general business,open,discovered,6,2,2026-09-14,yes,catch-all,,"Routine business or a stream of separate small cases, not one matter"
+86,algonquin-building-capital,Algonquin Building Capital Projects,open,discovered,1,1,2026-09-16,no,keep,,"3 meetings, 2 boards (Sep-Nov 2026) with items in regional-school-budget"
+87,police-drone-program,Police drone purchase,open,discovered,4,3,2026-08-27,yes,keep,,Passes the gate
+88,transfer-station,"Transfer station rules, stickers and swap shop",watching,discovered,2,1,2026-08-11,no,keep,,Passes with its sub-topic trash-disposal-contract
+89,clean-energy-permitting,Permitting for clean energy projects,watching,discovered,12,5,2026-09-17,yes,keep,,Passes the gate
+90,native-landscape-regulations,"Native landscape rules for site plans, and invasive plants",watching,discovered,1,1,2026-05-11,no,merge,native-landscape-rules,"Same rules, final vote"
+91,subdivision-rules,Subdivision rules and regulations,open,discovered,1,1,2026-09-28,no,keep,,"6 Planning Board meetings, Feb-Sep; 5 are in planning-board-general. Heading to Spring 2027 Town Meeting"
+92,police-staffing,Police staffing,watching,discovered,6,3,2026-08-11,yes,keep,,Passes the gate
+93,historical-commission-general,Historic house signs (Historical Commission routine business),open,discovered,1,1,2026-06-24,no,merge,historic-preservation,Two buckets for one board
+94,school-health-services,School health services and nursing,watching,discovered,5,3,2026-06-15,yes,keep,,Passes the gate
+95,mbta-communities-housing,MBTA Communities multifamily housing,watching,discovered,3,3,2026-07-13,yes,keep,,Passes the gate
+96,zoning-enforcement-policy,Zoning enforcement policy,open,discovered,1,1,2026-07-13,no,keep,,"4 Planning Board meetings, May-Jul, with items in zoning-cases and planning-board-general"
+97,scholarship-awards,Scholarship awards,watching,discovered,4,1,2026-05-20,yes,catch-all,,"Routine business or a stream of separate small cases, not one matter"
+98,tobacco-product-enforcement,Tobacco product enforcement (FDA marketing orders),open,discovered,1,1,2026-07-07,no,merge,public-health,One Board of Health item
+99,cannabis-delivery-opt-out,Cannabis delivery opt-out,open,discovered,1,1,2026-07-07,no,watch list,,"2 meetings, 2 boards, but decided Aug 11, 2026: the Select Board did not opt out. Link the two items"
+100,grants-management-policy,Grants management policy,open,discovered,2,1,2026-04-28,no,merge,financial-policies,One of the financial policies; adopted Apr 28
+101,trust-funds-general,Trust fund transfers,open,discovered,2,2,2026-06-10,no,catch-all,,"Routine business or a stream of separate small cases, not one matter"
+102,school-choice,School choice program (opt-out for 2026-27),watching,discovered,2,2,2026-04-15,no,watch list,,Yearly vote by two committees in one week
+103,40-42-central-street,40-42 Central Street (Historical Society History & Arts Center),open,discovered,2,1,2026-05-11,no,keep,,"16 meetings, 2 boards (Jan-Oct 2026) once items in zoning-cases and planning-board-general are moved here; appeal withdrawn Oct 21"
+104,economic-development-committee-general,Economic Development Committee: general business,watching,discovered,1,1,2026-04-11,no,merge,economic-development,Same subject
+105,northboro-road-61a-land,Northboro Road 61A land (Lot 1 and Lot 3),open,discovered,1,1,2026-04-14,no,keep,,"7 meetings, 5 boards with items in affordable-housing, trails-and-open-space and planning-board-general"
+106,brox-asphalt-plant,Brox asphalt plant (Marlborough),watching,discovered,1,1,2026-05-05,no,merge,public-health,One Board of Health item; the board has no authority
+107,native-landscape-rules,Native landscaping rules for site plan review,open,discovered,2,2,2026-04-27,yes,close,,"Adopted May 11, 2026; absorbs native-landscape-regulations"
+108,data-center-zoning,Data centers in the Industrial Park district (zoning),watching,discovered,1,1,2026-04-11,no,merge,zoning-bylaw-updates,Same article; the other data center items are already there
+109,historic-preservation,Knox Trail 250 lecture,watching,discovered,2,1,2026-03-05,no,catch-all,,"Separate small cases; title is wrong (""Knox Trail 250 lecture""), absorbs historical-commission-general"
+110,tax-payment-plans,Tax payment agreements,watching,discovered,1,1,2026-03-16,no,watch list,,1 Advisory item
+111,regional-fire-services,Regional fire services with Westborough,watching,discovered,1,1,2026-03-03,no,watch list,,1 meeting; chief is to report back
+112,352-turnpike-road,352 Turnpike Road (site plan and change of use),watching,discovered,2,1,2026-02-09,no,close,,"5 Planning Board meetings with items in zoning-cases; approved March 9, 2026"
+113,parkerville-road-landfill,Parkerville Road landfill monitoring,open,discovered,1,1,2026-01-20,no,keep,,"6 meetings, 3 bodies (Select Board, Advisory, Town Meeting) with items in town-dump-project and water-system"
+114,17-whistler-lane,"17 Whistler Lane (47,151 sq ft subdivision)",open,admin,0,0,,no,keep,,"Development project, made by an editor from the projects rule"
+115,school-hate-and-bias-incidents,Hate and bias incidents in the schools,open,discovered,1,1,2025-12-17,no,watch list,,1 meeting
+116,mwrta-transit-redesign,MetroWest Regional Transit Authority route redesign,watching,discovered,1,1,2025-10-07,no,watch list,,"2 Select Board meetings, 11 months apart"
+117,public-safety-staffing,Public safety staffing and budgets,watching,discovered,1,1,2025-04-07,no,merge,fy26-town-budget,One FY26 budget line
+118,economic-development,"Economic development (Economic Development Coordinator, business outreach)",watching,discovered,2,1,2025-04-07,no,keep,,Passed in 2025 with the March 2025 Select Board item; absorbs the EDC general topic
+119,park-central,Park Central Project,watching,discovered,0,0,,no,close,,No meeting item; documents end Sep 2024
+120,master-plan-update,Master Plan update,watching,discovered,0,0,,no,merge,master-plan-2030,"Same plan, earlier history"
+121,school-solar-roof-lease,School solar roof lease (Trottier Middle School),open,discovered,1,1,2024-03-23,no,merge,trottier-roof-replacement,Depends on that roof
+122,st-marks-road-project,St Marks Road project,watching,discovered,0,0,,no,merge,saint-marks-street-park,"Appears to be the same road and park project; both cite the $290,000 grant"
+123,senior-center-renovation,Senior Center building renovation and addition,open,discovered,0,0,,no,close,,No meeting item; documents end 2023
+124,saint-marks-street-park,Saint Mark Street park and road realignment,watching,discovered,1,1,2023-03-25,no,close,,One Town Meeting (2023); absorbs st-marks-road-project
+125,burnett-house-preservation,Burnett House preservation (84 Main Street),watching,discovered,0,0,,no,close,,No meeting item filed here; documents end 2023
+126,downtown-initiative,Downtown Initiative,watching,discovered,0,0,,no,keep,,"Parent of downtown-wayfinding, which passes"
+127,fire-department-strategic-plan,Fire Department Strategic Plan,watching,discovered,0,0,,no,close,,No meeting item; documents end 2022
+128,255-turnpike-road,255 Turnpike Road registered marijuana dispensary site plan,watching,discovered,0,0,,no,remove,,One 2016 document
+129,board-expansion-to-five,Expansion of the Board of Selectmen from three to five members,watching,discovered,0,0,,no,remove,,One 2013 document
+130,department-accomplishments-2026,"Town department accomplishments, 2026",open,discovered,0,0,,no,remove,,No evidence at all
+131,elementary-facilities-plan,"Elementary school buildings: roofs, floors and long-term plan",open,discovered,0,0,,no,merge,elementary-school-facilities,Empty duplicate with the same title
+132,22-turnpike-road,22 Turnpike Road (Golf Range),closed,admin,10,3,2026-10-19,yes,already closed,,
+133,fy27-town-budget,FY2027 town budget (Article 6),closed,discovered,18,5,2026-04-13,yes,already closed,,
+134,fy25-town-budget,FY2025 town budget,closed,discovered,2,2,2025-10-21,no,already closed,,
+135,public-safety-building,Public Safety Building,closed,discovered,1,1,2025-11-18,no,already closed,,
+136,fy26-town-budget,FY26 town budget,closed,discovered,6,2,2025-04-07,yes,already closed,,
+137,fy24-town-budget,FY24 town operating budget,closed,discovered,1,1,2023-03-25,no,already closed,,

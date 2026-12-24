@@ -63,8 +63,8 @@ town_meetings:
     advisory_docs: [467]
     articles:
       - {num: 1, title: "Neary School renovation study ($175,000)", topic_id: neary-school-project, result: passed, method: show_of_hands, result_note: "Result and count as announced in the meeting recording; not yet checked against the clerk's minutes."}
-      - {num: 2, title: "Study adding on to Trottier and Finn, closing Neary as a school ($500,000)", topic_id: elementary-facilities-plan, result: failed, method: clicker, count: "66-332", result_note: "Result and count as announced in the meeting recording; not yet checked against the clerk's minutes."}
-      - {num: 3, title: "Finn School expansion study ($324,000)", topic_id: elementary-facilities-plan, result: failed, method: clicker, count: "75-332", result_note: "Result and count as announced in the meeting recording; not yet checked against the clerk's minutes."}
+      - {num: 2, title: "Study adding on to Trottier and Finn, closing Neary as a school ($500,000)", topic_id: elementary-school-facilities, result: failed, method: clicker, count: "66-332", result_note: "Result and count as announced in the meeting recording; not yet checked against the clerk's minutes."}
+      - {num: 3, title: "Finn School expansion study ($324,000)", topic_id: elementary-school-facilities, result: failed, method: clicker, count: "75-332", result_note: "Result and count as announced in the meeting recording; not yet checked against the clerk's minutes."}
       - {num: 4, title: "Neary School roof and accessibility work ($6,850,000)", topic_id: neary-school-project, result: passed, method: clicker, count: "377-33", threshold: two_thirds, result_note: "Result and count as announced in the meeting recording; not yet checked against the clerk's minutes."}
 
   - id: stm-2025-10-27

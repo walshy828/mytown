@@ -77,8 +77,12 @@ class FakeProvider:
         return Result(data, self.name, self.model, {"input_tokens": len(prompt) // 4, "output_tokens": 500})
 
 
-def _seed(conn, town_slug):
-    """A held Select Board meeting with a transcript, plus a canceled meeting and an agenda-only one."""
+def _seed(conn, town_slug, topic=True):
+    """A held Select Board meeting with a transcript, plus a canceled meeting and an agenda-only one. topic: the topic
+    meeting_summary() names exists already (an unknown id is only held)."""
+    if topic:
+        conn.execute("""INSERT INTO topics (town_slug, topic_id, title) VALUES (%s,'fy28-budget-override','FY28 budget and override')""",
+                     (town_slug,))
     board = conn.execute("SELECT id FROM boards WHERE town_slug=%s AND slug='select-board'", (town_slug,)).fetchone()["id"]
     mid = db.upsert_meeting(conn, town_slug, board, date(2026, 12, 2), title=None, status="held", flags=[],
                             video_urls=[], source_refs={})

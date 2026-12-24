@@ -60,7 +60,7 @@ def input_hash(docs: list[dict]) -> str:
 def known_topics(conn, town_slug: str, limit: int = 80) -> list[dict]:
     from ..topics import known_topics as _known
 
-    return _known(conn, town_slug, limit)
+    return _known(conn, town_slug, limit, held=True)
 
 
 def build_meeting_prompt(conn, meeting_id: int, town_name: str, topics: list[dict]) -> tuple[str, list[str]]:

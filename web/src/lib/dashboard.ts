@@ -116,6 +116,7 @@ export type TopicDetail = {
     /** Where each sentence comes from (dossier pass `sources`). */ sources?: TopicSource[];
     /** The stages to its decision (roadmap pass); Home's Five card and the topic page draw it. */ roadmap?: Roadmap | null;
     /** The story told forwards (story pass, lib/story.ts): latest, drivers, choices, stances, chapters. */ story?: Story | null;
+    /** Since when it is off the site but watched (worker topics.watch_topic), YYYY-MM-DD. */ watch?: string;
   };
 };
 

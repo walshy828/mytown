@@ -110,9 +110,8 @@ Notes:
 - **Steps 2–3 also connect forward:** the KNOWN TOPICS list in every prompt is built from `topics` + `brief` + top
   search terms, always including admin topics and the current Five (today it's the 60 most recently updated, titles only).
   A topic you define today is therefore offered to the model on every meeting and document from now on.
-- **Discovery** happens in step 6. A new id that shows up in two or more sources within 30 days, or in one source with
-  `must_know`, is proposed as a new topic. Meeting-summary topics are still created automatically as `discovered` (as
-  the digest does today) so the site isn't blocked on review; card ids always go to the queue because they're noisier.
+- **Discovery**: a new id from a summary or a card is held, and recommended in the review queue once the matter keeps coming back
+  at meetings. Only an editor creates the topic. The rule: [topic-promotion-design.md](topic-promotion-design.md).
 - **Reprocess** is the same process with a scope: `--meetings 812,815`, `--since 2026-10-01`, `--docs 6039`,
   `--topic costco`, or "everything made with an older prompt" (a `PROMPT_VERSION` bump changes every hash, so steps 2–3
   pick it all up; cap the batch and run it over several days).

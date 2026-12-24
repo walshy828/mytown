@@ -92,6 +92,12 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
   const lately = byBoard(activity.filter((a) => a.date < todayIso), topicId, todayIso);
   const cites = await getCiteTitles(added);
   if (!raw) notFound();
+  // Not a topic yet, or taken off the list and watched (docs/topic-promotion-design.md): the newest meeting item says what there is to know.
+  if (!raw.topic || raw.topic.data?.watch) {
+    const [, meeting, item] = (raw.items[0]?.ref ?? "").split(":");
+    if (!meeting) notFound();
+    redirect(`/meetings/${meeting}?item=${item}#item-${item}`);
+  }
   // What an editor removed or hid is off the page for everyone (docs/admin-curation-design.md).
   const cur = curationIndex(curations);
   const t = { ...raw, items: raw.items.filter((r) => !cur.mention(r.ref)), docs: raw.docs.filter((d) => !cur.mention(d.ref)) };

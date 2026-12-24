@@ -48,6 +48,7 @@ async function ReviewQueue({ searchParams }: { searchParams: PageProps<"/admin/t
           <span className="min-w-0 text-sm">
             {m ? <><span className="font-medium">AI suggests: {m.action === "merge" ? `merge into ${titleOf(m.into)}` : m.action === "create" ? "a new topic" : "not a topic"}</span>
                 {m.reason && <span className="line-clamp-2 text-xs text-stone-500">{m.reason}</span>}</>
+              : p.kind === "new_topic" && p.payload.why ? <span className="text-stone-600">{p.payload.why}</span>
               : p.payload.suggested ? <span className="text-stone-600">Name is close to {titleOf(p.payload.suggested)}</span>
               : <span className="text-stone-500">No suggestion</span>}
           </span>

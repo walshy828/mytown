@@ -67,7 +67,9 @@ export type ProjectProposal = {
 export type Proposal = {
   id: number; kind: "new_topic" | "merge"; topic_id: string; target_id: string | null; title: string | null;
   payload: {
-    mentions?: number; documents?: number; last?: string | null; suggested?: string | null; suggested_score?: number;
+    mentions?: number; documents?: number; meetings?: number;
+    /** Why it is recommended as a topic (worker topics.recommend), e.g. "4 meetings, 2 boards, over 63 days". */ why?: string | null;
+    last?: string | null; suggested?: string | null; suggested_score?: number;
     /** From the development-project sweep (worker/towndigest/projects.py): an address before a land-use board. */
     project?: ProjectProposal;
     model?: { action: "merge" | "create" | "reject"; into: string | null; title: string | null; brief: string | null; reason: string; by: string };

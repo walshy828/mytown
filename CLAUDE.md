@@ -314,6 +314,16 @@ topic writer's evidence and in MCP `get_topic`; the dossier validator rejects a 
 and a sentence that rests on articles alone must name the publication. Give any new pass that reads `topic_mentions` documents the same
 label. Reader comments and the Facebook group are not collected (docs/community-pulse-design.md).
 
+## When an item becomes a topic
+
+Design: [docs/topic-promotion-design.md](docs/topic-promotion-design.md). Nothing creates a topic but an editor (Admin → Review queue, Admin → Topics,
+MCP `create_topic`): a summary, card or digest id that isn't a topic is only held (its `topic_mentions` rows have no `topics` row; `/topics/<id>` goes to
+its newest meeting item). `topics.propose_unknown` (after each summary or card import) recommends one when it keeps coming back (`topics.recommend`:
+2+ boards at 2+ meetings 14+ days apart, or 3+ meetings over 30+ days, within a year, still open; early for a coming warrant article or $1M+).
+Held ids are offered to the model with the known topics (`held_matters`), so the next item reuses the id; previews get real topics only.
+`topics.watch_topic` takes a topic off the site and holds its matter again (hidden + `data.watch`; creating it from the queue, or unhiding it, brings the
+page back); hidden without the mark = removed. `topics.move_mentions` moves an item for good: the stored summary carries the new id, after a re-summary too.
+
 ## Topic areas (grouping)
 
 Every topic has a home `area_id` (topic_areas: Budgets and taxes, Schools, ...), optional `also_area_ids`, and

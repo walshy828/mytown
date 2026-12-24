@@ -3,11 +3,11 @@
 Evidence is copied from where it is written:
   meeting summaries  -> one mention per item              (ref mi:<meeting>:<item index>)
   document cards     -> one mention per section initiative (ref card:<doc>:<part>:<section>:<n>)
-Ids are resolved through topic_aliases. A meeting item with an id that isn't a topic yet creates a `discovered` topic
-(as the weekly digest always has); a card initiative with an unknown id goes to topic_proposals instead, because card
-ids are noisier. Rows found_by 'human' are never overwritten.
+Ids are resolved through topic_aliases. An id that isn't a topic yet is held: its evidence is stored, no topic is made.
+propose_unknown recommends a held id in topic_proposals once the matter keeps coming back (recommend), and an editor
+creates the topic. Rows found_by 'human' are never overwritten.
 
-See docs/enrichment-design.md §2 and §4.
+See docs/enrichment-design.md §2 and §4, and docs/topic-promotion-design.md for the promotion rule.
 """
 from __future__ import annotations
 
@@ -22,7 +22,21 @@ from psycopg.types.json import Jsonb
 TOPIC_ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 BOOST_LEVELS = {0: "none", 10: "nudge", 20: "raise", 35: "priority"}
 DEFAULT_BOOST_DAYS = 30
-MERGE_SUGGEST_AT = 0.72     # suggestion score at which a card id is proposed as a merge rather than a new topic
+MERGE_SUGGEST_AT = 0.72     # suggestion score at which an unknown id is proposed as a merge rather than a new topic
+
+# When a held matter is recommended as a topic (docs/topic-promotion-design.md). Within WINDOW_DAYS: two boards at two
+# meetings SPREAD_BOARDS_DAYS apart, or three meetings of one board over SPREAD_ONE_BOARD_DAYS; and still open.
+WINDOW_DAYS = 365
+SPREAD_BOARDS_DAYS = 14
+SPREAD_ONE_BOARD_DAYS = 30
+OPEN_DAYS = 120             # with no next step on record, how recently it must have come up
+EARLY_USD = 1_000_000       # an item this large is recommended at its first meeting
+WATCHED = "(t.hidden AND t.data ? 'watch')"   # taken off the site but still counted (watch_topic)
+HELD_LIMIT = 60             # held matters offered to the model beside the known topics
+# Items that say a matter was on the agenda, not that a board took it up.
+_NOT_TAKEN_UP = re.compile(r"\bminutes\b.*\bapprov|\bapprov\w*\b.*\bminutes\b|\bconsent (agenda|items?)\b|\bno update\b|"
+                           r"\bnot discussed\b|\bwithout (testimony|discussion)\b", re.I)
+_WARRANT = re.compile(r"\b(warrant|town meeting|ballot question|article \d+)\b", re.I)
 
 
 def slugify(title: str) -> str:
@@ -142,7 +156,8 @@ def _keep_dates(conn, town_slug: str, where: str, params: tuple, old: dict) -> i
 
 
 def sync_meeting(conn, town_slug: str, meeting_id: int, aliases: dict[str, str] | None = None) -> int:
-    """Rebuild the meeting-item mentions of one meeting from its stored summary; create discovered topics."""
+    """Rebuild the meeting-item mentions of one meeting from its stored summary. An id that isn't a topic yet is only
+    held here; propose_unknown recommends it when it keeps coming back."""
     aliases = alias_map(conn, town_slug) if aliases is None else aliases
     mine = "meeting_id=%s AND source='meeting_item' AND found_by <> 'human'"
     old = _old_dates(conn, town_slug, mine, (meeting_id,))
@@ -159,10 +174,6 @@ def sync_meeting(conn, town_slug: str, meeting_id: int, aliases: dict[str, str] 
         if not raw or it.get("editor_removed"):   # an editor said this item is wrong (corrections.py)
             continue
         tid = resolve(aliases, raw)
-        conn.execute(
-            """INSERT INTO topics (town_slug, topic_id, title, status, origin, first_seen)
-               VALUES (%s,%s,%s,'open','discovered',%s) ON CONFLICT DO NOTHING""",
-            (town_slug, tid, it.get("topic") or it.get("title") or tid, row["meeting_date"]))
         amounts = [a.get("amount_usd") for a in it.get("amounts") or [] if a.get("amount_usd") is not None]
         conn.execute(
             """INSERT INTO topic_mentions (town_slug, ref, topic_id, raw_topic_id, source, meeting_id, event_date, title,
@@ -177,7 +188,23 @@ def sync_meeting(conn, town_slug: str, meeting_id: int, aliases: dict[str, str] 
         n += 1
     if old and row is not None:
         _keep_dates(conn, town_slug, mine, (meeting_id,), old)
+    _stamp_moves(conn, town_slug, "meeting_id=%s", meeting_id)
     return n
+
+
+def _stamp_moves(conn, town_slug: str, where: str, arg) -> None:
+    """Items an editor moved carry the new topic in the stored summary too (the topic page, activity and decision paths
+    read it there), after a re-summary or a correction as well."""
+    for m in conn.execute(
+            f"""SELECT meeting_id, split_part(ref, ':', 3) AS idx, topic_id FROM topic_mentions
+                 WHERE town_slug=%s AND source='meeting_item' AND found_by='human' AND status='accepted'
+                   AND ref ~ '^mi:[0-9]+:[0-9]+$' AND {where}""", (town_slug, arg)).fetchall():
+        for col in ("summary", "summary_ai"):
+            conn.execute(
+                f"""UPDATE meeting_summaries SET {col}=jsonb_set({col}, %s, to_jsonb(%s::text))
+                     WHERE meeting_id=%s AND {col}#>%s IS NOT NULL AND {col}#>>%s IS DISTINCT FROM %s""",
+                (["items", m["idx"], "topic_id"], m["topic_id"], m["meeting_id"], ["items", m["idx"]],
+                 ["items", m["idx"], "topic_id"], m["topic_id"]))
 
 
 def sync_document(conn, town_slug: str, document_id: int, aliases: dict[str, str] | None = None) -> int:
@@ -217,35 +244,81 @@ def sync_document(conn, town_slug: str, document_id: int, aliases: dict[str, str
     return n
 
 
-def propose_unknown(conn, town_slug: str) -> dict:
-    """Queue every card-mention id that is neither a topic nor an alias (and was never decided) for review,
-    with a suggested existing topic when one looks like the same thing."""
-    topics = conn.execute("SELECT topic_id, title FROM topics WHERE town_slug=%s", (town_slug,)).fetchall()
+def recommend(items: list[dict], today: date) -> str | None:
+    """Why a held matter should be a topic, or None to keep watching. items: its meeting items (meeting_id, date, board,
+    title, summary, decision, decide_by, next_step, max_usd)."""
+    items = [i for i in items if i["date"] <= today and (today - i["date"]).days <= WINDOW_DAYS
+             and not _NOT_TAKEN_UP.search(i["title"] or "")]
+    if not items:
+        return None
+    ahead = [i for i in items if i["decision"] in ("scheduled", "deferred") or (i["decide_by"] or "") >= today.isoformat()]
+    newest = max(i["date"] for i in items)
+    latest = [i for i in items if i["date"] == newest]
+    decided = any(i["decision"] == "voted" for i in latest) and not any(i["next_step"] or i in ahead for i in latest)
+    if decided or ((today - newest).days > OPEN_DAYS and not any(i in ahead for i in latest)):
+        return None
+    meetings = {i["meeting_id"] for i in items}
+    boards = {i["board"] for i in items}
+    spread = (newest - min(i["date"] for i in items)).days
+    if (len(meetings) >= 2 and len(boards) >= 2 and spread >= SPREAD_BOARDS_DAYS) or \
+            (len(meetings) >= 3 and spread >= SPREAD_ONE_BOARD_DAYS):
+        return f"{len(meetings)} meetings, {len(boards)} board{'s' if len(boards) > 1 else ''}, over {spread} days"
+    if any(_WARRANT.search(f"{i['title'] or ''} {i['summary'] or ''}") for i in ahead):
+        return "Early: a warrant article or ballot question is coming"
+    if (usd := max((i["max_usd"] or 0 for i in items), default=0)) >= EARLY_USD:
+        return f"Early: ${usd:,.0f} is involved"
+    return None
+
+
+def propose_unknown(conn, town_slug: str, *, today: date | None = None) -> dict:
+    """Queue ids that are neither a topic nor an alias (and were never decided) for review: as a merge when an existing
+    topic looks like the same thing, as a new topic when the matter keeps coming back at meetings (recommend).
+    Document cards alone never make a new topic; other ids stay held."""
+    today = today or date.today()
+    topics = conn.execute(f"SELECT topic_id, title FROM topics t WHERE town_slug=%s AND NOT {WATCHED}", (town_slug,)).fetchall()
     aliases = alias_map(conn, town_slug)
+    watched = {r["topic_id"]: r["title"] for r in conn.execute(
+        f"SELECT topic_id, title FROM topics t WHERE town_slug=%s AND {WATCHED}", (town_slug,))}
     rows = conn.execute(
-        """SELECT m.topic_id, array_agg(m.title) AS titles, count(*)::int AS n,
-                  count(DISTINCT m.document_id)::int AS docs, max(m.event_date) AS last
+        f"""SELECT m.topic_id, array_agg(m.title) AS titles, count(*)::int AS n, count(DISTINCT m.document_id)::int AS docs,
+                  count(DISTINCT m.meeting_id)::int AS meetings, max(m.event_date) AS last,
+                  (array_agg(it->>'topic' ORDER BY m.event_date DESC) FILTER (WHERE it->>'topic' <> ''))[1] AS name,
+                  coalesce(jsonb_agg(jsonb_build_object('meeting_id', m.meeting_id, 'date', m.event_date, 'board', m.board,
+                      'title', m.title, 'summary', it->>'summary', 'decision', m.decision, 'decide_by', m.decide_by,
+                      'next_step', it->'decision'->>'next_step', 'max_usd', m.max_usd))
+                    FILTER (WHERE m.source='meeting_item' AND m.event_date IS NOT NULL), '[]'::jsonb) AS items
              FROM topic_mentions m
-            WHERE m.town_slug=%s AND m.source='card' AND m.status='accepted'
-              AND NOT EXISTS (SELECT 1 FROM topics t WHERE t.town_slug=m.town_slug AND t.topic_id=m.topic_id)
+             LEFT JOIN meeting_summaries s ON m.source='meeting_item' AND s.meeting_id=m.meeting_id
+             LEFT JOIN LATERAL (SELECT s.summary->'items'->(split_part(m.ref, ':', 3)::int) AS it) i ON m.source='meeting_item'
+            WHERE m.town_slug=%s AND m.source IN ('card', 'meeting_item') AND m.status='accepted'
+              AND NOT EXISTS (SELECT 1 FROM topics t WHERE t.town_slug=m.town_slug AND t.topic_id=m.topic_id AND NOT {WATCHED})
               AND NOT EXISTS (SELECT 1 FROM topic_proposals p WHERE p.town_slug=m.town_slug AND p.topic_id=m.topic_id
-                                AND p.status <> 'pending')
+                                AND (p.status <> 'pending' OR p.payload ? 'project'))
             GROUP BY m.topic_id""", (town_slug,)).fetchall()
     made = Counter()
     for r in rows:
         if r["topic_id"] in aliases:
             continue
-        title = Counter(t for t in r["titles"] if t).most_common(1)[0][0] if any(r["titles"]) else r["topic_id"]
+        title = watched.get(r["topic_id"]) or r["name"] or (Counter(t for t in r["titles"] if t).most_common(1)[0][0] if any(r["titles"]) else r["topic_id"])
         best, score = suggest(r["topic_id"], title, topics, aliases)
-        kind = "merge" if best and score >= MERGE_SUGGEST_AT else "new_topic"
-        payload = {"mentions": r["n"], "documents": r["docs"], "last": str(r["last"]) if r["last"] else None,
-                   "suggested": best, "suggested_score": round(score, 2)}
+        # A watched topic had its own page: an editor already said it is a separate matter.
+        kind = "merge" if best and score >= MERGE_SUGGEST_AT and r["topic_id"] not in watched else "new_topic"
+        # A board's routine-business id (<board>-general) is a place to file items, never a matter of its own.
+        why = None if r["topic_id"].endswith("-general") else recommend(
+            [{**i, "date": date.fromisoformat(i["date"])} for i in r["items"]], today)
+        if kind == "new_topic" and not why:
+            made["held"] += 1
+            continue
+        payload = {"mentions": r["n"], "documents": r["docs"], "meetings": r["meetings"], "why": why,
+                   "last": str(r["last"]) if r["last"] else None, "suggested": best, "suggested_score": round(score, 2)}
         conn.execute(
             """INSERT INTO topic_proposals (town_slug, kind, topic_id, target_id, title, payload, proposed_by)
-               VALUES (%s,%s,%s,%s,%s,%s,'rule:card-ids')
+               VALUES (%s,%s,%s,%s,%s,%s,%s)
                ON CONFLICT (town_slug, topic_id) WHERE status='pending'
-               DO UPDATE SET kind=EXCLUDED.kind, target_id=EXCLUDED.target_id, title=EXCLUDED.title, payload=EXCLUDED.payload""",
-            (town_slug, kind, r["topic_id"], best if kind == "merge" else None, title, Jsonb(payload)))
+               DO UPDATE SET kind=EXCLUDED.kind, target_id=EXCLUDED.target_id, title=EXCLUDED.title,
+                             payload=topic_proposals.payload || EXCLUDED.payload""",
+            (town_slug, kind, r["topic_id"], best if kind == "merge" else None, title, Jsonb(payload),
+             "rule:meeting-items" if r["meetings"] else "rule:card-ids"))
         made[kind] += 1
     return dict(made)
 
@@ -299,10 +372,25 @@ def sync_all(conn, town_slug: str) -> dict:
 
 # ---------------- what the models are told ----------------
 
-def known_topics(conn, town_slug: str, limit: int = 80) -> list[dict]:
-    """Topics to offer the model, most relevant first: every admin, featured or boosted topic, then by evidence in
-    the last 120 days, then recently updated. Hidden and closed topics are left out."""
+def held_matters(conn, town_slug: str, limit: int = HELD_LIMIT) -> list[dict]:
+    """Ids from meetings of the last year that aren't topics yet, newest first, in the shape of known_topics. The model
+    has to see them, or the same matter gets a different id next time and never adds up to a topic."""
     return conn.execute(
+        f"""SELECT m.topic_id, coalesce((SELECT w.title FROM topics w WHERE w.town_slug=%s AND w.topic_id=m.topic_id),
+                    (array_agg(m.title ORDER BY m.event_date DESC))[1]) AS title, NULL AS brief,
+                  '{{}}'::text[] AS search_terms, 'held' AS origin
+             FROM topic_mentions m
+            WHERE m.town_slug=%s AND m.source='meeting_item' AND m.status='accepted' AND m.event_date >= current_date - %s
+              AND NOT EXISTS (SELECT 1 FROM topics t WHERE t.town_slug=m.town_slug AND t.topic_id=m.topic_id AND NOT {WATCHED})
+            GROUP BY m.topic_id ORDER BY max(m.event_date) DESC, m.topic_id LIMIT %s""",
+        (town_slug, town_slug, WINDOW_DAYS, limit)).fetchall()
+
+
+def known_topics(conn, town_slug: str, limit: int = 80, *, held: bool = False) -> list[dict]:
+    """Topics to offer the model, most relevant first: every admin, featured or boosted topic, then by evidence in
+    the last 120 days, then recently updated. Hidden and closed topics are left out. held: add the matters that aren't
+    topics yet (summaries and cards, which may name one; previews may only use real topics)."""
+    rows = conn.execute(
         """SELECT t.topic_id, t.title, t.brief, t.search_terms, t.origin
              FROM topics t
              LEFT JOIN LATERAL (SELECT count(*) AS n FROM topic_mentions m
@@ -311,6 +399,7 @@ def known_topics(conn, town_slug: str, limit: int = 80) -> list[dict]:
             WHERE t.town_slug=%s AND t.status <> 'closed' AND NOT t.hidden
             ORDER BY (t.origin='admin' OR t.featured OR t.boost > 0) DESC, r.n DESC, t.updated_at DESC
             LIMIT %s""", (town_slug, limit)).fetchall()
+    return rows + held_matters(conn, town_slug) if held else rows
 
 
 @dataclass(frozen=True)
@@ -482,8 +571,21 @@ def update_topic(conn, town_slug: str, topic_id: str, data: dict, *, today: date
     sets = ", ".join(f"{k}=%s" for k in f)
     conn.execute(f"UPDATE topics SET {sets}, updated_at=now() WHERE town_slug=%s AND topic_id=%s",
                  list(f.values()) + [town_slug, topic_id])
+    if f.get("hidden") is False:
+        conn.execute("UPDATE topics SET data=data - 'watch' WHERE town_slug=%s AND topic_id=%s", (town_slug, topic_id))
     conn.commit()
     return get_topic_admin(conn, town_slug, topic_id)
+
+
+def watch_topic(conn, town_slug: str, topic_id: str, *, today: date | None = None) -> dict:
+    """Take a topic off the site and hold its matter again: hidden, but its evidence counts toward a recommendation and
+    the model is still offered its id. Creating it from the review queue, or unhiding it, brings its page back."""
+    if not conn.execute(
+            """UPDATE topics SET hidden=true, featured=false, data=data || jsonb_build_object('watch', %s::text), updated_at=now()
+                WHERE town_slug=%s AND topic_id=%s""", ((today or date.today()).isoformat(), town_slug, topic_id)).rowcount:
+        raise TopicError(f"no topic {topic_id}")
+    conn.commit()
+    return {"watching": topic_id}
 
 
 def _check_parent(conn, town_slug: str, topic_id: str, parent: str | None) -> None:
@@ -565,6 +667,7 @@ def move_mentions(conn, town_slug: str, refs: list[str], to_topic: str, *, from_
     if missing:
         conn.rollback()
         raise TopicError(f"{missing} of the refs are not evidence" + (f" of {from_topic}" if from_topic else ""))
+    _stamp_moves(conn, town_slug, "ref = ANY(%s)", list(refs))
     conn.commit()
     return {"moved": n, "to": to_topic}
 
@@ -604,8 +707,9 @@ def decide_proposal(conn, town_slug: str, proposal_id: int, action: str, *, targ
     if action == "create":
         first = conn.execute("SELECT min(event_date) AS d FROM topic_mentions WHERE town_slug=%s AND topic_id=%s",
                              (town_slug, p["topic_id"])).fetchone()["d"]
-        conn.execute("""INSERT INTO topics (town_slug, topic_id, title, status, origin, first_seen)
-                        VALUES (%s,%s,%s,'open','discovered',%s) ON CONFLICT DO NOTHING""",
+        conn.execute(f"""INSERT INTO topics AS t (town_slug, topic_id, title, status, origin, first_seen)
+                         VALUES (%s,%s,%s,'open','discovered',%s) ON CONFLICT (town_slug, topic_id) DO UPDATE
+                           SET hidden=false, status='open', title=EXCLUDED.title, data=t.data - 'watch' WHERE {WATCHED}""",
                      (town_slug, p["topic_id"], (title or p["title"] or p["topic_id"]).strip(), first))
         _settle_proposal(conn, town_slug, p["topic_id"], "approved")
         propose_unknown(conn, town_slug)   # other card ids may now look like the new topic

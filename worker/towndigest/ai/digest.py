@@ -149,16 +149,17 @@ def apply_topic_updates(conn, town_slug: str, week: str, digest: WeeklyDigest) -
     from ..topics import alias_map, resolve
 
     aliases = alias_map(conn, town_slug)
+    known = {r["topic_id"] for r in conn.execute("SELECT topic_id FROM topics WHERE town_slug=%s", (town_slug,))}
     for t in digest.topic_updates:
         t.topic_id = resolve(aliases, t.topic_id)   # a merged id updates the topic it was merged into
+        if t.topic_id not in known:   # the digest never makes a topic: an editor does (docs/topic-promotion-design.md)
+            log.info("digest %s: %s is not a topic yet, left out of the topic updates", week, t.topic_id)
+            continue
         data = t.model_dump(mode="json", exclude={"topic_id", "title", "status", "timeline"})
         first = min((e.date for e in t.timeline), default=None)
         conn.execute(
-            """INSERT INTO topics (town_slug, topic_id, title, status, data, first_seen) VALUES (%s,%s,%s,%s,%s,%s)
-               ON CONFLICT (town_slug, topic_id) DO UPDATE SET title=EXCLUDED.title, status=EXCLUDED.status,
-                 data=topics.data || EXCLUDED.data, first_seen=LEAST(topics.first_seen, EXCLUDED.first_seen), updated_at=now()""",
-            (town_slug, t.topic_id, t.title, t.status, Jsonb(data), first),
-        )
+            """UPDATE topics SET title=%s, status=%s, data=data || %s, first_seen=LEAST(first_seen, %s), updated_at=now()
+                WHERE town_slug=%s AND topic_id=%s""", (t.title, t.status, Jsonb(data), first, town_slug, t.topic_id))
         for e in t.timeline:
             mid = e.meeting_id
             if mid is not None and not conn.execute("SELECT 1 FROM meetings WHERE id=%s", (mid,)).fetchone():

@@ -17,7 +17,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from ..topics import TOPIC_ID
+from ..topics import TOPIC_ID, propose_unknown
 from .cards import number_in_quote
 from .prompts import MEETING_SYSTEM
 from .schemas import MeetingSummary, strict_schema
@@ -167,4 +167,7 @@ def import_summaries(conn, town_slug: str, paths: list[Path], *, model: str | No
         except (KeyError, ValueError, ValidationError, json.JSONDecodeError, FileNotFoundError) as e:
             conn.rollback()
             rejected.append({"file": path.name, "error": f"{type(e).__name__}: {str(e)[:500]}"})
+    if done:
+        propose_unknown(conn, town_slug)
+        conn.commit()
     return {"imported": done, "rejected": rejected}
