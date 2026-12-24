@@ -8,7 +8,7 @@ import type { IconName } from "./visual";
 export type AdminPageId =
   | "overview" | "review" | "topics" | "areas" | "radar" | "transcripts" | "corrections"
   | "sources" | "documents" | "youtube" | "budget"
-  | "pipeline" | "behind" | "ai-budget" | "run" | "runs" | "schedule" | "settings";
+  | "pipeline" | "behind" | "ai-budget" | "run" | "runs" | "schedule";
 export type AdminPage = { id: AdminPageId; href: string; label: string; note: string; icon: IconName; words: string };
 export type AdminGroup = { heading: string | null; items: AdminPage[] };
 
@@ -41,7 +41,6 @@ export const ADMIN_NAV: AdminGroup[] = [
     { id: "schedule", href: "/admin/schedule", label: "Schedule", note: "When the timed jobs run, pause them, which copy runs them", icon: "CalendarClock", words: "cron nightly pause system of record digest time" },
   ] },
   { heading: "Site", items: [
-    { id: "settings", href: "/admin/settings", label: "Settings", note: "Switches for what the public pages show", icon: "Settings", words: "flags switches public" },
   ] },
 ];
 

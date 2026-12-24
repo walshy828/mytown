@@ -1,4 +1,5 @@
 # Select Board goals, hand-entered from the town's PDFs.
+# Not shown or used on the site since 2026-12-24 (kept for reference; see CLAUDE.md, "Select Board goals").
 # The worker syncs this file into the `goal_plans` and `goals` tables on start. Town Meeting articles: town_meetings.yaml.
 #
 # Per goal:
@@ -6,10 +7,9 @@
 #            Leave it out when the words are too common to be useful.
 #   note     what the collected records say so far, written by hand; cite meetings in `sources`.
 #            `sources` are matched to meetings by board name + date.
-#   priority    high | medium | low (your judgment; shown on /goals, never inferred).
+#   priority    high | medium | low (your judgment; never inferred).
 #   status      not_started | on_track | at_risk | behind | done | deferred.
 #   status_note one line on why; status_as_of the date you last checked (YYYY-MM-DD).
-#   The AI meeting summaries receive the goal ids and titles, and tag summary items with `goal_ids`.
 
 plans:
   - id: fy27-select-board

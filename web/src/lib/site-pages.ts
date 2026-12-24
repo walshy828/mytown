@@ -30,7 +30,6 @@ export const REFERENCE_GROUPS: { heading: string; items: SitePage[] }[] = [
       names: ["Population", "Demographics", "Town statistics", "Statistics"] },
     { href: "/assets", label: "Town assets", note: "Vehicles, equipment, buildings and land, and what's missing", icon: "Truck",
       names: ["Town vehicles", "Town buildings", "Town equipment", "Town land"] },
-    { href: "/goals", label: "Select Board goals", note: "The FY27 plan and progress", icon: "Target", names: ["Town goals"] },
   ] },
   { heading: "Government", items: [
     { href: "/government", label: "Boards and who's who", note: "How the town is run and who decides what", icon: "Landmark",

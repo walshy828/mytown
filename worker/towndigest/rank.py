@@ -1,7 +1,7 @@
 """Topic priority scores, the same formula as web/src/lib/priority.ts (keep the two in step).
 
   activity = Σ over accepted mentions of  board weight × category weight × tax weight × source weight × 0.5^(age/30)
-  raw      = activity × (1 + 0.5·strategic + 0.5·money)
+  raw      = activity × (1 + 0.5·money)
   base     = 100 × raw / max raw among topics that aren't closed
   score    = min(100, base + admin boost in effect + reader interest); a featured topic is always in the top five.
   interest = min(10, 10 × log2(1 + readers_14d / median) / 3), only with at least 25 unique readers in 14 days.
@@ -68,7 +68,7 @@ def topic_scores(conn, town_slug: str, *, today: date | None = None, as_of: bool
     by: dict[str, list[dict]] = {}
     for m in conn.execute(
             """SELECT topic_id, source, relevance, event_date, coalesce(board,'') AS board, coalesce(board_priority,3) AS priority,
-                      meeting_id, document_id, coalesce(category,'nice') AS category, tax_level, goal_ids, max_usd
+                      meeting_id, document_id, coalesce(category,'nice') AS category, tax_level, max_usd
                  FROM topic_mentions WHERE town_slug=%s AND status='accepted' AND event_date IS NOT NULL
                   AND (NOT %s OR event_date <= %s)""",
             (town_slug, as_of, today)).fetchall():
@@ -87,7 +87,7 @@ def topic_scores(conn, town_slug: str, *, today: date | None = None, as_of: bool
     rows = []
     for t in topics:
         ms = by.get(t["topic_id"], [])
-        activity, m30, prev, biggest, tax, goals, bodies = 0.0, 0, 0, None, None, set(), {}
+        activity, m30, prev, biggest, tax, bodies = 0.0, 0, 0, None, None, {}
         for m in ms:
             age = max(0, (today - m["event_date"]).days)
             bw = board_weight(m["board"], m["priority"])
@@ -107,7 +107,6 @@ def topic_scores(conn, town_slug: str, *, today: date | None = None, as_of: bool
                 biggest = float(m["max_usd"])
             if m["tax_level"] == "high" or (m["tax_level"] == "medium" and not tax):
                 tax = m["tax_level"]
-            goals.update(m["goal_ids"] or [])
         for k in (t["data"] or {}).get("key_numbers") or []:
             if k.get("unit") == "usd" and k.get("scope") != "related" and (biggest is None or k["value"] > biggest) \
                     and f"key:{k.get('label')}" not in (t["usd_ignore"] or []) \
@@ -118,7 +117,7 @@ def topic_scores(conn, town_slug: str, *, today: date | None = None, as_of: bool
         head, _also = headline_pick((t["data"] or {}).get("key_numbers") or [], t["usd_ignore"] or [], today, pins.get(t["topic_id"]))
         headline_usd = float(head["value"]) if head and head.get("role") in ("total", "cost") else None
         money = money_factor(headline_usd or biggest)
-        raw = activity * (1 + 0.5 * bool(goals) + 0.5 * money)
+        raw = activity * (1 + 0.5 * money)
         ev = events.get(t["topic_id"])
         dates = sorted(m["event_date"] for m in ms)
         firsts = [d for d in (t["first_seen"] and t["first_seen"].date() if hasattr(t["first_seen"], "date") else t["first_seen"],
@@ -131,8 +130,8 @@ def topic_scores(conn, town_slug: str, *, today: date | None = None, as_of: bool
             "brief": t["brief"], "what_it_is": (t["data"] or {}).get("what_it_is") or t["brief"], "featured": t["featured"], "boost": int(t["boost"] or 0), "boost_reason": t["boost_reason"],
             "boost_until": str(t["boost_until"]) if t["boost_until"] else None,
             "readers_14d": readers.get(t["topic_id"], 0), "interest": interest_points(readers.get(t["topic_id"], 0), median),
-            "raw": raw, "activity": round(activity, 3), "strategic": bool(goals), "money": round(money, 2),
-            "biggest_usd": biggest, "headline_usd": headline_usd, "tax_level": tax, "goal_ids": sorted(goals),
+            "raw": raw, "activity": round(activity, 3), "money": round(money, 2),
+            "biggest_usd": biggest, "headline_usd": headline_usd, "tax_level": tax,
             "mentions": len(ms), "meetings": len({m["meeting_id"] for m in ms if m["meeting_id"]}),
             "documents": len({m["document_id"] for m in ms if m["document_id"]}),
             "mentions_30d": m30, "mentions_prev_30d": prev,

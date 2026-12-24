@@ -36,7 +36,7 @@ Proposed: `[logo → Home] · Topics · Headlines · Calendar · Schools · Refe
 
 Reference, regrouped (desktop dropdown and phone menu):
 
-- **Money and plans**: Money (`/budget`), Capital plan, Town by the numbers, Town assets, Select Board goals
+- **Money and plans**: Money (`/budget`), Capital plan, Town by the numbers, Town assets
 - **Government**: Boards and who's who (`/government`), Who serves, Get involved, Learn the terms
 - **Records**: Meeting archive (`/meetings`, the current table), Documents, Development projects
 

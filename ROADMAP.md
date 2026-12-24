@@ -226,8 +226,7 @@ _Rewritten 2026-12-20 after checking each item against the code and database._
 8. Longer high-value documents (see §7).
 
 ### C. Goals and strategy (§2 phases 3 and 5)
-9. **Per-goal running summary:** roll goal-tagged meeting items, cards and topics into "where it stands" per Select Board goal on `/goals`.
-10. **Plans → goals:** draft goals from the town's plans for approval.
+9. ~~Per-goal running summary~~ and 10. ~~Plans → goals~~: dropped 2026-12-24 with the goals page (nearly every topic matched a goal).
 11. **Schools step 5** (§7).
 12. **Alignment report** (Pass E), monthly.
 13. **`/ask`** (Pass F) once access and cost limits are decided.
@@ -278,8 +277,8 @@ Home strip of items with the biggest jump in readers over 7 days against their o
 pages. Extend reader interest in `rank.py` / `priority.ts` (kept in step) with the same cap.
 
 ### Use 2, for editors: what's missed
-Admin "Attention" tab: each Select Board goal and initiative next to readers, activity and last movement. Flag "important,
-unseen" and "people care, nothing is happening"; goals with no views in 30 days become a to-do list. Optional MCP `attention` tool.
+Admin "Attention" tab: each topic next to readers, activity and last movement. Flag "important,
+unseen" and "people care, nothing is happening"; topics with no views in 30 days become a to-do list. Optional MCP `attention` tool.
 
 ### Challenges
 Small numbers can single people out (minimum counts, ranges, no per-person paths); popularity is not importance (keep the cap

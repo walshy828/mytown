@@ -46,7 +46,6 @@ The process that runs these steps is in [enrichment-design.md](enrichment-design
 - `category`: `must_know` affects most residents or is being decided soon · `money` budget/tax/spending ·
   `attention` contested or drawing public comment · `nice` good to know.
 - `decision`: what was decided (with vote count if stated), the next step, who decides next, and by when.
-- `goal_ids`: only goals the item clearly advances, blocks or reports on. A loose association is not a link.
 - `timestamps` on items so readers can jump to the video.
 
 ### Document card (Pass A) → `DocumentCard`

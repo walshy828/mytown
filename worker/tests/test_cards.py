@@ -5,7 +5,7 @@ import json
 
 from towndigest import db
 from towndigest.ai import cards
-from towndigest.ai.schemas import DocumentCard, strict_schema
+from towndigest.ai.schemas import DocumentCard, MeetingSummary, strict_schema
 from towndigest.config import load_town
 from test_collect_db import ROOT, settings  # noqa: F401 - pytest fixture
 
@@ -52,12 +52,14 @@ def test_check_card_quotes_and_pages():
     made_up = cards.check_card(DocumentCard.model_validate(card(quote="Circulation fell to 90,000")), pages, 1, 3)
     assert made_up and "quote not found" in made_up[0]
     assert "outside this part" in cards.check_card(ok, pages, 1, 2)[0]
-    assert "unknown goal ids" in cards.check_card(DocumentCard.model_validate(card(goal_ids=["nope"])), pages, 1, 3, set())[-1]
+    # goal tagging stopped: an older file that still has goal ids loads, and they aren't checked
+    assert cards.check_card(DocumentCard.model_validate(card(goal_ids=["nope"])), pages, 1, 3) == []
 
 
 def test_card_schema_is_strict():
     s = strict_schema(DocumentCard)
     assert "$ref" not in json.dumps(s)
+    assert "goal_ids" not in json.dumps(s) and "goal_ids" not in json.dumps(strict_schema(MeetingSummary))
     sec = s["properties"]["sections"]["items"]
     assert sec["additionalProperties"] is False and "metrics" in sec["required"]
 
@@ -258,11 +260,10 @@ def test_validate_jsonl_offline(tmp_path):
     probs = cards.validate_file(bad_file)
     assert probs and "10-1:" in probs[0] and "quote not found" in probs[0]
 
-    prompt_md = cards.build_chunk_prompt("gemini", "southborough-ma", "Southborough", [entry],
-                                         ["budget-process-reform: Reform the budget"])
+    prompt_md = cards.build_chunk_prompt("gemini", "southborough-ma", "Southborough", [entry])
     assert "Gemini Batch API" in prompt_md
     assert "cards-out.jsonl" in prompt_md
-    assert "budget-process-reform" in prompt_md
+    assert "TOWN GOALS" not in prompt_md
     assert "document_card.schema.json" in prompt_md
 
 
@@ -288,7 +289,7 @@ def test_export_chunk_and_import_db(settings, tmp_path):  # noqa: F811
         assert len(lines) == 1
         req = json.loads(lines[0])
         assert req["custom_id"] == f"{d1}-1"
-        assert "TOWN GOALS" in req["body"]["messages"][1]["content"]
+        assert "KNOWN TOPICS" in req["body"]["messages"][1]["content"] and "TOWN GOALS" not in json.dumps(req)
 
         # Import mixed valid + invalid JSONL lines: valid stores provider/model/usage, invalid rejects per-line
         out_jsonl = chunk_dir / "results.jsonl"

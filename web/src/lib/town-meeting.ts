@@ -37,7 +37,7 @@ export type TmArticle = {
   warrant_doc_id: number | null; warrant_page: number | null; proposed_by: string | null; proposed_by_body: string | null;
   petition: boolean; kind: string; amount_usd: number | null; funding: string | null;
   vote_required: "majority" | "two_thirds" | "four_fifths" | "nine_tenths"; vote_required_why: string | null; vote_required_by: string;
-  topic_id: string | null; topic_title: string | null; goal_ids: string[]; consent: boolean;
+  topic_id: string | null; topic_title: string | null; consent: boolean;
   /** Each board's latest recommendation (the source that came last), Select Board and Advisory first. */
   recs: TmRec[];
   /** Every recommendation from every source, oldest source first (for the change history). */
@@ -77,7 +77,7 @@ export async function getArticles(tmKey: string): Promise<TmArticle[]> {
     q<Omit<TmArticle, "recs" | "history" | "outcome" | "debate">>(
       `SELECT a.num, a.title, a.title_by, a.warrant_text, a.warrant_summary, a.warrant_doc_id::int, a.warrant_page, a.proposed_by,
               a.proposed_by_body, a.petition, a.kind, a.amount_usd::float8 AS amount_usd, a.funding, a.vote_required,
-              a.vote_required_why, a.vote_required_by, a.topic_id, t.title AS topic_title, a.goal_ids, a.consent
+              a.vote_required_why, a.vote_required_by, a.topic_id, t.title AS topic_title, a.consent
          FROM tm_articles a LEFT JOIN topics t ON t.town_slug=a.town_slug AND t.topic_id=a.topic_id
         WHERE a.town_slug=$1 AND a.tm_key=$2 ORDER BY a.num`, [TOWN, tmKey]),
     q<TmRec & { num: number }>(

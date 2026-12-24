@@ -11,7 +11,7 @@ instead of doing it on the main model or spawning subagents that inherit it:
 | Work | Agent | Model |
 |---|---|---|
 | Summarize meetings or documents, write document cards, read scanned PDFs / page images | `town-reader` | haiku |
-| Categorize, sort, triage or tag items (document titles, topics, goal tags) | `town-triage` | haiku |
+| Categorize, sort, triage or tag items (document titles, topics) | `town-triage` | haiku |
 | Write topic pages (dossiers) from a topic's evidence | `town-writer` | sonnet |
 | Broad read-only code search | `Explore` | haiku or sonnet |
 | Reconcile across batches (merge topic ids, resolve entities), design, code changes, final review | main model | — |
@@ -60,8 +60,7 @@ rules left out (`LINKED_TYPES`). After changing rules: `towndigest catalog --tow
 (`doc_chunks`) and the MCP server's `get_document` use `clean.compact_text`: padding dropped, table columns split by " | " (an
 empty cell leaves no mark). When `sweep.chunks_of` cuts differently, raise `CHUNK_VERSION` (and the number in
 `web/src/lib/pipeline.ts`): documents are indexed again and topic verdicts move to the new passages, so nothing is judged twice.
-`doc_chunks` is the only document index (`documents.search` was dropped in 0063; goals pages use passages, `HITS` in
-`web/src/lib/goals.ts`). The same text is indexed once (`sweep.mark_copies`, `meta.copy_of`), within one meeting or among files
+`doc_chunks` is the only document index (`documents.search` was dropped in 0063). The same text is indexed once (`sweep.mark_copies`, `meta.copy_of`), within one meeting or among files
 of no meeting. Files the catalog leaves out but that were read stay searchable at 0.3 of their score (`doc_catalog_main.kept`, 0062).
 A migration file in `db/migrations/` is applied to the live database by the next `towndigest` command or MCP server start on this
 Mac: write one that removes or renames something only when the code that no longer needs it is ready to deploy.
@@ -70,7 +69,7 @@ Mac: write one that removes or renames something only when the code that no long
 
 1. `towndigest cards --town southborough-ma --export <dir> --doc ID ...` (or `--doc-type report --high-value`) writes one
    `card-in-<doc>-<part>.md` per part (instructions + text), `document_card.schema.json` and `cards-manifest.json`.
-   Parts that already have a current card are skipped. It also writes `cards-shared.md` (instructions + TOWN GOALS, read
+   Parts that already have a current card are skipped. It also writes `cards-shared.md` (instructions, read
    once per agent). Text is cleaned for the model first (`worker/towndigest/ai/clean.py`: running headers, page numbers,
    spacing, repeated pages); stored text and hashes stay raw. See docs/enrichment-design.md, "Cleaning text for the model".
 2. One `town-reader` (Haiku) agent per few parts. Each writes `card-out-<doc>-<part>.json` and runs
@@ -192,7 +191,7 @@ Not yet: a nightly step, and a cheaper refresh of `latest` alone.
 
 Design: [docs/town-meeting-design.md](docs/town-meeting-design.md) (ROADMAP §14). Step 1 built: migration 0046
 (`town_meetings`, `tm_articles`, `tm_recommendations` (many per article: each board, each source), `tm_outcomes`,
-`tm_debate`; `warrant_articles` is now a view of them for `/goals`). `worker/towndigest/town_meeting.py` reads the
+`tm_debate`; `warrant_articles` is a view of them, unused by the site). `worker/towndigest/town_meeting.py` reads the
 warrant ("Proposed by", "<Board> Recommendation: Support (5-0-0)") and Advisory reports by rules; which documents belong
 to which meeting, and hand-kept results, live in `towns/<slug>/town_meetings.yaml` (counts as `count: "85-80"`, quoted:
 YAML reads `yes`/`no` as booleans). `towndigest town-meeting --town X --load | --check | --discover | [--meeting KEY]`;
@@ -284,6 +283,14 @@ help, "Look something up". A lesson is a function in `learn-deck.tsx` returning 
 page's own data (null when the data is missing); the open lesson and the word of the day (`GLOSSARY`) turn over daily by date.
 `PickOne` (`pick-one.tsx`) is the pick-one-see-it-in-place control. The `short:` CSS variant trims lines on short laptop screens:
 check 1440x900, 1280x720, 1024x768 and 375x812 after changing the first screen.
+
+## Select Board goals (retired 2026-12-24)
+
+The goals page, goal tags, the MCP `get_goals` tool, the +50% goal weight in topic ranking and the goal list in AI prompts were removed:
+every topic near the top matched a goal, so they told topics apart from nothing, and the page was the slowest on the site. Kept in case that changes:
+`towns/<slug>/goals.yaml` (still loaded into `goal_plans` / `goals`), and `goal_ids` in stored summaries, cards and `topic_mentions`. New summaries
+and cards leave `goal_ids` empty. `/goals` redirects to `/boards/select-board`, which links the Board's own goals PDF. Don't bring
+`goal_ids` back into prompts by bumping `PROMPT_VERSION`: that re-summarizes everything.
 
 ## Topics list and folding
 

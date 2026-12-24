@@ -65,7 +65,6 @@ export function ScoreWorking({ t }: { t: TopicScore }) {
   return (
     <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
       <div><dt className="text-xs text-stone-500">Activity</dt><dd className="tabular-nums">{t.activity.toFixed(1)}</dd></div>
-      <div><dt className="text-xs text-stone-500">Select Board goal</dt><dd>{t.strategic ? "Yes · +50%" : "No"}</dd></div>
       <div><dt className="text-xs text-stone-500">Money at stake</dt><dd>{t.money_usd ? `${usd(t.money_usd)} · +${Math.round(50 * t.money)}%` : "None stated"}</dd></div>
       <div><dt className="text-xs text-stone-500">Score</dt><dd className="tabular-nums">{t.raw.toFixed(1)} → {t.base_score}/100</dd></div>
       <div><dt className="text-xs text-stone-500">Evidence</dt><dd>{t.meetings} meetings · {t.documents} documents</dd></div>
@@ -85,7 +84,7 @@ export function ScoreHelp({ align = "left" }: { align?: "left" | "right" }) {
       <span className="mt-1 block"><strong>Where:</strong> {BOARD_WEIGHT_NOTE}.</span>
       <span className="mt-1 block"><strong>How important the item was:</strong> must-know ×2, money ×1.5, getting attention ×1.2, good to know ×0.7, and more when the tax impact is high.</span>
       <span className="mt-1 block"><strong>How recent:</strong> a mention counts half as much every {HALF_LIFE_DAYS} days.</span>
-      <span className="mt-1 block">Topics tied to a <strong>Select Board goal</strong> get up to +50%, and topics with <strong>big dollars</strong> at stake up to +50% more.
+      <span className="mt-1 block">Topics with <strong>big dollars</strong> at stake get up to +50%.
         The top topic is 100; the rest are scaled to it.</span>
       <span className="mt-1 block"><strong>Up or down this week:</strong> the places a topic moved since a week ago, using the same rules on what was on record then.
         A topic also slips when others are discussed more.</span>

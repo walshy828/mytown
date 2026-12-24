@@ -17,7 +17,6 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from ..goals import goal_lines
 from ..topics import TOPIC_ID
 from .cards import number_in_quote
 from .prompts import MEETING_SYSTEM
@@ -56,10 +55,10 @@ def export_summaries(conn, town_slug: str, town_name: str, out_dir: Path, *, mee
     mpath = out_dir / MANIFEST
     manifest = json.loads(mpath.read_text()) if mpath.exists() else {}
     topics = known_topics(conn, town_slug)
-    (out_dir / SHARED).write_text(_shared(goal_lines(conn, town_slug)))
+    (out_dir / SHARED).write_text(_shared())
     written = []
     for m in todo:
-        prompt, notes = build_meeting_prompt(conn, m["id"], town_name, topics, goals_in=SHARED)
+        prompt, notes = build_meeting_prompt(conn, m["id"], town_name, topics)
         (out_dir / f"summary-in-{m['id']}.md").write_text(_instructions(m["id"]) + prompt)
         entry = {"meeting_id": m["id"], "board": m["board"], "date": str(m["meeting_date"]),
                  "input_hash": m["new_hash"], "notes": notes, "chars": len(prompt)}
@@ -69,12 +68,12 @@ def export_summaries(conn, town_slug: str, town_name: str, out_dir: Path, *, mee
     return written
 
 
-SHARED = "summaries-shared.md"   # instructions and TOWN GOALS, read once per agent instead of in every task file
+SHARED = "summaries-shared.md"   # instructions, read once per agent instead of in every task file
 VALIDATE = ("`cd /Users/dpw/Documents/Development/mytown/worker && .venv/bin/python -m towndigest.cli summarize --validate "
             "<this folder>/summary-out-<meeting>.json`")
 
 
-def _shared(goals: list[str]) -> str:
+def _shared() -> str:
     return ("# Meeting summaries: instructions for every task in this folder\n\n"
             "Read this file once, before your first summary-in task. Each task file then holds only its meeting.\n\n"
             "For each task summary-in-<meeting>.md write summary-out-<meeting>.json in this folder: one JSON object "
@@ -83,13 +82,12 @@ def _shared(goals: list[str]) -> str:
             f"{VALIDATE}\nand fix what it reports with small edits (don't rewrite the whole file) until it prints OK.\n\n"
             "The documents have been tidied for reading: transcripts carry one [h:mm:ss] mark about every 45 seconds "
             "(use those marks in transcript_times), and running headers, page numbers and extra spaces are gone.\n\n"
-            f"## Instructions\n\n{MEETING_SYSTEM}\n\n"
-            "## TOWN GOALS (adopted by the Select Board; use these ids in goal_ids)\n\n" + ("\n".join(goals) or "none") + "\n")
+            f"## Instructions\n\n{MEETING_SYSTEM}\n")
 
 
 def _instructions(mid: int) -> str:
     return (f"# Meeting summary task {mid}\n\n"
-            f"Instructions and TOWN GOALS: `{SHARED}` in this folder (read it once, before your first task).\n"
+            f"Instructions: `{SHARED}` in this folder (read it once, before your first task).\n"
             f"Write `summary-out-{mid}.json`, then run {VALIDATE.replace('<meeting>', str(mid))} until it prints OK.\n\n"
             "## Input\n\n")
 
@@ -104,15 +102,13 @@ def _load(path: Path) -> tuple[str, MeetingSummary]:
     return m.group(1), MeetingSummary.model_validate(obj)
 
 
-def check_summary(s: MeetingSummary, goal_ids: set[str] | None, source_text: str | None) -> tuple[list[str], list[str]]:
+def check_summary(s: MeetingSummary, source_text: str | None) -> tuple[list[str], list[str]]:
     """(problems, warnings). Problems block the import; warnings are for the agent to look at."""
     problems, warnings = [], []
     for i, it in enumerate(s.items, 1):
         where = f"item {i} '{it.title[:50]}'"
         if not TOPIC_ID.match(it.topic_id):
             problems.append(f"{where}: topic_id {it.topic_id!r} must be lowercase kebab-case")
-        if goal_ids is not None and (bad := [g for g in it.goal_ids if g not in goal_ids]):
-            problems.append(f"{where}: unknown goal ids {bad} (use only ids listed under TOWN GOALS)")
         if bad := [t for t in it.transcript_times if not TIME.match(t)]:
             problems.append(f"{where}: transcript_times {bad} must look like h:mm:ss")
         if it.decision.decide_by and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", it.decision.decide_by):
@@ -133,11 +129,6 @@ def check_summary(s: MeetingSummary, goal_ids: set[str] | None, source_text: str
     return problems, warnings
 
 
-def _input_goals(text: str) -> set[str]:
-    block = text.split("TOWN GOALS", 1)[1].split("=====", 1)[0] if "TOWN GOALS" in text else ""
-    return {m.group(1) for m in re.finditer(r"^([\w.-]+): ", block, re.M)}
-
-
 def validate_file(path: Path) -> tuple[list[str], list[str]]:
     """Check a summary-out file against its summary-in input (same folder), without the database."""
     try:
@@ -148,15 +139,10 @@ def validate_file(path: Path) -> tuple[list[str], list[str]]:
     if not src.exists():
         return [f"no summary-in-{mid}.md next to it"], []
     text = src.read_text().split("## Input", 1)[-1]
-    goals = _input_goals(text)
-    if not goals and (shared := path.parent / SHARED).exists():
-        block = shared.read_text().split("## TOWN GOALS", 1)[-1]
-        goals = {m.group(1) for m in re.finditer(r"^([\w.-]+): ", block, re.M)}
-    return check_summary(s, goals, text)
+    return check_summary(s, text)
 
 
 def import_summaries(conn, town_slug: str, paths: list[Path], *, model: str | None = "claude-haiku") -> dict:
-    goal_ids = {r["goal_id"] for r in conn.execute("SELECT goal_id FROM goals WHERE town_slug=%s", (town_slug,))}
     done, rejected = [], []
     for path in paths:
         try:
@@ -167,7 +153,7 @@ def import_summaries(conn, town_slug: str, paths: list[Path], *, model: str | No
                 raise ValueError(f"meeting {mid} not found for {town_slug}")
             if input_hash(cur[0]["docs"] or []) != entry["input_hash"]:
                 raise ValueError("the meeting's documents changed since export; export it again")
-            problems, _ = check_summary(s, goal_ids, None)
+            problems, _ = check_summary(s, None)
             if problems:
                 raise ValueError("; ".join(problems[:10]))
             s.caveats.extend(n for n in entry.get("notes") or [] if n not in s.caveats)

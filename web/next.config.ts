@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/decisions", has: [{ type: "query", key: "q" }], destination: "/headlines", permanent: true },
       { source: "/decisions", destination: "/calendar", permanent: true },
+      // The goals page is retired (nearly every topic matched a goal); the Board's page links its goals document.
+      { source: "/goals", destination: "/boards/select-board", permanent: false },
     ];
   },
   experimental: {

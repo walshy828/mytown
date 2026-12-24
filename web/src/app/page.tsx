@@ -47,7 +47,7 @@ async function Overview() {
       <UnderRadar research={research} />
       <div className="grid gap-10 lg:grid-cols-3">
         <Section title="Decisions coming up" action={<MoreLink href="/calendar">Calendar</MoreLink>} className="lg:col-span-2">
-          <p className="-mt-1 mb-3 text-sm text-stone-500">{research ? "Ranked by importance: priority of the topic, Select Board goals, money at stake and who decides." : "The decisions most worth watching, with who decides and what comes next."}</p>
+          <p className="-mt-1 mb-3 text-sm text-stone-500">{research ? "Ranked by importance: priority of the topic, money at stake and who decides." : "The decisions most worth watching, with who decides and what comes next."}</p>
           <Decisions limit={research ? 8 : 3} research={research} />
         </Section>
         <Section title="Ways to help" action={<MoreLink href="/involved">Get involved</MoreLink>}>
@@ -126,7 +126,7 @@ async function Help() {
 }
 
 /** The reference pages people ask for most, from the same list the menus read (lib/site-pages.ts). */
-const DOORS = ["/budget", "/government", "/who-serves", "/capital", "/meetings", "/documents", "/assets", "/goals"];
+const DOORS = ["/budget", "/government", "/who-serves", "/capital", "/meetings", "/documents", "/assets", "/town-meeting"];
 
 function Explore() {
   const pages = REFERENCE_GROUPS.flatMap((g) => g.items);

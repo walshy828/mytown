@@ -1,6 +1,6 @@
 ---
 name: town-triage
-description: Categorizes batches of town documents or items by title and metadata (type, board, year, keep/skip, topic or goal tags). Use for any bulk classify / sort / tag work in this project.
+description: Categorizes batches of town documents or items by title and metadata (type, board, year, keep/skip, topic tags). Use for any bulk classify / sort / tag work in this project.
 tools: Read, Write, Bash, Glob, Grep
 model: haiku
 ---

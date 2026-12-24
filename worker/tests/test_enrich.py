@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import json
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from test_ai import FakeProvider, _seed, meeting_summary
 from test_collect_db import settings  # noqa: F401  (pytest fixture)
@@ -26,8 +26,16 @@ class JudgeFake(FakeProvider):
         return Result(enrich.Verdicts.model_validate({"verdicts": v}), "fake", "fake-1", {})
 
 
+class Dec9(datetime):
+    """The clock run_enrich reads, stopped at noon on Dec 9, 2026."""
+
+    @classmethod
+    def now(cls, tz=None):
+        return datetime(2026, 12, 9, 12, tzinfo=tz)
+
+
 def test_enrich_run_all_steps(settings, monkeypatch):  # noqa: F811
-    monkeypatch.setattr("towndigest.ai.pipeline.local_today", lambda town: date(2026, 12, 9))
+    monkeypatch.setattr(enrich, "datetime", Dec9)   # the seeded meeting is Dec 2; summaries look back 21 days
     with db.connect(settings.database_url) as conn:
         town = _town(conn)
         _seed(conn, town.slug)

@@ -184,8 +184,8 @@ letters and digits only, and the card import also accepts a quote found in the c
   `transcript_times` still come from those marks.
 - **KNOWN TOPICS** lists the brief and search terms only for topics the text names (title or a search term); the
   others are listed by id and title (`topic_lines(topics, text)`).
-- **Shared file per folder**: `cards-shared.md` / `summaries-shared.md` hold the instructions and TOWN GOALS once; each
-  task file holds only its own input and points there. The API path still sends goals inline.
+- **Shared file per folder**: `cards-shared.md` / `summaries-shared.md` hold the instructions once; each
+  task file holds only its own input and points there.
 
 Search terms have a small syntax (`topics.parse_term`), used by `topics match`: `"PILOT"` in quotes matches that exact
 case; `Encompass + prevention | coalition` matches only in a passage that also has one of the words after `+`.
@@ -218,7 +218,7 @@ New admin tab **Topics** (beside Overview, Collection, Run history, Document cat
 
 ### 4.1 What you can do
 
-- **See the ranking with its working**: rank, score, each part of the score (activity, goal, money, boost, interest),
+- **See the ranking with its working**: rank, score, each part of the score (activity, money, boost, interest),
   mentions by source, last evidence, trend. Same numbers the Research view shows.
 - **Define a topic**: title, id (suggested from the title), brief, search terms, exclude terms, optional parent, status.
   Saving it queues a **sweep** (steps 4–5 for that topic over *all* stored content, then 7). From Claude you can also say
@@ -229,7 +229,7 @@ New admin tab **Topics** (beside Overview, Collection, Run history, Document cat
 
 ### 4.2 How the boost works
 
-Today: `score = 100 × raw / max(raw)` where `raw = activity × (1 + 0.5·goal + 0.5·money)`.
+Today: `score = 100 × raw / max(raw)` where `raw = activity × (1 + 0.5·money)` (the goal weight was dropped 2026-12-24).
 
 A multiplier boost can't help the case you care about: a brand-new topic with almost no activity (×3 of nearly zero is
 still nearly zero). So the boost is **added points on the 0–100 scale**, after normalising:
@@ -270,13 +270,13 @@ Official Python MCP SDK (check the class name at build time: released versions c
 |---|---|
 | `town_overview()` | the Five with score breakdown, open decisions in the next 30 days, freshness (last run, what's waiting) |
 | `list_topics(status?, origin?, sort?)` | topics with score, trend, last evidence |
-| `get_topic(id)` | dossier, timeline, key numbers, who decides, next deadline, evidence (with quotes and links), related topics, goals |
-| `related(topic_id)` | topics sharing meetings, documents, boards or goals, with the shared evidence |
-| `connect(a, b)` | the evidence where two topics, boards or goals appear together, by date |
+| `get_topic(id)` | dossier, timeline, key numbers, who decides, next deadline, evidence (with quotes and links), related topics |
+| `related(topic_id)` | topics sharing meetings or documents, with the shared evidence |
+| `connect(a, b)` | the evidence where two topics appear together, by date |
 | `search(query, kinds?, board?, since?, until?, topic?, sort?)` | ranked passages from documents (by page), meeting summaries and cards, with ids and links, plus matching topics; same SQL as the site's /search ([search-design.md](search-design.md)) |
 | `get_meeting(id)` | summary, documents, video links |
 | `get_document(id, pages?)` | text by page, card, catalog metadata |
-| `get_goals()` · `get_decisions(days?)` · `get_money(topic?)` | goals with evidence counts; ranked decisions; money items |
+| `get_decisions(days?)` · `get_money(topic?)` | ranked decisions; money items |
 | resource `town://topic/{id}`, prompt `catch_me_up(topic)` | for clients that use resources/prompts |
 
 Answers carry ids and source links, so Claude can cite meeting dates and pages instead of paraphrasing from memory.
@@ -360,7 +360,7 @@ the chat uses, so keep that to single topics).
   `towndigest mcp --town southborough-ma [--read-only]`. Registered for Claude Code in `.mcp.json` (server `mytown`).
 - Question tools: `town_overview`, `list_topics`, `get_topic`, `related`, `connect`, `search` (document pages, meeting
   summaries and cards; web-search syntax; board/date/topic filters), `get_meeting`, `get_document` (by page),
-  `get_goals`, `get_decisions`, `get_money`; resource `town://topic/{id}`; prompt `catch_me_up`.
+  `get_decisions`, `get_money`; resource `town://topic/{id}`; prompt `catch_me_up`.
 - Admin tools: `enrichment_status`, `create_topic`, `update_topic`, `merge_topics`, `list_proposals`, `decide_proposal`,
   `find_topic_content` (chunk + match one topic), and the hand-off: `export_work` (summaries, cards, judge, reconcile,
   dossier) → agents or `read_work_file` + `submit_work` inline → `validate_work` → `import_work`. Work files can only

@@ -5,16 +5,15 @@ import { pickHeadline, type Headline } from "./headline-number";
 import { getOpenDecisions, type ItemRow, type TopicDetail } from "./dashboard";
 
 /**
- * Priority score for topics ("balanced"): activity is the base, a Select Board goal and big dollars add a boost.
+ * Priority score for topics ("balanced"): activity is the base and big dollars add a boost.
  *
  *   activity = Σ over mentions of  where × weight × 0.5^(age in days / 30)
- *   score    = activity × (1 + 0.5·strategic + 0.5·money)   (money from the headline figure, not the biggest)
+ *   score    = activity × (1 + 0.5·money)   (money from the headline figure, not the biggest)
  *
  * where:    Select Board / Town Meeting ×3, other main boards (finance, capital, school committees) ×2,
  *           working boards (Planning, ZBA, ConCom, Health…) ×1.5, everything else ×1
  * weight:   from the summary item: must-know ×2, money ×1.5, getting attention ×1.2, good to know ×0.7;
  *           ×1.5 more when the item's tax impact is high, ×1.2 when medium
- * strategic: 1 if any mention is tagged with a Select Board goal, else 0
  * money:    0–1 on a log scale of the largest dollar figure ($10K → 0, $10M+ → 1)
  *
  * Evidence comes from topic_mentions: meeting items count in full; document cards (×0.5) and search matches
@@ -74,7 +73,6 @@ export type TopicScore = {
   brief: string | null;   // admin description, shown until the topic has a written summary
   raw: number;
   activity: number;
-  strategic: boolean;
   money: number;          // 0–1
   biggest_usd: number | null;
   /** The figure `money` weighs: the headline when it is a whole budget or project cost, else the biggest. */
@@ -82,7 +80,6 @@ export type TopicScore = {
   /** The number that matters now (headline-number.ts); `money` weighs this, not the biggest figure. */
   headline: Headline | null;
   headline_also: Headline | null;   // a second, clearly labeled figure when it adds something
-  goal_ids: string[];
   mentions: number;
   documents: number;      // documents with evidence (cards, search matches)
   mentions_30d: number;
@@ -111,7 +108,7 @@ export type TopicScore = {
 type MentionRow = {
   topic_id: string; source: string; relevance: string; meeting_date: string; board: string; priority: number;
   meeting_id: number | null; document_id: number | null; doc_title: string | null; doc_url: string | null; page: number | null; ref: string;
-  category: string; tax_level: string | null; goal_ids: string[]; max_amount: number | null; title: string | null;
+  category: string; tax_level: string | null; max_amount: number | null; title: string | null;
 };
 
 type TopicRow = {
@@ -152,7 +149,7 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
     q<MentionRow>(
       `SELECT m.topic_id, m.source, m.relevance, to_char(m.event_date,'YYYY-MM-DD') AS meeting_date, coalesce(m.board,'') AS board,
               coalesce(m.board_priority, 3) AS priority, m.meeting_id, m.document_id, d.title AS doc_title, d.url AS doc_url, m.page, m.ref,
-              coalesce(m.category,'nice') AS category, m.tax_level, m.goal_ids, m.max_usd AS max_amount, m.title
+              coalesce(m.category,'nice') AS category, m.tax_level, m.max_usd AS max_amount, m.title
          FROM topic_mentions m LEFT JOIN documents d ON d.id = m.document_id
         WHERE m.town_slug=$1 AND m.status='accepted' AND m.event_date IS NOT NULL`, [TOWN]),
     q<{ topic_id: string; first: string; last: string }>(
@@ -179,7 +176,6 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
     const bodies = new Map<string, { n: number; weight: number }>();
     const weekly = Array(16).fill(0) as number[];
     let m30 = 0, mPrev = 0, biggest: number | null = null, tax: "high" | "medium" | null = null;
-    const goals = new Set<string>();
     const past = Array(TRAIL_WEEKS + 1).fill(0) as number[];   // activity as it stood k weeks ago
     const week = new Map<string, number>(), boards30 = new Set<string>();
     let weekDocs = 0;
@@ -203,7 +199,6 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
         biggest = m.max_amount;
       }
       if (m.tax_level === "high") tax = "high"; else if (m.tax_level === "medium" && !tax) tax = "medium";
-      m.goal_ids.forEach((g) => goals.add(g));
     }
     for (const k of t.data.key_numbers ?? [])
       if (k.unit === "usd" && k.scope !== "related" && (!biggest || k.value > biggest) && !t.usd_ignore?.includes(`key:${k.label}`)) biggest = k.value;
@@ -213,8 +208,7 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
     const { headline, also } = pickHeadline(t.data.key_numbers as never, t.usd_ignore ?? [], Date.now(), headPins.get(t.topic_id) ?? null);
     const moneyUsd = headline && (headline.role === "total" || headline.role === "cost") ? headline.value : biggest;
     const money = moneyFactor(moneyUsd);
-    const strategic = goals.size > 0;
-    const lift = 1 + 0.5 * (strategic ? 1 : 0) + 0.5 * money;
+    const lift = 1 + 0.5 * money;
     const raw = activity * lift;
     const dates = ms.map((m) => m.meeting_date).sort();
     const docs = new Set(ms.filter((m) => m.document_id).map((m) => m.document_id));
@@ -229,7 +223,7 @@ export const getTopicScores = cache(async (): Promise<TopicScore[]> => {
       rank: 0, score: 0, base_score: 0, boost: Number(t.boost) || 0, boost_reason: t.boost_reason, boost_until: t.boost_until,
       readers_14d: readers.get(t.topic_id) ?? 0, interest: interestPoints(readers.get(t.topic_id) ?? 0, median),
       featured: t.featured, origin: t.origin, brief: t.brief,
-      raw, activity, strategic, money, money_usd: moneyUsd, biggest_usd: biggest, headline, headline_also: also, goal_ids: [...goals],
+      raw, activity, money, money_usd: moneyUsd, biggest_usd: biggest, headline, headline_also: also,
       mentions: ms.length, documents: docs.size, mentions_30d: m30, mentions_prev_30d: mPrev,
       meetings: new Set(ms.filter((m) => m.meeting_id).map((m) => m.meeting_id)).size,
       bodies: bodyList, top_body: bodyList[0]?.name ?? null,
@@ -287,28 +281,20 @@ export async function getTopicScore(topicId: string) {
   return (await getTopicScores()).find((t) => t.topic_id === topicId) ?? null;
 }
 
-/** Goal titles by id (for linking topics to the Select Board's goals). */
-export const getGoalTitles = cache(async () => {
-  const rows = await q<{ goal_id: string; title: string; area: string }>(
-    "SELECT goal_id, title, area FROM goals WHERE town_slug=$1", [TOWN]);
-  return new Map(rows.map((r) => [r.goal_id, r]));
-});
-
 // ---------------- decisions ----------------
 
 
 export type RankedDecision = ItemRow & {
   importance: number;                    // 0–100
-  why: { strategic: boolean; topic_score: number; usd: number | null; tax: string | null; board_weight: number };
+  why: { topic_score: number; usd: number | null; tax: string | null; board_weight: number };
   topic_title: string | null;
 };
 
 /**
  * Upcoming decisions, ranked by importance (balanced):
- *   45% how much of a priority its topic is (the topic score)
- *   20% tied to a Select Board goal
- *   20% money at stake (largest dollar figure, or a high/medium tax impact)
- *   15% which body decides (Select Board / Town Meeting highest)
+ *   56% how much of a priority its topic is (the topic score)
+ *   25% money at stake (largest dollar figure, or a high/medium tax impact)
+ *   19% which body decides (Select Board / Town Meeting highest)
  */
 export async function getRankedDecisions(days = 90): Promise<RankedDecision[]> {
   const [rows, scores, aliases] = await Promise.all([getOpenDecisions(days), getTopicScores(), getTopicAliases()]);
@@ -316,16 +302,14 @@ export async function getRankedDecisions(days = 90): Promise<RankedDecision[]> {
   const ranked = rows.map((r) => {
     r.item.topic_id = aliases.get(r.item.topic_id) ?? r.item.topic_id;
     const t = byId.get(r.item.topic_id);
-    const goalIds = r.item.goal_ids ?? [];
-    const strategic = goalIds.length > 0 || !!t?.strategic;
     const usd = Math.max(0, ...r.item.amounts.map((a) => a.amount_usd)) || null;
     const tax = r.item.tax_impact.level;
     const money = Math.max(moneyFactor(usd), tax === "high" ? 1 : tax === "medium" ? 0.6 : 0);
     const decider = r.item.decision.decided_by_body ?? r.board;
     const bw = boardWeight(decider, /select board|town meeting/i.test(decider) ? 1 : r.priority);
-    const importance = Math.round(100 * (0.45 * (t?.score ?? 0) / 100 + 0.2 * (strategic ? 1 : 0) + 0.2 * money + 0.15 * bw / 3));
+    const importance = Math.round(100 * (0.56 * (t?.score ?? 0) / 100 + 0.25 * money + 0.19 * bw / 3));
     return { ...r, importance, topic_title: t?.title ?? null,
-             why: { strategic, topic_score: t?.score ?? 0, usd, tax: tax === "high" || tax === "medium" ? tax : null, board_weight: bw } };
+             why: { topic_score: t?.score ?? 0, usd, tax: tax === "high" || tax === "medium" ? tax : null, board_weight: bw } };
   });
   // The same decision often shows up in several meetings: keep the most recent mention of each topic + next step.
   const seen = new Set<string>();

@@ -101,7 +101,7 @@ Component: `<AreaChip area>`.
 | Vacant / open | dashed outline, no fill | `CircleDashed` | Open seat, missing document |
 
 Rules that follow: **money stops being green** (it gets a `$`/`Banknote` glyph and ink color, because green now means
-"done"); **"Select Board goal" uses the brand accent with a `Target` glyph** everywhere, not amber; **`CATEGORY`
+"done"); **`CATEGORY`
 "Must know" uses red only if it really is urgent**, otherwise brand ink. Component: `<StatusPill kind>` and
 `<Legend kinds>` (swatch + glyph + word, one line, always under a chart or bar that uses status colors).
 
@@ -314,8 +314,7 @@ One control in three sizes, all native `<details>`:
 
 **A topic in a list** (`components/topic-row.tsx`): rank and places moved this week, title, one sentence, Last done / Next,
 `StepBar`. Ranked by activity, never grouped by area; area and board are filters. Hot and warm topics are cards, steady ones a
-line, quiet ones folded. Movement (`RankMove`) is ink, not green and red: moving up the list is neither good nor bad. No
-Select Board goal tag here: two thirds of topics carry one, so it tells them apart from nothing.
+line, quiet ones folded. Movement (`RankMove`) is ink, not green and red: moving up the list is neither good nor bad.
 
 ## 11. Pick one, see it in place (added 2026-12-22)
 

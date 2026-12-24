@@ -107,7 +107,7 @@ export type TaxImpact = { level: string; note: string | null };
 export type SummaryItem = {
   title: string; summary: string; category: string; topic: string; topic_id: string; kind: string;
   amounts: { label: string; amount_usd: number; is_estimate: boolean }[];
-  tax_impact: TaxImpact; decision: Decision; risks: string[]; opportunities: string[]; transcript_times: string[]; goal_ids?: string[];
+  tax_impact: TaxImpact; decision: Decision; risks: string[]; opportunities: string[]; transcript_times: string[];
   /** Set by an editor's correction (worker/towndigest/corrections.py); the text above already reads the corrected way. */
   editor_corrections?: CorrectionNote[];
   /** An editor said this item is wrong or not real: shown as a removed stub, left out of every list. */

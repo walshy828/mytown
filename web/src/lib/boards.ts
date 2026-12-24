@@ -254,3 +254,12 @@ export function serviceHistory(def: BoardDef, seats: RosterSeat[], rosterYear: n
   const sorted = [...rows.values()].sort((a, b) => Number(b.now) - Number(a.now) || Math.max(...b.years.keys()) - Math.max(...a.years.keys()) || b.years.size - a.years.size);
   return { rows: sorted, years };
 }
+
+/** The Select Board's own goals document for the newest year (towns/<slug>/goals.yaml), to link from its page. */
+export async function getBoardGoalsDoc(slug: string): Promise<{ title: string; url: string } | null> {
+  if (slug !== "select-board") return null;
+  const rows = await q<{ title: string; url: string }>(
+    `SELECT title, source_url AS url FROM goal_plans WHERE town_slug=$1 AND source_url IS NOT NULL
+      ORDER BY fiscal_year DESC NULLS LAST LIMIT 1`, [TOWN]);
+  return rows[0] ?? null;
+}

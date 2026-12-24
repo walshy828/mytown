@@ -1,7 +1,8 @@
 """Strategic goals from towns/<slug>/goals.yaml (Town Meeting articles: town_meeting.py and town_meetings.yaml).
 
-The file is the source of truth: each sync replaces the town's rows. The goal ids are also given to the
-AI meeting summaries (see ai/summarize.py) so summary items can be tagged with the goals they advance.
+The file is the source of truth: each sync replaces the town's rows. Nothing on the site or in the AI steps uses goals
+since 2026-12-24 (nearly every topic matched one, so they told topics apart from nothing); the file, the tables and the
+stored `goal_ids` tags are kept in case that changes. Town Meeting articles still check their goal ids against them.
 """
 from __future__ import annotations
 
@@ -78,12 +79,3 @@ def sync_goals(conn, town_slug: str, data: dict | None) -> int:
                        %(priority)s, %(status)s, %(status_note)s, %(status_as_of)s)""",
             {**g, "t": town_slug, "sources": Jsonb(g["sources"]), "links": Jsonb(g["links"]), "documents": Jsonb(g["documents"])})
     return len(goals)
-
-
-def goal_lines(conn, town_slug: str) -> list[str]:
-    """Compact "id: title" lines for AI prompts (leaf goals only; parents are headings)."""
-    rows = conn.execute(
-        """SELECT g.goal_id, g.title, p.title AS plan FROM goals g JOIN goal_plans p USING (town_slug, plan_id)
-            WHERE g.town_slug=%s AND NOT EXISTS (SELECT 1 FROM goals c WHERE c.town_slug=g.town_slug AND c.parent_id=g.goal_id)
-            ORDER BY p.ord, g.area_ord, g.ord""", (town_slug,)).fetchall()
-    return [f"{r['goal_id']}: {r['title']}" for r in rows]

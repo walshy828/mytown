@@ -6,7 +6,6 @@ import { Empty, Loading, Section, usd } from "@/components/ui";
 import { getVacancies } from "@/lib/data";
 import { boardPageFor } from "@/lib/boards";
 import { getBoardCounts, getLatestAnnualReport, getRosters, plainName, type Profile, type Roster } from "@/lib/government";
-import { getGoals } from "@/lib/goals";
 import { PromiseBar, PromiseLegend } from "@/components/history";
 import { AreaMark, BodyIcon, Icon, MoneyTag, StatusPill } from "@/components/visual";
 import { BOARDS, DEPARTMENTS, FINANCE, type OrgTile } from "@/lib/org";
@@ -111,7 +110,7 @@ async function Structure() {
               <Link href="/learn/town-meeting" className="mt-2 inline-block text-sm text-[var(--accent)] hover:underline">How Town Meeting works →</Link>
             </Box>
             <Box tone="brand" icon="Landmark" title="Select Board" sub="Five elected members. Sets goals, proposes the budget, appoints most boards, and hires the Town Administrator.">
-              <Link href="/goals" className="mt-2 inline-block text-sm text-[var(--accent)] hover:underline">Their goals for this year →</Link>
+              <Link href="/boards/select-board" className="mt-2 inline-block text-sm text-[var(--accent)] hover:underline">What the Select Board does →</Link>
             </Box>
           </div>
         </div>
@@ -146,10 +145,8 @@ async function Structure() {
 }
 
 async function Paths() {
-  const [goals, v] = await Promise.all([getGoals(), getVacancies()]);
-  const top = goals.filter((g) => !g.parent_id);
+  const v = await getVacancies();
   const cards = [
-    { href: "/goals", kicker: "Strategy", title: `${top.length} Select Board goals`, body: "What the town says it's trying to do this year, with progress from the record." },
     { href: "/about", kicker: "Town by the numbers", title: "Spending, taxes, schools, people", body: "The numbers that describe Southborough, and how they're changing." },
     { href: "/involved", kicker: "Take part", title: v ? `${v.total_open} open seats` : "Get involved", body: "Join a board, speak at a meeting, or vote at Town Meeting." },
     { href: "/learn", kicker: "Plain English", title: "Learn the terms", body: "Levy limit, free cash, overrides, 40B and other words you'll hear at meetings." },

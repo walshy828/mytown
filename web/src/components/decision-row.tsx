@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { RankedDecision } from "@/lib/priority";
 import { daysUntil, fmtDate, usd } from "./ui";
-import { BodyName, GoalTag, MoneyTag } from "./visual";
+import { BodyName, MoneyTag } from "./visual";
 import { Source } from "./source";
 import { BoardSeats } from "./board-seats";
 
@@ -45,7 +45,6 @@ export function DecisionRow({ r, research }: { r: RankedDecision; research: bool
         </p>
         {research && <p className="mt-1 text-sm text-stone-600">{it.summary}</p>}
         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
-          {r.why.strategic && <GoalTag />}
           {money.map((x) => <MoneyTag key={x}>{x}</MoneyTag>)}
           {r.topic_title && <Link href={`/topics/${it.topic_id}`} className="rounded-full px-1 text-[var(--brand)] hover:underline">{r.topic_title} →</Link>}
         </div>

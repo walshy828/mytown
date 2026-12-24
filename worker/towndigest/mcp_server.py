@@ -139,7 +139,7 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
                 """SELECT topic_id, rank FROM topic_score_history WHERE town_slug=%s AND day = (SELECT max(day)
                      FROM topic_score_history WHERE town_slug=%s AND day <= current_date - 7)""", (slug, slug)).fetchall()}
         five = [{k: s[k] for k in ("rank", "topic_id", "title", "score", "base_score", "boost", "boost_reason", "featured",
-                                   "trend", "mentions_30d", "boards", "biggest_usd", "strategic", "last_date")}
+                                   "trend", "mentions_30d", "boards", "biggest_usd", "last_date")}
                 | {"what_it_is": s["what_it_is"], "rank_a_week_ago": week.get(s["topic_id"]),
                    "new_to_five": bool(week) and (week.get(s["topic_id"]) or 999) > rank.TOP_N,
                    "link": topic_link(s["topic_id"])} for s in scores[:rank.TOP_N]]
@@ -167,7 +167,7 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
     @mcp.tool(annotations=READ)
     def get_topic(topic_id: str, evidence: int = 25) -> dict:
         """One topic in full: its page (what it is, why it matters, who decides, next deadline, key numbers, questions,
-        risks), timeline, score with its working, goals, the newest evidence with quotes and links, and what the site's
+        risks), timeline, score with its working, the newest evidence with quotes and links, and what the site's
         editor added (editor_additions: summaries, notes, key numbers and events they wrote or checked; treat as established)."""
         with conn() as c:
             tid = resolve_topic(c, topic_id)
@@ -176,8 +176,6 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
             timeline = c.execute("""SELECT event_date AS date, body, entry, meeting_id FROM topic_events
                                      WHERE town_slug=%s AND topic_id=%s ORDER BY event_date DESC LIMIT 40""", (slug, tid)).fetchall()
             ev = _evidence(c, tid, evidence)
-            goals = c.execute("SELECT goal_id, title, area FROM goals WHERE town_slug=%s AND goal_id = ANY(%s)",
-                              (slug, (score or {}).get("goal_ids") or [])).fetchall()
             aliases = [r["alias_id"] for r in c.execute(
                 "SELECT alias_id FROM topic_aliases WHERE town_slug=%s AND topic_id=%s", (slug, tid)).fetchall()]
             # What an editor removed stays out (hidden items stay in: they are true, just not shown on the page).
@@ -192,9 +190,9 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
                        "search_terms": t["search_terms"], "aliases": aliases, "link": topic_link(tid),
                        "page": page, "page_written": t["dossier_at"], "timeline": timeline,
                        "score": score and {k: score[k] for k in ("rank", "score", "base_score", "boost", "boost_reason", "interest", "readers_14d",
-                                                                  "activity", "strategic", "money", "biggest_usd", "trend",
+                                                                  "activity", "money", "biggest_usd", "trend",
                                                                   "mentions", "meetings", "documents", "boards")},
-                       "goals": goals, "evidence": ev,
+                       "evidence": ev,
                        "editor_additions": [{k: a[k] for k in ("kind", "title", "body", "data", "citations", "updated_at")}
                                             for a in added]})
 
@@ -249,25 +247,22 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
 
     @mcp.tool(annotations=READ)
     def related(topic_id: str, limit: int = 12) -> dict:
-        """Topics connected to this one: discussed in the same meetings or the same documents, or tied to the same
-        Select Board goals. Strongest first, with the shared meetings and documents."""
+        """Topics connected to this one: discussed in the same meetings or the same documents.
+        Strongest first, with the shared meetings and documents."""
         with conn() as c:
             tid = resolve_topic(c, topic_id)
             rows = c.execute(
-                """WITH mine AS (SELECT meeting_id, document_id, goal_ids FROM topic_mentions
-                                  WHERE town_slug=%s AND topic_id=%s AND status='accepted'),
-                        g AS (SELECT DISTINCT unnest(goal_ids) AS goal_id FROM mine)
+                """WITH mine AS (SELECT meeting_id, document_id FROM topic_mentions
+                                  WHERE town_slug=%s AND topic_id=%s AND status='accepted')
                    SELECT o.topic_id, t.title,
                           count(DISTINCT o.meeting_id) FILTER (WHERE o.meeting_id IN (SELECT meeting_id FROM mine)) AS shared_meetings,
                           count(DISTINCT o.document_id) FILTER (WHERE o.document_id IN (SELECT document_id FROM mine)) AS shared_documents,
-                          count(DISTINCT gg) FILTER (WHERE gg IN (SELECT goal_id FROM g)) AS shared_goals,
                           (array_agg(DISTINCT o.meeting_id) FILTER (WHERE o.meeting_id IN (SELECT meeting_id FROM mine)))[1:5] AS meetings
                      FROM topic_mentions o JOIN topics t ON t.town_slug=o.town_slug AND t.topic_id=o.topic_id AND NOT t.hidden
-                     LEFT JOIN LATERAL unnest(o.goal_ids) gg ON true
                     WHERE o.town_slug=%s AND o.topic_id <> %s AND o.status='accepted'
                     GROUP BY 1, 2""", (slug, tid, slug, tid)).fetchall()
         for r in rows:
-            r["strength"] = 2 * r["shared_meetings"] + r["shared_documents"] + 0.5 * r["shared_goals"]
+            r["strength"] = 2 * r["shared_meetings"] + r["shared_documents"]
             r["link"] = topic_link(r["topic_id"])
         rows = sorted((r for r in rows if r["strength"] > 0), key=lambda r: -r["strength"])
         return _clean({"topic_id": tid, "related": rows[:max(1, min(limit, 50))]})
@@ -418,23 +413,7 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
             r["link"] = topic_link(r["topic_id"]) if r.get("topic_id") else (f"{web}/{r['page']}" if r.get("page") else None)
         return _clean({"gaps": rows, "count": len(rows)})
 
-    # ---------------- read: goals, decisions, money ----------------
-
-    @mcp.tool(annotations=READ)
-    def get_goals(area: str | None = None) -> dict:
-        """The Select Board's goals, each with how much evidence (meeting items, documents) is tagged to it and the
-        topics that carry it. area filters by goal area (e.g. 'Financial Planning')."""
-        with conn() as c:
-            rows = c.execute(
-                """SELECT g.goal_id, g.area, g.title, g.timeline,
-                          count(x.id) AS evidence, array_remove(array_agg(DISTINCT x.topic_id), NULL) AS topics
-                     FROM goals g LEFT JOIN topic_mentions x ON x.town_slug=g.town_slug AND g.goal_id = ANY(x.goal_ids)
-                          AND x.status='accepted'
-                    WHERE g.town_slug=%s AND (%s::text IS NULL OR g.area ILIKE %s)
-                    GROUP BY 1,2,3,4, g.area_ord, g.ord ORDER BY g.area_ord, g.ord""", (slug, area, f"%{area}%")).fetchall()
-        for r in rows:
-            r["topics"] = r["topics"][:6]
-        return _clean({"goals": rows, "link": f"{web}/goals"})
+    # ---------------- read: decisions, money ----------------
 
     def _items(c, days: int, cond: str) -> list[dict]:
         return c.execute(
@@ -468,8 +447,7 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
             money = max(rank.money_factor(usd), 1 if tax == "high" else 0.6 if tax == "medium" else 0)
             decider = d.get("decided_by_body") or r["board"]
             bw = rank.board_weight(decider, 1 if re.search("select board|town meeting", decider, re.I) else r["priority"])
-            strategic = bool(it.get("goal_ids")) or t.get("strategic", False)
-            out.append({"importance": round(100 * (0.45 * t.get("score", 0) / 100 + 0.2 * strategic + 0.2 * money + 0.15 * bw / 3)),
+            out.append({"importance": round(100 * (0.56 * t.get("score", 0) / 100 + 0.25 * money + 0.19 * bw / 3)),
                         "title": it.get("title"), "next_step": d.get("next_step"), "decide_by": by, "decided_by": decider,
                         "topic_id": tid, "topic": t.get("title"), "amount_usd": usd, "tax_impact": tax,
                         "raised_at": f"{r['board']} {r['meeting_date']}", "meeting_id": r["meeting_id"],
@@ -479,7 +457,7 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
 
     @mcp.tool(annotations=READ)
     def get_decisions(days_ahead: int = 90, recent_votes_days: int = 0, limit: int = 25) -> dict:
-        """Decisions coming up (ranked by importance: topic priority, Select Board goal, money, which body decides),
+        """Decisions coming up (ranked by importance: topic priority, money, which body decides),
         and optionally votes taken in the last N days."""
         with conn() as c:
             up = _decisions(c, days_ahead)
@@ -718,7 +696,7 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
                     topic_ids: list[str] | None = None, since: str | None = None, until: str | None = None,
                     high_value: bool = False, redo: bool = False, limit: int | None = 20, label: str | None = None) -> dict:
         """Write task files for one step of the refresh. Each *-in-* file names the *-out-* file to write; cards and
-        summaries keep their instructions and TOWN GOALS in one <kind>-shared.md file in the folder (read it once). In Claude Code, give a few files to each subagent (the result names which agent);
+        summaries keep their instructions in one <kind>-shared.md file in the folder (read it once). In Claude Code, give a few files to each subagent (the result names which agent);
         elsewhere, read_work_file one task and submit_work the answer. Keep limit small when doing it inline."""
         out_dir = _work_dir(kind, label)
         with conn() as c:

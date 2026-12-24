@@ -245,7 +245,7 @@ The folder now contains:
 |---|---|
 | `cards-chunk-01.jsonl`, `-02`, ... | The documents' text, one task per line. **Attach one per chat.** |
 | `document_card.schema.json` | The exact shape every card must have. **Attach with each chunk.** |
-| `cards-prompt.md` | The prompt to paste, plus the full instructions and town goals. |
+| `cards-prompt.md` | The prompt to paste, plus the full instructions. |
 | `cards-manifest.json` | Hashes and page ranges used to validate and import. **Do not upload; keep it in the folder.** |
 
 (If you don't use `--split-chars` there is a single `cards-chunk.jsonl`. The `chunk_file` path the command prints is

@@ -127,16 +127,6 @@ export function MoneyTag({ children, className = "" }: { children: React.ReactNo
   );
 }
 
-/** "Select Board goal": the brand accent with a target glyph, the same on every page. */
-export function GoalTag({ children = "Select Board goal", className = "" }: { children?: React.ReactNode; className?: string }) {
-  return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${className}`}
-      style={{ background: "color-mix(in srgb, var(--accent) 16%, white)", color: "color-mix(in srgb, var(--accent) 45%, black)" }}>
-      <Icon name="Target" size={13} />{children}
-    </span>
-  );
-}
-
 /** "Select Board → Advisory Committee → Town Meeting": each body with its icon, joined by arrows. */
 export function BodyChain({ names, className = "" }: { names: string[]; className?: string }) {
   return (

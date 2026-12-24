@@ -8,7 +8,7 @@ import { firstSentence, nextStep, shortDecider } from "@/components/topic-bits";
 import { Fold, FoldLine } from "@/components/fold";
 import { PathNow } from "@/components/path-now";
 import { RankMove, RankTrail, weekWords } from "@/components/topic-row";
-import { AreaMark, BodyIcon, BodyName, GoalTag, Icon, StatusPill, VoteDots } from "@/components/visual";
+import { AreaMark, BodyIcon, BodyName, Icon, StatusPill, VoteDots } from "@/components/visual";
 import { StanceGridView, StoryChapters, StoryDrivers, StoryIssues, StoryLatestList } from "@/components/topic-story";
 import { newerThanStory } from "@/lib/story";
 import { meetingsAfter, WrittenNote } from "@/components/written-note";
@@ -19,7 +19,7 @@ import { getTopic } from "@/lib/dashboard";
 import { nextOf, offRoadmap, stepDate, topicPath, type Step } from "@/lib/decision-path";
 import type { ItemRow } from "@/lib/dashboard";
 import { type Area, getAreas, inArea } from "@/lib/areas";
-import { getGoalTitles, getTopicAliases, getTopicScore, getTopicScores, type TopicScore, TRAIL_WEEKS } from "@/lib/priority";
+import { getTopicAliases, getTopicScore, getTopicScores, type TopicScore, TRAIL_WEEKS } from "@/lib/priority";
 import { getView } from "@/lib/view";
 import { schoolPagesForTopic } from "@/lib/schools";
 import { figureHref, type NumberSource } from "@/lib/source";
@@ -83,8 +83,8 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
   const topicId = decodeURIComponent(id);
   const merged = (await getTopicAliases()).get(topicId);
   if (merged) redirect(`/topics/${encodeURIComponent(merged)}`);
-  const [raw, s, all, goals, view, areas, editor, curations, sp] = await Promise.all([getTopic(topicId), getTopicScore(topicId), getTopicScores(),
-    getGoalTitles(), getView(), getAreas(), getEditor(), getCurations(topicId), searchParams]);
+  const [raw, s, all, view, areas, editor, curations, sp] = await Promise.all([getTopic(topicId), getTopicScore(topicId), getTopicScores(),
+    getView(), getAreas(), getEditor(), getCurations(topicId), searchParams]);
   const todayIso = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
   const [added, activity, gaps, shelfAll, shared] = await Promise.all([getEditorContent(topicId), getTopicActivity([topicId], shiftDay(todayIso, -90), shiftDay(todayIso, 21)),
     getGaps({ topicId }), getKeyDocuments(topicId, 10), getSharedRecord([topicId])]);
@@ -575,26 +575,6 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
               {s.bodies.map((b) => `${b.name} ${b.weight}×${b.n}`).join(" · ")}</p>
           </div>
         </Fold>
-      )}
-
-      {research && s && s.goal_ids.length > 0 && (
-        <details className="group border-b border-stone-200 py-4">
-          <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded text-xs font-medium text-stone-500 hover:text-stone-800 [&::-webkit-details-marker]:hidden">
-            <Icon name="ChevronRight" size={14} className="transition-transform group-open:rotate-90" />
-            <Icon name="Target" size={13} />
-            May relate to {s.goal_ids.length} Select Board {s.goal_ids.length === 1 ? "goal" : "goals"}
-            <span className="text-stone-400 group-open:hidden">· show</span>
-            <span className="hidden text-stone-400 group-open:inline">· hide</span>
-          </summary>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {s.goal_ids.map((g) => (
-              <Link key={g} href={`/goals#${g}`} className="rounded-full hover:underline">
-                <GoalTag>{goals.get(g)?.title ?? g}</GoalTag>
-              </Link>
-            ))}
-          </div>
-          <p className="mt-2 text-xs text-stone-400">Matched by AI from meeting records. The Select Board has not reviewed these links.</p>
-        </details>
       )}
 
       {(subs.length > 0 || near.length > 0) && (

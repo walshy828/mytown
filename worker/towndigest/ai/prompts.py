@@ -26,8 +26,6 @@ What to extract:
 - For each item, the transcript timestamps where it is discussed, so readers can jump to the video.
 - Assign each item to an ongoing topic. Reuse a topic_id from KNOWN TOPICS when the item belongs to it; \
 otherwise create a short kebab-case id.
-- Link items to the town's adopted goals: put the id of every TOWN GOALS entry the item clearly advances, \
-blocks or reports on in goal_ids. Leave it empty when the link is only a loose association.
 
 Return only JSON matching the schema.
 """
@@ -92,7 +90,6 @@ yourself: record only numbers the document prints.
 instead (because the text is garbled or missing), set read_from to page_image and quote the row or table label: if a number in a table is unclear, leave it out and \
 add a caveat naming the page, rather than guessing.
 - initiatives: reuse a topic_id from KNOWN TOPICS when it is the same project; otherwise make a short kebab-case id.
-- goal_ids: only ids from TOWN GOALS that the section clearly advances, blocks or reports on.
 - Skip boilerplate: tables of contents, lists of every elected official, vital statistics tables, \
 oath-of-office lists, property and assessment listings. Town Meeting minutes inside an annual report are one \
 section; list the money votes, not every procedural motion.

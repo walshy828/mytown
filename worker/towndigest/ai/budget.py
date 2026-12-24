@@ -338,7 +338,7 @@ def snapshot(conn, town_slug: str, town_name: str, *, towns_dir: Path | None = N
     o = avg("summaries")
     todo = meetings_needing_summary(conn, town_slug, date(2000, 1, 1), today, "")
     for m in todo:
-        prompt, _ = build_meeting_prompt(conn, m["id"], town_name, [], goals_in="x")
+        prompt, _ = build_meeting_prompt(conn, m["id"], town_name, [])
         age = (today - m["meeting_date"]).days
         tier = "high" if age <= 60 and m["priority"] <= 2 else "medium" if age <= 365 else "low"
         _add(acc, tier, 1, tok(len(prompt)) + TASK_OVERHEAD["summaries"], o)

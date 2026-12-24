@@ -14,7 +14,7 @@ import { SectionNav } from "@/components/section-nav";
 import { Empty, fmtDate, Loading, Section } from "@/components/ui";
 import { AreaMark, BodyIcon, Icon, StatusPill } from "@/components/visual";
 import {
-  AREAS, BASIS_LABEL, bodyWords, getBoardActivity, getBoardDef, getBoardDefLive, getBoardDefs, getRosterSeats, KIND_LABEL, POWERS_LABEL,
+  AREAS, BASIS_LABEL, bodyWords, getBoardActivity, getBoardDef, getBoardDefLive, getBoardDefs, getBoardGoalsDoc, getRosterSeats, KIND_LABEL, POWERS_LABEL,
   selectionOf, seatSources, serviceHistory, type BoardDef, type Charter, type Cite, type Outcome,
 } from "@/lib/boards";
 import { getGaps } from "@/lib/gaps";
@@ -55,9 +55,9 @@ async function Board({ params }: { params: PageProps<"/boards/[slug]">["params"]
   const { slug } = await params;
   const d = await getBoardDefLive(slug);
   if (!d) notFound();
-  const [view, { as_of, seats: all }, act, rosters, gaps, refs, mentions, mine] = await Promise.all([
+  const [view, { as_of, seats: all }, act, rosters, gaps, refs, mentions, mine, goalsDoc] = await Promise.all([
     getView(), getRosterSeats(), getBoardActivity(slug), getRosters(), getGaps({ who: slug }), getReferrals(slug),
-    getBoardMentions(slug), getMyBoards(),
+    getBoardMentions(slug), getMyBoards(), getBoardGoalsDoc(slug),
   ]);
   const research = view === "research";
   const seats = all.filter((s) => d.roster_names.includes(s.board_name));
@@ -160,6 +160,7 @@ async function Board({ params }: { params: PageProps<"/boards/[slug]">["params"]
         <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
           {hist && <li><Link href={`/government/${d.history}`} className="text-[var(--brand)] hover:underline">{displayName(hist)}: annual reports {hist.years[0]}–{hist.years.at(-1)}, promises kept →</Link></li>}
           {d.meeting_boards.length > 0 && <li><Link href={`/meetings?board=${d.meeting_boards[0]}`} className="text-[var(--brand)] hover:underline">Every meeting, with agendas, minutes and video →</Link></li>}
+          {goalsDoc && <li><a href={goalsDoc.url} target="_blank" rel="noreferrer" className="text-[var(--brand)] hover:underline">{goalsDoc.title} (town PDF) ↗</a></li>}
           <li><Link href="/who-serves" className="text-[var(--brand)] hover:underline">Every board&rsquo;s seats and terms →</Link></li>
         </ul>
         {(c || p) && (

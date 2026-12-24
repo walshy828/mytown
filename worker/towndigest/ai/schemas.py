@@ -10,6 +10,7 @@ import copy
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+from pydantic.json_schema import SkipJsonSchema
 
 PROMPT_VERSION = "m5-2026-12-07"
 
@@ -51,8 +52,8 @@ class Item(Strict):
     topic: str = Field(description="Short name of the ongoing issue this belongs to, e.g. 'FY28 budget and override'")
     topic_id: str = Field(description="kebab-case id for the topic, e.g. 'fy28-budget-override'. Reuse an id from KNOWN TOPICS when it fits")
     kind: Literal["decision", "vote", "discussion", "presentation", "public_hearing", "update"]
-    goal_ids: list[str] = Field(default_factory=list, description="ids from TOWN GOALS that this item clearly advances, "
-                                "blocks or reports on; empty if none. Never invent ids")
+    # Goal tagging stopped 2026-12-24. Kept so stored summaries and older output files still load; the model never sees it.
+    goal_ids: SkipJsonSchema[list[str]] = Field(default_factory=list)
     amounts: list[Amount]
     tax_impact: TaxImpact
     decision: Decision
@@ -275,7 +276,7 @@ class Section(Strict):
     accomplishments: list[str] = Field(description="Things completed in the period, one short sentence each")
     challenges: list[str] = Field(description="Problems, risks or unmet needs the section names")
     initiatives: list[Initiative]
-    goal_ids: list[str] = Field(description="ids from TOWN GOALS this section clearly advances, blocks or reports on; empty if none. Never invent ids")
+    goal_ids: SkipJsonSchema[list[str]] = Field(default_factory=list)   # no longer asked for (see Item)
 
 
 class DocumentCard(Strict):

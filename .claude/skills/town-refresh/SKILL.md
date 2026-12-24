@@ -45,7 +45,7 @@ Runs on its own in the `ocr` service. Only act on documents whose text is missin
 ### 2. Meeting summaries — `town-reader` (Haiku) — *built*
 `summarize --town southborough-ma --export DIR [--since D --until D | --meeting ID ... --redo]` → one
 `summary-in-<id>.md` each (the API path's prompt, with cleaned text; KNOWN TOPICS gives briefs only for topics the
-meeting names), plus `summaries-shared.md` (instructions and TOWN GOALS, read once per agent); agents write
+meeting names), plus `summaries-shared.md` (instructions, read once per agent); agents write
 `summary-out-<id>.json` and run `summarize --validate FILE` until OK (it also warns about dollar amounts not printed in
 the documents); spot-check, then `summarize --town southborough-ma --import DIR/summary-out-*.json`.
 Importing rebuilds the meeting's topic evidence; an item with a new topic id creates a `discovered` topic.
@@ -61,7 +61,7 @@ An agenda with no items passes with a caveat. Import refuses a file when the age
 `cards --town southborough-ma --export DIR --tier high` (highest impact first; `--tier medium|low` to go further, or
 `--doc ID ...`). Skip-tier documents (property listings, no text, marked not worth reading) are never exported. Agents write
 `card-out-<doc>-<part>.json` and run `cards --validate` until OK, spot-check, then `cards --import`.
-The export also writes `cards-shared.md` (instructions and TOWN GOALS): each agent reads it once, then only its parts.
+The export also writes `cards-shared.md` (instructions): each agent reads it once, then only its parts.
 Text is cleaned first (headers, page numbers, spacing; a page repeated from another document points to it).
 Importing rebuilds the document's topic evidence; initiative ids that aren't topics go to the review queue.
 

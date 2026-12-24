@@ -49,7 +49,7 @@ export function Card({ children, className = "" }: { children: React.ReactNode; 
 /**
  * A small label. Tones mean the same thing everywhere (docs/visual-language.md §3c, STATUS in lib/visual.ts):
  * red = urgent/trouble, amber = needs attention/soon, green = done/good, sky = under way/upcoming, stone = quiet/neutral,
- * brand = emphasis that isn't a status (the Five, must-read). Money uses MoneyTag, a Select Board goal GoalTag.
+ * brand = emphasis that isn't a status (the Five, must-read). Money uses MoneyTag.
  */
 export function Badge({ children, tone = "stone" }: { children: React.ReactNode; tone?: BadgeTone }) {
   const cls = {
