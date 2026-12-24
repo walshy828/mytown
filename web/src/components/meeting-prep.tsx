@@ -266,11 +266,12 @@ export function OpenItems({ items }: { items: OpenItem[] }) {
 }
 
 /** The board's previous and next meeting. */
-export function BoardNeighbors({ prev, next }: { prev: BoardMeeting | null; next: BoardMeeting | null }) {
-  if (!prev && !next) return null;
+export function BoardNeighbors({ prev, next, board }: { prev: BoardMeeting | null; next: BoardMeeting | null; board: { name: string; href: string } | null }) {
+  if (!prev && !next && !board) return null;
   return (
     <nav aria-label="This board's other meetings" className="flex flex-wrap justify-between gap-2 text-sm">
       {prev ? <Link href={`/meetings/${prev.id}`} className="text-stone-600 hover:underline">← Previous meeting, {fmtDate(prev.date, { month: "short", day: "numeric" })}</Link> : <span />}
+      {board && <Link href={board.href} className="font-medium text-[var(--brand)] hover:underline">About the {board.name}</Link>}
       {next && <Link href={`/meetings/${next.id}`} className="text-stone-600 hover:underline">Next meeting, {fmtDate(next.date, { month: "short", day: "numeric" })} →</Link>}
     </nav>
   );

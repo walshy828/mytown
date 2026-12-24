@@ -783,7 +783,7 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
                                    {'' if include_undone else 'AND archived_at IS NULL'}
                                    AND (%s::text IS NULL OR topic_id=%s) ORDER BY updated_at DESC LIMIT %s""",
                             (slug, tid, tid, lim)).fetchall()
-            cor = c.execute(f"""SELECT id, target_kind, meeting_id, item_idx, document_id, page, action, wrong, right_text,
+            cor = c.execute(f"""SELECT id, target_kind, meeting_id, item_idx, deadline_idx, document_id, page, action, wrong, right_text,
                                        cite, reason, status, review_note, author, created_at, revoked_at
                                   FROM source_corrections WHERE town_slug=%s {live} ORDER BY created_at DESC LIMIT %s""",
                             (slug, lim)).fetchall()
@@ -792,7 +792,7 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
                 a["data"] = {k: v for k, v in (a["data"] or {}).items() if k != "upload_id"} | {"picture": f"{web}/api/upload/{a['data'].get('upload_id')}"}
             a["link"] = topic_link(a["topic_id"])
         for r in cor:
-            r["link"] = (meeting_link(r["meeting_id"]) + f"#item-{r['item_idx']}" if r["meeting_id"]
+            r["link"] = (meeting_link(r["meeting_id"]) + (f"#item-{r['item_idx']}" if r["item_idx"] is not None else "#details") if r["meeting_id"]
                          else f"{web}/documents/{r['document_id']}?page={r['page']}")
         return _clean({"curations": cur, "editor_content": add, "corrections": cor,
                        "needs_review": sum(1 for r in cor if r["status"] == "needs_review" and not r["revoked_at"])})
@@ -891,23 +891,24 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
     @admin_tool(WRITE)
     def correct_source(reason: str, action: Literal["correct", "remove"] = "correct",
                        meeting_id: int | None = None, item_index: int | None = None,
-                       document_id: int | None = None, page: int | None = None,
+                       deadline_index: int | None = None, document_id: int | None = None, page: int | None = None,
                        wrong: str | None = None, right: str | None = None, cite: str | None = None) -> dict:
         """Correct the AI's reading of a source everywhere it is used (ask the user first). Target: a meeting summary item
-        (meeting_id + item_index, 0-based, as in get_meeting's summary.items) or what a document's AI card says about
+        (meeting_id + item_index, 0-based, as in get_meeting's summary.items), one of its deadlines (meeting_id +
+        deadline_index, 0-based, as in summary.deadlines; correct only) or what a document's AI card says about
         one page (document_id + page; the town's page text itself is never changed).
         correct: wrong = the words or figure exactly as the AI wrote them, right = what it should say, cite = the one
         page that prints the right version ('doc 12 p 4' or a site link; not the meeting's own summary). A figure in
-        right must be printed there. remove (meeting items only): the item is wrong or not real; it leaves every list
+        right must be printed there. To clear a date the AI guessed: wrong = the date (2027-01-05), right = 'no date'. remove (meeting items only): the item is wrong or not real; it leaves every list
         and the topic writer's evidence. Kept when the AI summarizes the source again; if it no longer fits it is
         flagged needs_review (list_curations)."""
         from . import corrections
 
-        d = {"meeting_id": meeting_id, "item_idx": item_index, "document_id": document_id, "page": page,
+        d = {"meeting_id": meeting_id, "item_idx": item_index, "deadline_idx": deadline_index, "document_id": document_id, "page": page,
              "correction_action": action, "wrong": wrong, "right": right, "cite": cite, "reason": reason}
         with conn() as c:
             out = tool_error(lambda: corrections.save(c, slug, d, author=who()))
-        link = (meeting_link(meeting_id) + f"#item-{item_index}") if meeting_id else f"{web}/documents/{document_id}?page={page}"
+        link = (meeting_link(meeting_id) + (f"#item-{item_index}" if deadline_index is None else "#details")) if meeting_id else f"{web}/documents/{document_id}?page={page}"
         return _clean({**out, "link": link})
 
     @admin_tool(WRITE)

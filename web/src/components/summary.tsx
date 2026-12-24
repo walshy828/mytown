@@ -176,11 +176,12 @@ function Item({ it, videoId, id, n, controls, num, extra, topicHref, research, v
 /** The topic a summary item belongs to once aliases are resolved (the meeting page fills this in). */
 export type TopicOf = Record<number, { id: string; title: string; href: string | null }>;
 
-export function SummaryView({ s, videoId, credit, focus, controls, extras, topicOf, research, endSec, voices, who, afterSummary, afterOutcomes, discussions }: {
+export function SummaryView({ s, videoId, credit, focus, controls, deadlineControls, extras, topicOf, research, endSec, voices, who, afterSummary, afterOutcomes, discussions }: {
   /** Research shows everything; Simple leaves out sources, timestamps, caveats and extra detail (docs/visual-language.md §9). */ research: boolean;
   s: MeetingSummary; videoId: string | null; credit: string; focus?: Focus | null;
   /** More per item index, under the item (the meeting page's Elsewhere chips). */ extras?: Record<number, React.ReactNode>;
   /** Editor controls per item index (the meeting page in edit mode). */ controls?: Record<number, React.ReactNode>;
+  /** The same for each deadline, by its place in s.deadlines. */ deadlineControls?: React.ReactNode[];
   /** Topic (after aliasing) per item index, to group "What happened" by topic. */ topicOf?: TopicOf;
   /** Meeting length in seconds (the transcript's), for the last item's share of time. */ endSec?: number;
   /** Main voices per item index (enhanced transcripts with speakers only). */ voices?: Record<number, ItemVoices>;
@@ -197,11 +198,11 @@ export function SummaryView({ s, videoId, credit, focus, controls, extras, topic
     .sort((p, q) => q.a.amount_usd - p.a.amount_usd).slice(0, 3);
   const open = openAfter(s);
   const showOpen = hasStillOpen(s);
-  const byDate = [...s.deadlines].sort((p, q) => (p.date ?? "9999").localeCompare(q.date ?? "9999"));
+  const byDate = s.deadlines.map((d, at) => ({ ...d, at })).sort((p, q) => (p.date ?? "9999").localeCompare(q.date ?? "9999"));
   // Simple: only what has a date, soonest five ("what's next and when").
   // The soonest two dated next steps, repeated under the outcomes; the full list stays under "What's next".
   const next = byDate.filter((d) => d.date).slice(0, 2);
-  const deadlines = research ? byDate : byDate.filter((d) => d.date).slice(0, 5);
+  const deadlines = research || deadlineControls ? byDate : byDate.filter((d) => d.date).slice(0, 5);
 
   // Groups in meeting order (each group sits where its first item is). Every item keeps its own index, so
   // #item-N links, ?item=N deep links and the video bar still land on it. Removed stubs stay in place in their group.
@@ -359,7 +360,10 @@ export function SummaryView({ s, videoId, credit, focus, controls, extras, topic
             <IconHeading icon="CalendarDays" className="mb-1">What&apos;s next</IconHeading>
             <ul className="text-sm">
               {deadlines.map((d, i) => (
-                <li key={i}><strong>{d.date ? dayOf(d.date) : "Date not set"}</strong> {tidy(d.what)}{d.body ? ` (${d.body})` : ""}</li>
+                <li key={i}><strong>{d.date ? dayOf(d.date) : "Date not set"}</strong> {tidy(d.what)}{d.body ? ` (${d.body})` : ""}
+                  {research && <CorrectionNotes notes={d.editor_corrections} />}
+                  {deadlineControls?.[d.at]}
+                </li>
               ))}
             </ul>
           </div>

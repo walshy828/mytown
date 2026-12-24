@@ -85,12 +85,12 @@ export async function getNews(days = 14, limit = 12) {
 export type MeetingDetail = {
   zoom: ZoomInfo | null;
   id: number; meeting_date: string; status: string; title: string | null; flags: string[]; video_urls: string[];
-  board: string; docs: { id: number; kind: string; url: string; title: string; chars: number; meta: Record<string, unknown>; body: string | null }[];
+  board: string; board_slug: string; docs: { id: number; kind: string; url: string; title: string; chars: number; meta: Record<string, unknown>; body: string | null }[];
 };
 
 export async function getMeeting(id: number) {
   const rows = await q<MeetingDetail>(
-    `SELECT m.id, to_char(m.meeting_date,'YYYY-MM-DD') AS meeting_date, m.status, m.title, m.flags, m.video_urls, m.source_refs->'zoom' AS zoom, b.name AS board,
+    `SELECT m.id, to_char(m.meeting_date,'YYYY-MM-DD') AS meeting_date, m.status, m.title, m.flags, m.video_urls, m.source_refs->'zoom' AS zoom, b.name AS board, b.slug AS board_slug,
             coalesce((SELECT json_agg(json_build_object('id',d.id,'kind',d.kind,'url',d.url,'title',d.title,'chars',d.chars,'meta',d.meta,
                         'body', CASE WHEN d.kind IN ('transcript','agenda') THEN d.body END) ORDER BY d.kind, d.id)
                       FROM documents d WHERE d.meeting_id=m.id), '[]') AS docs
@@ -117,7 +117,7 @@ export type MeetingSummary = {
   /** The short newspaper headline (Pass H, worker/towndigest/ai/headlines.py); older summaries may lack it. */
   news_headline?: string;
   headline: string; summary: string; detailed_summary: string; importance: string; items: SummaryItem[];
-  deadlines: { date: string | null; what: string; body: string | null }[];
+  deadlines: { date: string | null; what: string; body: string | null; editor_corrections?: CorrectionNote[] }[];
   people: { name: string; role: string; name_confidence: string }[];
   public_comment: { count: number; themes: string[] };
   volunteer_opportunities: string[]; open_questions: string[]; caveats: string[];

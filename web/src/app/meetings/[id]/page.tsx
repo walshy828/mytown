@@ -4,9 +4,9 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SummaryView } from "@/components/summary";
 import { getItemDiscussions } from "@/lib/discussion";
-import { BodyIcon } from "@/components/visual";
+import { BodyIcon, BodyName } from "@/components/visual";
 import { BoardSeats } from "@/components/board-seats";
-import { getBoardDef, getJointMeetings } from "@/lib/boards";
+import { boardPageFor, getBoardDef, getJointMeetings } from "@/lib/boards";
 import { getMeeting, getMeetingSummary } from "@/lib/data";
 import { parseN } from "@/lib/highlight";
 import { Icon, StatusPill } from "@/components/visual";
@@ -69,6 +69,8 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
   if (!m) notFound();
   // Held with another board: the one video and its summary are on that board's meeting.
   const joint = joints.find((j) => j.meeting_id === id);
+  // The board's own page; null for a name that isn't a board (Town Meeting has its own section instead).
+  const boardHref = boardPageFor(m.board_slug) ?? (/^town meeting/i.test(m.board) ? "/town-meeting" : null);
   // Town Meeting: the warrant's articles, each board's recommendation and the result (docs/town-meeting-design.md)
   const tm: TownMeeting | null = /^town meeting/i.test(m.board) ? await getTownMeetingOn(m.meeting_date) : null;
   const editing = !!editor && sp.edit === "1";
@@ -218,9 +220,9 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
           <div className="min-w-0">
             {headline
               ? <h1 className="font-display text-3xl font-semibold leading-tight text-[var(--brand-ink)]">{headline}</h1>
-              : <h1 className="flex items-center gap-2.5 text-2xl font-semibold"><BodyIcon name={m.board} size={24} />{m.board}</h1>}
+              : <h1 className="flex items-center gap-2.5 text-2xl font-semibold"><BodyIcon name={m.board} size={24} />{boardHref ? <Link href={boardHref} className="hover:underline">{m.board}</Link> : m.board}</h1>}
             <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-stone-600">
-              {headline && <span className="flex items-center gap-1.5 font-medium"><BodyIcon name={m.board} size={16} />{m.board}</span>}
+              {headline && <BodyName name={m.board} href={boardHref ?? undefined} className={`font-medium ${boardHref ? "text-[var(--brand)]" : ""}`} />}
               <span>{date}{time ? ` · ${time}` : ""}</span>
               <BoardSeats name={m.board} label="Serving now" />
             </p>
@@ -316,6 +318,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
                 controls={editing ? Object.fromEntries(ai.summary.items.map((it, i) => [i, it.editor_removed
                   ? <UndoCorrection id={it.editor_removed.id} />
                   : <CorrectSource target={{ meeting_id: id, item_idx: i }} />])) : undefined}
+                deadlineControls={editing ? ai.summary.deadlines.map((_, i) => <CorrectSource key={i} target={{ meeting_id: id, deadline_idx: i }} />) : undefined}
                 focus={focus}
                 extras={Object.fromEntries(ai.summary.items.map((it, i) => [i, it.editor_removed ? null : elsewhereFor(it.topic_id)]))}
                 s={ai.summary}
@@ -332,7 +335,9 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
             </div>
           ) : joint ? (
             <p id="summary" className="scroll-mt-28 rounded-lg border border-stone-200 bg-white px-4 py-3 text-sm text-stone-700">
-              Held together with the {getBoardDef(joint.held_with_board)?.name ?? "other board"}. The video and the summary of the session are on{" "}
+              Held together with the {boardPageFor(joint.held_with_board)
+                ? <Link href={boardPageFor(joint.held_with_board)!} className="text-[var(--brand)] hover:underline">{getBoardDef(joint.held_with_board)?.name ?? "other board"}</Link>
+                : "other board"}. The video and the summary of the session are on{" "}
               <Link href={`/meetings/${joint.held_with}`} className="font-medium text-[var(--brand)] hover:underline">that board&rsquo;s meeting page →</Link>
             </p>
           ) : stage !== "canceled" && (
@@ -409,7 +414,7 @@ async function Meeting({ params, searchParams }: { params: Promise<{ id: string 
         </>
       )}
 
-      <BoardNeighbors prev={near.prev} next={near.next} />
+      <BoardNeighbors prev={near.prev} next={near.next} board={boardHref ? { name: m.board, href: boardHref } : null} />
       <SimpleFoot research={research} />
     </article>
   );
@@ -426,7 +431,7 @@ function MeetingEditorBar({ id, editing, corrections, items }: { id: number; edi
           <Icon name="PencilLine" size={14} />{editing ? "Done editing" : "Correct this summary"}
         </Link>
         <span>{editing
-          ? "Correct a wrong figure or phrase in an item, or remove an item that is wrong. It applies everywhere this meeting is used."
+          ? "Correct a wrong figure or phrase in an item or under What's next, or remove an item that is wrong. It applies everywhere this meeting is used."
           : `Only editors see this.${corrections.length ? ` ${corrections.length} correction${corrections.length === 1 ? "" : "s"} on this meeting.` : ""}`}</span>
       </div>
       {review.length > 0 && (
@@ -438,7 +443,7 @@ function MeetingEditorBar({ id, editing, corrections, items }: { id: number; edi
           {corrections.map((c) => (
             <li key={c.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
               {c.status === "needs_review" ? <StatusPill kind="attention">Needs review</StatusPill> : <StatusPill kind="done">Applied</StatusPill>}
-              <span>Item {(c.item_idx ?? 0) + 1}{items[c.item_idx ?? -1] ? ` (${items[c.item_idx ?? -1]})` : ""}:{" "}
+              <span>{c.target_kind === "meeting_deadline" ? "What's next" : <>Item {(c.item_idx ?? 0) + 1}{items[c.item_idx ?? -1] ? ` (${items[c.item_idx ?? -1]})` : ""}</>}:{" "}
                 {c.action === "remove" ? "removed" : <>“{c.wrong}” → “{c.right_text}”</>}. {c.reason} ({c.author}, {dayOfStamp(c.created_at)})</span>
               {c.review_note && <span>{c.review_note}.</span>}
               <UndoCorrection id={c.id} />

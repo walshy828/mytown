@@ -76,7 +76,7 @@ Money page with the average bill; sentence-level source links on topic pages.
 5. **Summary schema additions** (`why_it_matters_to_residents`, a Simple-level one-liner per item, `what_you_can_do` on topics).
    Bumping `PROMPT_VERSION` re-summarizes everything, so add fields the way `news_headline` was added (new summaries
    write them, a nightly step fills the rest). See §17.
-6. **Influence** and **strategy tracking:** scope each as its own item once questions 2 and 3 are answered.
+6. **Influence** and **strategy tracking:** scope each as its own item once questions 2 and 3 are answered. Influence of boards: explored 2026-12-24, tracing trials 71% then 89% right (bar: 90%), kept for an offline report, [docs/board-impact-design.md](docs/board-impact-design.md).
 7. A published **neutrality / methodology** page (recommended).
 
 ### Open questions for you

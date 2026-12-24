@@ -87,6 +87,52 @@ def test_text_correction_needs_review_when_the_item_changes(settings):  # noqa: 
         assert "Budget B" in _summary(conn, mid)["summary"]["items"][0]["summary"]   # not applied blindly
 
 
+def _dues(*whats):
+    return {**meeting_summary(), "deadlines": [{"date": "2027-01-05", "what": w, "body": "Select Board"} for w in whats]}
+
+
+def test_deadline_correction_follows_its_text_and_undoes(settings):  # noqa: F811
+    due, other = "Select Board discusses a charge for a subcommittee", "Budget books are due to the Advisory Committee"
+    with db.connect(settings.database_url) as conn:
+        town, mid, doc = _meeting(conn, _dues(other, due))
+        base = {"meeting_id": mid, "deadline_idx": 1, "wrong": "discusses", "right": "may discuss",
+                "cite": f"doc {doc} p 1", "reason": "Only suggested"}
+        for bad, why in (({"deadline_idx": 2}, "no deadline 3"), ({"item_idx": 0}, "not both"), ({"wrong": "votes"}, "isn't in this deadline"),
+                         ({"correction_action": "remove"}, "only a meeting summary item"),
+                         ({"right": "weighs $9,900,000"}, "isn't printed"), ({"cite": f"meeting {mid}"}, "not this meeting's own summary")):
+            with pytest.raises(ValueError, match=why):
+                corrections.save(conn, town.slug, {**base, **bad}, author="ed@x.org")
+        out = corrections.save(conn, town.slug, base, author="ed@x.org")
+        whats = lambda: [d["what"] for d in _summary(conn, mid)["summary"]["deadlines"]]  # noqa: E731
+        fixed = "Select Board may discuss a charge for a subcommittee"
+        assert whats() == [other, fixed] and _summary(conn, mid)["summary_ai"]["deadlines"][1]["what"] == due
+        assert _summary(conn, mid)["summary"]["deadlines"][1]["editor_corrections"][0]["id"] == out["id"]
+
+        _store(conn, town, mid, _dues(due, other))      # a re-summary puts it first: found by its text
+        assert whats() == [fixed, other]
+        _store(conn, town, mid, _dues(other))           # gone: flagged, nothing else is touched
+        assert whats() == [other]
+        [c] = corrections.needs_review(conn, town.slug)
+        assert "no deadline says" in c["review_note"]
+        _store(conn, town, mid, _dues(other, due))
+        assert corrections.needs_review(conn, town.slug) == [] and whats() == [other, fixed]
+        corrections.revoke(conn, town.slug, out["id"], by="ed@x.org")
+        assert whats() == [other, due] and _summary(conn, mid)["summary_ai"] is None
+
+
+def test_no_date_clears_a_guessed_date_only(settings):  # noqa: F811
+    s = meeting_summary()
+    s["items"][0]["decision"].update(decide_by="2027-01-05", next_step="Back on 2027-01-05, perhaps")
+    with db.connect(settings.database_url) as conn:
+        town, mid, doc = _meeting(conn, s)
+        out = corrections.save(conn, town.slug, {"meeting_id": mid, "item_idx": 0, "wrong": "2027-01-05", "right": "no date",
+                                                 "cite": f"doc {doc} p 1", "reason": "Only suggested"}, author="ed@x.org")
+        d = _summary(conn, mid)["summary"]["items"][0]["decision"]
+        assert d["decide_by"] is None and d["next_step"] == "Back on 2027-01-05, perhaps"
+        corrections.revoke(conn, town.slug, out["id"], by="ed@x.org")
+        assert _summary(conn, mid)["summary"]["items"][0]["decision"]["decide_by"] == "2027-01-05"
+
+
 def test_remove_item_drops_it_everywhere_and_undo_restores(settings):  # noqa: F811
     with db.connect(settings.database_url) as conn:
         town, mid, _ = _meeting(conn)

@@ -279,6 +279,10 @@ Steps 2–3 make "remove" trustworthy; 4–5 deliver the superintendent-deck cas
   own meeting. For a meeting item the replacement applies to that item (text and, for a figure like `$2.61M`, the
   matching `amount_usd`) and to the meeting's headline and summaries; for a card, to the part's headline and summary and
   the sections whose pages include the page.
+- **Deadlines** (2026-12-24, migration 0072): an entry under "What's next" can be corrected the same way (target
+  `meeting_deadline`, `deadline_idx`; correct only). It feeds the calendar and Headlines too. After a re-summary the
+  entry is found by its text, not its position. An item and a deadline that say the same thing are two corrections.
+  "2027-01-05" → "no date" clears a date the AI guessed (an item's `decide_by`, a deadline's date), so it leaves the calendar.
 - **Remove** (meeting items only): the item is wrong or not real. It stays as a stub on the meeting page ("Removed by the
   editor: why", so item numbers and links hold), leaves every list (`it->'editor_removed' IS NULL` in the web queries and
   MCP), its topic matches are rejected by `human` (restored on Undo), and the topic writer's evidence skips it.
@@ -304,7 +308,7 @@ Steps 2–3 make "remove" trustworthy; 4–5 deliver the superintendent-deck cas
     meeting_id + entry) or piece of evidence (`ref`, now returned by `get_topic`'s evidence).
   - `add_editor_content(topic_id, kind, ...)`: summary, note, key number, timeline event, chart or slides, with the
     same checks as the site (every figure printed on a cited page); `id` edits one. Pictures upload only on the site.
-  - `correct_source(reason, action, meeting_id + item_index | document_id + page, wrong, right, cite)`.
+  - `correct_source(reason, action, meeting_id + item_index | meeting_id + deadline_index | document_id + page, wrong, right, cite)`.
   - `undo_editor_change(kind, id)`.
   Each write goes through the same functions as the admin pages, so the checks and the log are the same; the author
   is `assistant (<token name>)` or `assistant (local)`. The server instructions tell the model to ask the user and show

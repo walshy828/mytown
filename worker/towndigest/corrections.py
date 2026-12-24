@@ -1,11 +1,13 @@
 """Corrections an editor makes to the AI's reading of a source (docs/admin-curation-design.md §15, build step 6).
 
-Two targets, "everywhere this source is used":
+Three targets, "everywhere this source is used":
 
   meeting_item   one item of a meeting summary (meeting_id + item_idx)
                    correct  replace the wrong words or figure in that item (and in the meeting's headline and
                             summaries, which repeat it), noting the correction on the item
                    remove   the item is wrong or not real: marked editor_removed, its topic matches rejected by 'human'
+  meeting_deadline  one entry of a summary's deadlines (meeting_id + deadline_idx), shown under What's next and on the
+                 calendar: correct only. After a re-summary it is found by its text, since the list may be reordered.
   document_page  what the AI's document card says about one page (the town's page text is the record and is never
                    changed): correct only, in the card part(s) covering the page: their headline and summary, and the
                    sections whose pages include it
@@ -19,6 +21,7 @@ about something else, or the wrong words are gone) becomes needs_review instead 
 from __future__ import annotations
 
 import copy
+import re
 from collections.abc import Callable
 
 from psycopg.types.json import Jsonb
@@ -27,6 +30,7 @@ from .ai.cards import number_in_quote
 from .curation import SIMILAR, figure, similar
 
 MEETING_TEXT = ("headline", "news_headline", "summary", "detailed_summary")   # meeting-level text that repeats an item's figures
+NO_DATE, ISO_DATE = "no date", re.compile(r"^\d{4}-\d\d-\d\d$")   # "2027-01-05" -> "no date" clears decide_by or a deadline's date
 NUMERIC = ("amount_usd", "value")                            # number fields a figure correction also fixes
 
 
@@ -72,6 +76,8 @@ def found(obj, wrong: str) -> bool:
 
 
 def replace(obj, wrong: str, right: str):
+    if right == NO_DATE and ISO_DATE.match(wrong):   # a date field the AI guessed: empty it (words that print it stay)
+        return _walk(obj, lambda x: None if x == wrong else x)
     w, r = _amount(wrong), _amount(right)
     num = (lambda _k, v: r if figure(v) == figure(w) else v) if w is not None and r is not None else None
     return _walk(obj, lambda x: x.replace(wrong, right), num)
@@ -82,12 +88,30 @@ def _note(c: dict) -> dict:
             "cite": c["cite"], "page": c.get("page")}
 
 
+def _fix_deadline(s: dict, base_what: list[str], c: dict) -> str | None:
+    """Correct the deadline whose AI text is closest to the fingerprint, in place. Returns why it needs review, or None."""
+    i = max(range(len(base_what)), key=lambda k: (similar(base_what[k], c["fingerprint"] or ""), k == c["deadline_idx"]),
+            default=None)
+    if i is None or similar(base_what[i], c["fingerprint"] or "") < SIMILAR:
+        return f"the meeting was summarized again and no deadline says {c['fingerprint']!r} now"
+    if not found(s["deadlines"][i], c["wrong"]):
+        return f"{c['wrong']!r} no longer appears in that deadline (the meeting was summarized again)"
+    fixed = replace(s["deadlines"][i], c["wrong"], c["right_text"])
+    fixed.setdefault("editor_corrections", []).append(_note(c))
+    s["deadlines"][i] = fixed
+    return None
+
+
 def apply_meeting(summary: dict, corrs: list[dict]) -> tuple[dict, dict[int, str | None]]:
     """(corrected summary, {correction id: None if applied, else why it needs review})."""
     s = copy.deepcopy(summary)
     items = s.get("items") or []
     state: dict[int, str | None] = {}
+    base_what = [d.get("what") or "" for d in s.get("deadlines") or []]   # as the AI wrote them: what fingerprints match
     for c in sorted(corrs, key=lambda c: c["id"]):
+        if c.get("target_kind") == "meeting_deadline":
+            state[c["id"]] = _fix_deadline(s, base_what, c)
+            continue
         i = c["item_idx"]
         it = items[i] if 0 <= i < len(items) else None
         if it is None or (c["fingerprint"] and similar(it.get("title") or "", c["fingerprint"]) < SIMILAR):
@@ -111,6 +135,7 @@ def apply_meeting(summary: dict, corrs: list[dict]) -> tuple[dict, dict[int, str
     return s, state
 
 
+NOUN = {"meeting_item": "item", "meeting_deadline": "deadline", "document_page": "card"}
 CARD_TEXT = ("headline", "summary")   # part-level text that repeats a section's figures
 
 
@@ -206,11 +231,19 @@ def _refresh_sources(conn, town_slug: str, meeting_id: int) -> None:
 
 
 def _target(conn, town_slug: str, d: dict) -> tuple[str, dict]:
-    """(kind, the AI's current version of the target: the item, or the covering cards)."""
+    """(kind, the AI's current version of the target: the item, the deadline, or the covering cards)."""
     if d.get("meeting_id") is not None:
         row = conn.execute("SELECT coalesce(summary_ai, summary) AS s FROM meeting_summaries WHERE meeting_id=%s AND town_slug=%s",
                            (int(d["meeting_id"]), town_slug)).fetchone()
-        items = (row["s"] or {}).get("items") or [] if row else []
+        s = (row["s"] or {}) if row else {}
+        if d.get("deadline_idx") is not None:
+            dues, i = s.get("deadlines") or [], int(d["deadline_idx"])
+            if d.get("item_idx") is not None:
+                raise ValueError("name an item or a deadline of the meeting, not both")
+            if not 0 <= i < len(dues):
+                raise ValueError(f"meeting {d['meeting_id']} has no deadline {i + 1}")
+            return "meeting_deadline", dues[i]
+        items = s.get("items") or []
         i = int(d.get("item_idx", -1))
         if not 0 <= i < len(items):
             raise ValueError(f"meeting {d['meeting_id']} has no summary item {i + 1}")
@@ -227,7 +260,7 @@ def _target(conn, town_slug: str, d: dict) -> tuple[str, dict]:
 
 
 def save(conn, town_slug: str, d: dict, *, author: str) -> dict:
-    """Add one correction (d: meeting_id + item_idx, or document_id + page; action; wrong, right, cite, reason)."""
+    """Add one correction (d: meeting_id + item_idx or deadline_idx, or document_id + page; action; wrong, right, cite, reason)."""
     from . import topics
     from .editor_content import dollar_figures, parse_citations, source_texts
 
@@ -240,7 +273,7 @@ def save(conn, town_slug: str, d: dict, *, author: str) -> dict:
     if action not in ("correct", "remove"):
         problems.append("action must be correct or remove")
     if action == "remove" and kind != "meeting_item":
-        problems.append("only a meeting summary item can be removed; correct what the card says instead")
+        problems.append("only a meeting summary item can be removed; correct the wording instead")
     if not reason:
         problems.append("say why (one line, kept in the log)")
     wrong = (d.get("wrong") or "").strip()
@@ -252,7 +285,7 @@ def save(conn, town_slug: str, d: dict, *, author: str) -> dict:
         elif wrong == right:
             problems.append("the correction is the same as the original")
         elif not found(target, wrong):
-            problems.append(f"{wrong!r} isn't in this {'item' if kind == 'meeting_item' else 'card'}: copy it exactly as shown")
+            problems.append(f"{wrong!r} isn't in this {NOUN[kind]}: copy it exactly as shown")
         try:
             cites = parse_citations(d.get("cite"))
         except ValueError as e:
@@ -262,7 +295,7 @@ def save(conn, town_slug: str, d: dict, *, author: str) -> dict:
             problems.append("cite the one page (or meeting) that prints the right version")
         else:
             cite = cites[0]
-            if cite.get("meeting") is not None and kind == "meeting_item" and int(cite["meeting"]) == int(d["meeting_id"]):
+            if cite.get("meeting") is not None and kind != "document_page" and int(cite["meeting"]) == int(d["meeting_id"]):
                 problems.append("cite the minutes or packet page that prints it, not this meeting's own summary")
             else:
                 try:
@@ -274,15 +307,16 @@ def save(conn, town_slug: str, d: dict, *, author: str) -> dict:
                     problems += [f"{figure(v)} isn't printed on the cited source" for v in nums if not number_in_quote(v, text)]
     if problems:
         raise ValueError("; ".join(problems))
-    mid = int(d["meeting_id"]) if kind == "meeting_item" else None
+    mid = int(d["meeting_id"]) if kind != "document_page" else None
+    due = kind == "meeting_deadline"
     row = conn.execute(
-        """INSERT INTO source_corrections (town_slug, target_kind, meeting_id, item_idx, document_id, page, action, wrong,
-                                          right_text, cite, reason, fingerprint, author)
-           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id""",
-        (town_slug, kind, mid, int(d["item_idx"]) if mid else None,
+        """INSERT INTO source_corrections (town_slug, target_kind, meeting_id, item_idx, deadline_idx, document_id, page, action,
+                                          wrong, right_text, cite, reason, fingerprint, author)
+           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id""",
+        (town_slug, kind, mid, int(d["item_idx"]) if mid and not due else None, int(d["deadline_idx"]) if due else None,
          None if mid else int(d["document_id"]), None if mid else int(d["page"]), action,
          wrong or None, right or None, Jsonb(cite) if cite else None, reason[:500],
-         (target.get("title") or "") if mid else None, author)).fetchone()
+         (target.get("what" if due else "title") or "") if mid else None, author)).fetchone()
     if action == "remove":
         ref = f"mi:{mid}:{int(d['item_idx'])}"
         refs = [r["ref"] for r in conn.execute(

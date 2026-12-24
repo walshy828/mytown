@@ -4,19 +4,19 @@ import { startTransition, useActionState } from "react";
 import { Icon } from "@/components/visual";
 import { revokeCorrection, saveCorrection } from "@/lib/correction-actions";
 
-type Target = { meeting_id: number; item_idx: number } | { document_id: number; page: number };
+type Target = { meeting_id: number; item_idx: number } | { meeting_id: number; deadline_idx: number } | { document_id: number; page: number };
 
 const input = "mt-1 w-full rounded border border-stone-300 bg-white px-2 py-1 text-sm";
 const lab = "block text-xs font-medium text-stone-700";
 
 /**
- * The editor's Correct control on a meeting summary item or a document page. Correct = replace wrong words or a figure
+ * The editor's Correct control on a meeting summary item, one of its deadlines or a document page. Correct = replace wrong words or a figure
  * with what the cited source prints; Remove (meeting items only) = the item is wrong or not real. Either applies
  * everywhere the source is used and outlives the AI summarizing it again.
  */
 export function CorrectSource({ target, label = "Correct" }: { target: Target; label?: string }) {
   const [state, action, pending] = useActionState(saveCorrection, null);
-  const meeting = "meeting_id" in target;
+  const meeting = "meeting_id" in target, item = "item_idx" in target;
   return (
     <details className="text-xs">
       <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded border border-dashed border-stone-300 px-1.5 py-0.5 text-stone-500 hover:border-stone-400 hover:text-stone-800 [&::-webkit-details-marker]:hidden">
@@ -40,7 +40,7 @@ export function CorrectSource({ target, label = "Correct" }: { target: Target; l
             className="inline-flex items-center gap-1 rounded border border-stone-300 bg-white px-2 py-1 font-medium disabled:opacity-50">
             <Icon name="Check" size={12} />{pending ? "Checking…" : "Correct"}
           </button>
-          {meeting && (
+          {item && (
             <button name="correction_action" value="remove" disabled={pending}
               title="The item is wrong or not real: off every page, out of the AI's evidence, kept out after a re-summary."
               className="inline-flex items-center gap-1 rounded border border-red-300 bg-white px-2 py-1 font-medium text-red-800 disabled:opacity-50">
@@ -51,7 +51,7 @@ export function CorrectSource({ target, label = "Correct" }: { target: Target; l
         <p className="text-[11px] leading-snug text-stone-500">
           Applies everywhere this {meeting ? "meeting" : "document"} is used (topic pages, money, search, the AI&apos;s evidence) and
           is kept when the AI {meeting ? "summarizes the meeting" : "reads the document"} again. Figures must be printed on the cited page.
-          {meeting && <> <strong>Remove this item</strong> needs only a reason.</>}
+          {item && <> <strong>Remove this item</strong> needs only a reason.</>}
         </p>
         {state && <p role="status" className={`text-xs ${state.ok ? "text-green-700" : "text-red-700"}`}>{state.message}</p>}
       </form>

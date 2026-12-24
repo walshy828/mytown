@@ -656,7 +656,7 @@ A new page joins a family there if it can; the menus, tabs and site search all r
   `worker/towndigest/uploads.py`): PNG/JPEG/WebP by header, 5 MB, no SVG, alt text + caption + credit required, stored in
   `uploads` and served by `/api/upload/<id>`.
 - Editors correct the AI's reading of a source everywhere it is used (`worker/towndigest/corrections.py`): a meeting
-  summary item (correct a phrase or figure, or remove the item) on `/meetings/<id>?edit=1`, or what a document card says
+  summary item (correct a phrase or figure, or remove the item) or a deadline under What's next (correct only, migration 0072) on `/meetings/<id>?edit=1`, or what a document card says
   about a page on `/documents/<id>?page=N&edit=1`. The AI's own version is kept in `summary_ai` / `card_ai` and the
   corrected one written to `summary` / `card`, so every reader sees it; `store_summary` / `store_card` re-apply
   corrections after each AI rewrite, and ones that no longer fit go to `needs_review` (Admin → Corrections). Lists of summary

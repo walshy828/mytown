@@ -8,15 +8,15 @@ import type { Cite } from "./curation";
  * and corrections that need review after the AI rewrote the source).
  */
 export type Correction = {
-  id: number; target_kind: "meeting_item" | "document_page"; item_idx: number | null; page: number | null;
+  id: number; target_kind: "meeting_item" | "meeting_deadline" | "document_page"; item_idx: number | null; deadline_idx: number | null; page: number | null;
   action: "correct" | "remove"; wrong: string | null; right_text: string | null; cite: Cite | null; reason: string;
   status: "live" | "needs_review"; review_note: string | null; author: string; created_at: string;
 };
 
-/** What the AI's text carries for each applied correction (editor_corrections on an item or a card). */
+/** What the AI's text carries for each applied correction (editor_corrections on an item, a deadline or a card). */
 export type CorrectionNote = { id: number; action: string; wrong: string; right: string; reason: string; cite: Cite | null; page?: number | null };
 
-const COLS = `id::int, target_kind, item_idx, page, action, wrong, right_text, cite, reason, status, review_note, author,
+const COLS = `id::int, target_kind, item_idx, deadline_idx, page, action, wrong, right_text, cite, reason, status, review_note, author,
   to_char(created_at,'YYYY-MM-DD') AS created_at`;
 
 export function getMeetingCorrections(meetingId: number) {
@@ -41,7 +41,7 @@ export type CorrectionRow = Correction & { meeting_id: number | null; document_i
 /** Every correction not undone, with the name of what it fixes, for Admin → Corrections. */
 export function getAllCorrections() {
   return q<CorrectionRow>(
-    `SELECT c.id::int, c.target_kind, c.item_idx, c.page, c.action, c.wrong, c.right_text, c.cite, c.reason, c.status, c.review_note, c.author,
+    `SELECT c.id::int, c.target_kind, c.item_idx, c.deadline_idx, c.page, c.action, c.wrong, c.right_text, c.cite, c.reason, c.status, c.review_note, c.author,
             to_char(c.created_at,'YYYY-MM-DD') AS created_at, c.meeting_id, c.document_id::int,
             CASE WHEN c.meeting_id IS NOT NULL THEN b.name || ', ' || to_char(m.meeting_date,'FMMon FMDD, YYYY')
                  ELSE coalesce(d.title, 'Document ' || c.document_id) || ', page ' || c.page END AS source
