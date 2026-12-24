@@ -234,6 +234,14 @@ town election add its results document and pages to `SOURCES`, then `python -m t
 `town-reader` (Haiku) agent → `--validate` → `--merge` → add `about` and `article` to each ballot question by hand →
 `python -m towndigest.elections` (writes `web/content/elections/elections.json`; rebuild the web image).
 
+## Why taxes rose (/budget/why)
+
+Summary page `web/src/app/budget/why/page.tsx`; the full research record is `web/content/taxes/research.md` (rendered at
+`/budget/why/research`): read it before researching staffing, headcount or tax growth again. Money is live from
+`fiscal_metrics` in FY2026 dollars (`web/src/lib/tax-why.ts`); staffing, enrollment and CPI are the CSVs in
+`web/content/taxes/data`, rebuilt with `scripts/research/headcount_data.py`. Its sentences are hand-written and dated:
+check them when the data changes.
+
 ## Headline figure (the dollar figure on the Five and topic lists)
 
 `worker/towndigest/headline_number.py` (web twin `web/src/lib/headline-number.ts`, keep in step) picks one figure from the
