@@ -5,65 +5,2067 @@
  "board": "golf-course-committee",
  "name": "Southborough Golf Club",
  "former_name": "St. Mark's Golf Club",
- "facts": [
-  {
-   "label": "Holes",
-   "value": "9",
-   "note": "Links style, open to the public",
-   "cite": {
-    "href": "/documents/199?page=1",
-    "label": "Document 199, page 1"
-   }
+ "address": "36 Cordaville Road",
+ "holes": 9,
+ "land": {
+  "acres": 55.7,
+  "note": "Recent town slides say 57 acres",
+  "cite": {
+   "href": "/documents/199?page=1",
+   "label": "Document 199, page 1"
+  }
+ },
+ "aerial": {
+  "taken": "August 2023",
+  "bounds": [
+   -71.53083,
+   42.29645,
+   -71.51889,
+   42.30351
+  ],
+  "credit": "USDA and USGS",
+  "cite": {
+   "href": "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer",
+   "label": "National Agriculture Imagery Program, August 23, 2023"
   },
-  {
-   "label": "Open land",
-   "value": "55.7 acres",
-   "note": "Under a conservation restriction; 57 acres in recent slides",
-   "cite": {
-    "href": "/documents/199?page=1",
-    "label": "Document 199, page 1"
+  "parcel": "277/045.0-0000-0002.0",
+  "labels": [
+   {
+    "text": "Clubhouse",
+    "at": [
+     -71.52577,
+     42.30246
+    ]
+   },
+   {
+    "text": "Police and fire",
+    "at": [
+     -71.52665,
+     42.30285
+    ]
+   },
+   {
+    "text": "Sudbury Reservoir",
+    "at": [
+     -71.5288,
+     42.2984
+    ]
+   },
+   {
+    "text": "Latisquama Road",
+    "at": [
+     -71.52135,
+     42.3004
+    ]
+   },
+   {
+    "text": "Cordaville Road",
+    "at": [
+     -71.5286,
+     42.3018
+    ]
    }
-  },
+  ],
+  "greens": [
+   {
+    "hole": 1,
+    "shape": [
+     [
+      -71.527314,
+      42.300728
+     ],
+     [
+      -71.52732,
+      42.300686
+     ],
+     [
+      -71.527336,
+      42.300653
+     ],
+     [
+      -71.52736,
+      42.300634
+     ],
+     [
+      -71.527387,
+      42.300634
+     ],
+     [
+      -71.527411,
+      42.300653
+     ],
+     [
+      -71.527427,
+      42.300686
+     ],
+     [
+      -71.527433,
+      42.300728
+     ],
+     [
+      -71.527427,
+      42.300771
+     ],
+     [
+      -71.527411,
+      42.300804
+     ],
+     [
+      -71.527387,
+      42.300823
+     ],
+     [
+      -71.52736,
+      42.300823
+     ],
+     [
+      -71.527336,
+      42.300804
+     ],
+     [
+      -71.52732,
+      42.300771
+     ]
+    ]
+   },
+   {
+    "hole": 2,
+    "shape": [
+     [
+      -71.527248,
+      42.299925
+     ],
+     [
+      -71.527259,
+      42.299892
+     ],
+     [
+      -71.527288,
+      42.299866
+     ],
+     [
+      -71.527332,
+      42.299852
+     ],
+     [
+      -71.527379,
+      42.299852
+     ],
+     [
+      -71.527422,
+      42.299866
+     ],
+     [
+      -71.527452,
+      42.299892
+     ],
+     [
+      -71.527463,
+      42.299925
+     ],
+     [
+      -71.527452,
+      42.299957
+     ],
+     [
+      -71.527422,
+      42.299984
+     ],
+     [
+      -71.527379,
+      42.299998
+     ],
+     [
+      -71.527332,
+      42.299998
+     ],
+     [
+      -71.527288,
+      42.299984
+     ],
+     [
+      -71.527259,
+      42.299957
+     ]
+    ]
+   },
+   {
+    "hole": 3,
+    "shape": [
+     [
+      -71.522765,
+      42.300344
+     ],
+     [
+      -71.522773,
+      42.300316
+     ],
+     [
+      -71.522798,
+      42.300293
+     ],
+     [
+      -71.522834,
+      42.30028
+     ],
+     [
+      -71.522874,
+      42.30028
+     ],
+     [
+      -71.52291,
+      42.300293
+     ],
+     [
+      -71.522935,
+      42.300316
+     ],
+     [
+      -71.522944,
+      42.300344
+     ],
+     [
+      -71.522935,
+      42.300373
+     ],
+     [
+      -71.52291,
+      42.300396
+     ],
+     [
+      -71.522874,
+      42.300409
+     ],
+     [
+      -71.522834,
+      42.300409
+     ],
+     [
+      -71.522798,
+      42.300396
+     ],
+     [
+      -71.522773,
+      42.300373
+     ]
+    ]
+   },
+   {
+    "hole": 4,
+    "shape": [
+     [
+      -71.526024,
+      42.298843
+     ],
+     [
+      -71.526034,
+      42.298813
+     ],
+     [
+      -71.526062,
+      42.298788
+     ],
+     [
+      -71.526103,
+      42.298774
+     ],
+     [
+      -71.526148,
+      42.298774
+     ],
+     [
+      -71.526189,
+      42.298788
+     ],
+     [
+      -71.526217,
+      42.298813
+     ],
+     [
+      -71.526227,
+      42.298843
+     ],
+     [
+      -71.526217,
+      42.298874
+     ],
+     [
+      -71.526189,
+      42.298898
+     ],
+     [
+      -71.526148,
+      42.298912
+     ],
+     [
+      -71.526103,
+      42.298912
+     ],
+     [
+      -71.526062,
+      42.298898
+     ],
+     [
+      -71.526034,
+      42.298874
+     ]
+    ]
+   },
+   {
+    "hole": 5,
+    "shape": [
+     [
+      -71.522735,
+      42.297435
+     ],
+     [
+      -71.522744,
+      42.297406
+     ],
+     [
+      -71.522771,
+      42.297383
+     ],
+     [
+      -71.522809,
+      42.29737
+     ],
+     [
+      -71.522851,
+      42.29737
+     ],
+     [
+      -71.52289,
+      42.297383
+     ],
+     [
+      -71.522916,
+      42.297406
+     ],
+     [
+      -71.522926,
+      42.297435
+     ],
+     [
+      -71.522916,
+      42.297463
+     ],
+     [
+      -71.52289,
+      42.297486
+     ],
+     [
+      -71.522851,
+      42.297499
+     ],
+     [
+      -71.522809,
+      42.297499
+     ],
+     [
+      -71.522771,
+      42.297486
+     ],
+     [
+      -71.522744,
+      42.297463
+     ]
+    ]
+   },
+   {
+    "hole": 6,
+    "shape": [
+     [
+      -71.522765,
+      42.299669
+     ],
+     [
+      -71.522774,
+      42.299638
+     ],
+     [
+      -71.5228,
+      42.299614
+     ],
+     [
+      -71.522839,
+      42.2996
+     ],
+     [
+      -71.522881,
+      42.2996
+     ],
+     [
+      -71.52292,
+      42.299614
+     ],
+     [
+      -71.522946,
+      42.299638
+     ],
+     [
+      -71.522956,
+      42.299669
+     ],
+     [
+      -71.522946,
+      42.299699
+     ],
+     [
+      -71.52292,
+      42.299724
+     ],
+     [
+      -71.522881,
+      42.299738
+     ],
+     [
+      -71.522839,
+      42.299738
+     ],
+     [
+      -71.5228,
+      42.299724
+     ],
+     [
+      -71.522774,
+      42.299699
+     ]
+    ]
+   },
+   {
+    "hole": 7,
+    "shape": [
+     [
+      -71.523308,
+      42.301996
+     ],
+     [
+      -71.523323,
+      42.301953
+     ],
+     [
+      -71.523364,
+      42.30192
+     ],
+     [
+      -71.523424,
+      42.301901
+     ],
+     [
+      -71.52349,
+      42.301901
+     ],
+     [
+      -71.52355,
+      42.30192
+     ],
+     [
+      -71.523592,
+      42.301953
+     ],
+     [
+      -71.523606,
+      42.301996
+     ],
+     [
+      -71.523592,
+      42.302038
+     ],
+     [
+      -71.52355,
+      42.302072
+     ],
+     [
+      -71.52349,
+      42.30209
+     ],
+     [
+      -71.523424,
+      42.30209
+     ],
+     [
+      -71.523364,
+      42.302072
+     ],
+     [
+      -71.523323,
+      42.302038
+     ]
+    ]
+   },
+   {
+    "hole": 8,
+    "shape": [
+     [
+      -71.523886,
+      42.300313
+     ],
+     [
+      -71.523927,
+      42.300282
+     ],
+     [
+      -71.523975,
+      42.300266
+     ],
+     [
+      -71.524021,
+      42.300267
+     ],
+     [
+      -71.524055,
+      42.300285
+     ],
+     [
+      -71.524072,
+      42.300316
+     ],
+     [
+      -71.524068,
+      42.300355
+     ],
+     [
+      -71.524043,
+      42.300394
+     ],
+     [
+      -71.524002,
+      42.300424
+     ],
+     [
+      -71.523954,
+      42.300441
+     ],
+     [
+      -71.523908,
+      42.30044
+     ],
+     [
+      -71.523874,
+      42.300422
+     ],
+     [
+      -71.523857,
+      42.30039
+     ],
+     [
+      -71.523861,
+      42.300351
+     ]
+    ]
+   },
+   {
+    "hole": 9,
+    "shape": [
+     [
+      -71.524782,
+      42.30219
+     ],
+     [
+      -71.524792,
+      42.302155
+     ],
+     [
+      -71.524821,
+      42.302128
+     ],
+     [
+      -71.524861,
+      42.302112
+     ],
+     [
+      -71.524906,
+      42.302112
+     ],
+     [
+      -71.524947,
+      42.302128
+     ],
+     [
+      -71.524975,
+      42.302155
+     ],
+     [
+      -71.524985,
+      42.30219
+     ],
+     [
+      -71.524975,
+      42.302224
+     ],
+     [
+      -71.524947,
+      42.302252
+     ],
+     [
+      -71.524906,
+      42.302267
+     ],
+     [
+      -71.524861,
+      42.302267
+     ],
+     [
+      -71.524821,
+      42.302252
+     ],
+     [
+      -71.524792,
+      42.302224
+     ]
+    ]
+   },
+   {
+    "hole": 0,
+    "shape": [
+     [
+      -71.524963,
+      42.302494
+     ],
+     [
+      -71.524986,
+      42.302473
+     ],
+     [
+      -71.525028,
+      42.302464
+     ],
+     [
+      -71.525081,
+      42.302466
+     ],
+     [
+      -71.525133,
+      42.30248
+     ],
+     [
+      -71.525175,
+      42.302503
+     ],
+     [
+      -71.525199,
+      42.302531
+     ],
+     [
+      -71.525199,
+      42.302557
+     ],
+     [
+      -71.525176,
+      42.302577
+     ],
+     [
+      -71.525134,
+      42.302587
+     ],
+     [
+      -71.525081,
+      42.302585
+     ],
+     [
+      -71.525029,
+      42.302571
+     ],
+     [
+      -71.524987,
+      42.302548
+     ],
+     [
+      -71.524963,
+      42.30252
+     ]
+    ]
+   }
+  ],
+  "fairways": [
+   {
+    "hole": 1,
+    "shape": [
+     [
+      -71.526054,
+      42.302075
+     ],
+     [
+      -71.525964,
+      42.30211
+     ],
+     [
+      -71.525875,
+      42.302097
+     ],
+     [
+      -71.525851,
+      42.302031
+     ],
+     [
+      -71.525899,
+      42.301956
+     ],
+     [
+      -71.526024,
+      42.301885
+     ],
+     [
+      -71.526114,
+      42.30181
+     ],
+     [
+      -71.526233,
+      42.301753
+     ],
+     [
+      -71.526382,
+      42.301779
+     ],
+     [
+      -71.526484,
+      42.30181
+     ],
+     [
+      -71.526424,
+      42.301868
+     ],
+     [
+      -71.526323,
+      42.301898
+     ],
+     [
+      -71.526233,
+      42.301943
+     ],
+     [
+      -71.526144,
+      42.302018
+     ]
+    ]
+   },
+   {
+    "hole": 1,
+    "shape": [
+     [
+      -71.527308,
+      42.301766
+     ],
+     [
+      -71.527099,
+      42.301779
+     ],
+     [
+      -71.527021,
+      42.301678
+     ],
+     [
+      -71.526979,
+      42.301523
+     ],
+     [
+      -71.52692,
+      42.301391
+     ],
+     [
+      -71.527009,
+      42.30128
+     ],
+     [
+      -71.527057,
+      42.301126
+     ],
+     [
+      -71.527069,
+      42.300905
+     ],
+     [
+      -71.527099,
+      42.300684
+     ],
+     [
+      -71.527188,
+      42.300751
+     ],
+     [
+      -71.52726,
+      42.300861
+     ],
+     [
+      -71.527308,
+      42.300993
+     ],
+     [
+      -71.527355,
+      42.301126
+     ],
+     [
+      -71.527326,
+      42.301302
+     ],
+     [
+      -71.527379,
+      42.301435
+     ],
+     [
+      -71.527415,
+      42.301567
+     ],
+     [
+      -71.527397,
+      42.301678
+     ]
+    ]
+   },
+   {
+    "hole": 3,
+    "shape": [
+     [
+      -71.525517,
+      42.299647
+     ],
+     [
+      -71.525487,
+      42.299757
+     ],
+     [
+      -71.525397,
+      42.299823
+     ],
+     [
+      -71.525218,
+      42.299863
+     ],
+     [
+      -71.5248,
+      42.299898
+     ],
+     [
+      -71.524323,
+      42.299951
+     ],
+     [
+      -71.523905,
+      42.3
+     ],
+     [
+      -71.523636,
+      42.300075
+     ],
+     [
+      -71.523594,
+      42.300234
+     ],
+     [
+      -71.523499,
+      42.300322
+     ],
+     [
+      -71.523248,
+      42.300349
+     ],
+     [
+      -71.522973,
+      42.300384
+     ],
+     [
+      -71.522938,
+      42.300296
+     ],
+     [
+      -71.523009,
+      42.300177
+     ],
+     [
+      -71.523129,
+      42.300088
+     ],
+     [
+      -71.523278,
+      42.299978
+     ],
+     [
+      -71.523636,
+      42.299943
+     ],
+     [
+      -71.523905,
+      42.299837
+     ],
+     [
+      -71.524203,
+      42.299722
+     ],
+     [
+      -71.524561,
+      42.299625
+     ],
+     [
+      -71.52486,
+      42.299523
+     ],
+     [
+      -71.525218,
+      42.299461
+     ],
+     [
+      -71.525385,
+      42.299483
+     ],
+     [
+      -71.525481,
+      42.299536
+     ]
+    ]
+   },
+   {
+    "hole": 4,
+    "shape": [
+     [
+      -71.523576,
+      42.299713
+     ],
+     [
+      -71.523457,
+      42.299713
+     ],
+     [
+      -71.523373,
+      42.299634
+     ],
+     [
+      -71.523391,
+      42.299536
+     ],
+     [
+      -71.523517,
+      42.299457
+     ],
+     [
+      -71.523785,
+      42.29936
+     ],
+     [
+      -71.524144,
+      42.299271
+     ],
+     [
+      -71.524502,
+      42.299161
+     ],
+     [
+      -71.52486,
+      42.299095
+     ],
+     [
+      -71.525218,
+      42.298984
+     ],
+     [
+      -71.525427,
+      42.298909
+     ],
+     [
+      -71.525696,
+      42.298852
+     ],
+     [
+      -71.525923,
+      42.29883
+     ],
+     [
+      -71.525935,
+      42.298896
+     ],
+     [
+      -71.525815,
+      42.298962
+     ],
+     [
+      -71.525517,
+      42.299082
+     ],
+     [
+      -71.525159,
+      42.299183
+     ],
+     [
+      -71.5248,
+      42.299316
+     ],
+     [
+      -71.524442,
+      42.299426
+     ],
+     [
+      -71.524084,
+      42.299558
+     ],
+     [
+      -71.523785,
+      42.29966
+     ]
+    ]
+   },
+   {
+    "hole": 5,
+    "shape": [
+     [
+      -71.525039,
+      42.298499
+     ],
+     [
+      -71.525009,
+      42.298574
+     ],
+     [
+      -71.52492,
+      42.298618
+     ],
+     [
+      -71.5248,
+      42.298618
+     ],
+     [
+      -71.524561,
+      42.298521
+     ],
+     [
+      -71.524263,
+      42.298388
+     ],
+     [
+      -71.523964,
+      42.298256
+     ],
+     [
+      -71.523666,
+      42.298101
+     ],
+     [
+      -71.523367,
+      42.297925
+     ],
+     [
+      -71.523129,
+      42.29777
+     ],
+     [
+      -71.522979,
+      42.297638
+     ],
+     [
+      -71.522938,
+      42.297514
+     ],
+     [
+      -71.522997,
+      42.297452
+     ],
+     [
+      -71.523099,
+      42.297483
+     ],
+     [
+      -71.523308,
+      42.297616
+     ],
+     [
+      -71.523666,
+      42.297836
+     ],
+     [
+      -71.523964,
+      42.298035
+     ],
+     [
+      -71.524263,
+      42.29819
+     ],
+     [
+      -71.524561,
+      42.2983
+     ],
+     [
+      -71.52483,
+      42.298366
+     ],
+     [
+      -71.524979,
+      42.298424
+     ]
+    ]
+   },
+   {
+    "hole": 6,
+    "shape": [
+     [
+      -71.52292,
+      42.299523
+     ],
+     [
+      -71.52277,
+      42.299523
+     ],
+     [
+      -71.522562,
+      42.29936
+     ],
+     [
+      -71.522472,
+      42.299095
+     ],
+     [
+      -71.522382,
+      42.29883
+     ],
+     [
+      -71.522323,
+      42.298565
+     ],
+     [
+      -71.522412,
+      42.298388
+     ],
+     [
+      -71.522591,
+      42.298278
+     ],
+     [
+      -71.5228,
+      42.2983
+     ],
+     [
+      -71.52292,
+      42.29841
+     ],
+     [
+      -71.523009,
+      42.298499
+     ],
+     [
+      -71.523087,
+      42.298697
+     ],
+     [
+      -71.523159,
+      42.298918
+     ],
+     [
+      -71.523206,
+      42.299139
+     ],
+     [
+      -71.523159,
+      42.299271
+     ],
+     [
+      -71.523039,
+      42.299404
+     ]
+    ]
+   },
+   {
+    "hole": 7,
+    "shape": [
+     [
+      -71.523535,
+      42.301894
+     ],
+     [
+      -71.523379,
+      42.301903
+     ],
+     [
+      -71.523296,
+      42.301854
+     ],
+     [
+      -71.523218,
+      42.301722
+     ],
+     [
+      -71.523141,
+      42.301545
+     ],
+     [
+      -71.523081,
+      42.301347
+     ],
+     [
+      -71.523188,
+      42.30128
+     ],
+     [
+      -71.523284,
+      42.301302
+     ],
+     [
+      -71.523344,
+      42.301501
+     ],
+     [
+      -71.523427,
+      42.301722
+     ]
+    ]
+   },
+   {
+    "hole": 8,
+    "shape": [
+     [
+      -71.524353,
+      42.301974
+     ],
+     [
+      -71.524263,
+      42.301996
+     ],
+     [
+      -71.524132,
+      42.301965
+     ],
+     [
+      -71.524054,
+      42.30181
+     ],
+     [
+      -71.523964,
+      42.301656
+     ],
+     [
+      -71.523905,
+      42.301479
+     ],
+     [
+      -71.523833,
+      42.301258
+     ],
+     [
+      -71.523785,
+      42.300993
+     ],
+     [
+      -71.52375,
+      42.300773
+     ],
+     [
+      -71.52372,
+      42.300618
+     ],
+     [
+      -71.523845,
+      42.300574
+     ],
+     [
+      -71.523875,
+      42.300441
+     ],
+     [
+      -71.523964,
+      42.300433
+     ],
+     [
+      -71.523994,
+      42.300486
+     ],
+     [
+      -71.524036,
+      42.300596
+     ],
+     [
+      -71.52403,
+      42.300861
+     ],
+     [
+      -71.524036,
+      42.300993
+     ],
+     [
+      -71.524084,
+      42.30117
+     ],
+     [
+      -71.524173,
+      42.301391
+     ],
+     [
+      -71.524263,
+      42.301612
+     ],
+     [
+      -71.524335,
+      42.30181
+     ],
+     [
+      -71.524382,
+      42.301921
+     ]
+    ]
+   },
+   {
+    "hole": 9,
+    "shape": [
+     [
+      -71.525159,
+      42.302141
+     ],
+     [
+      -71.525099,
+      42.302133
+     ],
+     [
+      -71.525039,
+      42.302053
+     ],
+     [
+      -71.52495,
+      42.302018
+     ],
+     [
+      -71.524842,
+      42.302031
+     ],
+     [
+      -71.52486,
+      42.301832
+     ],
+     [
+      -71.524854,
+      42.301612
+     ],
+     [
+      -71.52486,
+      42.301435
+     ],
+     [
+      -71.52495,
+      42.301369
+     ],
+     [
+      -71.525039,
+      42.30136
+     ],
+     [
+      -71.525159,
+      42.301413
+     ],
+     [
+      -71.525278,
+      42.301523
+     ],
+     [
+      -71.525326,
+      42.301656
+     ],
+     [
+      -71.525332,
+      42.30181
+     ],
+     [
+      -71.525278,
+      42.301965
+     ],
+     [
+      -71.525218,
+      42.302075
+     ]
+    ]
+   }
+  ],
+  "bunkers": [
+   {
+    "holes": [
+     1
+    ],
+    "at": [
+     -71.527367,
+     42.300954
+    ]
+   },
+   {
+    "holes": [
+     1
+    ],
+    "at": [
+     -71.527266,
+     42.300631
+    ]
+   },
+   {
+    "holes": [
+     2
+    ],
+    "at": [
+     -71.527475,
+     42.300057
+    ]
+   },
+   {
+    "holes": [
+     3
+    ],
+    "at": [
+     -71.522872,
+     42.300221
+    ]
+   },
+   {
+    "holes": [
+     4
+    ],
+    "at": [
+     -71.52603,
+     42.298949
+    ]
+   },
+   {
+    "holes": [
+     4
+    ],
+    "at": [
+     -71.526,
+     42.298755
+    ]
+   },
+   {
+    "holes": [
+     6
+    ],
+    "at": [
+     -71.522973,
+     42.299585
+    ]
+   },
+   {
+    "holes": [
+     6
+    ],
+    "at": [
+     -71.522729,
+     42.299585
+    ]
+   },
+   {
+    "holes": [
+     7
+    ],
+    "at": [
+     -71.523684,
+     42.301921
+    ]
+   },
+   {
+    "holes": [
+     7
+    ],
+    "at": [
+     -71.52363,
+     42.301757
+    ]
+   },
+   {
+    "holes": [
+     7,
+     8
+    ],
+    "at": [
+     -71.523845,
+     42.301779
+    ]
+   },
+   {
+    "holes": [
+     7,
+     8
+    ],
+    "at": [
+     -71.523821,
+     42.301713
+    ]
+   },
+   {
+    "holes": [
+     7,
+     8
+    ],
+    "at": [
+     -71.523797,
+     42.301642
+    ]
+   },
+   {
+    "holes": [
+     7,
+     8
+    ],
+    "at": [
+     -71.523779,
+     42.301572
+    ]
+   },
+   {
+    "holes": [
+     7,
+     8
+    ],
+    "at": [
+     -71.52375,
+     42.301501
+    ]
+   },
+   {
+    "holes": [
+     7,
+     8
+    ],
+    "at": [
+     -71.523726,
+     42.30143
+    ]
+   },
+   {
+    "holes": [
+     7,
+     8
+    ],
+    "at": [
+     -71.523708,
+     42.301369
+    ]
+   },
+   {
+    "holes": [
+     8
+    ],
+    "at": [
+     -71.524066,
+     42.300468
+    ]
+   },
+   {
+    "holes": [
+     8
+    ],
+    "at": [
+     -71.523767,
+     42.300481
+    ]
+   },
+   {
+    "holes": [
+     9
+    ],
+    "at": [
+     -71.525063,
+     42.30219
+    ]
+   },
+   {
+    "holes": [
+     9
+    ],
+    "at": [
+     -71.524967,
+     42.30208
+    ]
+   },
+   {
+    "holes": [
+     9
+    ],
+    "at": [
+     -71.524812,
+     42.302053
+    ]
+   }
+  ],
+  "trees": [
+   {
+    "holes": [
+     1
+    ],
+    "at": [
+     -71.525308,
+     42.302296
+    ]
+   },
+   {
+    "holes": [
+     1
+    ],
+    "at": [
+     -71.52637,
+     42.301748
+    ]
+   },
+   {
+    "holes": [
+     8,
+     9
+    ],
+    "at": [
+     -71.524776,
+     42.301554
+    ]
+   },
+   {
+    "holes": [
+     8,
+     9
+    ],
+    "at": [
+     -71.524406,
+     42.301325
+    ]
+   },
+   {
+    "holes": [
+     9
+    ],
+    "at": [
+     -71.524341,
+     42.300119
+    ]
+   },
+   {
+    "holes": [
+     3,
+     4
+    ],
+    "at": [
+     -71.525702,
+     42.299236
+    ]
+   },
+   {
+    "holes": [
+     3,
+     4
+    ],
+    "at": [
+     -71.525469,
+     42.299294
+    ]
+   },
+   {
+    "holes": [
+     3,
+     4
+    ],
+    "at": [
+     -71.524532,
+     42.299576
+    ]
+   },
+   {
+    "holes": [
+     3,
+     4
+    ],
+    "at": [
+     -71.524287,
+     42.299647
+    ]
+   },
+   {
+    "holes": [
+     3,
+     4
+    ],
+    "at": [
+     -71.52406,
+     42.299722
+    ]
+   },
+   {
+    "holes": [
+     3,
+     4
+    ],
+    "at": [
+     -71.523815,
+     42.299779
+    ]
+   },
+   {
+    "holes": [
+     3,
+     4
+    ],
+    "at": [
+     -71.523576,
+     42.299859
+    ]
+   },
+   {
+    "holes": [
+     5,
+     6
+    ],
+    "at": [
+     -71.522818,
+     42.297704
+    ]
+   }
+  ]
+ },
+ "scorecard": {
+  "source": "the club's printed scorecard, which has no readable date",
+  "holes": [
+   {
+    "n": 1,
+    "par": 4,
+    "water": "A brook crosses the fairway",
+    "rank": 3,
+    "yards": {
+     "blue": 295,
+     "white": 277,
+     "gold": 271
+    },
+    "line": [
+     [
+      -71.52533,
+      42.30241
+     ],
+     [
+      -71.52691,
+      42.30173
+     ],
+     [
+      -71.52738,
+      42.30078
+     ]
+    ],
+    "notes": [
+     {
+      "text": "Drainage was improved here in 2024.",
+      "cite": {
+       "href": "/documents/199?page=1",
+       "label": "Document 199, page 1"
+      }
+     },
+     {
+      "text": "Paving the cart path was on the committee's list for 2025.",
+      "cite": {
+       "href": "/documents/199?page=2",
+       "label": "Document 199, page 2"
+      }
+     }
+    ]
+   },
+   {
+    "n": 2,
+    "par": 3,
+    "rank": 9,
+    "yards": {
+     "blue": 140,
+     "white": 128,
+     "gold": 109
+    },
+    "line": [
+     [
+      -71.52686,
+      42.30101
+     ],
+     [
+      -71.52733,
+      42.29993
+     ]
+    ],
+    "notes": [
+     {
+      "text": "A new cart path was suggested as a future project in December 2026.",
+      "cite": {
+       "href": "/documents/1975?page=1",
+       "label": "Document 1975, page 1"
+      }
+     }
+    ]
+   },
+   {
+    "n": 3,
+    "par": 5,
+    "rank": 5,
+    "yards": {
+     "blue": 431,
+     "white": 416,
+     "gold": 337
+    },
+    "line": [
+     [
+      -71.5275,
+      42.29951
+     ],
+     [
+      -71.52471,
+      42.29988
+     ],
+     [
+      -71.52291,
+      42.30036
+     ]
+    ],
+    "notes": [
+     {
+      "text": "The cart path was paved in 2024.",
+      "cite": {
+       "href": "/documents/199?page=1",
+       "label": "Document 199, page 1"
+      }
+     },
+     {
+      "text": "The committee has looked at a barrier between this green and the 4th tee, which sit close together.",
+      "cite": {
+       "href": "/documents/199?page=1",
+       "label": "Document 199, page 1"
+      }
+     }
+    ]
+   },
+   {
+    "n": 4,
+    "par": 4,
+    "rank": 2,
+    "yards": {
+     "blue": 345,
+     "white": 332,
+     "gold": 317
+    },
+    "line": [
+     [
+      -71.52271,
+      42.30002
+     ],
+     [
+      -71.52611,
+      42.29884
+     ]
+    ],
+    "notes": [
+     {
+      "text": "The committee has looked at a barrier between the 3rd green and this tee, which sit close together.",
+      "cite": {
+       "href": "/documents/199?page=1",
+       "label": "Document 199, page 1"
+      }
+     }
+    ]
+   },
+   {
+    "n": 5,
+    "par": 4,
+    "rank": 1,
+    "yards": {
+     "blue": 362,
+     "white": 351,
+     "gold": 271
+    },
+    "line": [
+     [
+      -71.5264,
+      42.29846
+     ],
+     [
+      -71.5245,
+      42.29833
+     ],
+     [
+      -71.52283,
+      42.29746
+     ]
+    ],
+    "notes": [
+     {
+      "text": "The forward tee was given new turf in 2023.",
+      "cite": {
+       "href": "/documents/316?page=1",
+       "label": "Document 316, page 1"
+      }
+     },
+     {
+      "text": "Work on the tees was suggested again in December 2026.",
+      "cite": {
+       "href": "/documents/1975?page=1",
+       "label": "Document 1975, page 1"
+      }
+     }
+    ]
+   },
+   {
+    "n": 6,
+    "par": 4,
+    "rank": 8,
+    "yards": {
+     "blue": 314,
+     "white": 301,
+     "gold": 222
+    },
+    "line": [
+     [
+      -71.52256,
+      42.2973
+     ],
+     [
+      -71.523,
+      42.29865
+     ],
+     [
+      -71.5229,
+      42.29968
+     ]
+    ],
+    "notes": [
+     {
+      "text": "The tees were moved in 2023 to aim balls away from Latisquama Road.",
+      "cite": {
+       "href": "/documents/316?page=1",
+       "label": "Document 316, page 1"
+      }
+     }
+    ]
+   },
+   {
+    "n": 7,
+    "par": 3,
+    "rank": 6,
+    "yards": {
+     "blue": 180,
+     "white": 171,
+     "gold": 157
+    },
+    "line": [
+     [
+      -71.523,
+      42.30056
+     ],
+     [
+      -71.52345,
+      42.302
+     ]
+    ],
+    "notes": [
+     {
+      "text": "Balls from this hole keep breaking windows and hitting cars on a nearby street.",
+      "cite": {
+       "href": "/meetings/22",
+       "label": "Meeting 22"
+      }
+     },
+     {
+      "text": "The tees were moved in 2023 to aim balls away from Latisquama Road.",
+      "cite": {
+       "href": "/documents/316?page=1",
+       "label": "Document 316, page 1"
+      }
+     },
+     {
+      "text": "In December 2026 the committee discussed trying a shorter temporary tee.",
+      "cite": {
+       "href": "/meetings/1605",
+       "label": "Meeting 1605"
+      }
+     }
+    ]
+   },
+   {
+    "n": 8,
+    "par": 4,
+    "rank": 7,
+    "yards": {
+     "blue": 304,
+     "white": 301,
+     "gold": 272
+    },
+    "line": [
+     [
+      -71.5245,
+      42.30275
+     ],
+     [
+      -71.52428,
+      42.30162
+     ],
+     [
+      -71.52396,
+      42.30037
+     ]
+    ],
+    "notes": [
+     {
+      "text": "Work on the tees was suggested as a future project in December 2026.",
+      "cite": {
+       "href": "/documents/1975?page=1",
+       "label": "Document 1975, page 1"
+      }
+     }
+    ]
+   },
+   {
+    "n": 9,
+    "par": 4,
+    "rank": 4,
+    "yards": {
+     "blue": 282,
+     "white": 242,
+     "gold": 223
+    },
+    "line": [
+     [
+      -71.52456,
+      42.30007
+     ],
+     [
+      -71.52495,
+      42.30103
+     ],
+     [
+      -71.5249,
+      42.30222
+     ]
+    ],
+    "notes": [
+     {
+      "text": "A new cart path was suggested as a future project in December 2026.",
+      "cite": {
+       "href": "/documents/1975?page=1",
+       "label": "Document 1975, page 1"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "use": [
   {
-   "label": "Rounds in 2025",
-   "value": "28,446",
-   "note": "Up from 18,609 five years earlier",
+   "label": "Women's League",
+   "text": "72 women took part in 2024 and played 785 rounds. The town calls it the largest group that plays the course.",
    "cite": {
+    "href": "/documents/199?page=2",
+    "label": "Document 199, page 2"
+   },
+   "also": {
     "href": "/documents/147?page=2",
     "label": "Document 147, page 2"
    }
   },
   {
-   "label": "Gross revenue in 2024",
-   "value": "$782,171",
-   "note": "The latest full year published",
+   "label": "Youth lessons",
+   "text": "The Recreation Department offers golf lessons for young people.",
    "cite": {
     "href": "/documents/199?page=2",
     "label": "Document 199, page 2"
    }
   },
   {
-   "label": "Town's share",
-   "value": "12% / 20%",
-   "note": "12% of gross up to $550,000, then 20% above it",
+   "label": "Off season",
+   "text": "The land is open to the public for sledding, snowshoeing and similar use.",
    "cite": {
-    "href": "https://southboroughtown.nextrequest.com/documents/62498779",
-    "label": "Signed management agreement, p. 2 (town records portal)"
-   }
-  },
-  {
-   "label": "Golf fund balance",
-   "value": "$315,000",
-   "note": "Dec. 2026; $128,000 already set aside",
-   "cite": {
-    "href": "/meetings/1605",
-    "label": "Meeting 1605"
+    "href": "/documents/199?page=2",
+    "label": "Document 199, page 2"
    }
   }
  ],
  "history": [
   {
    "when": "1896",
+   "key": true,
    "text": "The course is established. A resident told Town Meeting in 2026 that Isabella Stewart Gardner's nephew founded it.",
    "cite": {
     "href": "/meetings/636",
@@ -88,6 +2090,7 @@
   },
   {
    "when": "March 2017",
+   "key": true,
    "text": "Special Town Meeting votes to buy the whole course, about 60 acres, giving St. Mark's $4.5 million plus two town parcels (0 School Street and 19 Main Street). The same article borrows $27,129,500 for the land and the public safety building, and limits the building to about 6 acres. 722 voters attended.",
    "cite": {
     "href": "/documents/279?page=69",
@@ -108,6 +2111,7 @@
   },
   {
    "when": "2018",
+   "key": true,
    "text": "The town now owns the course and renames it Southborough Golf Club. Ground is broken for the public safety complex on its western end while the course stays open.",
    "cite": {
     "href": "/documents/278?page=16",
@@ -116,6 +2120,7 @@
   },
   {
    "when": "2019",
+   "key": true,
    "text": "The public safety building opens, the clubhouse and course renovations finish for the 2020 season, and the conservation restriction is completed.",
    "cite": {
     "href": "/documents/275?page=15",
@@ -132,6 +2137,7 @@
   },
   {
    "when": "December 2021",
+   "key": true,
    "text": "The town signs with St. Mark's Golf Club, Inc., at New England Golf's Westwood address: five years with two possible one-year extensions.",
    "cite": {
     "href": "https://southboroughtown.nextrequest.com/documents/62498779",
@@ -144,6 +2150,7 @@
   },
   {
    "when": "March 2024",
+   "key": true,
    "text": "Town Meeting approves $553,750 in Community Preservation money for a new irrigation system.",
    "cite": {
     "href": "/documents/154?page=114",
@@ -168,6 +2175,7 @@
   },
   {
    "when": "October 2026",
+   "key": true,
    "text": "Town Meeting approves $433,546 more for irrigation, with conditions.",
    "cite": {
     "href": "/documents/144?page=4",
@@ -206,6 +2214,8 @@
    "year": 2017,
    "what": "Buying the course (cash part, with the town parcels on top)",
    "amount": "$4.5 million",
+   "usd": 4500000,
+   "source": "exclusion",
    "paid_by": "Borrowing outside Proposition 2½, bundled with the public safety building",
    "status": "paying",
    "cite": {
@@ -217,6 +2227,8 @@
    "year": 2018,
    "what": "Course repairs forced by the public safety construction",
    "amount": "$250,000",
+   "usd": 250000,
+   "source": "borrowing",
    "paid_by": "Town borrowing, repaid $50,000 a year; last payment FY2024",
    "status": "paid",
    "cite": {
@@ -228,6 +2240,8 @@
    "year": 2018,
    "what": "Restoring the course, parking area and retaining wall",
    "amount": "$581,716",
+   "usd": 581716,
+   "source": "cpa",
    "paid_by": "Community Preservation Act (CPA) fund",
    "status": "approved",
    "cite": {
@@ -239,6 +2253,8 @@
    "year": 2018,
    "what": "Audubon International environmental program",
    "amount": "$15,000",
+   "usd": 15000,
+   "source": "cpa",
    "paid_by": "CPA fund",
    "status": "approved",
    "cite": {
@@ -250,6 +2266,8 @@
    "year": 2018,
    "what": "Conservation restriction endowment",
    "amount": "$50,000",
+   "usd": 50000,
+   "source": "cpa",
    "paid_by": "CPA fund",
    "status": "approved",
    "cite": {
@@ -261,6 +2279,8 @@
    "year": 2024,
    "what": "Irrigation system, first appropriation",
    "amount": "$553,750",
+   "usd": 553750,
+   "source": "cpa",
    "paid_by": "CPA fund",
    "status": "approved",
    "cite": {
@@ -272,6 +2292,8 @@
    "year": 2026,
    "what": "Irrigation system, added after bids came in high",
    "amount": "$433,546",
+   "usd": 433546,
+   "source": "cpa",
    "paid_by": "CPA fund",
    "status": "approved",
    "cite": {
@@ -283,6 +2305,8 @@
    "year": 2026,
    "what": "Irrigation system, the course's own share (spent first)",
    "amount": "$100,000",
+   "usd": 100000,
+   "source": "fund",
    "paid_by": "Golf revolving fund",
    "status": "approved",
    "cite": {
@@ -330,6 +2354,62 @@
  "operator": {
   "company": "New England Golf Corporation",
   "contract_name": "Signed as St. Mark's Golf Club, Inc.",
+  "years": {
+   "from": 2022,
+   "to": 2026,
+   "extensions": 2,
+   "used": 1
+  },
+  "pays": [
+   {
+    "what": "Running the course: staff, mowing, day-to-day upkeep",
+    "who": "company",
+    "cite": {
+     "href": "https://southboroughtown.nextrequest.com/documents/62498779",
+     "label": "Signed management agreement, p. 1 (town records portal)"
+    }
+   },
+   {
+    "what": "Water",
+    "who": "company",
+    "cite": {
+     "href": "/documents/70?page=6",
+     "label": "Document 70, page 6"
+    }
+   },
+   {
+    "what": "Heat, power and utilities for the pro shop and maintenance buildings",
+    "who": "company",
+    "cite": {
+     "href": "https://southboroughtown.nextrequest.com/documents/62498779",
+     "label": "Signed management agreement, p. 5 (town records portal)"
+    }
+   },
+   {
+    "what": "Large projects on the course, such as irrigation",
+    "who": "town",
+    "cite": {
+     "href": "https://southboroughtown.nextrequest.com/documents/62498779",
+     "label": "Signed management agreement, p. 5 (town records portal)"
+    }
+   },
+   {
+    "what": "Structural and mechanical repairs to the clubhouse and maintenance building, unless the company caused the damage",
+    "who": "town",
+    "cite": {
+     "href": "https://southboroughtown.nextrequest.com/documents/62498779",
+     "label": "Signed management agreement, p. 14 (town records portal)"
+    }
+   },
+   {
+    "what": "Small building items in the Facilities budget",
+    "who": "town",
+    "cite": {
+     "href": "/documents/172?page=48",
+     "label": "Document 172, page 48"
+    }
+   }
+  ],
   "terms": [
    {
     "label": "Runs",
@@ -433,7 +2513,7 @@
    },
    {
     "label": "Ending it early",
-    "text": "The town can end the agreement if a violation is not corrected within 30 days of written notice, and on 7 days' notice for insurance failures. The draft in the request for proposals also let the town end it for any reason on 50 days' notice; that clause is not in the signed copy.",
+    "text": "The town can end the agreement if a violation is not corrected within 30 days of written notice, on 7 days' notice for insurance failures, or if the company becomes insolvent. The draft in the request for proposals also let the town end it for any reason on 50 days' notice; that clause is not in the signed copy.",
     "cite": {
      "href": "https://southboroughtown.nextrequest.com/documents/62498779",
      "label": "Signed management agreement, p. 8 (town records portal)"
@@ -584,6 +2664,25 @@
  },
  "fund": {
   "intro": "Golf income the town keeps goes into its own revolving fund, used for the course. Spending from it has a yearly cap that Town Meeting sets.",
+  "now": {
+   "as_of": "December 2026",
+   "received": 124000,
+   "balance": 315000,
+   "set_aside": [
+    {
+     "label": "Irrigation",
+     "usd": 100000
+    },
+    {
+     "label": "Fence and trees",
+     "usd": 28000
+    }
+   ],
+   "cite": {
+    "href": "/meetings/1605",
+    "label": "Meeting 1605"
+   }
+  },
   "entries": [
    {
     "when": "Calendar 2024",
@@ -625,6 +2724,37 @@
    "href": "/documents/90?page=22",
    "label": "Document 90, page 22"
   },
+  "total": 1087296,
+  "article": {
+   "meeting": "stm-2026-10-17",
+   "num": 3
+  },
+  "funding": [
+   {
+    "label": "Community Preservation money, 2024",
+    "usd": 553750,
+    "cite": {
+     "href": "/documents/154?page=114",
+     "label": "Document 154, page 114"
+    }
+   },
+   {
+    "label": "Community Preservation money, 2026",
+    "usd": 433546,
+    "cite": {
+     "href": "/documents/144?page=4",
+     "label": "Document 144, page 4"
+    }
+   },
+   {
+    "label": "The golf fund, spent first",
+    "usd": 100000,
+    "cite": {
+     "href": "/documents/144?page=5",
+     "label": "Document 144, page 5"
+    }
+   }
+  ],
   "steps": [
    {
     "label": "Why the cost rose",
@@ -708,14 +2838,6 @@
     "href": "/meetings/1605",
     "label": "Meeting 1605"
    }
-  },
-  {
-   "when": "FY2027 budget",
-   "text": "The town's Facilities budget carries only very small golf course lines; the clubhouse also appears in its building maintenance schedule.",
-   "cite": {
-    "href": "/documents/172?page=48",
-    "label": "Document 172, page 48"
-   }
   }
  ],
  "concerns": [
@@ -727,10 +2849,10 @@
    }
   },
   {
-   "text": "The Advisory Committee recommended against the 2026 irrigation article, 0-7; the Select Board supported it 5-0.",
+   "text": "In December 2026 the Golf Committee discussed trying a shorter temporary tee on the 7th hole for a few weeks, to see if fewer balls leave the course.",
    "cite": {
-    "href": "/meetings/76",
-    "label": "Meeting 76"
+    "href": "/meetings/1605",
+    "label": "Meeting 1605"
    }
   }
  ],

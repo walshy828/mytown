@@ -613,6 +613,13 @@ naming a month in the past year, so write the month into a dated fact ("In Decem
   The town's share is worked out from the 12% / 20% formula (`townShare` in `web/src/lib/golf.ts`); change it with the new
   contract. The signed 2021 agreement and bid papers are cited by their public records portal
   address (not imported, so their figures aren't machine-checked); the company's statements are not in the record yet (listed on the page).
+- Page: chapters like `/assets` (docs/assets-design.md, "Golf course page"). Fields the pictures read: `fund.now`, `irrigation.funding`, `operator.years` / `pays`,
+  `usd` + `source` on `money_in_the_course`, `key: true` for the short timeline. Some answer sentences in `page.tsx` are hand-written: check them when the
+  irrigation or contract moves. Photo: `scripts/research/golf_aerial.py` (federal NAIP summer photo, public domain, cropped to `aerial.bounds`; colors enhanced
+  and everything outside the parcel blurred, which the caption says; the outline, labels, holes and markers use the same bounds).
+- Course map (`components/course-map.tsx`): `scorecard.holes` in golf.yaml (par, yards by tee, difficulty, tee-bend-green line, cited notes per hole) and
+  `aerial.greens` / `fairways` / `bunkers` / `trees`, traced on the photo. After changing a tracing or the bounds, run the script again. When a tee
+  or green moves, change the hole's line and yards, and add a note; `tests/test_golf.py` checks the card's totals and each line's length.
 
 ## Town staff (/government/staff)
 

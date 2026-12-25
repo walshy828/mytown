@@ -22,11 +22,12 @@ import yaml
 from .assets import check_cite, cite_link
 from .schools import pages_of
 
+MONEY = ("gross", "share_printed", "usd", "total", "balance", "received")
 DOLLARS = re.compile(r"\$\s?(\d[\d,]*(?:\.\d+)?)(\s+million)?")
 
 
 def figures(node: dict[str, Any]) -> set[int]:
-    """Whole-dollar figures in an entry's text (and its `gross` / `share_printed` / `round` numbers)."""
+    """Whole-dollar figures in an entry's text and its number fields (MONEY), nested ones without a cite of their own included."""
     out: set[int] = set()
     for k, v in node.items():
         if k in ("cite", "also"):
@@ -35,8 +36,12 @@ def figures(node: dict[str, Any]) -> set[int]:
             for m in DOLLARS.finditer(v):
                 n = float(m.group(1).replace(",", "").rstrip("."))
                 out.add(round(n * 1_000_000 if m.group(2) else n))
-        elif k in ("gross", "share_printed") and isinstance(v, int):
+        elif k in MONEY and isinstance(v, int):
             out.add(v)
+        elif isinstance(v, list):
+            for x in v:
+                if isinstance(x, dict) and "cite" not in x:
+                    out |= figures(x)
     return out
 
 

@@ -106,3 +106,20 @@ Pages worth building next, in order:
   of things to fix, so say what was there then, and update a line when a repair is on record.
 - Not on the map: state land and places with no matched parcel (listed under What's missing).
 - Open: opening hours, what has been fixed since 2021, newer detail for the conservation land (the inventory is from 2019).
+
+## Golf course page (2026-12-25)
+
+`/assets/golf` was ten folds under six boxes. It now follows the same shape as `/assets` (docs/visual-language.md §13).
+
+- **First screen**: five figures, the course hole by hole, the topic's next step, and who does what (play, runs, oversees, protects).
+- **Course map**: pick a hole on the photo or in the length bars and the photo moves in, a ball runs tee to green, and the panel gives par, yards for the chosen
+  tees, difficulty and what the record says was changed or is planned there. Numbers come from the club's printed scorecard; its artwork is not used. The lines were
+  placed by eye from the card's map and come within 6% of the printed yards. No motion for readers who ask for less. The full scorecard is a fold under Who plays.
+- **Photo**: a federal summer photo (NAIP, August 23, 2023, public domain), chosen over the state's 2025 one, which was taken before the leaves were out. The colors are
+  enhanced and everything outside the parcel, plus a neighbor's house the line clips, is blurred; the caption says so. Nothing is added or moved: greens, fairways, 22 bunkers
+  and 13 lone trees were traced from what the photo shows. The parcel outline is the assessor's.
+- **Chapters**, in the order a resident would ask: who plays, where the money goes, what needs fixing, who runs it, what it cost, how we got it, what's missing.
+  Each answers in a sentence or two, shows one or two pictures, and folds the tables. Simple hides sources, Research shows them.
+- **Live**: the next step, the committee's latest headline and every golf article at Town Meeting. The rest is `golf.yaml`.
+- The town's share is worked out from the contract's 12% / 20%. For 2024 that is about $112,400, which the warrant also reports; the committee's own table
+  says $98,600. The difference is listed under What's missing.

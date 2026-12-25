@@ -25,6 +25,9 @@ const read = <T,>(...file: string[]): T | null => {
 export const getAssets = cache((): AssetsData | null => read<AssetsData>("assets", "assets.json"));
 const getParcels = cache(() => read<{ source: string; fetched: string; parcels: Parcel[] }>("assets", "parcels.json"));
 
+/** One parcel by its assessor number, for a page about a single place. */
+export const getParcel = (id: string): Parcel | null => getParcels()?.parcels.find((p) => p.id === id) ?? null;
+
 /** Town-owned parcels no listed asset claims, biggest first: land the town holds that nothing here explains. */
 export const getUnexplained = cache((): Parcel[] => {
   const claimed = new Set((getAssets()?.departments ?? []).flatMap((d) => d.assets.flatMap((a) => a.parcels ?? [])));
