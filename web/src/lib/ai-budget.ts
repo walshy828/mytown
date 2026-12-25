@@ -11,6 +11,8 @@ export type BudgetPass = {
   id: string; label: string; model: string;
   tiers: Partial<Record<Tier, Bucket>>;
   weekly: Bucket | null;
+  /** Discussion notes only: meetings left out of the tiers because they wait for an enhanced transcript. */
+  on_mac?: number;
 };
 export type Spent = { pass: string; source: string; items: number; in_tokens: number; out_tokens: number; estimated: boolean };
 export type AiBudget = {

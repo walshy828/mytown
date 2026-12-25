@@ -209,6 +209,8 @@ def dossier_gate(conn, town_slug: str, topic_ids: list[str] | None = None) -> di
     from .topic_passes import topics_needing_dossier
 
     ranks = topic_ranks(conn, town_slug)
+    closed = {r["topic_id"] for r in conn.execute(
+        "SELECT topic_id FROM topics WHERE town_slug=%s AND status='closed'", (town_slug,)).fetchall()}
     out = {}
     for t in topics_needing_dossier(conn, town_slug, topic_ids):
         tid = t["topic_id"]
@@ -237,6 +239,9 @@ def dossier_gate(conn, town_slug: str, topic_ids: list[str] | None = None) -> di
         due = tier == "high" or never or bool(editor) or new["about"] >= 3 or new["items"] >= 1
         if not due:
             why.append("waits for more evidence")
+        if tid in closed and not editor:   # optional: nobody is waiting on a closed topic's page
+            tier = "low"
+            why.append("topic closed")
         out[tid] = {"tier": tier, "due": due, "rank": rank, "why": why, "new": dict(new), "editor": editor, "never": never}
     return out
 
@@ -264,7 +269,8 @@ def _age_tier(day: date, today: date) -> str:
 
 
 def _more_passes(conn, town_slug: str, ranks: dict[str, int], towns_dir: Path | None, today: date, avg) -> dict:
-    """The smaller passes, sized the same way: what each would export now (nothing is kept)."""
+    """The smaller passes, sized the same way: what each would export now (nothing is kept). Also how many meetings
+    are left out of the discussion notes because they wait for an enhanced transcript."""
     from .. import board_profiles, school_posts
     from . import discussion, headlines, latest, story
 
@@ -275,13 +281,18 @@ def _more_passes(conn, town_slug: str, ranks: dict[str, int], towns_dir: Path | 
 
     for h in headlines.pending(conn, town_slug):
         add("headlines", _age_tier(date.fromisoformat(h["date"]), today), len(json.dumps(h, default=str)))
+    flagged = {r["meeting_id"] for r in conn.execute(
+        "SELECT meeting_id FROM transcription_flags WHERE town_slug=%s AND done_at IS NULL", (town_slug,)).fetchall()}
+    on_mac = 0
     for mid, only in discussion.select_meetings(conn, town_slug):
         task = discussion.meeting_task(conn, mid, item_filter=only)
         if not task:
             continue
         have = discussion._stored(conn, mid)
         chars = sum(len(it["slice"]) for it in task["items"] if have.get(it["item"]) != it["input_hash"])
-        if chars:
+        if chars and mid in flagged:   # the new transcript would make these notes due again
+            on_mac += 1
+        elif chars:
             add("discussion", _age_tier(date.fromisoformat(task["date"]), today), chars)
 
     def topic_tier(tid: str) -> str:
@@ -300,7 +311,7 @@ def _more_passes(conn, town_slug: str, ranks: dict[str, int], towns_dir: Path | 
         if towns_dir is not None:
             for name in board_profiles.export(conn, town_slug, towns_dir, root / "boards", None, "both", only_due=True):
                 add("boards", "medium", len((root / "boards" / name).read_text()))
-    return out
+    return out, on_mac
 
 
 def snapshot(conn, town_slug: str, town_name: str, *, towns_dir: Path | None = None, today: date | None = None) -> dict:
@@ -392,7 +403,8 @@ def snapshot(conn, town_slug: str, town_name: str, *, towns_dir: Path | None = N
                      (town_slug,)).fetchone()["n"]
     passes["triage"] = {"medium": {"items": n, "in_tokens": n * 40, "out_tokens": n * OUT_DEFAULT["triage"]}} if n else {}
 
-    passes.update(_more_passes(conn, town_slug, ranks, towns_dir, today, avg))
+    more, on_mac = _more_passes(conn, town_slug, ranks, towns_dir, today, avg)
+    passes.update(more)
 
     # What new arrivals cost per week (last 28 days / 4): the running cost once the backlog is clear
     weekly: dict[str, dict] = {}
@@ -448,7 +460,7 @@ def snapshot(conn, town_slug: str, town_name: str, *, towns_dir: Path | None = N
 
     snap = {"computed_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "passes": [{"id": p, "label": LABEL[p], "model": MODEL[p], "tiers": passes.get(p, {}),
-                        "weekly": weekly.get(p)} for p in LABEL],
+                        "weekly": weekly.get(p), **({"on_mac": on_mac} if p == "discussion" else {})} for p in LABEL],
             "top": top, "spent_30d": spent, "chars_per_token": CHARS_PER_TOKEN}
     conn.execute(
         """INSERT INTO app_settings (town_slug, key, value) VALUES (%s, 'ai_budget', %s)

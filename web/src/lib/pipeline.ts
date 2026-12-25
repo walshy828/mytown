@@ -23,6 +23,10 @@ export type Stage = {
   /** How many are waiting (null = not a queue). */
   waiting: number | null;
   waitingNote?: string;
+  /** Shown instead when nothing is waiting. */
+  clearNote?: string;
+  /** Low-impact items: not part of `waiting`, worth doing only with tokens to spare. */
+  optional?: number;
   /** Who moves it forward: the app on its own, a button in the app, or Claude Code. */
   who: "auto" | "nightly" | "app" | "claude";
   how: string;
@@ -116,10 +120,18 @@ export async function getPipeline(): Promise<Pipeline> {
 
   // queues only the worker can work out: from the last token count (null until it has run with them)
   const counted = ai.budget ? `counted ${fmtAgo(ai.budget.computed_at)}` : "not counted yet";
+  const pass = (id: string) => ai.budget?.passes.find((x) => x.id === id);
   const queued = (id: string) => {
-    const p = ai.budget?.passes.find((x) => x.id === id);
+    const p = pass(id);
     return p ? sumBucket(TIERS.filter((t) => t !== "skip").map((t) => p.tiers[t])).items : null;
   };
+  // high and medium are waiting; low is catch-up and never counts, so a row can reach zero
+  const tiered = (id: string) => {
+    const p = pass(id);
+    return p ? { waiting: sumBucket([p.tiers.high, p.tiers.medium]).items, optional: p.tiers.low?.items ?? 0 } : { waiting: null };
+  };
+  const pages = tiered("dossiers");
+  const onMacNotes = pass("discussion")?.on_mac ?? 0;
   const toReview = outputs.ok ? outputs.data.outputs.filter((o) => !o.error && o.meeting_id && o.state !== "imported") : [];
   const onMac = flagged.filter((f) => !toReview.some((o) => o.meeting_id === f.meeting_id)).length;
 
@@ -173,22 +185,26 @@ export async function getPipeline(): Promise<Pipeline> {
       done: "Posts summarized for each school's Five", last: null, waiting: newPosts, who: "claude", how: "Claude Code (Haiku), then nightly school-five.",
       prompt: "Refresh the town data: summarize the new school newsletter posts and rebuild each school's Five." },
     { id: "discussion", label: "Discussion notes", needs: ["summaries"], note: "Who argued what, from each item's transcript.",
-      done: counted, last: null, waiting: queued("discussion"), waitingNote: "meetings", who: "claude", how: "Claude Code (Haiku).",
-      prompt: "Refresh the town data: write discussion notes for recent meetings that need them, newest first. Report the token estimate before starting." },
+      done: counted, last: null, ...tiered("discussion"),
+      waitingNote: `meetings${onMacNotes ? `; ${onMacNotes} more only waiting on a Mac enhanced transcript` : "; none waiting on a Mac enhanced transcript"}`,
+      clearNote: onMacNotes ? `${onMacNotes} meetings only waiting on a Mac enhanced transcript` : "None waiting on a Mac enhanced transcript",
+      who: "claude", how: "Claude Code (Haiku).",
+      prompt: "Refresh the town data: write discussion notes for the meetings that need them from the last year, newest first; skip meetings flagged for an enhanced transcript. Report the token estimate before starting." },
     { id: "rank", label: "Ranking, radar, school Fives", needs: ["summaries", "judge", "cards"], note: "Run again after judging or carding by hand.", done: `${ran("rank")?.counts?.topics_ranked ?? 0} topics ranked`, last: last("rank"), waiting: null,
       who: on("rank") ? "nightly" : "app", how: "Nightly steps: projects, rank, radar, school-five.",
       problem: off("projects", "rank", "radar", "school-five") },
-    { id: "topics", label: "Topic pages", needs: ["summaries", "judge", "cards", "rank"], note: "Written last, so they include everything.", done: "Dossiers", last: null, waiting: needPage + proposals,
-      waitingNote: `${needPage} pages older than their evidence, ${proposals} in the review queue`, who: "claude",
+    { id: "topics", label: "Topic pages", needs: ["summaries", "judge", "cards", "rank"], note: "Written last, so they include everything.", done: ai.budget ? `Dossiers, ${counted}` : "Dossiers", last: null,
+      waiting: (pages.waiting ?? needPage) + proposals, optional: pages.optional,
+      waitingNote: `${pages.waiting ?? needPage} pages ${pages.waiting === null ? "older than their evidence" : "due"}, ${proposals} in the review queue`, who: "claude",
       how: "Claude Code (Sonnet town-writer); you decide the review queue.", href: "/admin/topics/review",
-      prompt: "Refresh the town data: reconcile new topic ids and rewrite the topic pages that are due (the export leaves out pages with only minor new evidence), Five topics first." },
+      prompt: "Refresh the town data: reconcile new topic ids and rewrite the topic pages that are due (high and medium impact only), Five topics first." },
     { id: "roadmaps", label: "Decision paths", needs: ["topics"], note: "Follows the new page.", done: counted, last: null,
-      waiting: queued("roadmaps"), waitingNote: "topics", who: "claude", how: "Claude Code (Sonnet).",
-      prompt: "Refresh the town data: write the topic decision paths that are due. Report the token estimate before starting." },
+      ...tiered("roadmaps"), waitingNote: "topics", who: "claude", how: "Claude Code (Sonnet).",
+      prompt: "Refresh the town data: write the topic decision paths that are due for the top 15 topics only. Report the token estimate before starting." },
     { id: "stories", label: "Topic stories", needs: ["discussion", "roadmaps"], note: "Reads the notes and the path.", done: counted, last: null,
-      waiting: queued("stories"), waitingNote: `topics with no story or newer evidence; latest-only updates: ${queued("latest") ?? 0}`, who: "claude",
+      ...tiered("stories"), waitingNote: `topics with no story or newer evidence; latest-only updates: ${tiered("latest").waiting ?? 0}`, who: "claude",
       how: "Claude Code (Sonnet; latest-only updates Haiku).",
-      prompt: "Refresh the town data: write topic stories, Five topics first. Report the token estimate before starting." },
+      prompt: "Refresh the town data: write topic stories for the top 15 topics only, Five topics first. Report the token estimate before starting." },
     { id: "boards", label: "Board profiles", needs: ["summaries"], note: "Due after 3 newly summarized meetings.", done: counted, last: null,
       waiting: queued("boards"), waitingNote: "charters and profiles", who: "claude", how: "Claude Code.",
       prompt: "Refresh the town data: rewrite the board profiles that are due." },

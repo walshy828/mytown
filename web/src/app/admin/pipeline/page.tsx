@@ -30,7 +30,7 @@ async function Pipeline() {
   const run = (r: typeof p.lastCollect) => r ? `${fmtAgo(r.started_at)} · ${r.status}${r.err ? `, ${r.err} error${r.err > 1 ? "s" : ""}` : ""}` : "never";
   return (
     <div className="space-y-6">
-      <AdminHeader title="Pipeline" intro="Every stage a document or meeting goes through, what is waiting at each, and who moves it on. Work down the numbers: each stage says which ones it builds on." />
+      <AdminHeader title="Pipeline" intro="Every stage a document or meeting goes through, what is waiting at each, and who moves it on. Work down the numbers: each stage says which ones it builds on. Optional, low-impact work is listed apart and never counts as waiting." />
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Box title="Documents added" href="/admin/documents">
@@ -96,7 +96,9 @@ function Row({ s, n, after }: { s: Stage; n: number; after: number[] }) {
       <div className="pl-8.5 lg:pl-0">
         {s.waiting === null ? <span className="text-xs text-stone-500">Not a queue</span>
           : s.waiting === 0 ? <StatusPill kind="done">Clear</StatusPill>
-          : <><StatusPill kind="active">{s.waiting.toLocaleString()} waiting</StatusPill>{s.waitingNote && <p className="mt-1 text-xs text-stone-500">{s.waitingNote}</p>}</>}
+          : <StatusPill kind="active">{s.waiting.toLocaleString()} waiting</StatusPill>}
+        {s.waiting !== null && (s.waiting ? s.waitingNote : s.clearNote) && <p className="mt-1 text-xs text-stone-500">{s.waiting ? s.waitingNote : s.clearNote}</p>}
+        {!!s.optional && <p className="mt-1 text-xs text-stone-500">+{s.optional.toLocaleString()} optional (low impact)</p>}
       </div>
       <div className="pl-8.5 text-stone-700 lg:pl-0">
         <p>{s.done}</p>
