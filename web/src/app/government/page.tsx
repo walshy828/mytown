@@ -99,6 +99,7 @@ async function Structure() {
             {DEPARTMENTS.map((t) => <li key={t.name}><Tile t={t} /></li>)}
           </ul>
         </Group>
+        <p className="mt-3 text-sm"><Link href="/government/staff" className="inline-flex items-center gap-1.5 font-medium text-[var(--brand)] hover:underline"><Icon name="IdCard" size={16} />Town staff by department: who does what →</Link></p>
         <Link href="/boards" className="mt-4 flex items-center gap-3 rounded-xl border border-stone-200 bg-white p-4 transition hover:border-[var(--brand)]">
           <Icon name="Users" size={20} className="text-[var(--brand)]" />
           <span className="min-w-0"><span className="block font-display text-lg font-semibold text-stone-900">Boards and committees →</span>

@@ -10,7 +10,7 @@
 # `gaps` adds what we do know about a missing kind (`known`, each cited) and how to fill it (`fill`):
 #   records_request | department_page | capital_plan | assessor_gis | audit_ledger | ask_department
 town: southborough-ma
-as_of: 2026-12-24
+as_of: 2026-12-25
 
 # What the audited books say the town owns in total (governmental activities, cost before depreciation).
 ledger:
@@ -109,7 +109,8 @@ departments:
       - kind: building
         what: Fire stations
         known:
-          - {text: "Fire apparatus were moved to the Public Safety Building in late 2020; whether any other station is in use is not shown here.", cite: {doc: 266, page: 62}}
+          - {text: "The headquarters is the Public Safety Building (opened 2019), described under Facilities and town buildings.", cite: {doc: 275, page: 63}}
+          - {text: "An older town plan (about 2008) describes a second station at 2 Harrington Street, built in the 1950s, that the department no longer used except for limited storage.", cite: {doc: 335, page: 7}}
         fill: [department_page, ask_department]
 
   - id: police
@@ -182,7 +183,9 @@ departments:
           - {text: "A five-year body camera and Taser package, quoted at $272,000, is in the FY28 capital requests.", cite: {meeting: 10}}
         fill: [records_request, capital_plan]
       - kind: building
-        what: Police space in the Public Safety Building
+        what: Police space inside the Public Safety Building
+        known:
+          - {text: "The building is described under Facilities and town buildings; how its space is split between police and fire is not shown here.", cite: {doc: 240, page: 114}}
         fill: [department_page]
 
   - id: public-works
@@ -396,9 +399,109 @@ departments:
     slug: facilities
     expects: [building, land]
     assets:
-      - {kind: building, name: Public Safety Building, what: Police and fire,
-         notes: Fire apparatus were moved here in late 2020.,
-         cite: {doc: 266, page: 62}}
+      - kind: building
+        name: "Public Safety Building"
+        year: 2019
+        what: "Police and fire headquarters"
+        notes: "32 Cordaville Road. About 35,000 square feet."
+        cite: {doc: 240, page: 114}
+        facts:
+          - {group: "Size and age", text: "About 35,000 square feet, opened in 2019.",
+             cite: {doc: 240, page: 114}}
+          - {group: "Size and age", text: "The assessor records 38,394 square feet of building on 4.22 acres at 32 Cordaville Road, built 2018. The building is assessed at $18,547,100 (fiscal 2027).",
+             cite: {url: "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F045.0-0000-0055.0%27&outFields=SITE_ADDR%2COWNER1%2CYEAR_BUILT%2CBLD_AREA%2CLOT_SIZE%2CBLDG_VAL%2CLAND_VAL%2CFY&returnGeometry=false&f=html", label: "Assessor record (MassGIS parcels)"}}
+          - {group: "Size and age", text: "A 2015 draft space needs study by Donham & Sweeney Architects sized a police and fire building at 36,312 square feet.",
+             cite: {doc: 359, page: 9}}
+          - {group: "Cost and borrowing", text: "Special Town Meeting on March 8, 2017 approved the land purchase from St. Mark's School and $27,129,500 to buy land and build the complex.",
+             cite: {doc: 279, page: 70}}
+          - {group: "Cost and borrowing", text: "The town's own summary that year: about $22.6 million toward the complex, and $4.5 million to buy the golf course.",
+             cite: {doc: 279, page: 15}}
+          - {group: "Cost and borrowing", text: "Voters approved paying the borrowing outside the Proposition 2½ limit on May 9, 2017, 1,085 to 493.",
+             cite: {doc: 279, page: 134}}
+          - {group: "Cost and borrowing", text: "April 2018 bond sale: $10,585,000 for six projects, of which $7,760,000 was for the complex (29-year issue, average interest 3.196%).",
+             cite: {url: "https://www.mysouthborough.com/2018/04/30/town-issues-bond-financing-for-10-5m-in-projects-will-save-207k-in-interest-thanks-to-aaa-rating/", label: "MySouthborough, April 30, 2018"}}
+          - {group: "Cost and borrowing", text: "In May 2019 the town planned one more bond of about $15 million over 25 years, to sell that June. The result of that sale is not listed here.",
+             cite: {url: "https://www.mysouthborough.com/2019/05/15/public-safety-building-update-change-to-financing-completion-delay-and-debate-over-exhaust-system/", label: "MySouthborough, May 15, 2019"}}
+          - {group: "Cost and borrowing", text: "CTA Construction's bid was $14.7 million, against an estimate of $17 million.",
+             cite: {url: "https://www.mysouthborough.com/2018/04/20/public-safety-building-construction-bid-on-track-for-lower-costs/", label: "MySouthborough, April 20, 2018"}}
+          - {group: "Cost and borrowing", text: "The project came in more than $3,000,000 under budget.",
+             cite: {doc: 275, page: 15}}
+          - {group: "Cost and borrowing", text: "Town Meeting cancelled $3,000,000 of the unused borrowing approval in 2020.",
+             cite: {doc: 266, page: 112}}
+          - {group: "Cost and borrowing", text: "A further $118,500 of unused borrowing approval was cancelled in 2022.",
+             cite: {url: "/town-meeting/atm-2022-05-04/6", label: "Town Meeting 2022, Article 6"}}
+          - {group: "Who is there", text: "Police Department, Fire Department and their combined dispatch. It replaced the old police and fire stations.",
+             cite: {url: "https://www.ctaconstruction.com/project/southborough-public-safety-building/", label: "CTA Construction project page"}}
+          - {group: "History and plans", text: "The Planning Board approved the project in January 2018, and ground was broken on May 1, 2018.",
+             cite: {doc: 278, page: 56}}
+          - {group: "History and plans", text: "Builder: CTA Construction. Owner's project manager: Vertex Companies. The builder's page names the architect as “Contect Architecture”, apparently Context Architecture.",
+             cite: {url: "https://www.ctaconstruction.com/project/southborough-public-safety-building/", label: "CTA Construction project page"}}
+          - {group: "History and plans", text: "Police and fire started operating there on September 9, 2019; the dedication was October 26, 2019.",
+             cite: {doc: 275, page: 63}}
+          - {group: "History and plans", text: "As part of the land deal the town gave St. Mark's two parcels: 19 Main Street (listed as the old police station's address) and 0 School Street.",
+             cite: {doc: 279, page: 70}}
+      - kind: building
+        name: "Southborough Library"
+        year: 1911
+        what: "Public library"
+        notes: "25 Main Street. About 14,000 square feet; expanded 1989."
+        cite: {meeting: 6}
+        facts:
+          - {group: "Size and age", text: "Built in 1911, at the corner of Route 30 and Route 85. A 1989 expansion and renovation replaced the heating, cooling and wiring.",
+             cite: {doc: 240, page: 114}}
+          - {group: "Size and age", text: "About 14,000 square feet.",
+             cite: {meeting: 6}}
+          - {group: "Size and age", text: "The assessor records 13,602 square feet on 1.72 acres at 25 Main Street, built 1911. The building is assessed at $4,519,200 (fiscal 2027).",
+             cite: {url: "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F054.0-0000-0007.0%27&outFields=SITE_ADDR%2COWNER1%2CYEAR_BUILT%2CBLD_AREA%2CLOT_SIZE%2CBLDG_VAL%2CLAND_VAL%2CFY&returnGeometry=false&f=html", label: "Assessor record (MassGIS parcels)"}}
+          - {group: "History and plans", text: "Town Meeting appropriated $35,000 for the building after trustees voted in 1908 to build on land donated by the Burnett family; this account says it was finished in 1912. The 1989 two-story addition holds stacks and a reading area upstairs and the children's room downstairs.",
+             cite: {url: "https://www.mysouthborough.com/?p=13326", label: "MySouthborough local history, December 2009"}}
+          - {group: "Cost and borrowing", text: "2019: borrowing of up to $1,000,040 to restore the historic outside (roof, stone sign, windows, entrance stairs), paid back with Community Preservation money.",
+             cite: {url: "/town-meeting/atm-2019-03-23/22", label: "Town Meeting 2019, Article 22"}}
+          - {group: "Cost and borrowing", text: "2020: $85,000 for a new boiler and $75,000 for an energy management system.",
+             cite: {url: "/town-meeting/atm-2020-06-13/9", label: "Town Meeting 2020, Article 9"}}
+          - {group: "Cost and borrowing", text: "2021: $115,000 for interior work (flooring and paint).",
+             cite: {url: "/town-meeting/atm-2021-05-22/10", label: "Town Meeting 2021, Article 10"}}
+          - {group: "History and plans", text: "A town space study found the library needs more meeting and program space.",
+             cite: {doc: 1424, page: 5}}
+          - {group: "History and plans", text: "2024: Town Meeting approved $150,000 for planning and design, tied to a state library construction grant.",
+             cite: {url: "/town-meeting/atm-2024-03-23/12", label: "Town Meeting 2024, Article 12"}}
+          - {group: "History and plans", text: "February 2025: the state grant was not awarded. The building project had been estimated at over $8 million.",
+             cite: {url: "https://www.mysouthborough.com/2025/02/06/library-didnt-get-grant-for-building-project/", label: "MySouthborough, February 6, 2025"}}
+          - {group: "History and plans", text: "November 2026: the director plans a new building assessment (under $10,000) ahead of the next state grant round, expected in 2027.",
+             cite: {meeting: 6}}
+          - {group: "Who is there", text: "The public library, overseen by an elected six-member Board of Library Trustees.",
+             cite: {doc: 240, page: 114}}
+      - kind: building
+        name: "Cordaville Hall (Senior Center)"
+        year: 1914
+        what: "Senior center and town offices"
+        notes: "9 Cordaville Road. Town-owned since 2004; addition dedicated 2024."
+        cite: {doc: 240, page: 114}
+        facts:
+          - {group: "Size and age", text: "Built 1914, renovated 1988; an older town facilities table gives 9,988 square feet of floor area on 1.7 acres and rates it fair.",
+             cite: {doc: 335, page: 6}}
+          - {group: "Size and age", text: "The assessor records 16,316 square feet on 1.69 acres, built 1914. The building is assessed at $2,950,600 (fiscal 2027).",
+             cite: {url: "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F054.0-0000-0021.0%27&outFields=SITE_ADDR%2COWNER1%2CYEAR_BUILT%2CBLD_AREA%2CLOT_SIZE%2CBLDG_VAL%2CLAND_VAL%2CFY&returnGeometry=false&f=html", label: "Assessor record (MassGIS parcels)"}}
+          - {group: "Size and age", text: "The 2021 Master Plan gives about 7,500 square feet of usable floor area, in a large hall and a former residential wing.",
+             cite: {doc: 240, page: 114}}
+          - {group: "History and plans", text: "The town bought the building from the Chapel of the Cross in 2004.",
+             cite: {doc: 240, page: 114}}
+          - {group: "History and plans", text: "An addition of about 700 square feet on the front, paid for with federal pandemic (ARPA) money and described as an interim measure.",
+             cite: {url: "https://www.mysouthborough.com/?p=156329", label: "MySouthborough, August 9, 2023"}}
+          - {group: "History and plans", text: "Assabet Valley vocational students built it; the new Common Room was dedicated on September 18, 2024.",
+             cite: {url: "https://www.mysouthborough.com/?p=166694", label: "MySouthborough, September 10, 2024"}}
+          - {group: "History and plans", text: "A town space study found that a bigger expansion would mean bringing the old building up to code, which could be very costly.",
+             cite: {doc: 1424, page: 7}}
+          - {group: "Cost and borrowing", text: "2013: $152,000 for an emergency generator.",
+             cite: {url: "/town-meeting/atm-2013-04-08/11", label: "Town Meeting 2013, Article 11"}}
+          - {group: "Cost and borrowing", text: "2018: $30,000 to study more bathrooms and program space.",
+             cite: {url: "/town-meeting/atm-2018-04-09/14", label: "Town Meeting 2018, Article 14"}}
+          - {group: "Cost and borrowing", text: "2020: $25,000 for a bathroom renovation.",
+             cite: {url: "/town-meeting/atm-2020-06-13/9", label: "Town Meeting 2020, Article 9"}}
+          - {group: "Who is there", text: "The Senior Center, run with the Council on Aging: meals, exercise classes, outreach, transportation help. Open weekdays 8:30am to 3pm.",
+             cite: {doc: 154, page: 34}}
+          - {group: "Who is there", text: "Also in the building: the Board of Health, and the Building, Zoning and Conservation offices.",
+             cite: {doc: 154, page: 8}}
       - {kind: vehicle, name: "2017 Chevrolet Silverado", year: 2017, what: "Chevrolet Silverado",
          notes: "Cost new on the schedule: $39,699.",
          cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 54"}}
@@ -410,9 +513,8 @@ departments:
          cite: {url: "https://southboroughtown.nextrequest.com/documents/58654991", label: "Insurance schedule, row 52"}}
     gaps:
       - kind: building
-        what: Town House, library, senior center, DPW garage, Fayville Hall and other town buildings (address, year built, size)
+        what: Town House, DPW garage, Arts Center, Fayville Hall and other town buildings (address, year built, size)
         known:
-          - {text: "The library is preparing a building assessment (aim: under $10,000) for a state construction grant round.", cite: {meeting: 6}}
           - {text: "The Facilities Director is asking for the library parking lot to be replaced in two or three budget years.", cite: {meeting: 65}}
         fill: [assessor_gis, audit_ledger, records_request]
       - kind: land

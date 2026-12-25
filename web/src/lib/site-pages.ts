@@ -87,6 +87,8 @@ export const MORE_GROUPS: { heading: string; items: (FamilyId | SitePage)[] }[] 
 
 /** Pages that no menu lists (another page links to them), for search only. */
 export const OTHER_PAGES: SitePage[] = [
+  { href: "/government/staff", label: "Town staff", note: "Who works in each department, by job title", icon: "IdCard",
+    names: ["Staff", "Employees", "Town employees", "Job titles", "Staff directory", "Who works for the town"] },
   { href: "/how-it-works", label: "How this site works", note: "Who it is not, where the records come from and what AI writes", icon: "CircleHelp",
     names: ["About this site", "Disclaimer", "Not affiliated with the town", "AI", "Privacy", "Contact"] },
   { href: "/assets/golf", label: "Town golf course", note: "The Southborough Golf Club: seasons, money, irrigation and the management contract", icon: "Flag",

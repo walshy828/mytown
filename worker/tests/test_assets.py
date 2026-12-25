@@ -40,3 +40,11 @@ def test_partial_gap_beside_listed_rows():
     a = {"kind": "building", "name": "B", "year": 1990, "what": "Hall", "cite": {"doc": 5, "page": 2}}
     out, errors = build(_dept(expects=["building"], assets=[a], gaps=[{"kind": "building", "what": "More", "fill": ["assessor_gis"]}]))
     assert errors == [] and out["departments"][0]["gaps"][0]["state"] == "partial"
+
+
+def test_building_facts_need_a_cite():
+    a = {"kind": "building", "name": "B", "year": 1990, "what": "Hall", "cite": {"meeting": 1},
+         "facts": [{"group": "Size", "text": "100 sq ft", "cite": {"doc": 5, "page": 2}}, {"group": "Size", "text": "no source"}]}
+    out, errors = build(_dept(expects=["building"], assets=[a]))
+    assert any("facts[1]" in e for e in errors)
+    assert out["departments"][0]["assets"][0]["facts"][0]["cite"]["href"] == "/documents/5?page=2"

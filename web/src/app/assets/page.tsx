@@ -8,6 +8,7 @@ export const metadata = { title: "Town assets" };
 
 const usd = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
 const gapId = (d: Department, k: AssetKind) => `gap-${d.id}-${k}`;
+const factsId = (a: Asset) => `about-${a.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-$/, "")}`;
 
 function CiteLink({ c }: { c: Cite }) {
   const external = /^https?:/.test(c.href);
@@ -52,6 +53,30 @@ function AssetTable({ kind, rows }: { kind: AssetKind; rows: Asset[] }) {
           ))}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+/** What is known about one building, grouped, each line with its source. */
+function BuildingFacts({ a }: { a: Asset }) {
+  const groups = [...new Set(a.facts!.map((f) => f.group))];
+  return (
+    <div id={factsId(a)} className="scroll-mt-24 rounded-lg border border-stone-200 bg-white px-4 py-3">
+      <h4 className="flex items-center gap-2 text-sm font-semibold text-stone-900">
+        <Icon name="Building2" size={15} className="text-[var(--brand)]" />{a.name}
+      </h4>
+      <div className="mt-2 grid gap-x-8 gap-y-4 md:grid-cols-2">
+        {groups.map((g) => (
+          <div key={g}>
+            <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">{g}</p>
+            <ul className="mt-1 space-y-1.5 text-sm text-stone-700">
+              {a.facts!.filter((f) => f.group === g).map((f, i) => (
+                <li key={i}>{f.text} <span className="text-xs">(<CiteLink c={f.cite} />)</span></li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -108,6 +133,7 @@ function DepartmentSection({ d }: { d: Department }) {
             <div key={k} className="space-y-2">
               <IconHeading icon={KIND[k].icon} className="text-sm text-stone-800">{KIND[k].plural}</IconHeading>
               {rows.length > 0 && <AssetTable kind={k} rows={rows} />}
+              {rows.filter((a) => a.facts).map((a) => <BuildingFacts key={a.name} a={a} />)}
               {gap && <GapCard d={d} g={gap} />}
             </div>
           );
@@ -129,6 +155,7 @@ export default function AssetsPage() {
     );
   }
   const { departments: depts, totals, ledger } = data;
+  const detailed = depts.flatMap((d) => d.assets.filter((a) => a.facts));
   const allGaps = depts.flatMap((d) => d.gaps.map((g) => ({ d, g })));
   return (
     <>
@@ -156,6 +183,17 @@ export default function AssetsPage() {
           How the town bought it, who runs it, what it brings in and what is planned.
         </span>
       </Link>
+
+      {detailed.length > 0 && (
+        <p className="mb-8 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+          <span className="text-stone-500">Main buildings:</span>
+          {detailed.map((a) => (
+            <a key={a.name} href={`#${factsId(a)}`} className="inline-flex items-center gap-1.5 font-medium text-[var(--brand)] hover:underline">
+              <Icon name="Building2" size={14} />{a.name}
+            </a>
+          ))}
+        </p>
+      )}
 
       <div className="space-y-10">
         <Section title="Where the gaps are">

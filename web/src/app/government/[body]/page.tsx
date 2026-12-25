@@ -14,6 +14,8 @@ import { getRosters, plainName } from "@/lib/government";
 import { OpenGaps } from "@/components/open-gaps";
 import { getGaps } from "@/lib/gaps";
 import { getView } from "@/lib/view";
+import { StaffRoles, StaffSource } from "@/components/staff-list";
+import { getStaff } from "@/lib/staff";
 
 export async function generateMetadata({ params }: PageProps<"/government/[body]">): Promise<Metadata> {
   const h = getBodyHistory((await params).body);
@@ -39,6 +41,7 @@ async function Body({ params }: { params: PageProps<"/government/[body]">["param
   const [rosters, gaps] = await Promise.all([getRosters(), getGaps({ who: body })]);
   const roster = rosters.get(body), boards = getBoardDefs().filter((b) => b.history === body);
   const reportLead = latest.staff.find((s) => /\b(chair|chief|director|superintendent|commissioner|administrator|manager|clerk|moderator)\b/i.test(s.role) && !/vice/i.test(s.role));
+  const staff = getStaff(), units = staff.departments.filter((d) => d.page === body);
   const lead = roster?.chair ? { name: plainName(roster.chair.name), role: roster.chair.role ?? "Chair" } : reportLead;
 
   return (
@@ -90,6 +93,19 @@ async function Body({ params }: { params: PageProps<"/government/[body]">["param
               {roster.office_email && <>Office staff: <a href={`mailto:${roster.office_email}`} className="text-[var(--brand)] hover:underline">{roster.office_email}</a></>}
             </p>
           )}
+        </Section>
+      )}
+
+      {units.length > 0 && (
+        <Section title="Who works here">
+          <StaffSource source={staff.source} />
+          {units.map((d) => (
+            <div key={d.name} className="mt-4 rounded-2xl border border-stone-200 bg-white px-4 py-2">
+              {units.length > 1 && <h3 className="pt-2 font-semibold text-stone-900">{d.name}</h3>}
+              <StaffRoles d={d} />
+            </div>
+          ))}
+          <p className="mt-3 text-sm"><Link href="/government/staff" className="font-medium text-[var(--brand)] hover:underline">All town staff →</Link></p>
         </Section>
       )}
 

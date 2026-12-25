@@ -603,6 +603,13 @@ A new page joins a family there if it can; the menus, tabs and site search all r
   contract. The signed 2021 agreement and bid papers are cited by their public records portal
   address (not imported, so their figures aren't machine-checked); the company's statements are not in the record yet (listed on the page).
 
+## Town staff (/government/staff)
+
+`towns/southborough-ma/staff.yaml` → `cd worker && .venv/bin/python -m towndigest.staff` (writes `web/content/government/staff.json`;
+`--check` validates). Names, titles and departments from the town's 2025 employee list (records request 26-287). **Never add pay.**
+Casual, seasonal and student jobs and the senior tax work-off program are counts only. Shown on department pages ("Who works here")
+and `/government/staff`. Replace it from a newer release, not by hand-editing from memory.
+
 ## School newsletters and each school's Five
 
 - The `school-news` source (`adapters/smartsite_feed.py`, type `smartsite_feed`) reads the posts each school marks public

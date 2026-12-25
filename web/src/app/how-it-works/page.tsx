@@ -14,6 +14,7 @@ const SOURCES: { icon: IconName; what: string; from: string }[] = [
   { icon: "Files", what: "Reports, budgets and notices", from: "The town's website, including its News Flash posts" },
   { icon: "Banknote", what: "Tax, budget and school figures", from: "State databases, the U.S. Census, and the town and school budget books" },
   { icon: "School", what: "School newsletters", from: "Posts the schools have made public" },
+  { icon: "IdCard", what: "Town staff", from: "Names, job titles and departments from a list the town released under the public records law. Pay is not copied, and casual and seasonal workers are not named" },
   { icon: "Newspaper", what: "Local news", from: "MySouthborough posts, used as background and named when we rely on them. They are not town records" },
 ];
 

@@ -1,0 +1,681 @@
+{
+ "source": {
+  "title": "2025 Employee Data",
+  "url": "https://southboroughtown.nextrequest.com/requests/26-287",
+  "released": "2026-10-27",
+  "year": 2025
+ },
+ "departments": [
+  {
+   "name": "Police",
+   "page": "police",
+   "roles": [
+    {
+     "title": "Chief of Police",
+     "people": [
+      "Ryan Newell"
+     ]
+    },
+    {
+     "title": "Police Lieutenant",
+     "people": [
+      "Sean McCarthy",
+      "Michael Whelan"
+     ]
+    },
+    {
+     "title": "Police Sergeant",
+     "people": [
+      "James DeLuca",
+      "Stephen Neivert",
+      "Jeffrey Norton",
+      "Thomas Rock",
+      "Timothy Slatkavitz"
+     ]
+    },
+    {
+     "title": "Police Detective",
+     "people": [
+      "Christopher Byrne",
+      "Anthony Vega"
+     ]
+    },
+    {
+     "title": "Police Business Administrator",
+     "people": [
+      "Cynthia McLeod"
+     ]
+    },
+    {
+     "title": "Police Officer",
+     "people": [
+      "Christopher Biondi",
+      "Riley Brown",
+      "Brian Collins",
+      "Theodore Davis",
+      "Joseph DeLuca",
+      "Jeffrey Mayer",
+      "Jeremy McClosky",
+      "Jonathan Paiva",
+      "Panajoti Samarxhi",
+      "Luke Soccorso",
+      "Cole Trainor"
+     ]
+    }
+   ],
+   "counted": [
+    {
+     "title": "Police detail officers",
+     "count": 25
+    }
+   ]
+  },
+  {
+   "name": "Dispatch",
+   "page": "police",
+   "roles": [
+    {
+     "title": "Communications Officer",
+     "people": [
+      "Nadezhda Badenhausen",
+      "Marlo Buttner",
+      "Kyle DeVincent",
+      "Stephanie Fontaine",
+      "David Maida",
+      "Bessie Trinidad-Jeannot"
+     ]
+    },
+    {
+     "title": "Police Dispatcher",
+     "people": [
+      "Ryan Gervais"
+     ]
+    },
+    {
+     "title": "Police Dispatcher (part time)",
+     "people": [
+      "Nancy D'Auteuil",
+      "Robert Walker"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Fire",
+   "page": "fire",
+   "roles": [
+    {
+     "title": "Fire Chief",
+     "people": [
+      "Andrew Puntini"
+     ]
+    },
+    {
+     "title": "Deputy Chief/EMT Intermediate",
+     "people": [
+      "Kenneth Franks"
+     ]
+    },
+    {
+     "title": "Captain/EMT Paramedic",
+     "people": [
+      "Dana Amendola",
+      "Brittaney Doane",
+      "Scott Navaroli",
+      "Jason Roach"
+     ]
+    },
+    {
+     "title": "Fire Prevention Captain/EMT Paramedic",
+     "people": [
+      "Christian Dano"
+     ]
+    },
+    {
+     "title": "Lieutenant/EMT Paramedic",
+     "people": [
+      "Zachary Clements",
+      "Thomas Durkin Jr",
+      "Jeremy Parkinson",
+      "Benjamin Wilmot"
+     ]
+    },
+    {
+     "title": "Business Administrator",
+     "people": [
+      "Alicia Porter"
+     ]
+    },
+    {
+     "title": "Firefighter/EMT",
+     "people": [
+      "Christopher Bruning",
+      "Tabitha Conway",
+      "Travis Pacific",
+      "Christina Stapleton"
+     ]
+    },
+    {
+     "title": "Firefighter/EMT Paramedic",
+     "people": [
+      "Logan Donohue",
+      "Nathan Kendall",
+      "William Kipp",
+      "Justin McCallum",
+      "Megean Mulcahy",
+      "Matthew Rice"
+     ]
+    }
+   ],
+   "counted": [
+    {
+     "title": "Call firefighters",
+     "count": 3
+    },
+    {
+     "title": "Part-time and call EMTs",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "name": "Public Works",
+   "page": "public-works",
+   "roles": [
+    {
+     "title": "Superintendent of Public Works",
+     "people": [
+      "William Cundiff"
+     ]
+    },
+    {
+     "title": "Business Administrator",
+     "people": [
+      "Jean Johnson",
+      "Tammi Rice"
+     ]
+    },
+    {
+     "title": "Civil Engineer",
+     "people": [
+      "Caitlin Cervello"
+     ]
+    },
+    {
+     "title": "Equipment Operator",
+     "people": [
+      "Jonathan Donohue"
+     ]
+    },
+    {
+     "title": "Grounds and Operations Supervisor",
+     "people": [
+      "Christopher Leroy"
+     ]
+    },
+    {
+     "title": "Groundskeeper",
+     "people": [
+      "Andrew Charbonneau"
+     ]
+    },
+    {
+     "title": "Highway Supervisor",
+     "people": [
+      "Mark Flanigan"
+     ]
+    },
+    {
+     "title": "Mechanic",
+     "people": [
+      "Colby Norton"
+     ]
+    },
+    {
+     "title": "Public Works (no title given)",
+     "people": [
+      "Mark Walsh"
+     ]
+    },
+    {
+     "title": "Transfer Station Operator",
+     "people": [
+      "Timothy Collins"
+     ]
+    },
+    {
+     "title": "Truck Driver",
+     "people": [
+      "Jake Flanigan",
+      "Connor Murray",
+      "Christopher Wheeler"
+     ]
+    },
+    {
+     "title": "Water Specialist",
+     "people": [
+      "Stephen Aspesi"
+     ]
+    },
+    {
+     "title": "Water Supervisor",
+     "people": [
+      "Paul Harding"
+     ]
+    }
+   ],
+   "counted": [
+    {
+     "title": "Seasonal workers",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "name": "Facilities",
+   "page": "facilities-management",
+   "roles": [
+    {
+     "title": "Facilities Director",
+     "people": [
+      "John Parent"
+     ]
+    },
+    {
+     "title": "Business Administrator",
+     "people": [
+      "Susan Delarda-Wood"
+     ]
+    },
+    {
+     "title": "Maintenance Technician",
+     "people": [
+      "Francis Durkin",
+      "Robert Esposito",
+      "Timothy Varney"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Town Administrator",
+   "roles": [
+    {
+     "title": "Town Administrator",
+     "people": [
+      "Mark Purple"
+     ]
+    },
+    {
+     "title": "Assistant Town Administrator",
+     "people": [
+      "Vanessa Hale"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Treasurer / Collector",
+   "page": "treasurer-collector",
+   "roles": [
+    {
+     "title": "Finance Director/Treasurer Collector",
+     "people": [
+      "Brian Ballantine"
+     ]
+    },
+    {
+     "title": "Business Administrator, payroll and benefits",
+     "people": [
+      "Christine Russell"
+     ]
+    },
+    {
+     "title": "Deputy Treasurer/Collector",
+     "people": [
+      "David Birri"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Town Accountant",
+   "roles": [
+    {
+     "title": "Town Accountant",
+     "people": [
+      "Carla McAuliffe"
+     ]
+    },
+    {
+     "title": "Assistant Town Accountant",
+     "people": [
+      "Debra Ferrante"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Assessors",
+   "page": "assessors",
+   "roles": [
+    {
+     "title": "Principal Assessor",
+     "people": [
+      "Paul Cibelli"
+     ]
+    },
+    {
+     "title": "Deputy Assessor",
+     "people": [
+      "Lori Esposito"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Town Clerk",
+   "page": "town-clerk",
+   "note": "The town's staff directory, checked December 25, 2026, lists James F. Hegarty as Town Clerk and Amy Berry as Interim Town Clerk.",
+   "note_url": "https://southboroughma.gov/Directory.aspx?DID=11",
+   "roles": [
+    {
+     "title": "Assistant Town Clerk",
+     "people": [
+      "Josephine Berry"
+     ]
+    }
+   ],
+   "counted": [
+    {
+     "title": "Poll workers",
+     "count": 18
+    },
+    {
+     "title": "Registrars of voters",
+     "count": 3
+    }
+   ]
+  },
+  {
+   "name": "Technology",
+   "page": "technology-department",
+   "roles": [
+    {
+     "title": "IT Director",
+     "people": [
+      "Jason Montijo"
+     ]
+    },
+    {
+     "title": "Senior IT Specialist",
+     "people": [
+      "Hassan Hammed"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Building Department",
+   "page": "building-department",
+   "roles": [
+    {
+     "title": "Building Commissioner",
+     "people": [
+      "Mark Robidoux"
+     ]
+    },
+    {
+     "title": "Building Inspector",
+     "people": [
+      "Michael Giampietro",
+      "Eugene Novak",
+      "Peter Tartakoff"
+     ]
+    },
+    {
+     "title": "Business Administrator",
+     "people": [
+      "Kathleen Barry"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Planning",
+   "roles": [
+    {
+     "title": "Town Planner",
+     "people": [
+      "Karina Quinn"
+     ]
+    },
+    {
+     "title": "Business Administrator",
+     "people": [
+      "Colleen Stansfield"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Zoning Board of Appeals",
+   "roles": [
+    {
+     "title": "Business Administrator",
+     "people": [
+      "Lara Davis"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Conservation",
+   "roles": [
+    {
+     "title": "Conservation Agent",
+     "people": [
+      "Melissa Danza"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Health",
+   "roles": [
+    {
+     "title": "Health Director",
+     "people": [
+      "Taylor West"
+     ]
+    },
+    {
+     "title": "Business Administrator",
+     "people": [
+      "Barbara Spiri"
+     ]
+    },
+    {
+     "title": "Health Agent (shared)",
+     "people": [
+      "Christopher Craig"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Senior Center",
+   "page": "council-on-aging",
+   "roles": [
+    {
+     "title": "Senior Center Director",
+     "people": [
+      "Margaret Leonard"
+     ]
+    },
+    {
+     "title": "Administrative Assistant",
+     "people": [
+      "Lorraine Caporale",
+      "Ellen Miller"
+     ]
+    },
+    {
+     "title": "Outreach Coordinator",
+     "people": [
+      "Raeleen Gallivan"
+     ]
+    },
+    {
+     "title": "Senior Center Nurse",
+     "people": [
+      "Leslie Chamberlin"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Youth & Family Services",
+   "page": "youth-and-family-services",
+   "roles": [
+    {
+     "title": "Youth & Family Services Director",
+     "people": [
+      "Sarah Cassell"
+     ]
+    },
+    {
+     "title": "Assistant Director",
+     "people": [
+      "Meaghan Eiland"
+     ]
+    },
+    {
+     "title": "Program Coordinator",
+     "people": [
+      "Emily Brideau"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Library",
+   "page": "library",
+   "roles": [
+    {
+     "title": "Library Director",
+     "people": [
+      "Ryan Donovan"
+     ]
+    },
+    {
+     "title": "Assistant Library Director",
+     "people": [
+      "Kimberley Ivers"
+     ]
+    },
+    {
+     "title": "Library Assistant",
+     "people": [
+      "Elizabeth Goodreau"
+     ]
+    },
+    {
+     "title": "Library Associate (part time)",
+     "people": [
+      "Jackson Harris",
+      "Jamie Hayes",
+      "Katharine Kolenda",
+      "Anastasiia Kolesnikova",
+      "Deborah Moore",
+      "Diane Wallace",
+      "Kelly Winand"
+     ]
+    },
+    {
+     "title": "Library Supervisor",
+     "people": [
+      "Carol Logan",
+      "Evangelea Selleck"
+     ]
+    },
+    {
+     "title": "Library Technician",
+     "people": [
+      "Marjory O'Neill",
+      "Claudia Roche",
+      "Kathleen Schoener"
+     ]
+    },
+    {
+     "title": "Youth Services Librarian",
+     "people": [
+      "Marianna Sorensen"
+     ]
+    }
+   ],
+   "counted": [
+    {
+     "title": "Library pages",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "name": "Recreation",
+   "page": "recreation-commission",
+   "roles": [
+    {
+     "title": "Recreation Director",
+     "people": [
+      "Travis Farley"
+     ]
+    },
+    {
+     "title": "Administrative Assistant",
+     "people": [
+      "Denise Mayer",
+      "Lisa Novello"
+     ]
+    },
+    {
+     "title": "Program Coordinator",
+     "people": [
+      "Christina McCarthy"
+     ]
+    }
+   ],
+   "counted": [
+    {
+     "title": "Part-time recreation staff",
+     "count": 26
+    }
+   ]
+  },
+  {
+   "name": "Veterans' Services",
+   "page": "veterans-services",
+   "roles": [
+    {
+     "title": "Veterans Agent",
+     "people": [
+      "Brian Stearns"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Elections and senior tax work-off",
+   "counted": [
+    {
+     "title": "Seniors working off property tax",
+     "count": 15
+    },
+    {
+     "title": "Poll workers",
+     "count": 4
+    }
+   ]
+  }
+ ]
+}

@@ -3,7 +3,7 @@
 Town-owned vehicles, equipment, buildings and land, by department, one cited entry each (design: docs/assets-design.md).
 This step checks the file and works out the gaps the page shows as placeholders:
 
-* every asset and every `known` line has exactly one `cite`: {url, label} | {doc, page} | {meeting};
+* every asset, building fact and `known` line has exactly one `cite`: {url, label} | {doc, page} | {meeting};
 * kinds, fill steps and years are from the known sets; names are unique inside a department;
 * each department's `expects` kinds with no assets become a gap (full placeholder); `gaps` entries add what is
   already known and how to fill it; assets missing a year or a `what` are counted as "details needed".
@@ -85,7 +85,13 @@ def build(raw: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
             if not check_cite(a.get("cite"), where, errors):
                 continue
             missing = [f for f in ("year", "what") if not a.get(f)]
-            assets.append({**a, "cite": cite_link(a["cite"]), "missing": missing})
+            facts = []
+            for i, fact in enumerate(a.get("facts") or []):
+                if not fact.get("text") or not fact.get("group"):
+                    errors.append(f"{where}/facts[{i}]: group and text are required")
+                elif check_cite(fact.get("cite"), f"{where}/facts[{i}]", errors):
+                    facts.append({"group": fact["group"], "text": fact["text"], "cite": cite_link(fact["cite"])})
+            assets.append({**a, "cite": cite_link(a["cite"]), "missing": missing, **({"facts": facts} if facts else {})})
         gaps = []
         explicit = {g.get("kind"): g for g in d.get("gaps") or []}
         for k in explicit:
