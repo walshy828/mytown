@@ -2584,6 +2584,44 @@
      ]
     },
     {
+     "kind": "land",
+     "name": "Cemetery land on Middle Road",
+     "page": {
+      "href": "/topics/cemetery-expansion",
+      "label": "Cemetery expansion"
+     },
+     "acres": 4.7,
+     "address": "Middle Road",
+     "what": "Town cemetery parcel",
+     "cite": {
+      "href": "/documents/820?page=44",
+      "label": "Document 820, page 44"
+     },
+     "facts": [
+      {
+       "group": "Size and ownership",
+       "text": "The assessor's list names the owner as the Town of Southborough, cemetery.",
+       "cite": {
+        "href": "/documents/820?page=44",
+        "label": "Document 820, page 44"
+       }
+      },
+      {
+       "group": "Size and ownership",
+       "text": "4.7 acres on the assessor's record.",
+       "cite": {
+        "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F044.0-0000-0010.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
+        "label": "Assessor record (MassGIS parcels)"
+       }
+      }
+     ],
+     "id": "facilities-cemetery-land-on-middle-road",
+     "missing": [],
+     "parcels": [
+      "277/044.0-0000-0010.0"
+     ]
+    },
+    {
      "kind": "building",
      "name": "Station 2 (old fire station)",
      "assessed": 170200,
@@ -2713,8 +2751,8 @@
     },
     {
      "kind": "land",
-     "state": "empty",
-     "what": "Cemetery land, and town-owned parcels with no stated use on record",
+     "state": "partial",
+     "what": "The rest of the cemetery land, and town-owned parcels with no stated use on record",
      "known": [
       {
        "text": "The Cemetery Expansion Committee has draft scores for 18 town-owned parcels.",
@@ -3561,6 +3599,7 @@
     {
      "kind": "land",
      "name": "Middle Road Field",
+     "owner": "unconfirmed",
      "offers": [
       "field"
      ],
@@ -3575,6 +3614,24 @@
       "href": "https://southboroughma.myrec.com/info/facilities/details.aspx?FacilityID=14726",
       "label": "Recreation booking page"
      },
+     "facts": [
+      {
+       "group": "Size and ownership",
+       "text": "Possibly Fay School's: a speaker at the Trails Committee meeting on December 21, 2026 called it the Fay School field on Middle. No record found says who owns it.",
+       "cite": {
+        "href": "/meetings/2081",
+        "label": "Meeting 2081"
+       }
+      },
+      {
+       "group": "Size and ownership",
+       "text": "The Recreation Department takes bookings for it, which doesn't show who owns the land.",
+       "cite": {
+        "href": "https://southboroughma.myrec.com/info/facilities/details.aspx?FacilityID=14726",
+        "label": "Recreation booking page"
+       }
+      }
+     ],
      "id": "parks-middle-road-field",
      "missing": [
       "acres"
@@ -5076,7 +5133,7 @@
   }
  ],
  "totals": {
-  "assets": 171,
+  "assets": 172,
   "gaps": 11,
   "details_needed": 16
  }

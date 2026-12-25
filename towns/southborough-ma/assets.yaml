@@ -682,6 +682,19 @@ departments:
              cite: {doc: 1359, page: 9}}
           - {group: "History and plans", text: "The 2021 Master Plan says it needs renovation, better use of space and barriers removed, and that more burial land will be needed.",
              cite: {doc: 240, page: 115}}
+      - kind: land
+        name: "Cemetery land on Middle Road"
+        page: {href: /topics/cemetery-expansion, label: "Cemetery expansion"}
+        na: [year]
+        acres: 4.7
+        address: "Middle Road"
+        what: "Town cemetery parcel"
+        cite: {doc: 820, page: 44}
+        facts:
+          - {group: "Size and ownership", text: "The assessor's list names the owner as the Town of Southborough, cemetery.",
+             cite: {doc: 820, page: 44}}
+          - {group: "Size and ownership", text: "4.7 acres on the assessor's record.",
+             cite: {url: "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F044.0-0000-0010.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html", label: "Assessor record (MassGIS parcels)"}}
       - kind: building
         name: "Station 2 (old fire station)"
         assessed: 170200
@@ -719,7 +732,7 @@ departments:
           - {text: "Fayville Village Hall (42 Central Street), an older town building, is now owned by the Southborough Historical Society, so it is not listed.", cite: {url: "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F038.0-0000-0045.0%27&outFields=SITE_ADDR%2COWNER1%2CYEAR_BUILT%2CBLD_AREA%2CLOT_SIZE%2CBLDG_VAL%2CLAND_VAL%2CFY&returnGeometry=false&f=html", label: "Assessor record (MassGIS parcels)"}}
         fill: [assessor_gis, audit_ledger, records_request]
       - kind: land
-        what: Cemetery land, and town-owned parcels with no stated use on record
+        what: The rest of the cemetery land, and town-owned parcels with no stated use on record
         known:
           - {text: "The Cemetery Expansion Committee has draft scores for 18 town-owned parcels.", cite: {meeting: 103}}
         fill: [assessor_gis, ask_department]
@@ -1147,6 +1160,7 @@ departments:
           page: 223
     - kind: land
       name: Middle Road Field
+      owner: unconfirmed
       offers: [field]
       page: {href: /topics/recreation-fields, label: "Recreation fields"}
       section: fields
@@ -1155,6 +1169,16 @@ departments:
       cite:
         url: https://southboroughma.myrec.com/info/facilities/details.aspx?FacilityID=14726
         label: Recreation booking page
+      facts:
+      - group: Size and ownership
+        text: "Possibly Fay School's: a speaker at the Trails Committee meeting on December 21, 2026 called it the Fay School field on Middle. No record found says who owns it."
+        cite:
+          meeting: 2081
+      - group: Size and ownership
+        text: "The Recreation Department takes bookings for it, which doesn't show who owns the land."
+        cite:
+          url: https://southboroughma.myrec.com/info/facilities/details.aspx?FacilityID=14726
+          label: Recreation booking page
     - kind: land
       name: 9/11 Memorial Field
       offers: [field, lights]

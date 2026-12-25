@@ -40,7 +40,7 @@ const NAMED = ["Turnpike Road", "Cordaville Road", "Main Street", "Southville Ro
 
 const groupOf = (assets: Asset[]): MapGroup => {
   const s = assets.find((a) => a.section)?.section;
-  return !s ? "building" : s === "parks" || s === "trails" ? "fields" : s;
+  return !s ? (assets.some((a) => a.kind === "building") ? "building" : "open") : s === "parks" || s === "trails" ? "fields" : s;
 };
 
 const getGeo = cache(() => read<Streets>("police", "streets.json"));

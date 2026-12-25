@@ -11,7 +11,7 @@ This step checks the file and works out the gaps the page shows as placeholders:
   needs a `what` and, except trails, `acres`; the year the town got it is optional; buildings also need `address` and `sqft`;
   `na: [sqft]` says a field doesn't apply, as for a water tank);
 * `cost` (new, off the insurance schedule) and `assessed` (the assessor's value of the building, which one of its own cited facts
-  must print) are whole dollars; `owner` is for land that isn't the town's (`state`) or isn't yet (`offered`); `page` is the site's
+  must print) are whole dollars; `owner` is for land that isn't the town's (`state`), isn't yet (`offered`) or may not be (`unconfirmed`); `page` is the site's
   own page about it; `offers` tags what a visitor finds on land (each must be in the row's own cited words) and `access: closed`
   marks land with no public access; `parcel` lists the assessor's parcel numbers, else they are read off the parcel links it cites.
 
@@ -36,7 +36,7 @@ import yaml
 KINDS = ("vehicle", "equipment", "building", "land")
 FILL = ("records_request", "department_page", "capital_plan", "assessor_gis", "audit_ledger", "ask_department")
 SECTIONS = ("parks", "fields", "school", "conservation", "open", "trails")
-OWNERS = ("state", "offered")
+OWNERS = ("state", "offered", "unconfirmed")
 THIS_YEAR = date.today().year
 #: What a visitor finds on a piece of land -> the words its own cited text must use for it. A planned thing doesn't count: that is
 #: the editor's to judge; the pattern only catches a tag nothing on the row supports.

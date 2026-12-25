@@ -591,7 +591,7 @@ A new page joins a family there if it can; the menus, tabs and site search all r
 - Buildings, land, vehicles and equipment by department, one cited row each: `towns/southborough-ma/assets.yaml` ->
   `cd worker && .venv/bin/python -m towndigest.assets` (writes `web/content/assets/assets.json`; `--check` only validates).
   Numbers the list sorts by have their own field: `year`, `sqft`, `acres`, `cost` (new, from the insurance schedule), `assessed` (must be
-  printed in one of the row's own facts). `owner: state|offered` keeps a place out of the acreage; `na: [sqft]` says a blank is not a gap;
+  printed in one of the row's own facts). `owner: state|offered|unconfirmed` keeps a place out of the acreage; `na: [sqft]` says a blank is not a gap;
   `page: {href, label}` links a row to its own page. No row ships without a cite.
 - Map: `python -m towndigest.assets --map` asks MassGIS for the town's own parcels (about 20 s) and writes `web/content/assets/parcels.json`.
   A row claims a parcel by `parcel:` or its MassGIS link. Parcels no row claims show as "no stated use here".

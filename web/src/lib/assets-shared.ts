@@ -38,7 +38,7 @@ export type Asset = {
   address?: string | null; sqft?: number | null; acres?: number | null; section?: LandSection | null;
   /** Dollars new, off the insurance schedule. */ cost?: number | null;
   /** The assessor's value of the building (not the land). */ assessed?: number | null;
-  /** Land on the list that isn't the town's: the state's, or offered and not yet accepted. */ owner?: "state" | "offered" | null;
+  /** Land on the list that isn't the town's: the state's, offered and not yet accepted, or of an owner no record confirms. */ owner?: "state" | "offered" | "unconfirmed" | null;
   /** The site's own page or topic about it. */ page?: Link | null;
   parcels?: string[];
   /** Land only: what is there now, not what is planned. */ offers?: Offer[];
@@ -60,7 +60,7 @@ export const KIND: Record<AssetKind, { icon: IconName; label: string; plural: st
 };
 export const KIND_ORDER: AssetKind[] = ["building", "land", "vehicle", "equipment"];
 export const MISSING_LABEL: Record<MissingField, string> = { year: "Year", what: "Description", acres: "Size", address: "Address", sqft: "Size" };
-export const OWNER_LABEL = { state: "State land", offered: "Offered to the town" } as const;
+export const OWNER_LABEL = { state: "State land", offered: "Offered to the town", unconfirmed: "Owner not confirmed" } as const;
 
 export type FillStep = "records_request" | "department_page" | "capital_plan" | "assessor_gis" | "audit_ledger" | "ask_department";
 /** How a gap gets filled, in words a volunteer can act on. */

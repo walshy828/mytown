@@ -143,12 +143,14 @@ function Changing({ news, research }: { news: { f: Fact; p: Place | null; m: str
 /** Dashed = not on record. Worked out from the rows, so it shrinks as blanks are filled. */
 function Missing({ land, noUse, onMap }: { land: Place[]; noUse: Place[]; onMap: Set<string> }) {
   const noSize = land.filter((p) => p.missing.includes("acres")), offMap = land.filter((p) => !onMap.has(p.id));
+  const whose = land.filter((p) => p.owner === "unconfirmed");
   const names = (l: Place[]) => l.map((p, i) => <span key={p.id}>{i > 0 && ", "}<a href={`#${p.id}`} className="text-[var(--brand)] hover:underline">{p.name}</a></span>);
   const gaps: { title: string; body: React.ReactNode }[] = [
     ...(noUse.length ? [{ title: `What ${noUse.length} pieces of vacant town land are for`, body: <>{acres(Math.round(noUse.reduce((t, p) => t + (p.acres ?? 0), 0) * 100) / 100)} in all, <a href="#use-open" className="text-[var(--brand)] hover:underline">listed here</a>. The assessor shows the town as owner and no stated use was found.</> }] : []),
     { title: "Opening hours, and access since 2021", body: "Parking and wheelchair access at the fields and playgrounds are from the town's 2021 accessibility plan; what has been fixed since isn't listed. Hours are on record for only a few places." },
     { title: "Upkeep by park", body: "The town budget gives grounds upkeep as one total." },
     { title: "Newer details for the conservation land", body: "Most of what is known comes from the town's 2019 open space plan." },
+    ...(whose.length ? [{ title: "Who owns it", body: <>No record found confirms the owner of {names(whose)}. It is not counted as town land.</> }] : []),
     ...(offMap.length ? [{ title: `${offMap.length} places not on the map`, body: <>No town parcel is matched to them, or the land is the state&apos;s: {names(offMap)}.</> }] : []),
     ...(noSize.length ? [{ title: "Size", body: <>Not found for {names(noSize)}.</> }] : []),
   ];

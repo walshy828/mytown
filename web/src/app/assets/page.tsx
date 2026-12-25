@@ -161,6 +161,7 @@ function Buildings({ list }: { list: AssetRow[] }) {
 function Land({ list, townLand, facts, unexplained, research }: { list: AssetRow[]; townLand: AssetRow[]; facts: Department["facts"]; unexplained: number; research: boolean }) {
   const uses = (Object.keys(LAND_SECTIONS) as LandSection[]).map((s) => { const here = townLand.filter((a) => a.section === s); return { s, n: here.length, v: total(here, "acres") }; }).filter((x) => x.v).sort((a, b) => b.v - a.v);
   const sum = total(townLand, "acres"), top = uses[0], elsewhere = list.filter((a) => a.owner === "state");
+  const other = Math.round(total(townLand.filter((a) => !a.section), "acres") * 100) / 100;
   const biggest = [...townLand].sort((a, b) => b.acres! - a.acres!).slice(0, 5);
   return (
     <Chapter id="land" title="What land and parks does it own?"
@@ -174,7 +175,7 @@ function Land({ list, townLand, facts, unexplained, research }: { list: AssetRow
           <ol className="divide-y divide-stone-100 text-sm">
             {biggest.map((a) => <li key={a.id} className="flex items-baseline justify-between gap-3 py-1.5"><a href={`#${a.id}`} className="text-[var(--brand)] hover:underline">{a.name}</a><span className="shrink-0 tabular-nums text-stone-700">{acres(a.acres!)}</span></li>)}
           </ol>
-          <p className="mt-2 text-sm text-stone-600">{elsewhere.length > 0 && <>Not counted: {elsewhere.length} places the town runs on state land, such as the {elsewhere[0].name}. </>}
+          <p className="mt-2 text-sm text-stone-600">{other > 0 && <>The total also has {acres(other)} of cemetery land. </>}{elsewhere.length > 0 && <>Not counted: {elsewhere.length} places the town runs on state land, such as the {elsewhere[0].name}. </>}
             {unexplained > 0 && <><a href="#parcels" className="text-[var(--brand)] hover:underline">{unexplained} more town parcels</a> have no stated use here.</>}</p>
         </Panel>
       </div>
