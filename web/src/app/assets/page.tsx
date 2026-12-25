@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { FamilyHead } from "@/components/family-tabs";
+import { Fold, FoldLine } from "@/components/fold";
 import { Card, Empty, PageHeader, Section } from "@/components/ui";
 import { BodyIcon, Icon, IconHeading, StatusPill } from "@/components/visual";
-import { FILL, getAssets, KIND, KIND_ORDER, type Asset, type AssetKind, type Department, type Gap, type Link as Cite } from "@/lib/assets";
+import { FILL, getAssets, KIND, KIND_ORDER, LAND_SECTIONS, type Asset, type AssetKind, type Department, type Fact, type Gap, type LandSection, type Link as Cite } from "@/lib/assets";
+import { getView } from "@/lib/view";
 
 export const metadata = { title: "Town assets" };
 
@@ -94,27 +96,69 @@ function Sites({ rows }: { rows: { a: Asset; d: Department }[] }) {
   );
 }
 
+/** Cited lines grouped under short headings. */
+function FactGroups({ facts }: { facts: Fact[] }) {
+  return (
+    <div className="grid gap-x-8 gap-y-4 md:grid-cols-2">
+      {[...new Set(facts.map((f) => f.group))].map((g) => (
+        <div key={g}>
+          <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">{g}</p>
+          <ul className="mt-1 space-y-1.5 text-sm text-stone-700">
+            {facts.filter((f) => f.group === g).map((f, i) => (
+              <li key={i}>{f.text} <span className="text-xs">(<CiteLink c={f.cite} />)</span></li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const acres = (n: number) => `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(n)} ${n === 1 ? "acre" : "acres"}`;
+
+/** Parks, fields and open land: one line each (name, acres, use) that opens to the rest, grouped by what the land is for. */
+function Land({ rows, open }: { rows: Asset[]; open: boolean }) {
+  return (
+    <div>
+      {(Object.keys(LAND_SECTIONS) as LandSection[]).map((s, n) => {
+        const here = rows.filter((a) => a.section === s);
+        if (!here.length) return null;
+        const { title, trails } = LAND_SECTIONS[s];
+        return (
+          <Fold key={s} sub id={`land-${s}`} title={title} gist={`${here.length} listed`} open={open || n === 0}>
+            <ul className="divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white text-sm">
+              {here.map((a) => (
+                <li key={a.name} id={factsId(a)} className="scroll-mt-28 px-3 py-2">
+                  <FoldLine open={open} line={
+                    <>
+                      <span className="font-medium text-stone-900">{a.name}</span>
+                      {a.acres ? <span className="ml-2 whitespace-nowrap tabular-nums text-stone-700">{acres(a.acres)}</span>
+                        : !trails && <span className="ml-2"><StatusPill kind="open">Size needed</StatusPill></span>}
+                      <span className="block text-stone-600">{a.what}</span>
+                    </>
+                  }>
+                    <p className="text-xs text-stone-500">{a.address}{a.address && " · "}{a.notes}{a.notes && " · "}Source: <CiteLink c={a.cite} /></p>
+                    {a.facts && <div className="mt-2"><FactGroups facts={a.facts} /></div>}
+                  </FoldLine>
+                </li>
+              ))}
+            </ul>
+          </Fold>
+        );
+      })}
+    </div>
+  );
+}
+
 /** What is known about one building, grouped, each line with its source. */
 function BuildingFacts({ a }: { a: Asset }) {
-  const groups = [...new Set(a.facts!.map((f) => f.group))];
   return (
     <div id={factsId(a)} className="scroll-mt-24 rounded-lg border border-stone-200 bg-white px-4 py-3">
       <h4 className="flex items-center gap-2 text-sm font-semibold text-stone-900">
         <Icon name={KIND[a.kind].icon} size={15} className="text-[var(--brand)]" />{a.name}
       </h4>
       <p className="mt-0.5 text-xs text-stone-500">{[a.address, a.year && a.kind === "building" ? `built ${a.year}` : null, a.sqft ? sqft(a.sqft) : null].filter(Boolean).join(" · ")}</p>
-      <div className="mt-2 grid gap-x-8 gap-y-4 md:grid-cols-2">
-        {groups.map((g) => (
-          <div key={g}>
-            <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">{g}</p>
-            <ul className="mt-1 space-y-1.5 text-sm text-stone-700">
-              {a.facts!.filter((f) => f.group === g).map((f, i) => (
-                <li key={i}>{f.text} <span className="text-xs">(<CiteLink c={f.cite} />)</span></li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
+      <div className="mt-2"><FactGroups facts={a.facts!} /></div>
     </div>
   );
 }
@@ -149,7 +193,7 @@ function GapCard({ d, g }: { d: Department; g: Gap }) {
   );
 }
 
-function DepartmentSection({ d }: { d: Department }) {
+function DepartmentSection({ d, open }: { d: Department; open: boolean }) {
   const kinds = KIND_ORDER.filter((k) => d.expects.includes(k) || d.assets.some((a) => a.kind === k) || d.gaps.some((g) => g.kind === k));
   const nGaps = d.gaps.length;
   return (
@@ -170,8 +214,17 @@ function DepartmentSection({ d }: { d: Department }) {
           return (
             <div key={k} className="space-y-2">
               <IconHeading icon={KIND[k].icon} className="text-sm text-stone-800">{KIND[k].plural}</IconHeading>
-              {rows.length > 0 && <AssetTable kind={k} rows={rows} />}
-              {rows.filter((a) => a.facts).map((a) => <BuildingFacts key={a.name} a={a} />)}
+              {k === "land" && <Land rows={rows.filter((a) => a.section)} open={open} />}
+              {k === "land" && d.facts.length > 0 && (
+                <div id={`${d.id}-money`} className="scroll-mt-24 rounded-lg border border-stone-200 bg-white px-4 py-3">
+                  <h4 className="mb-2 flex items-center gap-2 text-sm font-semibold text-stone-900">
+                    <Icon name="Banknote" size={15} className="text-[var(--brand)]" />Across all this land: upkeep, revenue and who else owns open space
+                  </h4>
+                  <FactGroups facts={d.facts} />
+                </div>
+              )}
+              {rows.some((a) => !a.section) && <AssetTable kind={k} rows={rows.filter((a) => !a.section)} />}
+              {rows.filter((a) => a.facts && !a.section).map((a) => <BuildingFacts key={a.name} a={a} />)}
               {gap && <GapCard d={d} g={gap} />}
             </div>
           );
@@ -181,7 +234,8 @@ function DepartmentSection({ d }: { d: Department }) {
   );
 }
 
-export default function AssetsPage() {
+export default async function AssetsPage() {
+  const open = (await getView()) === "research";
   const data = getAssets();
   if (!data) {
     return (
@@ -196,7 +250,7 @@ export default function AssetsPage() {
   // Town buildings first, then schools, then works yards and grounds.
   const order = ["facilities", "schools", "public-works", "parks"];
   const rank = (d: Department) => (order.indexOf(d.id) + 1 || order.length + 1);
-  const sites = [...depts].sort((x, y) => rank(x) - rank(y)).flatMap((d) => d.assets.filter((a) => a.address).map((a) => ({ a, d })));
+  const sites = [...depts].sort((x, y) => rank(x) - rank(y)).flatMap((d) => d.assets.filter((a) => a.address && !a.section).map((a) => ({ a, d })));
   const allGaps = depts.flatMap((d) => d.gaps.map((g) => ({ d, g })));
   return (
     <>
@@ -208,7 +262,7 @@ export default function AssetsPage() {
 
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
         <Stat icon="Truck" value={totals.assets} label="Listed so far" note="Each one cites where it came from" />
-        <Stat icon="PencilLine" value={totals.details_needed} label="Listed, details needed" note="A year or description is missing" />
+        <Stat icon="PencilLine" value={totals.details_needed} label="Listed, details needed" note="A year, size or description is missing" />
         <Stat icon="CircleDashed" value={totals.gaps} label="Gaps to fill" note="Nothing public found yet, or only part" />
       </div>
 
@@ -251,7 +305,7 @@ export default function AssetsPage() {
           </ul>
         </Section>
 
-        {depts.map((d) => <DepartmentSection key={d.id} d={d} />)}
+        {depts.map((d) => <DepartmentSection key={d.id} d={d} open={open} />)}
 
         {ledger && (
           <Section title="What the audited books say the town owns">

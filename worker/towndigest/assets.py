@@ -4,9 +4,11 @@ Town-owned vehicles, equipment, buildings and land, by department, one cited ent
 This step checks the file and works out the gaps the page shows as placeholders:
 
 * every asset, building fact and `known` line has exactly one `cite`: {url, label} | {doc, page} | {meeting};
-* kinds, fill steps and years are from the known sets; `sqft` is a whole number (`address` is free text); names are unique inside a department;
+* kinds, fill steps, land `section`s and years are from the known sets; `sqft` is a whole number, `acres` a positive number (`address` is
+  free text); names are unique inside a department; a department may carry its own cited `facts` (upkeep and money across its land);
 * each department's `expects` kinds with no assets become a gap (full placeholder); `gaps` entries add what is
-  already known and how to fill it; assets missing a year or a `what` are counted as "details needed".
+  already known and how to fill it; assets missing a year or a `what` are counted as "details needed" (land with a `section`
+  needs a `what` and, except trails, `acres`; the year the town got it is optional).
 
 Run:  python -m towndigest.assets --town southborough-ma --out ../web/content/assets     (no database needed)
       add --check to validate without writing.
@@ -23,6 +25,7 @@ import yaml
 
 KINDS = ("vehicle", "equipment", "building", "land")
 FILL = ("records_request", "department_page", "capital_plan", "assessor_gis", "audit_ledger", "ask_department")
+SECTIONS = ("parks", "fields", "school", "conservation", "open", "trails")
 THIS_YEAR = date.today().year
 
 
@@ -50,6 +53,16 @@ def check_cite(c: Any, where: str, errors: list[str]) -> bool:
         errors.append(f"{where}: meeting cite needs an integer id")
         return False
     return True
+
+
+def build_facts(raw_facts: Any, where: str, errors: list[str]) -> list[dict[str, Any]]:
+    facts = []
+    for i, fact in enumerate(raw_facts or []):
+        if not fact.get("text") or not fact.get("group"):
+            errors.append(f"{where}/facts[{i}]: group and text are required")
+        elif check_cite(fact.get("cite"), f"{where}/facts[{i}]", errors):
+            facts.append({"group": fact["group"], "text": fact["text"], "cite": cite_link(fact["cite"])})
+    return facts
 
 
 def build(raw: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
@@ -85,15 +98,17 @@ def build(raw: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
             sq = a.get("sqft")
             if sq is not None and not (isinstance(sq, int) and sq > 0):
                 errors.append(f"{where}: sqft must be a positive whole number")
+            acres = a.get("acres")
+            if acres is not None and not (isinstance(acres, (int, float)) and not isinstance(acres, bool) and acres > 0):
+                errors.append(f"{where}: acres must be a positive number")
+            section = a.get("section")
+            if section is not None and (section not in SECTIONS or a.get("kind") != "land"):
+                errors.append(f"{where}: section is for land and must be one of {SECTIONS}")
             if not check_cite(a.get("cite"), where, errors):
                 continue
-            missing = [f for f in ("year", "what") if not a.get(f)]
-            facts = []
-            for i, fact in enumerate(a.get("facts") or []):
-                if not fact.get("text") or not fact.get("group"):
-                    errors.append(f"{where}/facts[{i}]: group and text are required")
-                elif check_cite(fact.get("cite"), f"{where}/facts[{i}]", errors):
-                    facts.append({"group": fact["group"], "text": fact["text"], "cite": cite_link(fact["cite"])})
+            need = ("year", "what") if not section else ("what",) if section == "trails" else ("what", "acres")
+            missing = [f for f in need if not a.get(f)]
+            facts = build_facts(a.get("facts"), where, errors)
             assets.append({**a, "cite": cite_link(a["cite"]), "missing": missing, **({"facts": facts} if facts else {})})
         gaps = []
         explicit = {g.get("kind"): g for g in d.get("gaps") or []}
@@ -116,7 +131,7 @@ def build(raw: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
             gaps.append({"kind": k, "state": "partial" if k in have else "empty", "what": g.get("what"),
                          "known": known, "fill": g.get("fill") or ["records_request", "ask_department"]})
         depts.append({"id": did, "name": d.get("name"), "slug": d.get("slug"), "expects": expects,
-                      "assets": assets, "gaps": gaps})
+                      "assets": assets, "gaps": gaps, "facts": build_facts(d.get("facts"), did, errors)})
     out = {"town": raw.get("town"), "as_of": str(raw.get("as_of")), "ledger": raw.get("ledger"), "departments": depts,
            "totals": {"assets": sum(len(d["assets"]) for d in depts),
                       "gaps": sum(len(d["gaps"]) for d in depts),

@@ -48,3 +48,17 @@ def test_building_facts_need_a_cite():
     out, errors = build(_dept(expects=["building"], assets=[a]))
     assert any("facts[1]" in e for e in errors)
     assert out["departments"][0]["assets"][0]["facts"][0]["cite"]["href"] == "/documents/5?page=2"
+
+
+def test_land_in_a_section_needs_acres_not_a_year():
+    park = {"kind": "land", "name": "P", "section": "parks", "what": "Park", "cite": {"meeting": 1}}
+    trail = {"kind": "land", "name": "T", "section": "trails", "what": "Trail", "cite": {"meeting": 1}}
+    out, errors = build(_dept(expects=["land"], assets=[park, trail]))
+    assert errors == []
+    assert [a["missing"] for a in out["departments"][0]["assets"]] == [["acres"], []]
+
+
+def test_bad_section_and_acres_and_uncited_department_fact_are_errors():
+    a = {"kind": "land", "name": "P", "section": "lawns", "acres": -1, "cite": {"meeting": 1}}
+    _, errors = build(_dept(expects=["land"], assets=[a], facts=[{"group": "Money", "text": "no source"}]))
+    assert any("section" in e for e in errors) and any("acres" in e for e in errors) and any("d/facts[0]" in e for e in errors)

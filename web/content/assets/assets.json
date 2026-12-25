@@ -387,7 +387,8 @@
       "ask_department"
      ]
     }
-   ]
+   ],
+   "facts": []
   },
   {
    "id": "police",
@@ -671,7 +672,8 @@
       "department_page"
      ]
     }
-   ]
+   ],
+   "facts": []
   },
   {
    "id": "public-works",
@@ -1549,7 +1551,8 @@
       "assessor_gis"
      ]
     }
-   ]
+   ],
+   "facts": []
   },
   {
    "id": "water",
@@ -1746,7 +1749,8 @@
       "ask_department"
      ]
     }
-   ]
+   ],
+   "facts": []
   },
   {
    "id": "facilities",
@@ -2563,7 +2567,8 @@
       "ask_department"
      ]
     }
-   ]
+   ],
+   "facts": []
   },
   {
    "id": "schools",
@@ -2866,7 +2871,8 @@
      "missing": []
     }
    ],
-   "gaps": []
+   "gaps": [],
+   "facts": []
   },
   {
    "id": "parks",
@@ -2878,15 +2884,1316 @@
    "assets": [
     {
      "kind": "land",
+     "name": "Fay Memorial Park (Fayville Park)",
+     "section": "parks",
+     "acres": 2.37,
+     "address": "Central Street",
+     "what": "Ball field, basketball court, playground and picnic pavilion",
+     "cite": {
+      "href": "/documents/270?page=207",
+      "label": "Document 270, page 207"
+     },
+     "facts": [
+      {
+       "group": "Fields and features",
+       "text": "A grass field used for soccer and softball (the little league diamond), a basketball court, a playground with a tot lot, and a picnic pavilion.",
+       "cite": {
+        "href": "/documents/270?page=207",
+        "label": "Document 270, page 207"
+       }
+      },
+      {
+       "group": "Use now",
+       "text": "In December 2026 recreation officials warned that more than $600,000 in awarded grant money could be lost if parking plans are not settled for the March 2027 Town Meeting.",
+       "cite": {
+        "href": "/meetings/1609",
+        "label": "Meeting 1609"
+       }
+      },
+      {
+       "group": "History and work done",
+       "text": "Town Meeting approved $92,000 in Community Preservation money for new playground equipment in 2016.",
+       "cite": {
+        "href": "/town-meeting/atm-2016-04-11/17",
+        "label": "Town Meeting record"
+       }
+      },
+      {
+       "group": "History and work done",
+       "text": "Town Meeting approved $68,736 for a basketball court in 2017.",
+       "cite": {
+        "href": "/town-meeting/atm-2017-04-25/18",
+        "label": "Town Meeting record"
+       }
+      },
+      {
+       "group": "History and work done",
+       "text": "The new basketball court was finished in November 2020.",
+       "cite": {
+        "href": "/documents/266?page=46",
+        "label": "Document 266, page 46"
+       }
+      },
+      {
+       "group": "Upkeep and money",
+       "text": "Planned: a splash pad, a fenced dog park where the ball field is, a loop path and Central Street parking, about $1.5 million in all.",
+       "cite": {
+        "href": "/documents/385?page=2",
+        "label": "Document 385, page 2"
+       }
+      },
+      {
+       "group": "Upkeep and money",
+       "text": "A federal Land and Water Conservation Fund grant of up to about $632,000 would cover about half.",
+       "cite": {
+        "href": "/meetings/23",
+        "label": "Meeting 23"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "South Union playground",
+     "section": "parks",
+     "acres": 3,
+     "address": "21 Highland Street",
+     "what": "Playground beside the South Union building, home of the Recreation Department",
+     "notes": "Acreage is for the whole building parcel.",
+     "cite": {
+      "href": "/documents/270?page=211",
+      "label": "Document 270, page 211"
+     },
+     "facts": [
+      {
+       "group": "Fields and features",
+       "text": "Playground with picnic tables and a shelter. The building hosts recreation programs.",
+       "cite": {
+        "href": "/documents/270?page=211",
+        "label": "Document 270, page 211"
+       }
+      },
+      {
+       "group": "Upkeep and money",
+       "text": "The recreation capital plan includes $300,000 to replace the playground.",
+       "cite": {
+        "href": "/meetings/73",
+        "label": "Meeting 73"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Town House playground",
+     "section": "parks",
+     "what": "Playground managed by the Recreation Department",
+     "cite": {
+      "href": "/documents/160?page=45",
+      "label": "Document 160, page 45"
+     },
+     "facts": [
+      {
+       "group": "History and work done",
+       "text": "Replaced in summer 2020 with new equipment and an accessible rubber surface.",
+       "cite": {
+        "href": "/documents/266?page=46",
+        "label": "Document 266, page 46"
+       }
+      }
+     ],
+     "missing": [
+      "acres"
+     ]
+    },
+    {
+     "kind": "land",
+     "name": "Town Common",
+     "section": "parks",
+     "acres": 0.74,
+     "address": "Common and Main Street",
+     "what": "Village green with monuments and benches",
+     "cite": {
+      "href": "/documents/270?page=85",
+      "label": "Document 270, page 85"
+     },
+     "facts": [
+      {
+       "group": "History and work done",
+       "text": "Town Meeting approved $121,000 in Community Preservation money in 2025 to restore the iron railing and granite posts.",
+       "cite": {
+        "href": "/meetings/2296",
+        "label": "Meeting 2296"
+       }
+      },
+      {
+       "group": "Use now",
+       "text": "As of December 2026 the fence work was largely finished except a 30-foot gap waiting on a state repair.",
+       "cite": {
+        "href": "/meetings/1491",
+        "label": "Meeting 1491"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Triangle Park (Cordaville)",
+     "section": "parks",
+     "acres": 0.74,
+     "address": "Southville Road, Cordaville Road and River Street",
+     "what": "Small park with a walking path, benches and garden",
+     "cite": {
+      "href": "/documents/270?page=229",
+      "label": "Document 270, page 229"
+     },
+     "missing": []
+    },
+    {
+     "kind": "land",
      "name": "Southborough Golf Club",
+     "section": "fields",
+     "acres": 55.7,
      "year": 2017,
      "address": "36 Cordaville Road",
-     "what": "Nine-hole public golf course on about 55.7 acres",
+     "what": "Nine-hole public golf course",
      "notes": "Bought from St. Mark's School. See the Town golf course page.",
      "cite": {
       "href": "/documents/199?page=1",
       "label": "Document 199, page 1"
      },
+     "facts": [
+      {
+       "group": "Upkeep and money",
+       "text": "What the course brings in, what the town spends and the management contract are on the Town golf course page.",
+       "cite": {
+        "href": "/assets/golf",
+        "label": "Town golf course page"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "George Mooney fields",
+     "section": "fields",
+     "acres": 7.03,
+     "address": "Parkerville Road, next to Finn School",
+     "what": "Baseball and softball diamonds, batting cages, tennis and pickleball courts",
+     "cite": {
+      "href": "/documents/270?page=225",
+      "label": "Document 270, page 225"
+     },
+     "facts": [
+      {
+       "group": "Fields and features",
+       "text": "Three baseball diamonds, a softball diamond, batting cages and two tennis courts (2019).",
+       "cite": {
+        "href": "/documents/270?page=225",
+        "label": "Document 270, page 225"
+       }
+      },
+      {
+       "group": "History and work done",
+       "text": "Town Meeting approved $220,700 for field lights in 2017.",
+       "cite": {
+        "href": "/town-meeting/atm-2017-04-25/20",
+        "label": "Town Meeting record"
+       }
+      },
+      {
+       "group": "History and work done",
+       "text": "The lights were installed in 2021.",
+       "cite": {
+        "href": "/documents/258?page=48",
+        "label": "Document 258, page 48"
+       }
+      },
+      {
+       "group": "History and work done",
+       "text": "In summer 2022 the Finn and Mooney tennis courts were resurfaced and four pickleball courts added where the skate park was.",
+       "cite": {
+        "href": "/documents/262?page=50",
+        "label": "Document 262, page 50"
+       }
+      },
+      {
+       "group": "Upkeep and money",
+       "text": "Community Preservation money for that court work was $61,820.",
+       "cite": {
+        "href": "/town-meeting/atm-2022-05-04/24",
+        "label": "Town Meeting record"
+       }
+      },
+      {
+       "group": "Use now",
+       "text": "In January 2026 a resident asked whether Finn School could expand onto the field, which may be protected parkland. The Select Board said it would ask town counsel.",
+       "cite": {
+        "href": "/meetings/2314",
+        "label": "Meeting 2314"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Kallander Field",
+     "section": "fields",
+     "acres": 2.63,
+     "address": "Kallander Drive",
+     "what": "Grass field used mainly for soccer, with a gravel lot",
+     "cite": {
+      "href": "/documents/270?page=221",
+      "label": "Document 270, page 221"
+     },
+     "facts": [
+      {
+       "group": "Fields and features",
+       "text": "One multi-purpose grass field.",
+       "cite": {
+        "href": "https://southboroughma.myrec.com/info/facilities/details.aspx?FacilityID=14769",
+        "label": "Recreation booking page"
+       }
+      },
+      {
+       "group": "History and work done",
+       "text": "Town Meeting approved $238,750 in Community Preservation money for drainage and renovation in 2021.",
+       "cite": {
+        "href": "/town-meeting/atm-2021-05-22/18",
+        "label": "Town Meeting record"
+       }
+      },
+      {
+       "group": "History and work done",
+       "text": "The field officially reopened in 2023.",
+       "cite": {
+        "href": "/documents/155?page=47",
+        "label": "Document 155, page 47"
+       }
+      },
+      {
+       "group": "Use now",
+       "text": "In April 2026 the Recreation Commission reported that the renovated field still had settling problems.",
+       "cite": {
+        "href": "/meetings/2740",
+        "label": "Meeting 2740"
+       }
+      },
+      {
+       "group": "Use now",
+       "text": "In May 2026 the DPW said it was ready to manage a contractor to repair it.",
+       "cite": {
+        "href": "/meetings/2765",
+        "label": "Meeting 2765"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Liberty Estates Field",
+     "section": "fields",
+     "acres": 4.46,
+     "address": "Liberty Drive",
+     "what": "Grass field on Conservation Commission land",
+     "cite": {
+      "href": "/documents/270?page=223",
+      "label": "Document 270, page 223"
+     },
+     "facts": [
+      {
+       "group": "Fields and features",
+       "text": "One grass field on about 2 to 2.5 of the parcel's acres. No parking lot.",
+       "cite": {
+        "href": "/documents/270?page=223",
+        "label": "Document 270, page 223"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Middle Road Field",
+     "section": "fields",
+     "address": "Middle Road",
+     "what": "Field listed in the recreation booking system",
+     "cite": {
+      "href": "https://southboroughma.myrec.com/info/facilities/details.aspx?FacilityID=14726",
+      "label": "Recreation booking page"
+     },
+     "missing": [
+      "acres"
+     ]
+    },
+    {
+     "kind": "land",
+     "name": "9/11 Memorial Field",
+     "section": "fields",
+     "acres": 2,
+     "address": "Acre Bridge Road",
+     "what": "Lighted artificial turf field on state reservoir land the town manages",
+     "notes": "Not town land: the state Department of Conservation and Recreation owns it. About 2 acres.",
+     "cite": {
+      "href": "/documents/270?page=204",
+      "label": "Document 270, page 204"
+     },
+     "facts": [
+      {
+       "group": "Fields and features",
+       "text": "Used for soccer, lacrosse and football.",
+       "cite": {
+        "href": "/documents/335?page=15",
+        "label": "Document 335, page 15"
+       }
+      },
+      {
+       "group": "Fields and features",
+       "text": "One artificial turf field, bleachers and a gravel lot.",
+       "cite": {
+        "href": "/documents/270?page=204",
+        "label": "Document 270, page 204"
+       }
+      },
+      {
+       "group": "History and work done",
+       "text": "Town Meeting approved borrowing $600,000 for the turf in 2014.",
+       "cite": {
+        "href": "/town-meeting/atm-2014-04-16/29",
+        "label": "Town Meeting record"
+       }
+      },
+      {
+       "group": "Upkeep and money",
+       "text": "Town Meeting approved $45,000 in each of fiscal 2024 and 2025 from the field's own fund to pay the turf replacement loan.",
+       "cite": {
+        "href": "/town-meeting/atm-2024-03-23/15",
+        "label": "Town Meeting record"
+       }
+      },
+      {
+       "group": "Upkeep and money",
+       "text": "The town pays the state a payment in lieu of taxes for the field: $11,669 budgeted for fiscal 2027.",
+       "cite": {
+        "href": "/documents/172?page=107",
+        "label": "Document 172, page 107"
+       }
+      },
+      {
+       "group": "Upkeep and money",
+       "text": "Revenue: turf rental fees stay with the field, for upkeep and future replacement. The town can spend up to $100,000 a year from that fund.",
+       "cite": {
+        "href": "/town-meeting/atm-2026-04-11/22",
+        "label": "Town Meeting record"
+       }
+      },
+      {
+       "group": "Upkeep and money",
+       "text": "The booking system listed $100 an hour from August 2022.",
+       "cite": {
+        "href": "https://southboroughma.myrec.com/info/facilities/details.aspx?FacilityID=14697",
+        "label": "Recreation booking page"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Neary and Trottier school grounds",
+     "section": "school",
+     "acres": 80.7,
+     "address": "53 Parkerville Road",
+     "what": "School campus with Lundblad and Depietri fields, the Trottier track and Richardson tennis courts",
+     "notes": "Acreage is the whole school campus.",
+     "cite": {
+      "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F043.0-0000-0018.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
+      "label": "Assessor record (MassGIS parcels)"
+     },
+     "facts": [
+      {
+       "group": "Fields and features",
+       "text": "Trottier: track, infield, baseball diamond and a field. Neary: two diamonds, a sod field, gyms and outdoor courts.",
+       "cite": {
+        "href": "https://southboroughma.myrec.com/info/facilities/details.aspx?FacilityID=14749",
+        "label": "Recreation booking page"
+       }
+      },
+      {
+       "group": "Fields and features",
+       "text": "Richardson Tennis Courts: three courts.",
+       "cite": {
+        "href": "/documents/270?page=218",
+        "label": "Document 270, page 218"
+       }
+      },
+      {
+       "group": "Fields and features",
+       "text": "Lundblad Field: grass soccer and multi-use fields, built over a former landfill.",
+       "cite": {
+        "href": "/town-meeting/atm-2018-04-09/18",
+        "label": "Town Meeting record"
+       }
+      },
+      {
+       "group": "History and work done",
+       "text": "Town Meeting approved $153,000 for tennis court lights in 2017.",
+       "cite": {
+        "href": "/town-meeting/atm-2017-04-25/19",
+        "label": "Town Meeting record"
+       }
+      },
+      {
+       "group": "History and work done",
+       "text": "Trottier track resurfaced in fall 2019.",
+       "cite": {
+        "href": "/documents/275?page=43",
+        "label": "Document 275, page 43"
+       }
+      },
+      {
+       "group": "History and work done",
+       "text": "Depietri Field regraded and sodded, with new drainage and irrigation, spring 2020.",
+       "cite": {
+        "href": "/documents/266?page=46",
+        "label": "Document 266, page 46"
+       }
+      },
+      {
+       "group": "History and work done",
+       "text": "A $25,000 grant was received in 2025 to make the Trottier track entrance accessible.",
+       "cite": {
+        "href": "/documents/160?page=44",
+        "label": "Document 160, page 44"
+       }
+      },
+      {
+       "group": "Use now",
+       "text": "In 2023 a plan to turn part of Lundblad Field into a dog park was complete, with a $25,000 Stanton Foundation grant.",
+       "cite": {
+        "href": "/documents/155?page=47",
+        "label": "Document 155, page 47"
+       }
+      },
+      {
+       "group": "Upkeep and money",
+       "text": "The recreation capital plan includes $1,286,300 in Neary field upgrades and a Trottier track rebuild, timed to the Neary School project.",
+       "cite": {
+        "href": "/meetings/73",
+        "label": "Meeting 73"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Finn School fields",
+     "section": "school",
+     "acres": 11.15,
+     "address": "60 Richards Road",
+     "what": "Two memorial ball fields, soccer, tennis, playground and pavilion",
+     "notes": "Acreage is the whole school parcel.",
+     "cite": {
+      "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F007.0-0000-0021.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
+      "label": "Assessor record (MassGIS parcels)"
+     },
+     "facts": [
+      {
+       "group": "Fields and features",
+       "text": "Brian Shifrin Memorial Field, Eric Green Memorial Field, soccer, tennis, an outdoor basketball court, a playground and a pavilion.",
+       "cite": {
+        "href": "https://southboroughma.myrec.com/info/facilities/details.aspx?FacilityID=14708",
+        "label": "Recreation booking page"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Woodward School fields (Choate Field)",
+     "section": "school",
+     "acres": 11.65,
+     "address": "28 Cordaville Road",
+     "what": "Lighted ball fields and courts behind Woodward School",
+     "notes": "Acreage is the whole school parcel.",
+     "cite": {
+      "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F054.0-0000-0092.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
+      "label": "Assessor record (MassGIS parcels)"
+     },
+     "facts": [
+      {
+       "group": "Fields and features",
+       "text": "Choate fields 1, 2 and 3 (lighted), a baseball diamond and a basketball court.",
+       "cite": {
+        "href": "https://southboroughma.myrec.com/info/facilities/details.aspx?FacilityID=14758",
+        "label": "Recreation booking page"
+       }
+      },
+      {
+       "group": "Fields and features",
+       "text": "Also used for field hockey and sand volleyball.",
+       "cite": {
+        "href": "/documents/335?page=15",
+        "label": "Document 335, page 15"
+       }
+      },
+      {
+       "group": "History and work done",
+       "text": "Town Meeting approved borrowing $195,000 for Choate Field lights in 2015, repaid first from field fees.",
+       "cite": {
+        "href": "/town-meeting/atm-2015-04-13/30",
+        "label": "Town Meeting record"
+       }
+      },
+      {
+       "group": "Use now",
+       "text": "Winter 2025-26 damaged the Woodward bleachers.",
+       "cite": {
+        "href": "/meetings/2693",
+        "label": "Meeting 2693"
+       }
+      },
+      {
+       "group": "Upkeep and money",
+       "text": "The recreation capital plan lists a possible artificial turf field at Choate, $3,264,000 plus design, and $300,000 for the Woodward playground.",
+       "cite": {
+        "href": "/meetings/73",
+        "label": "Meeting 73"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Breakneck Hill Conservation Land",
+     "section": "conservation",
+     "acres": 87.66,
+     "year": 1979,
+     "address": "Breakneck Hill Road",
+     "what": "Meadows, trails and community gardens for passive recreation",
+     "notes": "The town also calls it about 90 acres.",
+     "cite": {
+      "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F029.0-0000-0028.A%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
+      "label": "Assessor record (MassGIS parcels)"
+     },
+     "facts": [
+      {
+       "group": "Size and ownership",
+       "text": "Town Meeting approved buying it from Raymond and Eleanor Davis in April 1979, with a state Self-Help grant and town money.",
+       "cite": {
+        "href": "https://southboroughma.gov/440/Breakneck-Hill-Conservation-Land",
+        "label": "Town website"
+       }
+      },
+      {
+       "group": "Fields and features",
+       "text": "At least three miles of trails, mown meadows, pollinator gardens and community gardens.",
+       "cite": {
+        "href": "/documents/277?page=10",
+        "label": "Document 277, page 10"
+       }
+      },
+      {
+       "group": "Use now",
+       "text": "Rules adopted April 2026: open dawn to dusk; no bicycles, horses, motor vehicles, fires or alcohol.",
+       "cite": {
+        "href": "/documents/1047?page=1",
+        "label": "Document 1047, page 1"
+       }
+      },
+      {
+       "group": "Use now",
+       "text": "Dogs are allowed on trails only and may be off leash if in sight and under voice control.",
+       "cite": {
+        "href": "/documents/1047?page=3",
+        "label": "Document 1047, page 3"
+       }
+      },
+      {
+       "group": "Use now",
+       "text": "A herd of Belted Galloway cattle grazed here from 1991 until 2015.",
+       "cite": {
+        "href": "https://southboroughma.gov/440/Breakneck-Hill-Conservation-Land",
+        "label": "Town website"
+       }
+      },
+      {
+       "group": "History and work done",
+       "text": "Town Meeting approved $74,750 in Community Preservation money to remove invasive plants in 2017.",
+       "cite": {
+        "href": "/town-meeting/atm-2017-04-25/17",
+        "label": "Town Meeting record"
+       }
+      },
+      {
+       "group": "History and work done",
+       "text": "A farm dump on about an acre had to be cleaned up under a state consent order. Town Meeting approved borrowing $2,200,000 for it in 2023.",
+       "cite": {
+        "href": "/town-meeting/atm-2023-03-25/9",
+        "label": "Town Meeting record"
+       }
+      },
+      {
+       "group": "History and work done",
+       "text": "In October 2026 Town Meeting cancelled $727,960 of that borrowing that was not needed.",
+       "cite": {
+        "href": "/meetings/636",
+        "label": "Meeting 636"
+       }
+      },
+      {
+       "group": "Use now",
+       "text": "In November 2026 the Conservation Commission hired BSC to plan restoring the trail, dump area, parking lot and meadow.",
+       "cite": {
+        "href": "/meetings/13",
+        "label": "Meeting 13"
+       }
+      },
+      {
+       "group": "Upkeep and money",
+       "text": "In October 2026 the Stewardship Committee was preparing bids for routine mowing, weeding and wood chips.",
+       "cite": {
+        "href": "/meetings/540",
+        "label": "Meeting 540"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Town Forest",
+     "section": "conservation",
+     "acres": 45.29,
+     "address": "Kidder Lane, Woodland Road and Walnut Drive",
+     "what": "Forest with walking trails between Walnut Drive, Woodland Road and Kidder Lane",
+     "notes": "The town's web page says about 54.50 acres.",
+     "cite": {
+      "href": "/documents/270?page=227",
+      "label": "Document 270, page 227"
+     },
+     "facts": [
+      {
+       "group": "Size and ownership",
+       "text": "Five parcels: the 2019 plan totals 45.29 acres; the town's page says about 54.50.",
+       "cite": {
+        "href": "https://southboroughma.gov/689/Town-Forest",
+        "label": "Town website"
+       }
+      },
+      {
+       "group": "Fields and features",
+       "text": "Oak, hickory, birch and white pine woods. The Bay Path trail runs through; parking is a few roadside spaces.",
+       "cite": {
+        "href": "https://southboroughma.gov/689/Town-Forest",
+        "label": "Town website"
+       }
+      },
+      {
+       "group": "Use now",
+       "text": "A footbridge off Woodland Road is being replaced; the Conservation Commission approved an Eagle Scout project in November 2026.",
+       "cite": {
+        "href": "/meetings/13",
+        "label": "Meeting 13"
+       }
+      },
+      {
+       "group": "Use now",
+       "text": "In September 2026 the Stewardship Committee said it would revisit the forest's stewardship plan.",
+       "cite": {
+        "href": "/meetings/489",
+        "label": "Meeting 489"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Rock Point Road conservation land",
+     "section": "conservation",
+     "acres": 30.67,
+     "year": 2018,
+     "address": "Off Rock Point Road",
+     "what": "Forest and wetlands with passive trails",
+     "cite": {
+      "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F013.0-0000-0018.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
+      "label": "Assessor record (MassGIS parcels)"
+     },
+     "facts": [
+      {
+       "group": "Size and ownership",
+       "text": "Town Meeting approved borrowing $175,000 in Community Preservation money to buy it in 2018.",
+       "cite": {
+        "href": "/town-meeting/atm-2018-04-09/27",
+        "label": "Town Meeting record"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Angelica Lane open land",
+     "section": "conservation",
+     "acres": 16.84,
+     "address": "Angelica Lane",
+     "what": "Forest and wetlands with passive trails (two parcels)",
+     "cite": {
+      "href": "/documents/270?page=73",
+      "label": "Document 270, page 73"
+     },
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Southville Road conservation land",
+     "section": "conservation",
+     "acres": 16.5,
+     "address": "Southville Road",
+     "what": "Forest, wetlands and a pond",
+     "cite": {
+      "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F005.0-0000-0004.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
+      "label": "Assessor record (MassGIS parcels)"
+     },
+     "facts": [
+      {
+       "group": "Use now",
+       "text": "Listed in the 2019 plan as forest, wetlands and a pond, with passive trails.",
+       "cite": {
+        "href": "/documents/270?page=70",
+        "label": "Document 270, page 70"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Stockwell Farms land",
+     "section": "conservation",
+     "acres": 11.42,
+     "address": "Off Atwood Street",
+     "what": "Forest and wetlands for wildlife",
+     "cite": {
+      "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F008.0-0000-0103.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
+      "label": "Assessor record (MassGIS parcels)"
+     },
+     "facts": [
+      {
+       "group": "Use now",
+       "text": "Listed in the 2019 plan as wildlife habitat, open to the public.",
+       "cite": {
+        "href": "/documents/270?page=73",
+        "label": "Document 270, page 73"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Hillman property",
+     "section": "conservation",
+     "acres": 10.82,
+     "address": "Nathan Stone Road",
+     "what": "Forest and wetlands",
+     "cite": {
+      "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F010.0-0000-0024.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
+      "label": "Assessor record (MassGIS parcels)"
+     },
+     "facts": [
+      {
+       "group": "Use now",
+       "text": "Listed in the 2019 open space plan as forest open to the public, for passive use.",
+       "cite": {
+        "href": "/documents/270?page=73",
+        "label": "Document 270, page 73"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Watkins property",
+     "section": "conservation",
+     "acres": 9.67,
+     "address": "Cordaville and Richards roads",
+     "what": "Forest with passive trails",
+     "cite": {
+      "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F014.0-0000-0012.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
+      "label": "Assessor record (MassGIS parcels)"
+     },
+     "facts": [
+      {
+       "group": "Use now",
+       "text": "Listed in the 2019 plan as forest with passive trails.",
+       "cite": {
+        "href": "/documents/270?page=73",
+        "label": "Document 270, page 73"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Hubley Lane land",
+     "section": "conservation",
+     "acres": 7.53,
+     "address": "Middle Road",
+     "what": "Forest with passive trails",
+     "cite": {
+      "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F013.0-0000-0033.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
+      "label": "Assessor record (MassGIS parcels)"
+     },
+     "facts": [
+      {
+       "group": "Use now",
+       "text": "Listed in the 2019 open space plan as forest open to the public, for passive use.",
+       "cite": {
+        "href": "/documents/270?page=73",
+        "label": "Document 270, page 73"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Orchard Road land",
+     "section": "conservation",
+     "acres": 7.24,
+     "address": "Orchard Road",
+     "what": "Forest and wetlands with passive trails",
+     "cite": {
+      "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F034.0-0000-0016.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
+      "label": "Assessor record (MassGIS parcels)"
+     },
+     "facts": [
+      {
+       "group": "Use now",
+       "text": "Listed in the 2019 open space plan as forest open to the public, for passive use.",
+       "cite": {
+        "href": "/documents/270?page=73",
+        "label": "Document 270, page 73"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Barn Lane land",
+     "section": "conservation",
+     "acres": 7.66,
+     "address": "Barn Lane",
+     "what": "Wetlands with passive trails",
+     "cite": {
+      "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F072.0-0000-0019.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
+      "label": "Assessor record (MassGIS parcels)"
+     },
+     "facts": [
+      {
+       "group": "Use now",
+       "text": "Listed in the 2019 plan as wetlands with passive trails.",
+       "cite": {
+        "href": "/documents/270?page=72",
+        "label": "Document 270, page 72"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Independence Drive conservation land",
+     "section": "conservation",
+     "acres": 5.98,
+     "address": "Independence Drive",
+     "what": "Forest for passive use",
+     "cite": {
+      "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F010.0-0000-0063.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
+      "label": "Assessor record (MassGIS parcels)"
+     },
+     "facts": [
+      {
+       "group": "Use now",
+       "text": "Listed in the 2019 open space plan as forest open to the public, for passive use.",
+       "cite": {
+        "href": "/documents/270?page=70",
+        "label": "Document 270, page 70"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Vickery Hill Lane land",
+     "section": "conservation",
+     "acres": 4.42,
+     "address": "Vickery Hill Lane",
+     "what": "Forest with trails, no public access listed",
+     "cite": {
+      "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F020.0-0000-0054.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
+      "label": "Assessor record (MassGIS parcels)"
+     },
+     "facts": [
+      {
+       "group": "Use now",
+       "text": "The 2019 plan lists it as forest with no public access.",
+       "cite": {
+        "href": "/documents/270?page=73",
+        "label": "Document 270, page 73"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Reservoir Drive land (Linda Construction)",
+     "section": "conservation",
+     "acres": 3.9,
+     "address": "Reservoir Drive",
+     "what": "Forest with passive trails",
+     "cite": {
+      "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F046.0-0000-0008.A%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
+      "label": "Assessor record (MassGIS parcels)"
+     },
+     "facts": [
+      {
+       "group": "Use now",
+       "text": "Listed in the 2019 open space plan as forest open to the public, for passive use.",
+       "cite": {
+        "href": "/documents/270?page=73",
+        "label": "Document 270, page 73"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Breakneck Hill Road parcel",
+     "section": "conservation",
+     "acres": 1.84,
+     "address": "Breakneck Hill Road",
+     "what": "Link to the Breakneck Hill conservation area",
+     "cite": {
+      "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F029.0-0000-0058.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
+      "label": "Assessor record (MassGIS parcels)"
+     },
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Main Street forest and field",
+     "section": "conservation",
+     "acres": 1.81,
+     "address": "Main Street",
+     "what": "Forest and field with passive trails",
+     "cite": {
+      "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F051.0-0000-0018.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
+      "label": "Assessor record (MassGIS parcels)"
+     },
+     "facts": [
+      {
+       "group": "Use now",
+       "text": "Listed in the 2019 open space plan as forest open to the public, for passive use.",
+       "cite": {
+        "href": "/documents/270?page=73",
+        "label": "Document 270, page 73"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Four small parcels under one acre",
+     "section": "conservation",
+     "acres": 2.43,
+     "what": "Forest and wetland lots: Wood Street 0.78, Sadie Hutt Lane 0.73, Pinecone Lane 0.72 and Edgewood Road 0.2 acres",
+     "cite": {
+      "href": "/documents/270?page=73",
+      "label": "Document 270, page 73"
+     },
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Oregon Road land",
+     "section": "open",
+     "acres": 13.5,
+     "what": "Vacant town land; no stated use found",
+     "cite": {
+      "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F023.0-0000-0006.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
+      "label": "Assessor record (MassGIS parcels)"
+     },
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Middle Road land",
+     "section": "open",
+     "acres": 9.45,
+     "what": "Vacant town land; no stated use found",
+     "cite": {
+      "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F028.0-0000-0004.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
+      "label": "Assessor record (MassGIS parcels)"
+     },
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Parkerville Road land",
+     "section": "open",
+     "acres": 4.1,
+     "what": "Vacant town land; no stated use found",
+     "cite": {
+      "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F035.0-0000-0013.A%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
+      "label": "Assessor record (MassGIS parcels)"
+     },
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Southville Road land",
+     "section": "open",
+     "acres": 3.8,
+     "what": "Vacant town land; no stated use found",
+     "cite": {
+      "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F004.0-0000-0028.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
+      "label": "Assessor record (MassGIS parcels)"
+     },
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Boston Road land",
+     "section": "open",
+     "acres": 2.65,
+     "what": "Vacant town land; no stated use found",
+     "cite": {
+      "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F048.0-0000-0017.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
+      "label": "Assessor record (MassGIS parcels)"
+     },
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Southville Road land (second parcel)",
+     "section": "open",
+     "acres": 2.48,
+     "what": "Vacant town land; no stated use found",
+     "cite": {
+      "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F003.0-0000-0039.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
+      "label": "Assessor record (MassGIS parcels)"
+     },
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Atwood Street land",
+     "section": "open",
+     "acres": 1.84,
+     "what": "Vacant town land; no stated use found",
+     "cite": {
+      "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F008.0-0000-0102.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
+      "label": "Assessor record (MassGIS parcels)"
+     },
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "School Street land",
+     "section": "open",
+     "acres": 1.63,
+     "what": "Vacant town land; no stated use found",
+     "cite": {
+      "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F065.0-0000-0010.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
+      "label": "Assessor record (MassGIS parcels)"
+     },
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Vale Terrace land",
+     "section": "open",
+     "acres": 1.53,
+     "what": "Vacant town land; no stated use found",
+     "cite": {
+      "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F004.0-0000-0050.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
+      "label": "Assessor record (MassGIS parcels)"
+     },
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Deerfoot Road land",
+     "section": "open",
+     "acres": 1.23,
+     "what": "Vacant town land; no stated use found",
+     "cite": {
+      "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F027.0-0000-0040.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
+      "label": "Assessor record (MassGIS parcels)"
+     },
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Kimberly Lane land",
+     "section": "open",
+     "acres": 3.31,
+     "what": "Vacant town land (two parcels); no stated use found",
+     "notes": "1.97 and 1.34 acres.",
+     "cite": {
+      "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F009.0-0000-0016.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
+      "label": "Assessor record (MassGIS parcels)"
+     },
+     "facts": [
+      {
+       "group": "Size and ownership",
+       "text": "The second parcel is 1.34 acres. The source above shows the first, 1.97 acres.",
+       "cite": {
+        "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F009.0-0000-0034.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
+        "label": "Assessor record (MassGIS parcels)"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "St. Mark's Street pocket park",
+     "section": "open",
+     "address": "St. Mark's Street",
+     "what": "Small park Town Meeting funded",
+     "cite": {
+      "href": "/town-meeting/atm-2023-03-25/13",
+      "label": "Town Meeting record"
+     },
+     "facts": [
+      {
+       "group": "Upkeep and money",
+       "text": "Town Meeting approved up to $250,000 from free cash in 2023, along with a land swap. The records checked don't say whether it has been built.",
+       "cite": {
+        "href": "/town-meeting/atm-2023-03-25/13",
+        "label": "Town Meeting record"
+       }
+      }
+     ],
+     "missing": [
+      "acres"
+     ]
+    },
+    {
+     "kind": "land",
+     "name": "120 Turnpike Road donation",
+     "section": "open",
+     "acres": 6.2,
+     "address": "120 Turnpike Road",
+     "what": "Open space next to Breakneck Hill, offered to the town",
+     "cite": {
+      "href": "/meetings/1096",
+      "label": "Meeting 1096"
+     },
+     "facts": [
+      {
+       "group": "Use now",
+       "text": "In December 2026 the Conservation Commission voted to accept it, subject to Town Counsel approving an environmental site assessment.",
+       "cite": {
+        "href": "/meetings/1096",
+        "label": "Meeting 1096"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "Peninsula Trail",
+     "section": "trails",
+     "what": "1.6-mile trail being built on state reservoir land",
+     "cite": {
+      "href": "/town-meeting/atm-2021-05-22/22",
+      "label": "Town Meeting record"
+     },
+     "facts": [
+      {
+       "group": "History and work done",
+       "text": "Town Meeting approved $47,011 in Community Preservation money for it in 2021 and $211,232 for the final segment in 2024.",
+       "cite": {
+        "href": "/town-meeting/atm-2024-03-23/30",
+        "label": "Town Meeting record"
+       }
+      },
+      {
+       "group": "History and work done",
+       "text": "Phase I fencing, a gate and accessible parking went in during 2023.",
+       "cite": {
+        "href": "/documents/155?page=49",
+        "label": "Document 155, page 49"
+       }
+      },
+      {
+       "group": "Upkeep and money",
+       "text": "In October 2026 Town Meeting added $217,318 in Community Preservation money for the footbridge, due by the end of 2029.",
+       "cite": {
+        "href": "/town-meeting/stm-2026-10-17/4",
+        "label": "Town Meeting record"
+       }
+      },
+      {
+       "group": "Use now",
+       "text": "A grant-funded bench, signs and wider sign pads were being finished in December 2026.",
+       "cite": {
+        "href": "/meetings/8",
+        "label": "Meeting 8"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "land",
+     "name": "911 Loop, Aqueduct and Sudbury Reservoir trails",
+     "section": "trails",
+     "what": "Trails the Trails Committee maintains on state and water authority land",
+     "cite": {
+      "href": "https://southboroughma.gov/635",
+      "label": "Town trail maps page"
+     },
+     "facts": [
+      {
+       "group": "Use now",
+       "text": "No dogs on the state watershed land.",
+       "cite": {
+        "href": "https://southboroughma.gov/635",
+        "label": "Town trail maps page"
+       }
+      },
+      {
+       "group": "History and work done",
+       "text": "A 0.7-mile Bay Circuit and Boroughs Loop connector opened in August 2020, with parking at Clemmons and Nichols streets.",
+       "cite": {
+        "href": "https://southboroughma.gov/688/2020-Southborough-Trails-Projects",
+        "label": "Town website"
+       }
+      }
+     ],
      "missing": []
     },
     {
@@ -2957,27 +4264,101 @@
     {
      "kind": "land",
      "state": "partial",
-     "what": "Other fields, parks (Fay Park, Fayville Park), trails and conservation land (Breakneck Hill Farm)",
+     "what": "Upkeep and revenue for each park, and what some vacant parcels are for",
      "known": [
       {
-       "text": "The Recreation Commission schedules all town-owned fields and gyms.",
+       "text": "The town budget gives park upkeep as town-wide totals, not by park.",
        "cite": {
-        "href": "/documents/160?page=42",
-        "label": "Document 160, page 42"
+        "href": "/documents/172?page=65",
+        "label": "Document 172, page 65"
        }
       },
       {
-       "text": "Recreation 10-year capital plan includes a Fayville Park spray and dog park and Neary field upgrades.",
+       "text": "The open space inventory dates from 2019.",
        "cite": {
-        "href": "/meetings/73",
-        "label": "Meeting 73"
+        "href": "/documents/270?page=70",
+        "label": "Document 270, page 70"
        }
       }
      ],
      "fill": [
-      "assessor_gis",
-      "department_page"
+      "ask_department",
+      "records_request"
      ]
+    }
+   ],
+   "facts": [
+    {
+     "group": "Upkeep and money",
+     "text": "Conservation land: $35,000 budgeted for fiscal 2027 for access, upkeep and stewardship (actual spending was $32,087 in fiscal 2025).",
+     "cite": {
+      "href": "/documents/172?page=39",
+      "label": "Document 172, page 39"
+     }
+    },
+    {
+     "group": "Upkeep and money",
+     "text": "Town-wide grounds: the DPW budgets $230,000 for a grounds maintenance contract and $40,000 for irrigation water in fiscal 2027. It is not split by park.",
+     "cite": {
+      "href": "/documents/172?page=65",
+      "label": "Document 172, page 65"
+     }
+    },
+    {
+     "group": "Upkeep and money",
+     "text": "Trails Committee: $4,250 a year, mostly trail mowing.",
+     "cite": {
+      "href": "/documents/172?page=106",
+      "label": "Document 172, page 106"
+     }
+    },
+    {
+     "group": "Upkeep and money",
+     "text": "Town Meeting approved $25,000 for outdoor recreation upkeep in April 2026.",
+     "cite": {
+      "href": "/town-meeting/atm-2026-04-11/21",
+      "label": "Town Meeting record"
+     }
+    },
+    {
+     "group": "Upkeep and money",
+     "text": "Revenue: field permit fees go to the town's general fund; only the 9/11 turf fees stay with that field. In 2025 the Recreation Department issued 343 permits for field and gym time.",
+     "cite": {
+      "href": "/documents/160?page=45",
+      "label": "Document 160, page 45"
+     }
+    },
+    {
+     "group": "Upkeep and money",
+     "text": "Community gardens fees go to their own fund, capped at $3,000 a year.",
+     "cite": {
+      "href": "/town-meeting/atm-2026-04-11/22",
+      "label": "Town Meeting record"
+     }
+    },
+    {
+     "group": "Use now",
+     "text": "A town consultant recommended in December 2026 merging the trails, stewardship, open space and community garden committees. No decision yet.",
+     "cite": {
+      "href": "/meetings/2081",
+      "label": "Meeting 2081"
+     }
+    },
+    {
+     "group": "Open land that is not the town's",
+     "text": "Much of the open space in town belongs to others: about 2,275 acres to the state around the reservoir, plus land trust preserves such as Beals Preserve, Turenne Wildlife Habitat and Chestnut Hill Farm.",
+     "cite": {
+      "href": "/documents/270?page=83",
+      "label": "Document 270, page 83"
+     }
+    },
+    {
+     "group": "Open land that is not the town's",
+     "text": "The town holds a conservation restriction, not ownership, on Chestnut Hill Farm, voted in 2006.",
+     "cite": {
+      "href": "/documents/270?page=68",
+      "label": "Document 270, page 68"
+     }
     }
    ]
   },
@@ -3012,12 +4393,13 @@
      "missing": []
     }
    ],
-   "gaps": []
+   "gaps": [],
+   "facts": []
   }
  ],
  "totals": {
-  "assets": 126,
+  "assets": 171,
   "gaps": 12,
-  "details_needed": 11
+  "details_needed": 14
  }
 }

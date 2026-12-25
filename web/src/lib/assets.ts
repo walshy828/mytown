@@ -10,18 +10,30 @@ import type { IconName } from "@/lib/visual";
  */
 export type AssetKind = "vehicle" | "equipment" | "building" | "land";
 export type Link = { href: string; label: string };
+export type Fact = { group: string; text: string; cite: Link };
+/** How land is grouped on the page, in page order. */
+export const LAND_SECTIONS = {
+  parks: { title: "Parks, playgrounds and greens", trails: false },
+  fields: { title: "Playing fields, courts and golf", trails: false },
+  school: { title: "School grounds with town fields", trails: false },
+  conservation: { title: "Conservation land and town forest", trails: false },
+  open: { title: "Other town open land", trails: false },
+  trails: { title: "Trails on land the town looks after", trails: true },
+} as const;
+export type LandSection = keyof typeof LAND_SECTIONS;
 export type Asset = {
   kind: AssetKind; name: string; year?: number | null; what?: string | null; notes?: string | null;
-  cite: Link; missing: ("year" | "what")[];
+  cite: Link; missing: ("year" | "what" | "acres")[];
   address?: string | null; sqft?: number | null;
-  /** Longer cited detail about one building, grouped under short headings. */
-  facts?: { group: string; text: string; cite: Link }[];
+  acres?: number | null; section?: LandSection | null;
+  /** Longer cited detail about one building or property, grouped under short headings. */
+  facts?: Fact[];
 };
 export type Gap = {
   kind: AssetKind; state: "empty" | "partial"; what: string | null;
   known: { text: string; cite: Link }[]; fill: FillStep[];
 };
-export type Department = { id: string; name: string; slug: string; expects: AssetKind[]; assets: Asset[]; gaps: Gap[] };
+export type Department = { id: string; name: string; slug: string; expects: AssetKind[]; assets: Asset[]; gaps: Gap[]; facts: Fact[] };
 export type AssetsData = {
   town: string; as_of: string;
   ledger: { cite: Link; note: string; lines: { label: string; amount: number }[] } | null;
