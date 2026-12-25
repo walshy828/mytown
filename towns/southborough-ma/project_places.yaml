@@ -1,0 +1,18 @@
+# Where each development project is, for the map on /development. One entry per project topic.
+# Build: cd worker && .venv/bin/python -m towndigest.project_places   (asks MassGIS for the outlines once)
+#
+# parcel:  the assessor's lot, as MassGIS numbers it: "Map 5, Lot 8" is 277/005.0-0000-0008.0. Take it from the agenda or
+#          the application, never from the street address alone: "0 Southville Road" is two different lots.
+# address: only when two lots share a number (the assessor's own spelling).
+# corner:  two streets, when the record gives no lot. The pin is then marked approximate.
+# source:  where the lot is printed.
+town: southborough-ma
+places:
+  - {topic: costco-dell-site, parcel: ["277/025.0-0000-0004.A"], source: {doc: 1690, page: 1, says: "21 Coslin Drive (Map 25, Lot 4A)"}}
+  - {topic: 0-southville-road, parcel: ["277/005.0-0000-0008.0"], source: {doc: 1690, page: 1, says: "0 Southville Road (Map 5, Lot 8)"}}
+  - {topic: 250-turnpike-road, parcel: ["277/027.0-0000-0002.A", "277/027.0-0000-0046.0"], source: {doc: 1690, page: 1, says: "250 Turnpike Road & 0 Parkerville Road (Map 27, Lots 46 & 2A)"}}
+  - {topic: nefc-fay-athletic-fields, parcel: ["277/091.0-0000-0006.0"], source: {doc: 1690, page: 1, says: "0 Marlboro Junction (Map 91, Lot 6)"}}
+  - {topic: 120-turnpike-road, parcel: ["277/037.0-0120-0004.0"], address: 120 TURNPIKE ROAD, source: {doc: 121, page: 1, says: "120 Turnpike Road, Map 37, Block 120, Lot 4"}}
+  - {topic: 40-42-central-street, parcel: ["277/038.0-0000-0044.0", "277/038.0-0000-0045.0"], source: {assessor: "40 and 42 Central Street, owner Southborough Historical Society"}}
+  - {topic: 21-highland, parcel: ["277/003.0-0000-0003.0"], source: {assessor: "21 Highland Street, owner Town of Southborough"}}
+  - {topic: 361-turnpike-road, corner: [Turnpike Road, Flagg Road], source: {doc: 2386, page: 10, says: "along Flagg Rd. at the corner of 361 Turnpike Rd."}}

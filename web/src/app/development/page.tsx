@@ -1,92 +1,103 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
-import { NextStep, firstSentence } from "@/components/topic-bits";
-import { Card, Empty, fmtDate, Loading, PageHeader, Section } from "@/components/ui";
-import { BodyName, Icon } from "@/components/visual";
-import { attention, getProjects, projectSize } from "@/lib/development";
+import { Fold } from "@/components/fold";
+import { Help } from "@/components/help";
+import { OpenOnHash } from "@/components/open-on-hash";
+import { ComingDates, PairStyles, ProjectList, ProjectMap } from "@/components/project-board";
+import { Stat, StatStrip } from "@/components/stat-strip";
+import { TopicLine } from "@/components/topic-row";
+import { Empty, fmtDate, Loading } from "@/components/ui";
+import { SimpleFoot } from "@/components/view";
+import { shortBoardName } from "@/lib/board-order";
+import { type Coming, getDevelopment, getProjectMap, PIN_R, sizeOf } from "@/lib/development";
 import type { TopicScore } from "@/lib/priority";
+import type { TopicCardInfo } from "@/lib/topic-cards";
+import { getView } from "@/lib/view";
 
 export const metadata = { title: "Development projects" };
 
 /**
- * Every development project before the town's land-use boards: what's proposed, how big, which boards review it,
- * the next hearing or decision, and how much attention it has had. Design: docs/blind-spots-design.md.
+ * Every building proposal before the town's land-use boards: a numbered list, a map with the same numbers, and the hearing
+ * and decision dates ahead, all on the first screen. No AI: read from the topics' own steps. Design: docs/development-page-design.md.
  */
 export default function DevelopmentPage() {
-  return (
-    <div>
-      <PageHeader title="Development projects"
-        intro={<>Housing, commercial and other building proposals before the Planning Board, Zoning Board of Appeals and
-          Conservation Commission. Projects often spend months in hearings before they reach the Select Board or Town
-          Meeting, so this is where to find them early.</>} />
-      <Suspense fallback={<Loading />}><Projects /></Suspense>
-    </div>
-  );
+  return <Suspense fallback={<Loading />}><Development /></Suspense>;
 }
 
-async function Projects() {
-  const { projects, related, upcoming } = await getProjects();
+const short = (d: string) => fmtDate(d, { month: "short", day: "numeric" });
+
+async function Development() {
+  await connection();   // "today" is read per request
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  const [{ projects, coming, closed, related, cards }, view] = await Promise.all([getDevelopment(today), getView()]);
+  const research = view === "research", map = getProjectMap(projects);
+  const homes = projects.map((p) => sizeOf(p.t)).filter((s) => s?.homes);
+  const hearing = coming.find((c) => c.kind === "hearing") ?? coming.find((c) => !c.kind);
+  const decision = coming.find((c) => c.kind === "deadline" || c.kind === "vote");
+  const undated = projects.filter((p) => !p.dated).length;
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight text-stone-900">Development projects</h1>
+        <p className="text-sm text-stone-600">Building plans before the town&apos;s <span className="max-sm:hidden">land-use </span>boards.{" "}
+          <Help label="How a project gets on this page">Projects are found by reading the Planning Board, Zoning Board of Appeals and Conservation Commission
+            agendas for an address with a permit. An editor confirms each one. Dates come from the boards&apos; meetings and can move.</Help></p>
+      </div>
 
       {!projects.length ? <Empty>No development projects are listed yet.</Empty> : (
-        <Section title={`${projects.length} active project${projects.length === 1 ? "" : "s"}`}
-          action={upcoming ? <span className="text-xs text-stone-500">{upcoming} with a hearing or decision date ahead</span> : undefined}>
-          <ul className="grid gap-4 md:grid-cols-2">
-            {projects.map((t) => <li key={t.topic_id}><ProjectCard t={t} /></li>)}
-          </ul>
-        </Section>
-      )}
-
-      {related.length > 0 && (
-        <Section title="Related topics">
-          <p className="mb-2 text-sm text-stone-600">Zoning, housing policy and other development matters the projects are filed under.</p>
-          <ul className="space-y-1 text-sm">
-            {related.map((t) => (
-              <li key={t.topic_id}>
-                <Link href={`/topics/${t.topic_id}`} className="font-medium text-[var(--brand)] hover:underline">{t.title}</Link>
-                {t.data.what_it_is && <span className="text-stone-600"> · {firstSentence(t.data.what_it_is, 140)}</span>}
-              </li>
+        // On a phone: the list, the map, the dates, then the figures, with links to jump. On a desktop the figures run across the top.
+        <div id="projects-board" className="grid gap-4 lg:grid-cols-12 lg:grid-rows-[auto_auto_1fr] [&>*]:min-w-0">
+          <PairStyles ids={projects.map((p) => p.t.topic_id)} />
+          <nav aria-label="On this page" className="flex gap-2 text-sm lg:hidden">
+            {[["#map", "Map"], ["#dates", `Dates ahead ${coming.length}`], ["#glance", "Figures"]].map(([href, label]) => (
+              <a key={href} href={href} className="inline-flex min-h-10 items-center rounded-full border border-stone-300 bg-white px-3 text-stone-700">{label}</a>
             ))}
-          </ul>
-        </Section>
+          </nav>
+          <div className="max-lg:order-last lg:col-span-12">
+            <StatStrip>
+              <Stat icon="Users" label="Next hearing" href="#dates" value={hearing ? fmtDate(hearing.date!, { weekday: "short", month: "short", day: "numeric" }) : "None set"} note={hearing ? hearingNote(hearing, coming) : "No date on record"} />
+              <Stat icon="Gavel" label="Next decision due" href="#dates" value={decision ? short(decision.date!) : "None set"} note={decision ? who(decision) : "No date on record"} />
+              <Stat icon="House" label="Homes planned" href="#projects" value={homes.reduce((n, s) => n + s!.n, 0).toLocaleString()} note={`In ${homes.length} of the projects`} />
+              <Stat icon="Building2" label="Open projects" href="#projects" value={projects.length} note={undated ? `${undated} with no date set` : "All with a date set"} />
+            </StatStrip>
+          </div>
+          <ProjectList projects={projects} research={research} className="self-start lg:col-span-7 lg:row-span-2" />
+          {map && <ProjectMap map={map} r={PIN_R} className="lg:col-span-5" />}
+          <ComingDates coming={coming} className="self-start lg:col-span-5 lg:col-start-8" />
+        </div>
       )}
 
-      <p className="text-xs text-stone-500">
-        Projects are found by reading the land-use boards&apos; agendas for an address with a permit (site plan, special
-        permit, comprehensive permit, MBTA Communities, subdivision or wetlands filing). An editor confirms each one before
-        it appears here. Every figure links to the page that prints it.
-      </p>
+      <div>
+        {related.length > 0 && (
+          <Fold sub id="related" title="Zoning, housing and planning behind these projects" gist={`${related.length} topics`} open={research}><Lines list={related} cards={cards} /></Fold>
+        )}
+        {closed.length > 0 && (
+          <Fold sub id="closed" title="Finished reviews" gist={`${closed.length} project${closed.length === 1 ? "" : "s"}`} open={research}><Lines list={closed} cards={cards} /></Fold>
+        )}
+      </div>
+
+      <p className="text-sm text-stone-600">Big changes that get little attention are on{" "}
+        <Link href="/#radar" className="text-[var(--brand)] hover:underline">Under the radar</Link>.</p>
+      {research && map && <p className="text-xs text-stone-500">{map.source}</p>}
+      <SimpleFoot research={research} />
+      <OpenOnHash />
     </div>
   );
 }
 
-function ProjectCard({ t }: { t: TopicScore }) {
-  const size = projectSize(t);
-  const a = attention(t);
+/** "Planning Board, Costco Project": whose date it is and on what. */
+const who = (c: Coming) => `${c.who ? `${shortBoardName(c.who)}, ` : ""}${c.project.t.title.replace(/\s*\(.*\)$/, "")}`;
+const hearingNote = (c: Coming, all: Coming[]) => {
+  const same = new Set(all.filter((x) => x.date === c.date && x.who === c.who).map((x) => x.project.no)).size;
+  return same > 1 && c.who ? `${shortBoardName(c.who)}, ${same} projects` : who(c);
+};
+
+function Lines({ list, cards }: { list: TopicScore[]; cards: Map<string, TopicCardInfo> }) {
   return (
-    <Card className="flex h-full flex-col gap-3">
-      <div className="space-y-1">
-        <Link href={`/topics/${t.topic_id}`} className="flex items-start gap-1.5 font-semibold text-[var(--brand)] hover:underline">
-          <Icon name="House" size={16} className="mt-1 shrink-0" />{t.title}
-        </Link>
-        {size && <p className="text-sm font-medium text-stone-800">{size} proposed</p>}
-        {t.data.what_it_is && <p className="text-sm text-stone-600">{firstSentence(t.data.what_it_is)}</p>}
-      </div>
-      <NextStep t={t} compact />
-      <div className="mt-auto space-y-1 border-t border-stone-100 pt-2 text-xs text-stone-600">
-        {a.boards.length > 0 && (
-          <p className="flex flex-wrap gap-x-3 gap-y-1">
-            {a.boards.slice(0, 3).map((b) => <BodyName key={b} name={b} />)}
-          </p>
-        )}
-        <p>
-          <span className="font-medium text-stone-700">Attention so far: </span>
-          {a.meetings} meeting{a.meetings === 1 ? "" : "s"} with it on the record
-          {" · "}{a.selectBoardNext ? `on the Select Board's agenda ${fmtDate(a.selectBoardNext, { month: "short", day: "numeric" })}`
-            : a.selectBoard ? `discussed by the Select Board` : "no Select Board discussion on record yet"}
-        </p>
-      </div>
-    </Card>
+    <ul className="divide-y divide-stone-100 overflow-hidden rounded-2xl border border-stone-200 bg-white">
+      {list.map((t) => <TopicLine key={t.topic_id} t={t} info={cards.get(t.topic_id)} />)}
+    </ul>
   );
 }

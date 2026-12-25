@@ -3,7 +3,7 @@ import { type Activity, agendaStep, getTopicActivity, shiftDay } from "./activit
 import { firstSentence, nextStep } from "@/components/topic-bits";
 import { type ItemRow } from "./dashboard";
 import { q, TOWN } from "./db";
-import { nextOf, type Step, topicPath } from "./decision-path";
+import { lastOnRecord, nextOf, type Step, topicPath } from "./decision-path";
 import type { TopicScore } from "./priority";
 import { parseVote } from "./visual";
 
@@ -12,7 +12,7 @@ export type CardStep = { date: string | null; month?: boolean; who: string | nul
 
 /** What the topics list says about a topic: the last thing done, the next one, and how far along it is. */
 export type TopicCardInfo = {
-  /** `done`: a roadmap stage finished or a vote taken. `talk`: only discussed so far. */
+  /** `done`: a roadmap stage finished, with a meeting behind it (`lastOnRecord`), or a vote taken. `talk`: only discussed so far. */
   last: (CardStep & { kind: "done" | "talk" }) | null;
   next: (CardStep & { overdue: boolean }) | null;
   /** Only for a topic with a roadmap, whose stages are the whole round. */
@@ -50,16 +50,12 @@ function cardInfo(t: TopicScore, items: ItemRow[], activity: Activity[], now: st
   const roadmap = t.data.roadmap?.stages?.length ? t.data.roadmap : null;
   const path = roadmap ? topicPath(roadmap, items, nextStep(t), false) : [];
   const at = path.findIndex((s) => !s.done);
-  const doneStep = path.filter((s) => s.done).at(-1);
-  // A finished step can carry no date, or the date it takes effect (a contract that ends in 2027): the meeting that
-  // settled it is when it was done.
-  const settled = doneStep?.date && doneStep.date <= now;
-  const doneOn = settled ? doneStep.date : doneStep?.items?.filter((r) => r.meeting_date <= now).at(-1)?.meeting_date ?? null;
+  const doneStep = lastOnRecord(path, now);
   // The newest vote on record; else what was last talked about.
   const voted = items.find((r) => r.item.decision?.status === "voted" && r.meeting_date <= now);
   const talk = items.find((r) => r.meeting_date <= now);
   const last: TopicCardInfo["last"] = doneStep
-    ? { kind: "done", date: doneOn, month: !!settled && doneStep.month, who: doneStep.who, text: doneStep.label ?? doneStep.what }
+    ? { kind: "done", date: doneStep.date, month: doneStep.month, who: doneStep.who, text: doneStep.label ?? doneStep.what }
     : voted ? { kind: "done", date: voted.meeting_date, who: voted.board, text: voted.item.title, vote: parseVote(voted.item.decision.vote) ? voted.item.decision.vote : null }
     : talk ? { kind: "talk", date: talk.meeting_date, who: talk.board, text: talk.item.title } : null;
   const step = at >= 0 ? path[at] : null;

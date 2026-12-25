@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { acres, type AssetMapData, MAP_GROUPS, type MapGroup, type MapPlace } from "@/lib/assets-shared";
+import { RoadNames, TownStreets } from "./town-base";
 
 /**
  * Where the town's property is: every parcel the assessor lists under the town, colored by what it is for. Pick a shape
@@ -21,9 +22,7 @@ export function AssetMap({ map, lit, from, hint = "Pick a place on the map to se
     <div className="grid gap-3 p-3 sm:grid-cols-[minmax(0,1fr)_11.5rem] md:p-4">
       <svg viewBox={`-8 -8 ${map.w + 16} ${map.h + 16}`} role="img" aria-label={`Map of Southborough with ${map.places.length} places the town owns`}
         className="mx-auto block max-h-[28rem] w-full select-none" onClick={() => setPicked(null)}>
-        <path d={map.streets} fill="none" stroke="#e7e5e4" strokeWidth={2} />
-        {map.roads.map((r, i) => <path key={i} d={r.d} fill="none" stroke="#c4bfb9" strokeWidth={r.name === "Massachusetts Turnpike" ? 6 : 4} strokeLinejoin="round" />)}
-        <path d={map.boundary} fill="none" stroke="#78716c" strokeWidth={2.5} strokeDasharray="10 7" />
+        <TownStreets map={map} />
         {map.places.map((p) => {
           const s = MAP_GROUPS[p.group], on = p.key === picked, unknown = p.group === "unknown";
           return (
@@ -42,11 +41,7 @@ export function AssetMap({ map, lit, from, hint = "Pick a place on the map to se
             <text x={from.x} y={from.y - 24} textAnchor="middle" fontSize={26} fontWeight={600} fill="#7c2d1c" stroke="#ffffff" strokeWidth={6} paintOrder="stroke">{from.name}</text>
           </g>
         )}
-        {map.roads.filter((r) => r.name).map((r) => (
-          <text key={r.name} x={r.x} y={r.y - 8} textAnchor="middle" fontSize={21} fill="#57534e" stroke="#ffffff" strokeWidth={5} paintOrder="stroke" className="pointer-events-none max-sm:hidden">
-            {r.name === "Massachusetts Turnpike" ? "Mass Pike" : r.name.replace("Road", "Rd").replace("Street", "St")}
-          </text>
-        ))}
+        <RoadNames map={map} />
       </svg>
       <div className="flex min-w-0 flex-col gap-2">
         <div role="group" aria-label="Show on the map" className="flex flex-wrap gap-1 sm:flex-col">

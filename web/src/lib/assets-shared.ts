@@ -96,9 +96,8 @@ export type MapPlace = {
   /** Too small to see at this scale: drawn with a dot. */ small: boolean;
   /** The listed assets there; none for an unexplained parcel. */ assets: { id: string; name: string; what: string | null }[];
 };
-export type AssetMapData = {
-  w: number; h: number; boundary: string; streets: string; roads: { name: string; d: string; x: number; y: number }[];
-  places: MapPlace[]; source: string;
-};
+/** The town outline and streets every map is drawn on. */
+export type TownBase = { w: number; h: number; boundary: string; streets: string; roads: { name: string; d: string; x: number; y: number }[] };
+export type AssetMapData = TownBase & { places: MapPlace[]; source: string };
 /** A street a reader can measure from: the middle of it, in map units. */
 export type StreetPoint = { key: string; name: string; x: number; y: number };

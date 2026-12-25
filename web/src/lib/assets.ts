@@ -2,7 +2,7 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import { cache } from "react";
-import { type Asset, type AssetMapData, type Department, type Link, MAP_GROUPS, type MapGroup, type MapPlace, type StreetPoint } from "@/lib/assets-shared";
+import { type Asset, type AssetMapData, type Department, type Link, MAP_GROUPS, type MapGroup, type MapPlace, type StreetPoint, type TownBase } from "@/lib/assets-shared";
 
 /**
  * Town-owned assets, built by `python -m towndigest.assets` from towns/<slug>/assets.yaml into
@@ -72,10 +72,10 @@ export const getStreetPoints = cache((): { perMile: number; streets: StreetPoint
   return { perMile, streets: streets.sort((a, b) => a.name.localeCompare(b.name)) };
 });
 
-/** The town outline, its streets and every town parcel as SVG paths, projected once on the server. */
-export const getAssetMap = cache((): AssetMapData | null => {
-  const file = getParcels(), geo = getGeo(), data = getAssets();
-  if (!file || !geo || !data) return null;
+/** The town outline and its streets as SVG paths, projected once on the server, with what a page needs to draw its own shapes on them. */
+export const getTownBase = cache(() => {
+  const geo = getGeo();
+  if (!geo) return null;
   const { xy, h } = projection(geo);
   /** Points closer than `gap` units are dropped: they'd be under a pixel apart. */
   const line = (pts: Pt[], gap: number, digits = 0) => {
@@ -92,6 +92,18 @@ export const getAssetMap = cache((): AssetMapData | null => {
     const mid = pts[Math.floor(pts.length / 2)] ?? [0, 0];
     return { name: NAMED.includes(s.name) ? s.name : "", d: s.lines.map((l) => line(l, 3)).join(""), x: Math.round(mid[0]), y: Math.round(mid[1]) };
   });
+  const base: TownBase = {
+    w: WIDTH, h, boundary: geo.boundary.map((l) => line(l, 2)).join(""), roads,
+    streets: all.filter((s) => !MAIN_ROADS.includes(s.name)).flatMap((s) => s.lines.map((l) => line(l, 5))).join(""),
+  };
+  return { base, xy, line, source: geo.source };
+});
+
+/** Every town parcel on the town's streets. */
+export const getAssetMap = cache((): AssetMapData | null => {
+  const file = getParcels(), town = getTownBase(), data = getAssets();
+  if (!file || !town || !data) return null;
+  const { xy, line } = town;
 
   const shape = (parcels: Parcel[]) => {
     const pts = parcels.flatMap((p) => p.rings.flat()).map(xy);
@@ -118,9 +130,8 @@ export const getAssetMap = cache((): AssetMapData | null => {
   const unknown = getUnexplained().map((p): MapPlace => ({ key: p.id, group: "unknown", title: p.address, acres: p.acres, ...shape([p]), assets: [] }));
   const order = Object.keys(MAP_GROUPS);
   return {
-    w: WIDTH, h, boundary: geo.boundary.map((l) => line(l, 2)).join(""), streets: all.filter((s) => !MAIN_ROADS.includes(s.name)).flatMap((s) => s.lines.map((l) => line(l, 5))).join(""),
-    roads, places: [...places, ...unknown].sort((a, b) => (b.acres ?? 0) - (a.acres ?? 0) || order.indexOf(a.group) - order.indexOf(b.group)),
-    source: `Parcel outlines: ${file.source}, fetched ${file.fetched}. Streets ${geo.source}.`,
+    ...town.base, places: [...places, ...unknown].sort((a, b) => (b.acres ?? 0) - (a.acres ?? 0) || order.indexOf(a.group) - order.indexOf(b.group)),
+    source: `Parcel outlines: ${file.source}, fetched ${file.fetched}. Streets ${town.source}.`,
   };
 });
 

@@ -415,3 +415,14 @@ For pages about one subject (Boards, Schools, Money, Town votes): `FAMILIES` in 
 - **Say how fresh a line is.** A headline from an older meeting shows its own date. A date from a topic is a next step; only a posted agenda is
   a "Next meeting". A date not posted yet gets a dashed `DateLeaf` and the words "No agenda posted yet".
 - **Menu panels** (Boards, Schools) look alike: key items, newest, pages. Everything in a panel is also on the page it opens.
+
+## 17. A list with a map (added 2026-12-25)
+
+For things that each sit somewhere in town (`/development`; pieces in `components/project-board.tsx`, `components/town-base.tsx`).
+
+- **One number per thing**, the same in the list, on the map and in the dates. It is a key, not a rank. Solid = a date is set, outlined = none.
+- **List left (7 of 12), map and dates right (5 of 12).** On a phone: list, map, dates, then figures, with links to jump at the top.
+- **Rows that wait for a date are taller** (Last over Next, step bar). Rows without one put Last and Next side by side.
+- **Pins never cover each other:** they move apart, with a line back to the lot. A place not known exactly gets a dashed pin and a note.
+- **The map repeats the list, it doesn't replace it.** Every pin's link is also a row; a thing off the map is named under it.
+- Draw the town with `TownStreets` / `RoadNames` on `getTownBase()` (`lib/assets.ts`), so every map looks the same.

@@ -2,7 +2,7 @@
  * Where a decision stands, condensed: what was last done, the step it is on, and what comes after, with every other
  * step folded underneath. The step it is on is the focus; a reader who wants the whole plan opens it.
  */
-import { stepDate, type Step } from "@/lib/decision-path";
+import { lastOnRecord, stepDate, type Step } from "@/lib/decision-path";
 import { FoldLine } from "./fold";
 import { StepBar } from "./topic-row";
 import { BodyName, Icon } from "./visual";
@@ -35,7 +35,7 @@ export function PathNow({ steps, next, roadmap, today, children }: {
 }) {
   const at = steps.findIndex((s) => !s.done);
   const now = at >= 0 ? steps[at] : null;
-  const last = steps.filter((s) => s.done).at(-1) ?? null;
+  const last = lastOnRecord(steps, today);
   const after = at >= 0 ? steps[at + 1] ?? null : null;
   // The step itself when there is one; a topic without steps falls back to its next deadline.
   const head = now ? { date: now.date, month: now.month, title: now.label ?? null, what: now.what, who: now.who }

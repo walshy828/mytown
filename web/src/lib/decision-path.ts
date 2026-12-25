@@ -60,6 +60,19 @@ export function roadmapPath(roadmap: Roadmap, items: ItemRow[], next: ReturnType
   }));
 }
 
+/**
+ * "Last done": the newest done step with a meeting behind it. The step bar also counts an undated step before the next
+ * dated one as done, but nothing on record says it happened, so it is never named as the last thing done. A step with no
+ * date of its own, or one still to come (a contract that ends in 2027), is dated by the meeting that settled it.
+ */
+export function lastOnRecord(steps: Step[], today: string): Step | null {
+  const met = (s: Step) => (s.items ?? []).filter((r) => r.meeting_date <= today).at(-1)?.meeting_date ?? null;
+  // Steps read off meeting items (no roadmap) carry the meeting itself instead of a list.
+  const s = steps.filter((x) => x.done && (x.items ? met(x) : x.meeting_id != null)).at(-1);
+  if (!s) return null;
+  return s.date && s.date <= today ? s : { ...s, date: met(s), month: false };
+}
+
 /** Items on the topic that no roadmap stage claims (older rounds, routine business), newest first. */
 export function offRoadmap(roadmap: Roadmap, items: ItemRow[]): ItemRow[] {
   const used = new Set(roadmap.stages.flatMap((s) => s.items));

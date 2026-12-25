@@ -262,7 +262,7 @@ Home's Five and the topic page's decision path read the same stages: `topics.dat
 current round, each with the meeting items behind it), written by the roadmap pass (`worker/towndigest/ai/roadmap.py`,
 `topics export --roadmap DIR`, `town-writer`, validate, import; dossier imports keep it). Done / next is worked out at
 render time from today, the linked items and `next_deadline` (`roadmapPath` in `web/src/lib/decision-path.ts`), so the
-rail and "What happens next" agree. The topic page condenses it (`components/path-now.tsx`: Last done, Next, After that, then
+rail and "What happens next" agree. "Last done" is only ever a step with a meeting behind it (`lastOnRecord`); the step bar still counts undated steps before the next date. The topic page condenses it (`components/path-now.tsx`: Last done, Next, After that, then
 "See all N steps", folded); a link to a `#stage-N` card opens the fold. Home and `/topics` show Last, Next and "Step 5 of 7" (`lib/topic-cards.ts`). Topics
 without a roadmap fall back to `decisionPath` (steps read off meeting items). `by = 'human'` roadmaps are never overwritten.
 
@@ -342,7 +342,9 @@ information gaps turned into questions for boards, and a capital ledger of defer
   minutes for an address plus a permit, skips addresses a topic already covers, and queues the rest as `new_topic`
   proposals with `payload.project`. Run it with `towndigest topics projects --town X [--dry-run]` or the enrichment step
   `projects` (in `NIGHTLY`). Creating one in Admin → Review queue sets the area, parent and search terms and runs the match.
-- `/development` (More menu, `web/src/lib/development.ts`) lists them with the next step and an attention line.
+- `/development` (More menu, `web/src/lib/development.ts`, `components/project-board.tsx`; [docs/development-page-design.md](docs/development-page-design.md)): one numbered
+  list, a map with the same numbers, and the dates ahead, on the first screen. **After adding a project**, put its assessor's lot (as the agenda prints it, never
+  looked up by street address) in `towns/<slug>/project_places.yaml`, then `cd worker && .venv/bin/python -m towndigest.project_places`. Without it the project is listed but not on the map.
 - `topics.move_mentions` moves evidence between topics and marks it `found_by='human'`, so a resync keeps it there.
 - YouTube auto-transcripts hear "Southville" as "South Hill"; the printed packets are right.
 - Gaps ("Questions the record doesn't answer yet", table `gaps`, migration 0036, `worker/towndigest/gaps.py`): what the
