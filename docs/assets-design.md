@@ -59,3 +59,17 @@ asset ledger for GASB 34; a records request for it (or the insurance schedule) i
   year or description shows a "needed" tag and counts in "details needed".
 - To fill a gap: add rows under the department's `assets`, delete or trim its `gaps` entry, rebuild. Tests: `tests/test_assets.py`.
 - Not built: item-level adapters (fire page watch, MassGIS parcels), purchase-year extraction from warrant articles, cost columns.
+
+## Parks, fields and open land (2026-12-25)
+
+The `parks` department lists every town park, field, school ground with town fields, conservation parcel, other vacant parcel
+of an acre or more, and looked-after trail. Land fields: `acres`, `section` (parks | fields | school | conservation | open |
+trails; the page folds one list per section, each line opening to its facts) and fact groups "Fields and features", "Use now",
+"Upkeep and money", "History and work done", "Size and ownership". A department can carry its own `facts` (town-wide upkeep and
+revenue). Land with a section needs `what` and, except trails, `acres`.
+
+- Ownership is the assessor's (MassGIS parcels). The 2019 Open Space and Recreation Plan (document 270) gives use and features,
+  but its "town" tables include parcels that belong to land trusts: don't list a parcel from the plan without checking the owner.
+- Upkeep is published only town-wide (DPW grounds contract, conservation maintenance line), never by park.
+- "Use now" lines are dated by hand: refresh them from meeting summaries, the budget and each Town Meeting.
+- Not listed: cemeteries, sub-acre vacant lots except the ones the 2019 plan names, and land owned by others.
