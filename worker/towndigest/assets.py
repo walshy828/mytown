@@ -8,25 +8,51 @@ This step checks the file and works out the gaps the page shows as placeholders:
   free text); names are unique inside a department; a department may carry its own cited `facts` (upkeep and money across its land);
 * each department's `expects` kinds with no assets become a gap (full placeholder); `gaps` entries add what is
   already known and how to fill it; assets missing a year or a `what` are counted as "details needed" (land with a `section`
-  needs a `what` and, except trails, `acres`; the year the town got it is optional).
+  needs a `what` and, except trails, `acres`; the year the town got it is optional; buildings also need `address` and `sqft`;
+  `na: [sqft]` says a field doesn't apply, as for a water tank);
+* `cost` (new, off the insurance schedule) and `assessed` (the assessor's value of the building, which one of its own cited facts
+  must print) are whole dollars; `owner` is for land that isn't the town's (`state`) or isn't yet (`offered`); `page` is the site's
+  own page about it; `offers` tags what a visitor finds on land (each must be in the row's own cited words) and `access: closed`
+  marks land with no public access; `parcel` lists the assessor's parcel numbers, else they are read off the parcel links it cites.
+
+Where things are: `--map` asks MassGIS once for the outline of every parcel the assessor lists under the town and writes
+parcels.json next to assets.json. The page draws them, and a town parcel no asset claims shows as unexplained.
 
 Run:  python -m towndigest.assets --town southborough-ma --out ../web/content/assets     (no database needed)
-      add --check to validate without writing.
+      add --check to validate without writing, --map to fetch the parcel outlines again (about 20 seconds).
 """
 from __future__ import annotations
 
 import argparse
 import json
+import re
 from datetime import date
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote
 
 import yaml
 
 KINDS = ("vehicle", "equipment", "building", "land")
 FILL = ("records_request", "department_page", "capital_plan", "assessor_gis", "audit_ledger", "ask_department")
 SECTIONS = ("parks", "fields", "school", "conservation", "open", "trails")
+OWNERS = ("state", "offered")
 THIS_YEAR = date.today().year
+#: What a visitor finds on a piece of land -> the words its own cited text must use for it. A planned thing doesn't count: that is
+#: the editor's to judge; the pattern only catches a tag nothing on the row supports.
+OFFERS = {
+    "playground": r"playground|tot lot", "diamond": r"diamond|ball fields?\b", "field": r"soccer|\bfields?\b", "tennis": r"tennis",
+    "pickleball": r"pickleball", "basketball": r"basketball", "track": r"\btrack\b", "golf": r"golf", "picnic": r"picnic|pavilion",
+    "walk": r"\btrails?\b|walking path", "gardens": r"community gardens?", "dogs": r"dogs are allowed", "lights": r"\blight(s|ed)\b",
+}
+
+PARCELS_URL = ("https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/"
+               "FeatureServer/0/query")
+#: town -> (assessor's town number, a box around it: west, south, east, north). The box keeps the query off the whole state.
+PARCEL_AREA = {"southborough-ma": ("277", "SOUTHBORO", "-71.59,42.26,-71.48,42.34")}
+#: Names the assessor uses for the town itself, not the open land foundation, housing authority or schools named after it.
+TOWN_OWNER = re.compile(r"^(SOUTHBORO(UGH)?,?\s+TOWN\s+(OF|INHABITANTS)|TOWN OF SOUTHBORO(UGH)?|SOUTHBORO(UGH)?\s+CONSERVATION COMMISSION"
+                        r"|(THE )?INHABITANTS OF THE TOWN OF( SOUTHBORO(UGH)?)?$|TOWN OF$)(\b|$)")
 
 
 def cite_link(c: dict[str, Any]) -> dict[str, str]:
@@ -63,6 +89,45 @@ def build_facts(raw_facts: Any, where: str, errors: list[str]) -> list[dict[str,
         elif check_cite(fact.get("cite"), f"{where}/facts[{i}]", errors):
             facts.append({"group": fact["group"], "text": fact["text"], "cite": cite_link(fact["cite"])})
     return facts
+
+
+def slug(s: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
+
+
+def parcels_of(a: dict[str, Any]) -> list[str]:
+    """The asset's own parcel numbers: `parcel`, else the ones in the MassGIS links it and its facts cite."""
+    if a.get("parcel"):
+        return list(a["parcel"])
+    urls = [c.get("url") or "" for c in (a.get("cite"), *(f.get("cite") for f in a.get("facts") or [])) if isinstance(c, dict)]
+    return list(dict.fromkeys(m for u in urls for m in re.findall(r"MAP_PAR_ID='([^']+)'", unquote(u))))
+
+
+def parcel_rows(features: list[dict[str, Any]], town_no: str) -> list[dict[str, Any]]:
+    """The town's own parcels out of a MassGIS reply: number, street, acres and outline (rings of [lon, lat])."""
+    out = []
+    for f in features:
+        a = f["attributes"]
+        pid, owner = a.get("MAP_PAR_ID") or "", re.sub(r"\s+", " ", a.get("OWNER1") or "").strip()
+        if pid.startswith(f"{town_no}/") and TOWN_OWNER.match(owner) and f.get("geometry", {}).get("rings"):
+            out.append({"id": pid, "address": (a.get("SITE_ADDR") or "").strip().title(), "acres": round(a.get("LOT_SIZE") or 0, 2),
+                        "fy": a.get("FY"), "rings": f["geometry"]["rings"]})
+    return sorted(out, key=lambda p: (-p["acres"], p["id"]))
+
+
+def fetch_parcels(town: str) -> dict[str, Any]:
+    import httpx
+
+    no, name, box = PARCEL_AREA[town]
+    r = httpx.post(PARCELS_URL, timeout=90, headers={"User-Agent": "TownDashboard/0.1 (parcel map build)"}, data={
+        "where": f"OWNER1 LIKE '%{name}%' OR OWNER1 LIKE '%TOWN OF%' OR OWNER1 LIKE '%INHABITANTS%'", "geometry": box, "geometryType": "esriGeometryEnvelope", "inSR": 4326,
+        "spatialRel": "esriSpatialRelIntersects", "outFields": "MAP_PAR_ID,SITE_ADDR,OWNER1,LOT_SIZE,FY", "returnGeometry": "true",
+        "outSR": 4326, "geometryPrecision": 5, "maxAllowableOffset": 0.00005, "f": "json"})
+    r.raise_for_status()
+    d = r.json()
+    if d.get("error") or d.get("exceededTransferLimit"):
+        raise RuntimeError(f"MassGIS: {d.get('error') or 'more parcels than one reply holds'}")
+    return {"source": "MassGIS property tax parcels", "fetched": date.today().isoformat(), "parcels": parcel_rows(d["features"], no)}
 
 
 def build(raw: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
@@ -104,12 +169,35 @@ def build(raw: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
             section = a.get("section")
             if section is not None and (section not in SECTIONS or a.get("kind") != "land"):
                 errors.append(f"{where}: section is for land and must be one of {SECTIONS}")
+            for f in ("cost", "assessed"):
+                if a.get(f) is not None and not (type(a[f]) is int and a[f] > 0):
+                    errors.append(f"{where}: {f} must be a positive whole number of dollars")
+            if a.get("owner") is not None and (a["owner"] not in OWNERS or a.get("kind") != "land"):
+                errors.append(f"{where}: owner is for land and must be one of {OWNERS}")
+            page = a.get("page")
+            if page is not None and not (isinstance(page, dict) and str(page.get("href", "")).startswith("/") and page.get("label")):
+                errors.append(f"{where}: page needs an href on this site and a label")
             if not check_cite(a.get("cite"), where, errors):
                 continue
-            need = ("year", "what") if not section else ("what",) if section == "trails" else ("what", "acres")
-            missing = [f for f in need if not a.get(f)]
+            kind = a.get("kind")
+            need = (("what",) if section == "trails" else ("what", "acres") if section else ("year", "what", "acres") if kind == "land"
+                    else ("year", "what", "address", "sqft") if kind == "building" else ("year", "what"))
+            missing = [f for f in need if not a.get(f) and f not in (a.get("na") or [])]
             facts = build_facts(a.get("facts"), where, errors)
-            assets.append({**a, "cite": cite_link(a["cite"]), "missing": missing, **({"facts": facts} if facts else {})})
+            said = " ".join([a.get("name") or "", a.get("what") or "", *(f["text"] for f in facts)])
+            for o in a.get("offers") or []:
+                if o not in OFFERS or a.get("kind") != "land":
+                    errors.append(f"{where}: offers is for land, from {tuple(OFFERS)}; got {o!r}")
+                elif not re.search(OFFERS[o], said, re.I):
+                    errors.append(f"{where}: offers {o}, but nothing on the row says so")
+            if a.get("access") is not None and (a["access"] != "closed" or not re.search(r"no public access", said, re.I)):
+                errors.append(f"{where}: access can only be `closed`, on a row that says it has no public access")
+            if a.get("assessed") and not any(f"${a['assessed']:,}" in f["text"] for f in facts):
+                errors.append(f"{where}: assessed ${a['assessed']:,} is not printed in any of its facts")
+            parcels = parcels_of(a)
+            assets.append({**{k: v for k, v in a.items() if k not in ("parcel", "na")}, "id": f"{did}-{slug(str(a.get('name', '')))}",
+                           "cite": cite_link(a["cite"]), "missing": missing,
+                           **({"parcels": parcels} if parcels else {}), **({"facts": facts} if facts else {})})
         gaps = []
         explicit = {g.get("kind"): g for g in d.get("gaps") or []}
         for k in explicit:
@@ -132,6 +220,8 @@ def build(raw: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
                          "known": known, "fill": g.get("fill") or ["records_request", "ask_department"]})
         depts.append({"id": did, "name": d.get("name"), "slug": d.get("slug"), "expects": expects,
                       "assets": assets, "gaps": gaps, "facts": build_facts(d.get("facts"), did, errors)})
+    ids = [a["id"] for d in depts for a in d["assets"]]
+    errors += [f"{i}: two assets share this id" for i in {i for i in ids if ids.count(i) > 1}]
     out = {"town": raw.get("town"), "as_of": str(raw.get("as_of")), "ledger": raw.get("ledger"), "departments": depts,
            "totals": {"assets": sum(len(d["assets"]) for d in depts),
                       "gaps": sum(len(d["gaps"]) for d in depts),
@@ -145,9 +235,20 @@ def main() -> int:
     ap.add_argument("--src", help="assets.yaml path (default towns/<town>/assets.yaml)")
     ap.add_argument("--out", default="../web/content/assets")
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--map", action="store_true", help="fetch the outlines of the town's parcels from MassGIS")
     args = ap.parse_args()
     src = Path(args.src or Path(__file__).resolve().parents[2] / "towns" / args.town / "assets.yaml")
     out, errors = build(yaml.safe_load(src.read_text()))
+    map_file = Path(args.out) / "parcels.json"
+    if args.map:
+        shapes = fetch_parcels(args.town)
+        map_file.parent.mkdir(parents=True, exist_ok=True)
+        map_file.write_text(json.dumps(shapes, separators=(",", ":")) + "\n")
+        print(f"wrote {map_file}: {len(shapes['parcels'])} town parcels")
+    if map_file.exists():
+        on_file = {p["id"] for p in json.loads(map_file.read_text())["parcels"]}
+        errors += [f"{a['id']}: parcel {p} is not among the town's parcels" for d in out["departments"] for a in d["assets"]
+                   for p in a.get("parcels", []) if p not in on_file]
     for e in errors:
         print("ERROR", e)
     t = out["totals"]

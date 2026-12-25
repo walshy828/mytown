@@ -17,8 +17,7 @@
     "amount": 84919427
    },
    {
-    "label": "Machinery",
-    "equipment and vehicles": null,
+    "label": "Machinery, equipment and vehicles",
     "amount": 15376538
    },
    {
@@ -34,8 +33,7 @@
    "slug": "fire",
    "expects": [
     "vehicle",
-    "equipment",
-    "building"
+    "equipment"
    ],
    "assets": [
     {
@@ -48,6 +46,7 @@
       "href": "https://southboroughma.gov/317/Apparatus",
       "label": "Fire Department apparatus page, read 2026-12-14"
      },
+     "id": "fire-engine-23",
      "missing": []
     },
     {
@@ -60,6 +59,7 @@
       "href": "https://southboroughma.gov/317/Apparatus",
       "label": "Fire Department apparatus page, read 2026-12-14"
      },
+     "id": "fire-engine-22",
      "missing": []
     },
     {
@@ -72,6 +72,7 @@
       "href": "https://southboroughma.gov/317/Apparatus",
       "label": "Fire Department apparatus page, read 2026-12-14"
      },
+     "id": "fire-tower-21",
      "missing": []
     },
     {
@@ -83,6 +84,7 @@
       "href": "https://southboroughma.gov/317/Apparatus",
       "label": "Fire Department apparatus page, read 2026-12-14"
      },
+     "id": "fire-ambulance-28",
      "missing": []
     },
     {
@@ -94,6 +96,7 @@
       "href": "https://southboroughma.gov/317/Apparatus",
       "label": "Fire Department apparatus page, read 2026-12-14"
      },
+     "id": "fire-ambulance-29",
      "missing": []
     },
     {
@@ -106,6 +109,7 @@
       "href": "https://southboroughma.gov/317/Apparatus",
       "label": "Fire Department apparatus page, read 2026-12-14"
      },
+     "id": "fire-squad-24",
      "missing": []
     },
     {
@@ -118,6 +122,7 @@
       "href": "https://southboroughma.gov/317/Apparatus",
       "label": "Fire Department apparatus page, read 2026-12-14"
      },
+     "id": "fire-car-20",
      "missing": []
     },
     {
@@ -130,6 +135,7 @@
       "href": "https://southboroughma.gov/317/Apparatus",
       "label": "Fire Department apparatus page, read 2026-12-14"
      },
+     "id": "fire-car-27",
      "missing": []
     },
     {
@@ -142,6 +148,7 @@
       "href": "https://southboroughma.gov/317/Apparatus",
       "label": "Fire Department apparatus page, read 2026-12-14"
      },
+     "id": "fire-car-26",
      "missing": []
     },
     {
@@ -153,6 +160,7 @@
       "href": "https://southboroughma.gov/317/Apparatus",
       "label": "Fire Department apparatus page, read 2026-12-14"
      },
+     "id": "fire-utility-1",
      "missing": []
     },
     {
@@ -160,11 +168,12 @@
      "name": "2025 Chevrolet Silverado",
      "year": 2025,
      "what": "Chevrolet Silverado",
-     "notes": "Cost new on the schedule: $58,099.",
+     "cost": 58099,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 93"
      },
+     "id": "fire-2025-chevrolet-silverado",
      "missing": []
     },
     {
@@ -172,11 +181,13 @@
      "name": "2024 E-One Typhoon fire apparatus",
      "year": 2024,
      "what": "E-One Typhoon fire apparatus",
-     "notes": "Cost new on the schedule: $1,353,089. Printed as \"EMON\" on the schedule.",
+     "cost": 1353089,
+     "notes": "Printed as \"EMON\" on the schedule.",
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 70"
      },
+     "id": "fire-2024-e-one-typhoon-fire-apparatus",
      "missing": []
     },
     {
@@ -184,11 +195,12 @@
      "name": "2023 Ford F-550 ambulance",
      "year": 2023,
      "what": "Ford F-550 ambulance",
-     "notes": "Cost new on the schedule: $268,900.",
+     "cost": 268900,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 69"
      },
+     "id": "fire-2023-ford-f-550-ambulance",
      "missing": []
     },
     {
@@ -196,11 +208,12 @@
      "name": "2022 Load Rite trailer",
      "year": 2022,
      "what": "Load Rite trailer",
-     "notes": "Cost new on the schedule: $1,895.",
+     "cost": 1895,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 67"
      },
+     "id": "fire-2022-load-rite-trailer",
      "missing": []
     },
     {
@@ -208,11 +221,12 @@
      "name": "2018 Solar utility trailer",
      "year": 2018,
      "what": "Solar utility trailer",
-     "notes": "Cost new on the schedule: $14,860.",
+     "cost": 14860,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 63"
      },
+     "id": "fire-2018-solar-utility-trailer",
      "missing": []
     },
     {
@@ -220,11 +234,12 @@
      "name": "2017 Big Tex utility trailer",
      "year": 2017,
      "what": "Big Tex utility trailer",
-     "notes": "Cost new on the schedule: $2,495.",
+     "cost": 2495,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 62"
      },
+     "id": "fire-2017-big-tex-utility-trailer",
      "missing": []
     },
     {
@@ -232,11 +247,12 @@
      "name": "2013 Triton utility trailer",
      "year": 2013,
      "what": "Triton utility trailer",
-     "notes": "Cost new on the schedule: $3,000.",
+     "cost": 3000,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 58"
      },
+     "id": "fire-2013-triton-utility-trailer",
      "missing": []
     },
     {
@@ -244,11 +260,12 @@
      "name": "2012 Cargo utility trailer",
      "year": 2012,
      "what": "Cargo utility trailer",
-     "notes": "Cost new on the schedule: $18,445.",
+     "cost": 18445,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 57"
      },
+     "id": "fire-2012-cargo-utility-trailer",
      "missing": []
     },
     {
@@ -256,11 +273,12 @@
      "name": "2009 Carry On utility trailer",
      "year": 2009,
      "what": "Carry On utility trailer",
-     "notes": "Cost new on the schedule: $3,995.",
+     "cost": 3995,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 56"
      },
+     "id": "fire-2009-carry-on-utility-trailer",
      "missing": []
     },
     {
@@ -268,11 +286,12 @@
      "name": "2008 Asti utility trailer",
      "year": 2008,
      "what": "Asti utility trailer",
-     "notes": "Cost new on the schedule: $14,000.",
+     "cost": 14000,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 72"
      },
+     "id": "fire-2008-asti-utility-trailer",
      "missing": []
     },
     {
@@ -280,11 +299,12 @@
      "name": "2008 Magnum utility trailer",
      "year": 2008,
      "what": "Magnum utility trailer",
-     "notes": "Cost new on the schedule: $7,600.",
+     "cost": 7600,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 73"
      },
+     "id": "fire-2008-magnum-utility-trailer",
      "missing": []
     },
     {
@@ -292,11 +312,12 @@
      "name": "2007 Carmate trailer",
      "year": 2007,
      "what": "Carmate trailer",
-     "notes": "Cost new on the schedule: $7,450.",
+     "cost": 7450,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 55"
      },
+     "id": "fire-2007-carmate-trailer",
      "missing": []
     },
     {
@@ -304,11 +325,12 @@
      "name": "2001 Ingersoll Rand utility trailer",
      "year": 2001,
      "what": "Ingersoll Rand utility trailer",
-     "notes": "Cost new on the schedule: $7,500.",
+     "cost": 7500,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 71"
      },
+     "id": "fire-2001-ingersoll-rand-utility-trailer",
      "missing": []
     }
    ],
@@ -361,31 +383,6 @@
       "records_request",
       "ask_department"
      ]
-    },
-    {
-     "kind": "building",
-     "state": "empty",
-     "what": "Fire stations",
-     "known": [
-      {
-       "text": "The headquarters is the Public Safety Building (opened 2019), described under Facilities and town buildings.",
-       "cite": {
-        "href": "/documents/275?page=63",
-        "label": "Document 275, page 63"
-       }
-      },
-      {
-       "text": "An older town plan (about 2008) describes a second station at 2 Harrington Street, built in the 1950s, that the department no longer used except for limited storage.",
-       "cite": {
-        "href": "/documents/335?page=7",
-        "label": "Document 335, page 7"
-       }
-      }
-     ],
-     "fill": [
-      "department_page",
-      "ask_department"
-     ]
     }
    ],
    "facts": []
@@ -405,11 +402,12 @@
      "name": "2025 Ford Explorer (1)",
      "year": 2025,
      "what": "Ford Explorer",
-     "notes": "Cost new on the schedule: $58,702.",
+     "cost": 58702,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 96"
      },
+     "id": "police-2025-ford-explorer-1",
      "missing": []
     },
     {
@@ -417,11 +415,12 @@
      "name": "2025 Ford Explorer (2)",
      "year": 2025,
      "what": "Ford Explorer",
-     "notes": "Cost new on the schedule: $58,702.",
+     "cost": 58702,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 97"
      },
+     "id": "police-2025-ford-explorer-2",
      "missing": []
     },
     {
@@ -429,11 +428,12 @@
      "name": "2024 Chevrolet Silverado",
      "year": 2024,
      "what": "Chevrolet Silverado",
-     "notes": "Cost new on the schedule: $83,161.",
+     "cost": 83161,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 95"
      },
+     "id": "police-2024-chevrolet-silverado",
      "missing": []
     },
     {
@@ -441,11 +441,12 @@
      "name": "2023 Ford Explorer (1)",
      "year": 2023,
      "what": "Ford Explorer",
-     "notes": "Cost new on the schedule: $71,503.",
+     "cost": 71503,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 87"
      },
+     "id": "police-2023-ford-explorer-1",
      "missing": []
     },
     {
@@ -453,11 +454,12 @@
      "name": "2023 Ford Explorer (2)",
      "year": 2023,
      "what": "Ford Explorer",
-     "notes": "Cost new on the schedule: $68,961.",
+     "cost": 68961,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 88"
      },
+     "id": "police-2023-ford-explorer-2",
      "missing": []
     },
     {
@@ -465,11 +467,12 @@
      "name": "2022 Ford Explorer",
      "year": 2022,
      "what": "Ford Explorer",
-     "notes": "Cost new on the schedule: $45,111.",
+     "cost": 45111,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 85"
      },
+     "id": "police-2022-ford-explorer",
      "missing": []
     },
     {
@@ -477,11 +480,12 @@
      "name": "2021 Ford Explorer (1)",
      "year": 2021,
      "what": "Ford Explorer",
-     "notes": "Cost new on the schedule: $35,000.",
+     "cost": 35000,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 82"
      },
+     "id": "police-2021-ford-explorer-1",
      "missing": []
     },
     {
@@ -489,11 +493,12 @@
      "name": "2021 Ford Explorer (2)",
      "year": 2021,
      "what": "Ford Explorer",
-     "notes": "Cost new on the schedule: $44,000.",
+     "cost": 44000,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 83"
      },
+     "id": "police-2021-ford-explorer-2",
      "missing": []
     },
     {
@@ -501,11 +506,12 @@
      "name": "2021 Ford Explorer (3)",
      "year": 2021,
      "what": "Ford Explorer",
-     "notes": "Cost new on the schedule: $35,000.",
+     "cost": 35000,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 84"
      },
+     "id": "police-2021-ford-explorer-3",
      "missing": []
     },
     {
@@ -513,11 +519,12 @@
      "name": "2019 Ford Explorer (1)",
      "year": 2019,
      "what": "Ford Explorer",
-     "notes": "Cost new on the schedule: $50,022.",
+     "cost": 50022,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 80"
      },
+     "id": "police-2019-ford-explorer-1",
      "missing": []
     },
     {
@@ -525,11 +532,12 @@
      "name": "2019 Ford Explorer (2)",
      "year": 2019,
      "what": "Ford Explorer",
-     "notes": "Cost new on the schedule: $50,022.",
+     "cost": 50022,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 81"
      },
+     "id": "police-2019-ford-explorer-2",
      "missing": []
     },
     {
@@ -537,11 +545,12 @@
      "name": "2018 Ford Explorer",
      "year": 2018,
      "what": "Ford Explorer",
-     "notes": "Cost new on the schedule: $45,147.",
+     "cost": 45147,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 79"
      },
+     "id": "police-2018-ford-explorer",
      "missing": []
     },
     {
@@ -549,11 +558,12 @@
      "name": "2017 Ford Explorer",
      "year": 2017,
      "what": "Ford Explorer",
-     "notes": "Cost new on the schedule: $40,000.",
+     "cost": 40000,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 78"
      },
+     "id": "police-2017-ford-explorer",
      "missing": []
     },
     {
@@ -561,11 +571,12 @@
      "name": "2016 Ford Interceptor",
      "year": 2016,
      "what": "Ford Interceptor",
-     "notes": "Cost new on the schedule: $32,920.",
+     "cost": 32920,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 76"
      },
+     "id": "police-2016-ford-interceptor",
      "missing": []
     },
     {
@@ -573,11 +584,12 @@
      "name": "2016 Ford Explorer",
      "year": 2016,
      "what": "Ford Explorer",
-     "notes": "Cost new on the schedule: $40,000.",
+     "cost": 40000,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 77"
      },
+     "id": "police-2016-ford-explorer",
      "missing": []
     },
     {
@@ -585,11 +597,12 @@
      "name": "2013 Kris utility trailer",
      "year": 2013,
      "what": "Kris utility trailer",
-     "notes": "Cost new on the schedule: $6,000.",
+     "cost": 6000,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 75"
      },
+     "id": "police-2013-kris-utility-trailer",
      "missing": []
     },
     {
@@ -597,11 +610,12 @@
      "name": "2003 Harley-Davidson motorcycle",
      "year": 2003,
      "what": "Harley-Davidson motorcycle",
-     "notes": "Cost new on the schedule: $14,500.",
+     "cost": 14500,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 74"
      },
+     "id": "police-2003-harley-davidson-motorcycle",
      "missing": []
     }
    ],
@@ -688,6 +702,7 @@
     {
      "kind": "building",
      "name": "John Boland Public Works Facility",
+     "assessed": 847400,
      "year": 1968,
      "address": "147 Cordaville Road",
      "sqft": 19769,
@@ -779,7 +794,11 @@
        }
       }
      ],
-     "missing": []
+     "id": "public-works-john-boland-public-works-facility",
+     "missing": [],
+     "parcels": [
+      "277/028.0-0000-0020.0"
+     ]
     },
     {
      "kind": "building",
@@ -865,13 +884,22 @@
        }
       }
      ],
+     "id": "public-works-transfer-station",
      "missing": [
-      "year"
+      "year",
+      "sqft"
+     ],
+     "parcels": [
+      "277/028.0-0000-0020.0"
      ]
     },
     {
      "kind": "land",
      "name": "Parkerville Road landfill (closed)",
+     "page": {
+      "href": "/topics/parkerville-road-landfill",
+      "label": "Landfill monitoring"
+     },
      "year": 2000,
      "address": "Parkerville Road, near Neary School",
      "what": "Capped town landfill, under monitoring",
@@ -914,18 +942,22 @@
        }
       }
      ],
-     "missing": []
+     "id": "public-works-parkerville-road-landfill-closed",
+     "missing": [
+      "acres"
+     ]
     },
     {
      "kind": "equipment",
      "name": "2025 Spec Tec trailer (1)",
      "year": 2025,
      "what": "Spec Tec trailer",
-     "notes": "Cost new on the schedule: $99,549.",
+     "cost": 99549,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 49"
      },
+     "id": "public-works-2025-spec-tec-trailer-1",
      "missing": []
     },
     {
@@ -933,11 +965,12 @@
      "name": "2025 Spec Tec trailer (2)",
      "year": 2025,
      "what": "Spec Tec trailer",
-     "notes": "Cost new on the schedule: $99,549.",
+     "cost": 99549,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 50"
      },
+     "id": "public-works-2025-spec-tec-trailer-2",
      "missing": []
     },
     {
@@ -945,11 +978,13 @@
      "name": "2025 Caterpillar 938 wheel loader",
      "year": 2025,
      "what": "Caterpillar 938 wheel loader",
-     "notes": "Cost new on the schedule: $258,300. Added to the schedule September 2025; a 2001 Caterpillar front loader is marked deleted.",
+     "cost": 258300,
+     "notes": "Added to the schedule September 2025; a 2001 Caterpillar front loader is marked deleted.",
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 94"
      },
+     "id": "public-works-2025-caterpillar-938-wheel-loader",
      "missing": []
     },
     {
@@ -957,11 +992,12 @@
      "name": "2025 Falcon RME-3T Dump 1",
      "year": 2025,
      "what": "Falcon RME-3T Dump 1",
-     "notes": "Cost new on the schedule: $40,353.",
+     "cost": 40353,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 98"
      },
+     "id": "public-works-2025-falcon-rme-3t-dump-1",
      "missing": []
     },
     {
@@ -969,11 +1005,12 @@
      "name": "2023 Peterbilt 348 truck",
      "year": 2023,
      "what": "Peterbilt 348 truck",
-     "notes": "Cost new on the schedule: $239,428.",
+     "cost": 239428,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 47"
      },
+     "id": "public-works-2023-peterbilt-348-truck",
      "missing": []
     },
     {
@@ -981,11 +1018,12 @@
      "name": "2023 Ford F-250",
      "year": 2023,
      "what": "Ford F-250",
-     "notes": "Cost new on the schedule: $62,840.",
+     "cost": 62840,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 48"
      },
+     "id": "public-works-2023-ford-f-250",
      "missing": []
     },
     {
@@ -993,11 +1031,12 @@
      "name": "2022 CMSU deckover trailer",
      "year": 2022,
      "what": "CMSU deckover trailer",
-     "notes": "Cost new on the schedule: $13,699.",
+     "cost": 13699,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 43"
      },
+     "id": "public-works-2022-cmsu-deckover-trailer",
      "missing": []
     },
     {
@@ -1005,11 +1044,12 @@
      "name": "2022 Ford F-550",
      "year": 2022,
      "what": "Ford F-550",
-     "notes": "Cost new on the schedule: $87,993.",
+     "cost": 87993,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 44"
      },
+     "id": "public-works-2022-ford-f-550",
      "missing": []
     },
     {
@@ -1017,11 +1057,12 @@
      "name": "2022 Ford F-350",
      "year": 2022,
      "what": "Ford F-350",
-     "notes": "Cost new on the schedule: $59,866.",
+     "cost": 59866,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 45"
      },
+     "id": "public-works-2022-ford-f-350",
      "missing": []
     },
     {
@@ -1029,11 +1070,12 @@
      "name": "2022 Ford F-350 Super Duty",
      "year": 2022,
      "what": "Ford F-350 Super Duty",
-     "notes": "Cost new on the schedule: $70,316.",
+     "cost": 70316,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 46"
      },
+     "id": "public-works-2022-ford-f-350-super-duty",
      "missing": []
     },
     {
@@ -1041,11 +1083,12 @@
      "name": "2020 Spec Tec trailer",
      "year": 2020,
      "what": "Spec Tec trailer",
-     "notes": "Cost new on the schedule: $62,756.",
+     "cost": 62756,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 42"
      },
+     "id": "public-works-2020-spec-tec-trailer",
      "missing": []
     },
     {
@@ -1053,11 +1096,12 @@
      "name": "2018 Wachs utility trailer",
      "year": 2018,
      "what": "Wachs utility trailer",
-     "notes": "Cost new on the schedule: $17,595.",
+     "cost": 17595,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 39"
      },
+     "id": "public-works-2018-wachs-utility-trailer",
      "missing": []
     },
     {
@@ -1065,11 +1109,12 @@
      "name": "2018 Trackless sidewalk plow",
      "year": 2018,
      "what": "Trackless sidewalk plow",
-     "notes": "Cost new on the schedule: $152,800.",
+     "cost": 152800,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 40"
      },
+     "id": "public-works-2018-trackless-sidewalk-plow",
      "missing": []
     },
     {
@@ -1077,11 +1122,12 @@
      "name": "2018 Wanco solar trailer",
      "year": 2018,
      "what": "Wanco solar trailer",
-     "notes": "Cost new on the schedule: $15,000.",
+     "cost": 15000,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 41"
      },
+     "id": "public-works-2018-wanco-solar-trailer",
      "missing": []
     },
     {
@@ -1089,11 +1135,12 @@
      "name": "2017 Elgin street sweeper",
      "year": 2017,
      "what": "Elgin street sweeper",
-     "notes": "Cost new on the schedule: $216,203.",
+     "cost": 216203,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 37"
      },
+     "id": "public-works-2017-elgin-street-sweeper",
      "missing": []
     },
     {
@@ -1101,11 +1148,12 @@
      "name": "2017 Ford F-550",
      "year": 2017,
      "what": "Ford F-550",
-     "notes": "Cost new on the schedule: $134,166.",
+     "cost": 134166,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 38"
      },
+     "id": "public-works-2017-ford-f-550",
      "missing": []
     },
     {
@@ -1113,11 +1161,12 @@
      "name": "2016 Big Tex utility trailer",
      "year": 2016,
      "what": "Big Tex utility trailer",
-     "notes": "Cost new on the schedule: $3,350.",
+     "cost": 3350,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 33"
      },
+     "id": "public-works-2016-big-tex-utility-trailer",
      "missing": []
     },
     {
@@ -1125,11 +1174,12 @@
      "name": "2016 Bobcat 5600",
      "year": 2016,
      "what": "Bobcat 5600",
-     "notes": "Cost new on the schedule: $65,826.",
+     "cost": 65826,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 34"
      },
+     "id": "public-works-2016-bobcat-5600",
      "missing": []
     },
     {
@@ -1137,11 +1187,12 @@
      "name": "2016 Mack dump truck",
      "year": 2016,
      "what": "Mack dump truck",
-     "notes": "Cost new on the schedule: $223,759.",
+     "cost": 223759,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 35"
      },
+     "id": "public-works-2016-mack-dump-truck",
      "missing": []
     },
     {
@@ -1149,11 +1200,12 @@
      "name": "2016 International dump truck",
      "year": 2016,
      "what": "International dump truck",
-     "notes": "Cost new on the schedule: $196,845.",
+     "cost": 196845,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 36"
      },
+     "id": "public-works-2016-international-dump-truck",
      "missing": []
     },
     {
@@ -1161,11 +1213,12 @@
      "name": "2015 Warren utility trailer",
      "year": 2015,
      "what": "Warren utility trailer",
-     "notes": "Cost new on the schedule: $52,990.",
+     "cost": 52990,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 29"
      },
+     "id": "public-works-2015-warren-utility-trailer",
      "missing": []
     },
     {
@@ -1173,11 +1226,12 @@
      "name": "2015 Chevrolet Silverado",
      "year": 2015,
      "what": "Chevrolet Silverado",
-     "notes": "Cost new on the schedule: $40,000.",
+     "cost": 40000,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 30"
      },
+     "id": "public-works-2015-chevrolet-silverado",
      "missing": []
     },
     {
@@ -1185,11 +1239,12 @@
      "name": "2015 Ford F-350 pickup",
      "year": 2015,
      "what": "Ford F-350 pickup",
-     "notes": "Cost new on the schedule: $38,923.",
+     "cost": 38923,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 31"
      },
+     "id": "public-works-2015-ford-f-350-pickup",
      "missing": []
     },
     {
@@ -1197,11 +1252,12 @@
      "name": "2015 International dump truck",
      "year": 2015,
      "what": "International dump truck",
-     "notes": "Cost new on the schedule: $94,300.",
+     "cost": 94300,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 32"
      },
+     "id": "public-works-2015-international-dump-truck",
      "missing": []
     },
     {
@@ -1209,11 +1265,12 @@
      "name": "2014 Mack dump truck",
      "year": 2014,
      "what": "Mack dump truck",
-     "notes": "Cost new on the schedule: $200,000.",
+     "cost": 200000,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 28"
      },
+     "id": "public-works-2014-mack-dump-truck",
      "missing": []
     },
     {
@@ -1221,11 +1278,12 @@
      "name": "2013 International dump truck",
      "year": 2013,
      "what": "International dump truck",
-     "notes": "Cost new on the schedule: $176,426.",
+     "cost": 176426,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 27"
      },
+     "id": "public-works-2013-international-dump-truck",
      "missing": []
     },
     {
@@ -1233,11 +1291,12 @@
      "name": "2012 Carmate trailer",
      "year": 2012,
      "what": "Carmate trailer",
-     "notes": "Cost new on the schedule: $5,000.",
+     "cost": 5000,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 23"
      },
+     "id": "public-works-2012-carmate-trailer",
      "missing": []
     },
     {
@@ -1245,11 +1304,12 @@
      "name": "2012 Missi utility trailer",
      "year": 2012,
      "what": "Missi utility trailer",
-     "notes": "Cost new on the schedule: $2,985.",
+     "cost": 2985,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 24"
      },
+     "id": "public-works-2012-missi-utility-trailer",
      "missing": []
     },
     {
@@ -1257,11 +1317,12 @@
      "name": "2012 Cam utility trailer",
      "year": 2012,
      "what": "Cam utility trailer",
-     "notes": "Cost new on the schedule: $10,000.",
+     "cost": 10000,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 25"
      },
+     "id": "public-works-2012-cam-utility-trailer",
      "missing": []
     },
     {
@@ -1269,11 +1330,12 @@
      "name": "2012 Ford F-550 pickup",
      "year": 2012,
      "what": "Ford F-550 pickup",
-     "notes": "Cost new on the schedule: $60,000.",
+     "cost": 60000,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 26"
      },
+     "id": "public-works-2012-ford-f-550-pickup",
      "missing": []
     },
     {
@@ -1281,11 +1343,12 @@
      "name": "2011 Ford F-350",
      "year": 2011,
      "what": "Ford F-350",
-     "notes": "Cost new on the schedule: $50,000.",
+     "cost": 50000,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 21"
      },
+     "id": "public-works-2011-ford-f-350",
      "missing": []
     },
     {
@@ -1293,11 +1356,12 @@
      "name": "2011 Ford F-350 pickup",
      "year": 2011,
      "what": "Ford F-350 pickup",
-     "notes": "Cost new on the schedule: $44,000.",
+     "cost": 44000,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 22"
      },
+     "id": "public-works-2011-ford-f-350-pickup",
      "missing": []
     },
     {
@@ -1305,11 +1369,12 @@
      "name": "2010 Mack tractor",
      "year": 2010,
      "what": "Mack tractor",
-     "notes": "Cost new on the schedule: $120,000.",
+     "cost": 120000,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 18"
      },
+     "id": "public-works-2010-mack-tractor",
      "missing": []
     },
     {
@@ -1317,11 +1382,12 @@
      "name": "2010 Mini utility trailer",
      "year": 2010,
      "what": "Mini utility trailer",
-     "notes": "Cost new on the schedule: $18,000.",
+     "cost": 18000,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 19"
      },
+     "id": "public-works-2010-mini-utility-trailer",
      "missing": []
     },
     {
@@ -1329,11 +1395,12 @@
      "name": "2010 International dump truck",
      "year": 2010,
      "what": "International dump truck",
-     "notes": "Cost new on the schedule: $100,000.",
+     "cost": 100000,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 20"
      },
+     "id": "public-works-2010-international-dump-truck",
      "missing": []
     },
     {
@@ -1341,11 +1408,12 @@
      "name": "2009 John Deere tractor",
      "year": 2009,
      "what": "John Deere tractor",
-     "notes": "Cost new on the schedule: $99,000.",
+     "cost": 99000,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 17"
      },
+     "id": "public-works-2009-john-deere-tractor",
      "missing": []
     },
     {
@@ -1353,11 +1421,12 @@
      "name": "2009 Ford F-550",
      "year": 2009,
      "what": "Ford F-550",
-     "notes": "Cost new on the schedule: $57,000.",
+     "cost": 57000,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 51"
      },
+     "id": "public-works-2009-ford-f-550",
      "missing": []
     },
     {
@@ -1365,11 +1434,12 @@
      "name": "2008 Caterpillar wheel loader",
      "year": 2008,
      "what": "Caterpillar wheel loader",
-     "notes": "Cost new on the schedule: $135,389.",
+     "cost": 135389,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 14"
      },
+     "id": "public-works-2008-caterpillar-wheel-loader",
      "missing": []
     },
     {
@@ -1377,11 +1447,12 @@
      "name": "2008 Big Tex trailer",
      "year": 2008,
      "what": "Big Tex trailer",
-     "notes": "Cost new on the schedule: $2,343.",
+     "cost": 2343,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 15"
      },
+     "id": "public-works-2008-big-tex-trailer",
      "missing": []
     },
     {
@@ -1389,11 +1460,12 @@
      "name": "2008 Ford F-350 pickup",
      "year": 2008,
      "what": "Ford F-350 pickup",
-     "notes": "Cost new on the schedule: $34,162.",
+     "cost": 34162,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 16"
      },
+     "id": "public-works-2008-ford-f-350-pickup",
      "missing": []
     },
     {
@@ -1401,11 +1473,12 @@
      "name": "2007 Cat backhoe loader",
      "year": 2007,
      "what": "Cat backhoe loader",
-     "notes": "Cost new on the schedule: $72,744.",
+     "cost": 72744,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 12"
      },
+     "id": "public-works-2007-cat-backhoe-loader",
      "missing": []
     },
     {
@@ -1413,11 +1486,12 @@
      "name": "2007 Morbark brush chipper",
      "year": 2007,
      "what": "Morbark brush chipper",
-     "notes": "Cost new on the schedule: $33,000.",
+     "cost": 33000,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 13"
      },
+     "id": "public-works-2007-morbark-brush-chipper",
      "missing": []
     },
     {
@@ -1425,11 +1499,12 @@
      "name": "2006 Ingersoll-Rand portable air compressor",
      "year": 2006,
      "what": "Ingersoll-Rand portable air compressor",
-     "notes": "Cost new on the schedule: $11,451.",
+     "cost": 11451,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 10"
      },
+     "id": "public-works-2006-ingersoll-rand-portable-air-compressor",
      "missing": []
     },
     {
@@ -1437,11 +1512,12 @@
      "name": "2004 EH Wachs trailer",
      "year": 2004,
      "what": "EH Wachs trailer",
-     "notes": "Cost new on the schedule: $11,210.",
+     "cost": 11210,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 9"
      },
+     "id": "public-works-2004-eh-wachs-trailer",
      "missing": []
     },
     {
@@ -1449,11 +1525,12 @@
      "name": "2001 Big Tex trailer",
      "year": 2001,
      "what": "Big Tex trailer",
-     "notes": "Cost new on the schedule: $2,300.",
+     "cost": 2300,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 6"
      },
+     "id": "public-works-2001-big-tex-trailer",
      "missing": []
     },
     {
@@ -1461,11 +1538,12 @@
      "name": "2001 Trackless tractor",
      "year": 2001,
      "what": "Trackless tractor",
-     "notes": "Cost new on the schedule: $72,730.",
+     "cost": 72730,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 7"
      },
+     "id": "public-works-2001-trackless-tractor",
      "missing": []
     },
     {
@@ -1473,11 +1551,12 @@
      "name": "1998 Elgin street sweeper",
      "year": 1998,
      "what": "Elgin street sweeper",
-     "notes": "Cost new on the schedule: $89,000.",
+     "cost": 89000,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 4"
      },
+     "id": "public-works-1998-elgin-street-sweeper",
      "missing": []
     },
     {
@@ -1485,11 +1564,12 @@
      "name": "1985 Mack truck",
      "year": 1985,
      "what": "Mack truck",
-     "notes": "Cost new on the schedule: $63,000.",
+     "cost": 63000,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 3"
      },
+     "id": "public-works-1985-mack-truck",
      "missing": []
     }
    ],
@@ -1574,6 +1654,7 @@
       "href": "/documents/315?page=27",
       "label": "Document 315, page 27"
      },
+     "id": "water-truck-39",
      "missing": []
     },
     {
@@ -1586,6 +1667,7 @@
       "href": "/documents/315?page=27",
       "label": "Document 315, page 27"
      },
+     "id": "water-utility-dump-unit-number-needed",
      "missing": []
     },
     {
@@ -1598,6 +1680,7 @@
       "href": "/documents/315?page=27",
       "label": "Document 315, page 27"
      },
+     "id": "water-truck-unit-number-needed",
      "missing": []
     },
     {
@@ -1609,6 +1692,7 @@
       "href": "/documents/315?page=27",
       "label": "Document 315, page 27"
      },
+     "id": "water-truck-33",
      "missing": [
       "year"
      ]
@@ -1622,6 +1706,7 @@
       "href": "/documents/315?page=27",
       "label": "Document 315, page 27"
      },
+     "id": "water-truck-34",
      "missing": [
       "year"
      ]
@@ -1635,6 +1720,7 @@
       "href": "/documents/315?page=27",
       "label": "Document 315, page 27"
      },
+     "id": "water-truck-32",
      "missing": [
       "year"
      ]
@@ -1648,6 +1734,7 @@
       "href": "/documents/315?page=27",
       "label": "Document 315, page 27"
      },
+     "id": "water-57",
      "missing": [
       "year"
      ]
@@ -1661,6 +1748,7 @@
       "href": "/documents/315?page=27",
       "label": "Document 315, page 27"
      },
+     "id": "water-904",
      "missing": [
       "year"
      ]
@@ -1674,6 +1762,7 @@
       "href": "/documents/315?page=27",
       "label": "Document 315, page 27"
      },
+     "id": "water-902",
      "missing": [
       "year"
      ]
@@ -1687,6 +1776,7 @@
       "href": "/documents/315?page=27",
       "label": "Document 315, page 27"
      },
+     "id": "water-907",
      "missing": [
       "year"
      ]
@@ -1694,40 +1784,63 @@
     {
      "kind": "building",
      "name": "Hosmer pump station",
+     "page": {
+      "href": "/topics/water-system",
+      "label": "Water system"
+     },
      "what": "Water pump station",
      "notes": "HVAC and building envelope repairs and a standby generator are planned in the Water CIP.",
      "cite": {
       "href": "/documents/315?page=27",
       "label": "Document 315, page 27"
      },
+     "id": "water-hosmer-pump-station",
      "missing": [
-      "year"
+      "year",
+      "address",
+      "sqft"
      ]
     },
     {
      "kind": "building",
      "name": "Bolland pump station",
+     "page": {
+      "href": "/topics/water-system",
+      "label": "Water system"
+     },
      "what": "Water pump station",
      "notes": "HVAC and building envelope repairs and a standby generator are planned in the Water CIP.",
      "cite": {
       "href": "/documents/315?page=27",
       "label": "Document 315, page 27"
      },
+     "id": "water-bolland-pump-station",
      "missing": [
-      "year"
+      "year",
+      "address",
+      "sqft"
      ]
     },
     {
      "kind": "building",
      "name": "Tara Road tank",
+     "page": {
+      "href": "/topics/water-system",
+      "label": "Water system"
+     },
      "what": "Water storage tank",
      "notes": "The state requires cleaning and repainting; the 2026-11-02 meeting captions call it Terra Road.",
      "cite": {
       "href": "/documents/315?page=27",
       "label": "Document 315, page 27"
      },
+     "id": "water-tara-road-tank",
      "missing": [
-      "year"
+      "year",
+      "address"
+     ],
+     "parcels": [
+      "277/033.0-0000-0041.0"
      ]
     }
    ],
@@ -1764,6 +1877,11 @@
     {
      "kind": "building",
      "name": "Public Safety Building",
+     "assessed": 18547100,
+     "page": {
+      "href": "/topics/public-safety-building",
+      "label": "Public Safety Building"
+     },
      "address": "32 Cordaville Road",
      "sqft": 35000,
      "year": 2019,
@@ -1911,11 +2029,20 @@
        }
       }
      ],
-     "missing": []
+     "id": "facilities-public-safety-building",
+     "missing": [],
+     "parcels": [
+      "277/045.0-0000-0055.0"
+     ]
     },
     {
      "kind": "building",
      "name": "Southborough Library",
+     "assessed": 4519200,
+     "page": {
+      "href": "/topics/library-building",
+      "label": "Library building"
+     },
      "address": "25 Main Street",
      "sqft": 14000,
      "year": 1911,
@@ -2023,11 +2150,20 @@
        }
       }
      ],
-     "missing": []
+     "id": "facilities-southborough-library",
+     "missing": [],
+     "parcels": [
+      "277/054.0-0000-0007.0"
+     ]
     },
     {
      "kind": "building",
      "name": "Cordaville Hall (Senior Center)",
+     "assessed": 2950600,
+     "page": {
+      "href": "/topics/senior-center-renovation",
+      "label": "Senior Center renovation"
+     },
      "address": "9 Cordaville Road",
      "sqft": 9988,
      "year": 1914,
@@ -2135,11 +2271,16 @@
        }
       }
      ],
-     "missing": []
+     "id": "facilities-cordaville-hall-senior-center",
+     "missing": [],
+     "parcels": [
+      "277/054.0-0000-0021.0"
+     ]
     },
     {
      "kind": "building",
      "name": "Town House",
+     "assessed": 4179800,
      "year": 1871,
      "address": "17 Common Street",
      "sqft": 8872,
@@ -2215,7 +2356,11 @@
        }
       }
      ],
-     "missing": []
+     "id": "facilities-town-house",
+     "missing": [],
+     "parcels": [
+      "277/054.0-0000-0004.0"
+     ]
     },
     {
      "kind": "building",
@@ -2285,11 +2430,15 @@
        }
       }
      ],
-     "missing": []
+     "id": "facilities-flagg-school",
+     "missing": [
+      "sqft"
+     ]
     },
     {
      "kind": "building",
      "name": "South Union School (Arts Center)",
+     "assessed": 2704000,
      "year": 1911,
      "address": "21 Highland Street",
      "sqft": 9833,
@@ -2373,11 +2522,19 @@
        }
       }
      ],
-     "missing": []
+     "id": "facilities-south-union-school-arts-center",
+     "missing": [],
+     "parcels": [
+      "277/003.0-0000-0003.0"
+     ]
     },
     {
      "kind": "building",
      "name": "Cemetery Building",
+     "page": {
+      "href": "/topics/cemetery-expansion",
+      "label": "Cemetery expansion"
+     },
      "year": 1977,
      "address": "11 Cordaville Road",
      "sqft": 4800,
@@ -2420,11 +2577,16 @@
        }
       }
      ],
-     "missing": []
+     "id": "facilities-cemetery-building",
+     "missing": [],
+     "parcels": [
+      "277/044.0-0000-0000.T"
+     ]
     },
     {
      "kind": "building",
      "name": "Station 2 (old fire station)",
+     "assessed": 170200,
      "year": 1953,
      "address": "2 Harrington Street",
      "sqft": 2200,
@@ -2476,18 +2638,23 @@
        }
       }
      ],
-     "missing": []
+     "id": "facilities-station-2-old-fire-station",
+     "missing": [],
+     "parcels": [
+      "277/003.0-0000-0028.0"
+     ]
     },
     {
      "kind": "vehicle",
      "name": "2017 Chevrolet Silverado",
      "year": 2017,
      "what": "Chevrolet Silverado",
-     "notes": "Cost new on the schedule: $39,699.",
+     "cost": 39699,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 54"
      },
+     "id": "facilities-2017-chevrolet-silverado",
      "missing": []
     },
     {
@@ -2495,11 +2662,12 @@
      "name": "2016 Ford Transit van",
      "year": 2016,
      "what": "Ford Transit van",
-     "notes": "Cost new on the schedule: $29,991.",
+     "cost": 29991,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 53"
      },
+     "id": "facilities-2016-ford-transit-van",
      "missing": []
     },
     {
@@ -2507,11 +2675,12 @@
      "name": "2013 Ford Explorer",
      "year": 2013,
      "what": "Ford Explorer",
-     "notes": "Cost new on the schedule: $38,704.",
+     "cost": 38704,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 52"
      },
+     "id": "facilities-2013-ford-explorer",
      "missing": []
     }
    ],
@@ -2545,20 +2714,13 @@
     {
      "kind": "land",
      "state": "empty",
-     "what": "Town-owned parcels (address, acres, use, who manages it)",
+     "what": "Cemetery land, and town-owned parcels with no stated use on record",
      "known": [
       {
        "text": "The Cemetery Expansion Committee has draft scores for 18 town-owned parcels.",
        "cite": {
         "href": "/meetings/103",
         "label": "Meeting 103"
-       }
-      },
-      {
-       "text": "The Conservation Commission voted to accept 6.2 acres of open space at 120 Turnpike Road, pending review.",
-       "cite": {
-        "href": "/meetings/1096",
-        "label": "Meeting 1096"
        }
       }
      ],
@@ -2581,6 +2743,10 @@
     {
      "kind": "building",
      "name": "Margaret A. Neary Elementary School",
+     "page": {
+      "href": "/schools/neary",
+      "label": "Neary school page"
+     },
      "year": 1970,
      "address": "53 Parkerville Road",
      "sqft": 62736,
@@ -2656,11 +2822,19 @@
        }
       }
      ],
-     "missing": []
+     "id": "schools-margaret-a-neary-elementary-school",
+     "missing": [],
+     "parcels": [
+      "277/043.0-0000-0018.0"
+     ]
     },
     {
      "kind": "building",
      "name": "P. Brent Trottier Middle School",
+     "page": {
+      "href": "/schools/trottier",
+      "label": "Trottier school page"
+     },
      "year": 1998,
      "address": "49 Parkerville Road",
      "sqft": 130000,
@@ -2720,11 +2894,20 @@
        }
       }
      ],
-     "missing": []
+     "id": "schools-p-brent-trottier-middle-school",
+     "missing": [],
+     "parcels": [
+      "277/043.0-0000-0018.0"
+     ]
     },
     {
      "kind": "building",
      "name": "Mary E. Finn School",
+     "assessed": 37434900,
+     "page": {
+      "href": "/schools/finn",
+      "label": "Finn school page"
+     },
      "year": 1967,
      "address": "60 Richards Road",
      "sqft": 76000,
@@ -2792,11 +2975,20 @@
        }
       }
      ],
-     "missing": []
+     "id": "schools-mary-e-finn-school",
+     "missing": [],
+     "parcels": [
+      "277/007.0-0000-0021.0"
+     ]
     },
     {
      "kind": "building",
      "name": "Albert S. Woodward Memorial School",
+     "assessed": 34561800,
+     "page": {
+      "href": "/schools/woodward",
+      "label": "Woodward school page"
+     },
      "year": 2004,
      "address": "28 Cordaville Road",
      "sqft": 68000,
@@ -2856,18 +3048,23 @@
        }
       }
      ],
-     "missing": []
+     "id": "schools-albert-s-woodward-memorial-school",
+     "missing": [],
+     "parcels": [
+      "277/054.0-0000-0092.0"
+     ]
     },
     {
      "kind": "equipment",
      "name": "2012 Cam utility trailer",
      "year": 2012,
      "what": "Cam utility trailer",
-     "notes": "Cost new on the schedule: $3,800.",
+     "cost": 3800,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 92"
      },
+     "id": "schools-2012-cam-utility-trailer",
      "missing": []
     }
    ],
@@ -2885,6 +3082,17 @@
     {
      "kind": "land",
      "name": "Fay Memorial Park (Fayville Park)",
+     "offers": [
+      "playground",
+      "diamond",
+      "field",
+      "basketball",
+      "picnic"
+     ],
+     "page": {
+      "href": "/topics/fayville-park-improvements",
+      "label": "Fayville Park improvements"
+     },
      "section": "parks",
      "acres": 2.37,
      "address": "Central Street",
@@ -2894,6 +3102,14 @@
       "label": "Document 270, page 207"
      },
      "facts": [
+      {
+       "group": "Parking and access",
+       "text": "In 2021: two parking areas with accessible spaces, a portable toilet and a drinking fountain. No accessible path reached the ball field, basketball court or all of the playground.",
+       "cite": {
+        "href": "/documents/241?page=138",
+        "label": "Document 241, page 138"
+       }
+      },
       {
        "group": "Fields and features",
        "text": "A grass field used for soccer and softball (the little league diamond), a basketball court, a playground with a tot lot, and a picnic pavilion.",
@@ -2951,11 +3167,20 @@
        }
       }
      ],
-     "missing": []
+     "id": "parks-fay-memorial-park-fayville-park",
+     "missing": [],
+     "parcels": [
+      "277/038.0-0000-0045.A"
+     ]
     },
     {
      "kind": "land",
      "name": "South Union playground",
+     "offers": [
+      "playground",
+      "basketball",
+      "picnic"
+     ],
      "section": "parks",
      "acres": 3,
      "address": "21 Highland Street",
@@ -2966,6 +3191,22 @@
       "label": "Document 270, page 211"
      },
      "facts": [
+      {
+       "group": "Fields and features",
+       "text": "Play equipment for ages 2 to 5 and 5 to 12, a half basketball court and picnic tables.",
+       "cite": {
+        "href": "/documents/241?page=135",
+        "label": "Document 241, page 135"
+       }
+      },
+      {
+       "group": "Parking and access",
+       "text": "In 2021: accessible parking beside the South Union building but none marked for the playground, and a portable toilet.",
+       "cite": {
+        "href": "/documents/241?page=135",
+        "label": "Document 241, page 135"
+       }
+      },
       {
        "group": "Fields and features",
        "text": "Playground with picnic tables and a shelter. The building hosts recreation programs.",
@@ -2983,11 +3224,19 @@
        }
       }
      ],
-     "missing": []
+     "id": "parks-south-union-playground",
+     "missing": [],
+     "parcels": [
+      "277/003.0-0000-0003.0"
+     ]
     },
     {
      "kind": "land",
      "name": "Town House playground",
+     "offers": [
+      "playground",
+      "picnic"
+     ],
      "section": "parks",
      "what": "Playground managed by the Recreation Department",
      "cite": {
@@ -2995,6 +3244,22 @@
       "label": "Document 160, page 45"
      },
      "facts": [
+      {
+       "group": "Fields and features",
+       "text": "A small playground behind the Town House parking area, with a playscape, swings, a picnic table and a bench.",
+       "cite": {
+        "href": "/documents/241?page=145",
+        "label": "Document 241, page 145"
+       }
+      },
+      {
+       "group": "Parking and access",
+       "text": "In 2021: a paved rubber route led to the larger playscape, but not to the rest of the equipment. No accessible space was marked for the playground.",
+       "cite": {
+        "href": "/documents/241?page=145",
+        "label": "Document 241, page 145"
+       }
+      },
       {
        "group": "History and work done",
        "text": "Replaced in summer 2020 with new equipment and an accessible rubber surface.",
@@ -3004,6 +3269,7 @@
        }
       }
      ],
+     "id": "parks-town-house-playground",
      "missing": [
       "acres"
      ]
@@ -3037,11 +3303,18 @@
        }
       }
      ],
-     "missing": []
+     "id": "parks-town-common",
+     "missing": [],
+     "parcels": [
+      "277/054.0-0000-0006.0"
+     ]
     },
     {
      "kind": "land",
      "name": "Triangle Park (Cordaville)",
+     "offers": [
+      "walk"
+     ],
      "section": "parks",
      "acres": 0.74,
      "address": "Southville Road, Cordaville Road and River Street",
@@ -3050,11 +3323,22 @@
       "href": "/documents/270?page=229",
       "label": "Document 270, page 229"
      },
-     "missing": []
+     "id": "parks-triangle-park-cordaville",
+     "missing": [],
+     "parcels": [
+      "277/004.0-0000-0001.0"
+     ]
     },
     {
      "kind": "land",
      "name": "Southborough Golf Club",
+     "offers": [
+      "golf"
+     ],
+     "page": {
+      "href": "/assets/golf",
+      "label": "Town golf course page"
+     },
      "section": "fields",
      "acres": 55.7,
      "year": 2017,
@@ -3075,11 +3359,25 @@
        }
       }
      ],
-     "missing": []
+     "id": "parks-southborough-golf-club",
+     "missing": [],
+     "parcels": [
+      "277/045.0-0000-0002.0"
+     ]
     },
     {
      "kind": "land",
      "name": "George Mooney fields",
+     "offers": [
+      "diamond",
+      "tennis",
+      "pickleball",
+      "lights"
+     ],
+     "page": {
+      "href": "/topics/recreation-fields",
+      "label": "Recreation fields"
+     },
      "section": "fields",
      "acres": 7.03,
      "address": "Parkerville Road, next to Finn School",
@@ -3089,6 +3387,14 @@
       "label": "Document 270, page 225"
      },
      "facts": [
+      {
+       "group": "Parking and access",
+       "text": "In 2021, for the shared Finn and Mooney complex: two accessible spaces without signs and a portable toilet. The tennis courts had a paved route; the ball fields and soccer field did not.",
+       "cite": {
+        "href": "/documents/241?page=169",
+        "label": "Document 241, page 169"
+       }
+      },
       {
        "group": "Fields and features",
        "text": "Three baseball diamonds, a softball diamond, batting cages and two tennis courts (2019).",
@@ -3138,11 +3444,22 @@
        }
       }
      ],
-     "missing": []
+     "id": "parks-george-mooney-fields",
+     "missing": [],
+     "parcels": [
+      "277/007.0-0000-0023.0"
+     ]
     },
     {
      "kind": "land",
      "name": "Kallander Field",
+     "offers": [
+      "field"
+     ],
+     "page": {
+      "href": "/topics/recreation-fields",
+      "label": "Recreation fields"
+     },
      "section": "fields",
      "acres": 2.63,
      "address": "Kallander Drive",
@@ -3152,6 +3469,14 @@
       "label": "Document 270, page 221"
      },
      "facts": [
+      {
+       "group": "Parking and access",
+       "text": "In 2021: a gravel lot with no marked accessible space, a portable toilet, and no accessible path to the field.",
+       "cite": {
+        "href": "/documents/241?page=133",
+        "label": "Document 241, page 133"
+       }
+      },
       {
        "group": "Fields and features",
        "text": "One multi-purpose grass field.",
@@ -3193,11 +3518,22 @@
        }
       }
      ],
-     "missing": []
+     "id": "parks-kallander-field",
+     "missing": [],
+     "parcels": [
+      "277/056.0-0000-0012.0"
+     ]
     },
     {
      "kind": "land",
      "name": "Liberty Estates Field",
+     "offers": [
+      "field"
+     ],
+     "page": {
+      "href": "/topics/recreation-fields",
+      "label": "Recreation fields"
+     },
      "section": "fields",
      "acres": 4.46,
      "address": "Liberty Drive",
@@ -3216,11 +3552,22 @@
        }
       }
      ],
-     "missing": []
+     "id": "parks-liberty-estates-field",
+     "missing": [],
+     "parcels": [
+      "277/005.0-0000-0050.0"
+     ]
     },
     {
      "kind": "land",
      "name": "Middle Road Field",
+     "offers": [
+      "field"
+     ],
+     "page": {
+      "href": "/topics/recreation-fields",
+      "label": "Recreation fields"
+     },
      "section": "fields",
      "address": "Middle Road",
      "what": "Field listed in the recreation booking system",
@@ -3228,6 +3575,7 @@
       "href": "https://southboroughma.myrec.com/info/facilities/details.aspx?FacilityID=14726",
       "label": "Recreation booking page"
      },
+     "id": "parks-middle-road-field",
      "missing": [
       "acres"
      ]
@@ -3235,6 +3583,15 @@
     {
      "kind": "land",
      "name": "9/11 Memorial Field",
+     "offers": [
+      "field",
+      "lights"
+     ],
+     "owner": "state",
+     "page": {
+      "href": "/topics/recreation-fields",
+      "label": "Recreation fields"
+     },
      "section": "fields",
      "acres": 2,
      "address": "Acre Bridge Road",
@@ -3245,6 +3602,14 @@
       "label": "Document 270, page 204"
      },
      "facts": [
+      {
+       "group": "Parking and access",
+       "text": "In 2021: accessible parking on gravel and a portable toilet, but no accessible path from the parking to the field. The gate was kept locked.",
+       "cite": {
+        "href": "/documents/241?page=142",
+        "label": "Document 241, page 142"
+       }
+      },
       {
        "group": "Fields and features",
        "text": "Used for soccer, lacrosse and football.",
@@ -3302,11 +3667,20 @@
        }
       }
      ],
+     "id": "parks-9-11-memorial-field",
      "missing": []
     },
     {
      "kind": "land",
      "name": "Neary and Trottier school grounds",
+     "offers": [
+      "playground",
+      "diamond",
+      "field",
+      "tennis",
+      "track",
+      "picnic"
+     ],
      "section": "school",
      "acres": 80.7,
      "address": "53 Parkerville Road",
@@ -3317,6 +3691,54 @@
       "label": "Assessor record (MassGIS parcels)"
      },
      "facts": [
+      {
+       "group": "Parking and access",
+       "text": "In 2021, at the Richardson tennis courts: parking with no marked accessible space, and a portable toilet.",
+       "cite": {
+        "href": "/documents/241?page=155",
+        "label": "Document 241, page 155"
+       }
+      },
+      {
+       "group": "Fields and features",
+       "text": "Neary playground: a small playground with six swings, one of them accessible, and a playscape.",
+       "cite": {
+        "href": "/documents/241?page=160",
+        "label": "Document 241, page 160"
+       }
+      },
+      {
+       "group": "Fields and features",
+       "text": "Neary also has a sand volleyball area, a picnic table and a performance stage.",
+       "cite": {
+        "href": "/documents/241?page=162",
+        "label": "Document 241, page 162"
+       }
+      },
+      {
+       "group": "Parking and access",
+       "text": "In 2021, at the Neary playground: a paved rubber route led to the larger playscape and the accessible swing.",
+       "cite": {
+        "href": "/documents/241?page=160",
+        "label": "Document 241, page 160"
+       }
+      },
+      {
+       "group": "Parking and access",
+       "text": "In 2021, at Lundblad Field: two accessible spaces on Parkerville Road and a paved walkway that stops short of the field.",
+       "cite": {
+        "href": "/documents/241?page=147",
+        "label": "Document 241, page 147"
+       }
+      },
+      {
+       "group": "Parking and access",
+       "text": "In 2021, at the Trottier track: parking beside it, a portable toilet and a drinking fountain.",
+       "cite": {
+        "href": "/documents/241?page=150",
+        "label": "Document 241, page 150"
+       }
+      },
       {
        "group": "Fields and features",
        "text": "Trottier: track, infield, baseball diamond and a field. Neary: two diamonds, a sod field, gyms and outdoor courts.",
@@ -3390,11 +3812,23 @@
        }
       }
      ],
-     "missing": []
+     "id": "parks-neary-and-trottier-school-grounds",
+     "missing": [],
+     "parcels": [
+      "277/043.0-0000-0018.0"
+     ]
     },
     {
      "kind": "land",
      "name": "Finn School fields",
+     "offers": [
+      "playground",
+      "diamond",
+      "field",
+      "tennis",
+      "basketball",
+      "picnic"
+     ],
      "section": "school",
      "acres": 11.15,
      "address": "60 Richards Road",
@@ -3406,6 +3840,14 @@
      },
      "facts": [
       {
+       "group": "Parking and access",
+       "text": "In 2021, for the shared Finn and Mooney complex: two accessible spaces without signs and a portable toilet. The tennis courts had a paved route; the ball fields and soccer field did not.",
+       "cite": {
+        "href": "/documents/241?page=169",
+        "label": "Document 241, page 169"
+       }
+      },
+      {
        "group": "Fields and features",
        "text": "Brian Shifrin Memorial Field, Eric Green Memorial Field, soccer, tennis, an outdoor basketball court, a playground and a pavilion.",
        "cite": {
@@ -3414,11 +3856,23 @@
        }
       }
      ],
-     "missing": []
+     "id": "parks-finn-school-fields",
+     "missing": [],
+     "parcels": [
+      "277/007.0-0000-0021.0"
+     ]
     },
     {
      "kind": "land",
      "name": "Woodward School fields (Choate Field)",
+     "offers": [
+      "playground",
+      "diamond",
+      "field",
+      "basketball",
+      "picnic",
+      "lights"
+     ],
      "section": "school",
      "acres": 11.65,
      "address": "28 Cordaville Road",
@@ -3429,6 +3883,22 @@
       "label": "Assessor record (MassGIS parcels)"
      },
      "facts": [
+      {
+       "group": "Fields and features",
+       "text": "A fairly large playground behind the school, with a covered picnic table, eight swings (one accessible) and a large playscape.",
+       "cite": {
+        "href": "/documents/241?page=167",
+        "label": "Document 241, page 167"
+       }
+      },
+      {
+       "group": "Parking and access",
+       "text": "In 2021: 69 parking spaces, two of them accessible, a portable toilet and a drinking fountain. No accessible path reached the fields.",
+       "cite": {
+        "href": "/documents/241?page=164",
+        "label": "Document 241, page 164"
+       }
+      },
       {
        "group": "Fields and features",
        "text": "Choate fields 1, 2 and 3 (lighted), a baseball diamond and a basketball court.",
@@ -3470,11 +3940,24 @@
        }
       }
      ],
-     "missing": []
+     "id": "parks-woodward-school-fields-choate-field",
+     "missing": [],
+     "parcels": [
+      "277/054.0-0000-0092.0"
+     ]
     },
     {
      "kind": "land",
      "name": "Breakneck Hill Conservation Land",
+     "offers": [
+      "walk",
+      "gardens",
+      "dogs"
+     ],
+     "page": {
+      "href": "/topics/breakneck-hill-farm",
+      "label": "Breakneck Hill Farm"
+     },
      "section": "conservation",
      "acres": 87.66,
      "year": 1979,
@@ -3567,11 +4050,18 @@
        }
       }
      ],
-     "missing": []
+     "id": "parks-breakneck-hill-conservation-land",
+     "missing": [],
+     "parcels": [
+      "277/029.0-0000-0028.A"
+     ]
     },
     {
      "kind": "land",
      "name": "Town Forest",
+     "offers": [
+      "walk"
+     ],
      "section": "conservation",
      "acres": 45.29,
      "address": "Kidder Lane, Woodland Road and Walnut Drive",
@@ -3615,11 +4105,22 @@
        }
       }
      ],
-     "missing": []
+     "id": "parks-town-forest",
+     "missing": [],
+     "parcels": [
+      "277/023.0-0000-0008.0",
+      "277/022.0-0000-0003.A",
+      "277/022.0-0000-0002.0",
+      "277/022.0-0000-0014.0",
+      "277/022.0-0000-0015.0"
+     ]
     },
     {
      "kind": "land",
      "name": "Rock Point Road conservation land",
+     "offers": [
+      "walk"
+     ],
      "section": "conservation",
      "acres": 30.67,
      "year": 2018,
@@ -3639,11 +4140,18 @@
        }
       }
      ],
-     "missing": []
+     "id": "parks-rock-point-road-conservation-land",
+     "missing": [],
+     "parcels": [
+      "277/013.0-0000-0018.0"
+     ]
     },
     {
      "kind": "land",
      "name": "Angelica Lane open land",
+     "offers": [
+      "walk"
+     ],
      "section": "conservation",
      "acres": 16.84,
      "address": "Angelica Lane",
@@ -3652,11 +4160,19 @@
       "href": "/documents/270?page=73",
       "label": "Document 270, page 73"
      },
-     "missing": []
+     "id": "parks-angelica-lane-open-land",
+     "missing": [],
+     "parcels": [
+      "277/079.0-0000-0016.0",
+      "277/079.0-0000-0005.0"
+     ]
     },
     {
      "kind": "land",
      "name": "Southville Road conservation land",
+     "offers": [
+      "walk"
+     ],
      "section": "conservation",
      "acres": 16.5,
      "address": "Southville Road",
@@ -3675,7 +4191,11 @@
        }
       }
      ],
-     "missing": []
+     "id": "parks-southville-road-conservation-land",
+     "missing": [],
+     "parcels": [
+      "277/005.0-0000-0004.0"
+     ]
     },
     {
      "kind": "land",
@@ -3698,7 +4218,11 @@
        }
       }
      ],
-     "missing": []
+     "id": "parks-stockwell-farms-land",
+     "missing": [],
+     "parcels": [
+      "277/008.0-0000-0103.0"
+     ]
     },
     {
      "kind": "land",
@@ -3721,11 +4245,18 @@
        }
       }
      ],
-     "missing": []
+     "id": "parks-hillman-property",
+     "missing": [],
+     "parcels": [
+      "277/010.0-0000-0024.0"
+     ]
     },
     {
      "kind": "land",
      "name": "Watkins property",
+     "offers": [
+      "walk"
+     ],
      "section": "conservation",
      "acres": 9.67,
      "address": "Cordaville and Richards roads",
@@ -3744,11 +4275,18 @@
        }
       }
      ],
-     "missing": []
+     "id": "parks-watkins-property",
+     "missing": [],
+     "parcels": [
+      "277/014.0-0000-0012.0"
+     ]
     },
     {
      "kind": "land",
      "name": "Hubley Lane land",
+     "offers": [
+      "walk"
+     ],
      "section": "conservation",
      "acres": 7.53,
      "address": "Middle Road",
@@ -3767,11 +4305,18 @@
        }
       }
      ],
-     "missing": []
+     "id": "parks-hubley-lane-land",
+     "missing": [],
+     "parcels": [
+      "277/013.0-0000-0033.0"
+     ]
     },
     {
      "kind": "land",
      "name": "Orchard Road land",
+     "offers": [
+      "walk"
+     ],
      "section": "conservation",
      "acres": 7.24,
      "address": "Orchard Road",
@@ -3790,11 +4335,18 @@
        }
       }
      ],
-     "missing": []
+     "id": "parks-orchard-road-land",
+     "missing": [],
+     "parcels": [
+      "277/034.0-0000-0016.0"
+     ]
     },
     {
      "kind": "land",
      "name": "Barn Lane land",
+     "offers": [
+      "walk"
+     ],
      "section": "conservation",
      "acres": 7.66,
      "address": "Barn Lane",
@@ -3813,7 +4365,11 @@
        }
       }
      ],
-     "missing": []
+     "id": "parks-barn-lane-land",
+     "missing": [],
+     "parcels": [
+      "277/072.0-0000-0019.0"
+     ]
     },
     {
      "kind": "land",
@@ -3836,11 +4392,19 @@
        }
       }
      ],
-     "missing": []
+     "id": "parks-independence-drive-conservation-land",
+     "missing": [],
+     "parcels": [
+      "277/010.0-0000-0063.0"
+     ]
     },
     {
      "kind": "land",
      "name": "Vickery Hill Lane land",
+     "offers": [
+      "walk"
+     ],
+     "access": "closed",
      "section": "conservation",
      "acres": 4.42,
      "address": "Vickery Hill Lane",
@@ -3859,11 +4423,18 @@
        }
       }
      ],
-     "missing": []
+     "id": "parks-vickery-hill-lane-land",
+     "missing": [],
+     "parcels": [
+      "277/020.0-0000-0054.0"
+     ]
     },
     {
      "kind": "land",
      "name": "Reservoir Drive land (Linda Construction)",
+     "offers": [
+      "walk"
+     ],
      "section": "conservation",
      "acres": 3.9,
      "address": "Reservoir Drive",
@@ -3882,7 +4453,11 @@
        }
       }
      ],
-     "missing": []
+     "id": "parks-reservoir-drive-land-linda-construction",
+     "missing": [],
+     "parcels": [
+      "277/046.0-0000-0008.A"
+     ]
     },
     {
      "kind": "land",
@@ -3895,11 +4470,18 @@
       "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F029.0-0000-0058.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
       "label": "Assessor record (MassGIS parcels)"
      },
-     "missing": []
+     "id": "parks-breakneck-hill-road-parcel",
+     "missing": [],
+     "parcels": [
+      "277/029.0-0000-0058.0"
+     ]
     },
     {
      "kind": "land",
      "name": "Main Street forest and field",
+     "offers": [
+      "walk"
+     ],
      "section": "conservation",
      "acres": 1.81,
      "address": "Main Street",
@@ -3918,7 +4500,11 @@
        }
       }
      ],
-     "missing": []
+     "id": "parks-main-street-forest-and-field",
+     "missing": [],
+     "parcels": [
+      "277/051.0-0000-0018.0"
+     ]
     },
     {
      "kind": "land",
@@ -3930,7 +4516,14 @@
       "href": "/documents/270?page=73",
       "label": "Document 270, page 73"
      },
-     "missing": []
+     "id": "parks-four-small-parcels-under-one-acre",
+     "missing": [],
+     "parcels": [
+      "277/001.0-0000-0020.0",
+      "277/074.0-0000-0051.0",
+      "277/085.0-0000-0009.0",
+      "277/010.0-0000-0102.0"
+     ]
     },
     {
      "kind": "land",
@@ -3942,7 +4535,11 @@
       "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F023.0-0000-0006.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
       "label": "Assessor record (MassGIS parcels)"
      },
-     "missing": []
+     "id": "parks-oregon-road-land",
+     "missing": [],
+     "parcels": [
+      "277/023.0-0000-0006.0"
+     ]
     },
     {
      "kind": "land",
@@ -3954,7 +4551,11 @@
       "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F028.0-0000-0004.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
       "label": "Assessor record (MassGIS parcels)"
      },
-     "missing": []
+     "id": "parks-middle-road-land",
+     "missing": [],
+     "parcels": [
+      "277/028.0-0000-0004.0"
+     ]
     },
     {
      "kind": "land",
@@ -3966,7 +4567,11 @@
       "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F035.0-0000-0013.A%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
       "label": "Assessor record (MassGIS parcels)"
      },
-     "missing": []
+     "id": "parks-parkerville-road-land",
+     "missing": [],
+     "parcels": [
+      "277/035.0-0000-0013.A"
+     ]
     },
     {
      "kind": "land",
@@ -3978,7 +4583,11 @@
       "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F004.0-0000-0028.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
       "label": "Assessor record (MassGIS parcels)"
      },
-     "missing": []
+     "id": "parks-southville-road-land",
+     "missing": [],
+     "parcels": [
+      "277/004.0-0000-0028.0"
+     ]
     },
     {
      "kind": "land",
@@ -3990,7 +4599,11 @@
       "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F048.0-0000-0017.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
       "label": "Assessor record (MassGIS parcels)"
      },
-     "missing": []
+     "id": "parks-boston-road-land",
+     "missing": [],
+     "parcels": [
+      "277/048.0-0000-0017.0"
+     ]
     },
     {
      "kind": "land",
@@ -4002,7 +4615,11 @@
       "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F003.0-0000-0039.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
       "label": "Assessor record (MassGIS parcels)"
      },
-     "missing": []
+     "id": "parks-southville-road-land-second-parcel",
+     "missing": [],
+     "parcels": [
+      "277/003.0-0000-0039.0"
+     ]
     },
     {
      "kind": "land",
@@ -4014,7 +4631,11 @@
       "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F008.0-0000-0102.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
       "label": "Assessor record (MassGIS parcels)"
      },
-     "missing": []
+     "id": "parks-atwood-street-land",
+     "missing": [],
+     "parcels": [
+      "277/008.0-0000-0102.0"
+     ]
     },
     {
      "kind": "land",
@@ -4026,7 +4647,11 @@
       "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F065.0-0000-0010.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
       "label": "Assessor record (MassGIS parcels)"
      },
-     "missing": []
+     "id": "parks-school-street-land",
+     "missing": [],
+     "parcels": [
+      "277/065.0-0000-0010.0"
+     ]
     },
     {
      "kind": "land",
@@ -4038,7 +4663,11 @@
       "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F004.0-0000-0050.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
       "label": "Assessor record (MassGIS parcels)"
      },
-     "missing": []
+     "id": "parks-vale-terrace-land",
+     "missing": [],
+     "parcels": [
+      "277/004.0-0000-0050.0"
+     ]
     },
     {
      "kind": "land",
@@ -4050,7 +4679,11 @@
       "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F027.0-0000-0040.0%27&outFields=SITE_ADDR%2COWNER1%2CUSE_CODE%2CLOT_SIZE%2CLS_DATE%2CFY&returnGeometry=false&f=html",
       "label": "Assessor record (MassGIS parcels)"
      },
-     "missing": []
+     "id": "parks-deerfoot-road-land",
+     "missing": [],
+     "parcels": [
+      "277/027.0-0000-0040.0"
+     ]
     },
     {
      "kind": "land",
@@ -4073,11 +4706,20 @@
        }
       }
      ],
-     "missing": []
+     "id": "parks-kimberly-lane-land",
+     "missing": [],
+     "parcels": [
+      "277/009.0-0000-0016.0",
+      "277/009.0-0000-0034.0"
+     ]
     },
     {
      "kind": "land",
      "name": "St. Mark's Street pocket park",
+     "page": {
+      "href": "/topics/saint-marks-street-park",
+      "label": "Saint Mark Street park"
+     },
      "section": "open",
      "address": "St. Mark's Street",
      "what": "Small park Town Meeting funded",
@@ -4095,6 +4737,7 @@
        }
       }
      ],
+     "id": "parks-st-mark-s-street-pocket-park",
      "missing": [
       "acres"
      ]
@@ -4102,6 +4745,7 @@
     {
      "kind": "land",
      "name": "120 Turnpike Road donation",
+     "owner": "offered",
      "section": "open",
      "acres": 6.2,
      "address": "120 Turnpike Road",
@@ -4120,11 +4764,20 @@
        }
       }
      ],
+     "id": "parks-120-turnpike-road-donation",
      "missing": []
     },
     {
      "kind": "land",
      "name": "Peninsula Trail",
+     "offers": [
+      "walk"
+     ],
+     "owner": "state",
+     "page": {
+      "href": "/topics/trails-and-open-space",
+      "label": "Trails and open space"
+     },
      "section": "trails",
      "what": "1.6-mile trail being built on state reservoir land",
      "cite": {
@@ -4165,11 +4818,20 @@
        }
       }
      ],
+     "id": "parks-peninsula-trail",
      "missing": []
     },
     {
      "kind": "land",
      "name": "911 Loop, Aqueduct and Sudbury Reservoir trails",
+     "offers": [
+      "walk"
+     ],
+     "owner": "state",
+     "page": {
+      "href": "/topics/trails-and-open-space",
+      "label": "Trails and open space"
+     },
      "section": "trails",
      "what": "Trails the Trails Committee maintains on state and water authority land",
      "cite": {
@@ -4194,11 +4856,17 @@
        }
       }
      ],
+     "id": "parks-911-loop-aqueduct-and-sudbury-reservoir-trails",
      "missing": []
     },
     {
      "kind": "building",
      "name": "Golf clubhouse",
+     "assessed": 259100,
+     "page": {
+      "href": "/assets/golf",
+      "label": "Town golf course page"
+     },
      "year": 1996,
      "address": "36 Cordaville Road",
      "sqft": 5676,
@@ -4233,18 +4901,23 @@
        }
       }
      ],
-     "missing": []
+     "id": "parks-golf-clubhouse",
+     "missing": [],
+     "parcels": [
+      "277/045.0-0000-0002.0"
+     ]
     },
     {
      "kind": "vehicle",
      "name": "2023 Ford Transit T-350",
      "year": 2023,
      "what": "Ford Transit T-350",
-     "notes": "Cost new on the schedule: $49,568.",
+     "cost": 49568,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 91"
      },
+     "id": "parks-2023-ford-transit-t-350",
      "missing": []
     },
     {
@@ -4252,11 +4925,12 @@
      "name": "2016 Ford Transit van",
      "year": 2016,
      "what": "Ford Transit van",
-     "notes": "Cost new on the schedule: $22,995.",
+     "cost": 22995,
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 90"
      },
+     "id": "parks-2016-ford-transit-van",
      "missing": []
     }
    ],
@@ -4373,11 +5047,13 @@
      "name": "2018 Ford EcoSport",
      "year": 2018,
      "what": "Ford EcoSport",
-     "notes": "Cost new on the schedule: $22,963. Building Department.",
+     "cost": 22963,
+     "notes": "Building Department.",
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 2"
      },
+     "id": "health-building-2018-ford-ecosport",
      "missing": []
     },
     {
@@ -4385,11 +5061,13 @@
      "name": "2009 Carmate trailer",
      "year": 2009,
      "what": "Carmate trailer",
-     "notes": "Cost new on the schedule: $3,195. Board of Health.",
+     "cost": 3195,
+     "notes": "Board of Health.",
      "cite": {
       "href": "https://southboroughtown.nextrequest.com/documents/58654991",
       "label": "Insurance schedule, row 1"
      },
+     "id": "health-building-2009-carmate-trailer",
      "missing": []
     }
    ],
@@ -4399,7 +5077,7 @@
  ],
  "totals": {
   "assets": 171,
-  "gaps": 12,
-  "details_needed": 14
+  "gaps": 11,
+  "details_needed": 16
  }
 }

@@ -12,6 +12,8 @@ export const ICON_NAMES = [
   "Droplet", "Truck", "Building2", "Library", "Stamp", "Banknote", "ClipboardList", "Map", "Scale", "Trees",
   "Footprints", "Mountain", "Sprout", "HeartPulse", "HeartHandshake", "Users", "Mail", "Bike", "Flag", "House", "Store",
   "ScrollText", "Flower", "IdCard", "Medal", "Monitor", "Palette", "Bus", "Accessibility", "MonitorPlay", "Building", "Tv", "Network", "HandCoins",
+  // what a park offers (lib/assets-shared.ts)
+  "ToyBrick", "Diamond", "Goal", "CircleDot", "Volleyball", "Timer", "Utensils", "Lightbulb",
   // areas
   "PiggyBank", "GraduationCap", "Construction", "Droplets", "ShieldPlus",
   // status and tags

@@ -91,6 +91,8 @@ export const OTHER_PAGES: SitePage[] = [
     names: ["Staff", "Employees", "Town employees", "Job titles", "Staff directory", "Who works for the town"] },
   { href: "/how-it-works", label: "How this site works", note: "Who it is not, where the records come from and what AI writes", icon: "CircleHelp",
     names: ["About this site", "Disclaimer", "Not affiliated with the town", "AI", "Privacy", "Contact"] },
+  { href: "/assets/parks", label: "Parks, fields and trails", note: "Playgrounds, courts, ball fields, trails and conservation land: where they are and what is changing", icon: "Trees",
+    names: ["Parks", "Playgrounds", "Playground", "Ball fields", "Soccer fields", "Tennis courts", "Pickleball", "Basketball court", "Hiking", "Walking trails", "Trails", "Conservation land", "Town forest", "Dog walking", "Open space", "Recreation"] },
   { href: "/assets/golf", label: "Town golf course", note: "The Southborough Golf Club: seasons, money, irrigation and the management contract", icon: "Flag",
     names: ["Golf course", "Golf club", "Southborough Golf Club", "Golf", "St. Mark's Golf Club"] },
 ];

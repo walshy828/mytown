@@ -588,11 +588,22 @@ A new page joins a family there if it can; the menus, tabs and site search all r
 
 ## Town assets page (/assets, More → Money)
 
-- Vehicles, equipment, buildings and land by department, one cited row each: `towns/southborough-ma/assets.yaml` ->
+- Buildings, land, vehicles and equipment by department, one cited row each: `towns/southborough-ma/assets.yaml` ->
   `cd worker && .venv/bin/python -m towndigest.assets` (writes `web/content/assets/assets.json`; `--check` only validates).
-  Fields: name or unit, year, what it is, notes. Each department's `expects` kinds with nothing listed show a dashed
-  placeholder, and `gaps:` entries carry cited "what we know" plus how to fill it; no row ships without a cite. Design and
-  open source ideas (records request, MassGIS parcels): [docs/assets-design.md](docs/assets-design.md).
+  Numbers the list sorts by have their own field: `year`, `sqft`, `acres`, `cost` (new, from the insurance schedule), `assessed` (must be
+  printed in one of the row's own facts). `owner: state|offered` keeps a place out of the acreage; `na: [sqft]` says a blank is not a gap;
+  `page: {href, label}` links a row to its own page. No row ships without a cite.
+- Map: `python -m towndigest.assets --map` asks MassGIS for the town's own parcels (about 20 s) and writes `web/content/assets/parcels.json`.
+  A row claims a parcel by `parcel:` or its MassGIS link. Parcels no row claims show as "no stated use here".
+- Page ([docs/assets-design.md](docs/assets-design.md)): figures, map, what's being decided and deeper pages, then the one list
+  (`components/asset-list.tsx`: search, sort, `?kind=&q=&dept=&missing=1#list`, `#<asset id>` opens a row), then chapters. Link to an asset by its
+  id, don't list it twice. Gaps: `expects` kinds with nothing listed, `gaps:` entries, blank fields and unclaimed parcels, all under
+  `#missing`; a signed-in editor also gets the list of blanks to fill. A new page about some assets goes in `DEEPER` (`app/assets/page.tsx`).
+
+**Parks, fields and trails** (`/assets/parks`; [docs/assets-design.md](docs/assets-design.md)): the same land rows, for a resident. `offers: [playground, walk, ...]` on a
+row is what is there now, never what is planned (`OFFERS` in `assets.py` and `lib/assets-shared.ts`, keep in step; the build rejects a tag the row's own text
+doesn't support); `access: closed` = no public access. `components/park-finder.tsx`: `?do=` and `?near=<street>` drive the map and list together. "What's changing" is every fact
+naming a month in the past year, so write the month into a dated fact ("In December 2026 ...").
 
 ## Town golf course page (/assets/golf, linked from Town assets)
 

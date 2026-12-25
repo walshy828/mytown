@@ -17,9 +17,9 @@ export function soonest<T extends { topic: TopicScore }>(topics: T[], cards: Map
  * The first screen's card of open topics, with the last and next step of each: What's being decided on the Schools
  * pages, What it is working on on a board's page.
  */
-export function TopicSteps({ title, topics, cards, all, foot, empty, className = "" }: {
+export function TopicSteps({ title, topics, cards, all, foot, empty, stacked, className = "" }: {
   title: string; topics: { topic: TopicScore; /** Say whose it is, when the page is about one school. */ tag?: string }[]; cards: Map<string, TopicCardInfo>;
-  all?: { href: string; label: React.ReactNode }; /** The next date, on the card's last line. */ foot?: { href: string; date: string; what: string }; empty: string; className?: string;
+  all?: { href: string; label: React.ReactNode }; /** The next date, on the card's last line. */ foot?: { href: string; date: string; what: string }; empty: string; /** Last above Next, for a narrow card. */ stacked?: boolean; className?: string;
 }) {
   return (
     <section aria-labelledby="deciding" className={`flex flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm ${className}`}>
@@ -36,7 +36,7 @@ export function TopicSteps({ title, topics, cards, all, foot, empty, className =
                 <h3 className="font-display text-base font-semibold leading-snug text-stone-900 sm:text-[17px]">
                   <Link href={`/topics/${t.topic_id}`} className="after:absolute after:inset-0 hover:underline">{t.title}</Link>
                   {tag && <span className="ml-2 whitespace-nowrap font-sans text-xs font-normal text-stone-500">{tag}</span>}</h3>
-                <div className="grid gap-x-5 gap-y-0.5 xl:grid-cols-2 [&>*]:min-w-0 xl:[&>*]:grid-cols-[1.125rem_max-content_minmax(0,1fr)] xl:[&>*>*:last-child]:line-clamp-2">
+                <div className={`grid gap-x-5 gap-y-0.5 [&>*]:min-w-0 ${stacked ? "[&>*>*:last-child]:line-clamp-2" : "xl:grid-cols-2 xl:[&>*]:grid-cols-[1.125rem_max-content_minmax(0,1fr)] xl:[&>*>*:last-child]:line-clamp-2"}`}>
                   {info?.last && <Line kind={info.last.kind} s={info.last} />}
                   {info?.next ? <Line kind="next" s={info.next} overdue={info.next.overdue} /> : <p className="text-sm text-stone-500">No next step announced yet.</p>}
                 </div>

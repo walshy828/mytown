@@ -1,6 +1,6 @@
 # Town assets (discovery and /assets page)
 
-Status: research done 2026-12-14, nothing built. Question: what public information exists on the town's vehicles,
+Status: built 2026-12-14, page redone 2026-12-25 (last section). Question: what public information exists on the town's vehicles,
 equipment and buildings, and how do we list them on an assets page?
 
 ## What we already hold
@@ -73,3 +73,36 @@ revenue). Land with a section needs `what` and, except trails, `acres`.
 - Upkeep is published only town-wide (DPW grounds contract, conservation maintenance line), never by park.
 - "Use now" lines are dated by hand: refresh them from meeting summaries, the budget and each Town Meeting.
 - Not listed: cemeteries, sub-acre vacant lots except the ones the 2019 plan names, and land owned by others.
+
+## The page redone (2026-12-25)
+
+The page had grown to 171 rows in one long scroll (about 20,000 px on a desktop, 40,000 on a phone). It now follows the
+Schools pages (docs/visual-language.md §13): first screen, one list, then short chapters.
+
+- **First screen**: five figures (each a link to its chapter), the map, What's being decided (the soonest two topics in areas
+  town-buildings and open-space), Pages that go deeper.
+- **Map** (`components/asset-map.tsx`): the outline of every parcel the assessor lists under the town, over the street map the police page
+  stores. Color = what it is for; the key filters; a picked place links to its row.
+- **One list** (`components/asset-list.tsx`) for all four kinds. Each kind has its own columns and starting sort: buildings by size, land by acres,
+  vehicles and equipment by year. Search reads the write-ups too and shows the line it matched. CSV download of what is showing.
+- **Chapters answer, the list lists**: buildings by size and age, acres by use, model years, cost by department. Names link to the row.
+- **What's missing**: a department by kind grid (dashed ring = missing or partial), a card per gap, and the town's parcels
+  that no row explains. Editors also get every blank with a copy button.
+- Known soft spot: the insurance schedule doesn't set the Water Department's trucks apart, so a few may be counted twice. The page says so.
+
+Pages worth building next, in order:
+
+1. **Water system**: tanks, pump stations, mains and the water fund. First fill the blanks (three sites lack a year or address).
+2. Fleet replacement: only once the fire and DPW unit numbers are matched to the schedule; until then `/capital` covers it.
+
+## Parks, fields and trails page (2026-12-25)
+
+`/assets/parks` reads the same rows as `/assets`; nothing is stored twice. It answers: where can I go, what is there, what is changing, who looks after it.
+
+- **What do you want to do?** Buttons from `offers`. Picking one lights those places on the map and filters the list (`?do=`).
+- **Near a street** (`?near=`): straight-line miles from the middle of the street to the place's largest parcel. Nothing about the reader is stored or
+  sent anywhere. Land with no stated use, and land with no public access, is left out of the nearest list.
+- **Parking and access** facts come from the town's 2021 accessibility plan (document 241, pages 133-170) and are worded "In 2021". The plan is a list
+  of things to fix, so say what was there then, and update a line when a repair is on record.
+- Not on the map: state land and places with no matched parcel (listed under What's missing).
+- Open: opening hours, what has been fixed since 2021, newer detail for the conservation land (the inventory is from 2019).
