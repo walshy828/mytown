@@ -684,6 +684,237 @@
    ],
    "assets": [
     {
+     "kind": "building",
+     "name": "John Boland Public Works Facility",
+     "year": 1968,
+     "address": "147 Cordaville Road",
+     "sqft": 19769,
+     "what": "DPW offices and highway garage",
+     "notes": "Shares its site with the Transfer Station.",
+     "cite": {
+      "href": "/documents/426?page=5",
+      "label": "Document 426, page 5"
+     },
+     "facts": [
+      {
+       "group": "Size and age",
+       "text": "Built 1968, renovated 1995, improved 2000: a two-story highway garage and offices.",
+       "cite": {
+        "href": "/documents/240?page=115",
+        "label": "Document 240, page 115"
+       }
+      },
+      {
+       "group": "Size and age",
+       "text": "The town's facilities table gives 19,769 square feet on 5 acres for the DPW and Transfer Station.",
+       "cite": {
+        "href": "/documents/240?page=113",
+        "label": "Document 240, page 113"
+       }
+      },
+      {
+       "group": "Size and age",
+       "text": "A 2020 stormwater plan puts the whole site at about 7.3 acres.",
+       "cite": {
+        "href": "/documents/959?page=8",
+        "label": "Document 959, page 8"
+       }
+      },
+      {
+       "group": "Size and age",
+       "text": "The assessor records 22,184 square feet of building on 4.97 acres, built 1969. The building is assessed at $847,400 (fiscal 2027).",
+       "cite": {
+        "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F028.0-0000-0020.0%27&outFields=SITE_ADDR%2COWNER1%2CYEAR_BUILT%2CBLD_AREA%2CLOT_SIZE%2CBLDG_VAL%2CLAND_VAL%2CFY&returnGeometry=false&f=html",
+        "label": "Assessor record (MassGIS parcels)"
+       }
+      },
+      {
+       "group": "Who is there",
+       "text": "Highway, water, trees, cemetery and solid waste. DPW, police, recreation, facilities and building department vehicles are fuelled and maintained here.",
+       "cite": {
+        "href": "/documents/959?page=8",
+        "label": "Document 959, page 8"
+       }
+      },
+      {
+       "group": "Who is there",
+       "text": "On the site: vehicle and equipment storage, offices, a salt shed (listed at 1,000 tons), a sand shed, oil and parts rooms and a fueling area.",
+       "cite": {
+        "href": "/documents/959?page=26",
+        "label": "Document 959, page 26"
+       }
+      },
+      {
+       "group": "History and plans",
+       "text": "The 2021 Master Plan says space is short for offices, vehicles, equipment, records and parking. The town owns next-door land that could allow an expansion.",
+       "cite": {
+        "href": "/documents/240?page=115",
+        "label": "Document 240, page 115"
+       }
+      },
+      {
+       "group": "History and plans",
+       "text": "A 2021 space study looked at adding two garage bays and renovating the offices.",
+       "cite": {
+        "href": "/documents/1424?page=6",
+        "label": "Document 1424, page 6"
+       }
+      },
+      {
+       "group": "Cost and borrowing",
+       "text": "2017: $114,400 for building repairs.",
+       "cite": {
+        "href": "/town-meeting/atm-2017-04-25/9",
+        "label": "Town Meeting 2017, Article 9"
+       }
+      },
+      {
+       "group": "Cost and borrowing",
+       "text": "2026: $287,500 for overhead garage doors.",
+       "cite": {
+        "href": "/town-meeting/atm-2026-04-11/9",
+        "label": "Town Meeting 2026, Article 9"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "building",
+     "name": "Transfer Station",
+     "address": "147 Cordaville Road",
+     "what": "Resident trash and recycling drop-off",
+     "notes": "Open Wednesday to Saturday, 8am to 6pm.",
+     "cite": {
+      "href": "/documents/426?page=5",
+      "label": "Document 426, page 5"
+     },
+     "facts": [
+      {
+       "group": "Who is there",
+       "text": "For Southborough residents' household trash and recycling only, with a permit sticker. The Swap Shop closes at 5pm.",
+       "cite": {
+        "href": "/documents/426?page=5",
+        "label": "Document 426, page 5"
+       }
+      },
+      {
+       "group": "Who is there",
+       "text": "What is there: trash compactors, recycling bins, a metal pile, Goodwill and Habitat ReStore donation areas and the Swap Shop, where residents leave and take reusable household goods.",
+       "cite": {
+        "href": "/documents/426?page=7",
+        "label": "Document 426, page 7"
+       }
+      },
+      {
+       "group": "Who is there",
+       "text": "There is also a brush area.",
+       "cite": {
+        "href": "/documents/426?page=5",
+        "label": "Document 426, page 5"
+       }
+      },
+      {
+       "group": "Size and age",
+       "text": "Town records also mention a recycling office and a steel storage building.",
+       "cite": {
+        "href": "/documents/154?page=45",
+        "label": "Document 154, page 45"
+       }
+      },
+      {
+       "group": "Cost and borrowing",
+       "text": "Fiscal 2027 permits: $320 for a household's first sticker, $25 for each extra one, $75 for a first sticker for qualifying seniors.",
+       "cite": {
+        "href": "/documents/426?page=6",
+        "label": "Document 426, page 6"
+       }
+      },
+      {
+       "group": "Cost and borrowing",
+       "text": "A temporary pass for a borrowed or rental vehicle is $15 a day or $25 a week.",
+       "cite": {
+        "href": "/documents/426?page=7",
+        "label": "Document 426, page 7"
+       }
+      },
+      {
+       "group": "History and plans",
+       "text": "December 2024: a new recycling shed was being arranged with Assabet Valley vocational school.",
+       "cite": {
+        "href": "/meetings/2346",
+        "label": "Meeting 2346"
+       }
+      },
+      {
+       "group": "History and plans",
+       "text": "The 2021 Master Plan called the maintenance it needs manageable.",
+       "cite": {
+        "href": "/documents/240?page=115",
+        "label": "Document 240, page 115"
+       }
+      },
+      {
+       "group": "History and plans",
+       "text": "An older town plan (about 2008) had rated its condition fair to poor.",
+       "cite": {
+        "href": "/documents/335?page=8",
+        "label": "Document 335, page 8"
+       }
+      }
+     ],
+     "missing": [
+      "year"
+     ]
+    },
+    {
+     "kind": "land",
+     "name": "Parkerville Road landfill (closed)",
+     "year": 2000,
+     "address": "Parkerville Road, near Neary School",
+     "what": "Capped town landfill, under monitoring",
+     "notes": "Year is when closure was completed.",
+     "cite": {
+      "href": "/documents/2132?page=3",
+      "label": "Document 2132, page 3"
+     },
+     "facts": [
+      {
+       "group": "History and plans",
+       "text": "The town began closing it in 1995 and finished in 2000. Groundwater, surface water and soil gas have been monitored since.",
+       "cite": {
+        "href": "/documents/2132?page=10",
+        "label": "Document 2132, page 10"
+       }
+      },
+      {
+       "group": "History and plans",
+       "text": "January 2026: the state environmental agency asked for more testing after readings of 1,4-dioxane and arsenic in some monitoring wells.",
+       "cite": {
+        "href": "/documents/2379?page=17",
+        "label": "Document 2379, page 17"
+       }
+      },
+      {
+       "group": "History and plans",
+       "text": "Two nearby private wells tested in January 2026 were within drinking water standards; no 1,4-dioxane was detected. The state asked for yearly testing of them.",
+       "cite": {
+        "href": "/documents/2379?page=16",
+        "label": "Document 2379, page 16"
+       }
+      },
+      {
+       "group": "Cost and borrowing",
+       "text": "May 2026: the Select Board approved funding $24,900 for the consultant's extra work.",
+       "cite": {
+        "href": "/documents/2379?page=3",
+        "label": "Document 2379, page 3"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
      "kind": "equipment",
      "name": "2025 Spec Tec trailer (1)",
      "year": 2025,
@@ -1310,11 +1541,11 @@
     },
     {
      "kind": "building",
-     "state": "empty",
-     "what": "DPW garage, salt shed, transfer station buildings",
+     "state": "partial",
+     "what": "Sizes and ages of the separate structures at 147 Cordaville Road (salt and sand sheds, storage and recycling buildings)",
      "known": [],
      "fill": [
-      "department_page",
+      "ask_department",
       "assessor_gis"
      ]
     }
@@ -1497,7 +1728,25 @@
      ]
     }
    ],
-   "gaps": []
+   "gaps": [
+    {
+     "kind": "building",
+     "state": "partial",
+     "what": "Reservoir and standpipes (age, size, condition of each)",
+     "known": [
+      {
+       "text": "About 2 million gallons of storage (1.2 million usable): the Fiddlers Green Reservoir and the Clear Hill and Oak Hill Standpipes. Pumping stations are off Northborough Road and near a Hultman Aqueduct shaft.",
+       "cite": {
+        "href": "/documents/240?page=115",
+        "label": "Document 240, page 115"
+       }
+      }
+     ],
+     "fill": [
+      "ask_department"
+     ]
+    }
+   ]
   },
   {
    "id": "facilities",
@@ -1511,9 +1760,11 @@
     {
      "kind": "building",
      "name": "Public Safety Building",
+     "address": "32 Cordaville Road",
+     "sqft": 35000,
      "year": 2019,
      "what": "Police and fire headquarters",
-     "notes": "32 Cordaville Road. About 35,000 square feet.",
+     "notes": "About 35,000 square feet.",
      "cite": {
       "href": "/documents/240?page=114",
       "label": "Document 240, page 114"
@@ -1661,9 +1912,11 @@
     {
      "kind": "building",
      "name": "Southborough Library",
+     "address": "25 Main Street",
+     "sqft": 14000,
      "year": 1911,
      "what": "Public library",
-     "notes": "25 Main Street. About 14,000 square feet; expanded 1989.",
+     "notes": "About 14,000 square feet; expanded 1989.",
      "cite": {
       "href": "/meetings/6",
       "label": "Meeting 6"
@@ -1771,9 +2024,11 @@
     {
      "kind": "building",
      "name": "Cordaville Hall (Senior Center)",
+     "address": "9 Cordaville Road",
+     "sqft": 9988,
      "year": 1914,
      "what": "Senior center and town offices",
-     "notes": "9 Cordaville Road. Town-owned since 2004; addition dedicated 2024.",
+     "notes": "Town-owned since 2004; addition dedicated 2024.",
      "cite": {
       "href": "/documents/240?page=114",
       "label": "Document 240, page 114"
@@ -1879,6 +2134,347 @@
      "missing": []
     },
     {
+     "kind": "building",
+     "name": "Town House",
+     "year": 1871,
+     "address": "17 Common Street",
+     "sqft": 8872,
+     "what": "Town offices",
+     "notes": "Records also give 1900 as the year built.",
+     "cite": {
+      "href": "/documents/240?page=113",
+      "label": "Document 240, page 113"
+     },
+     "facts": [
+      {
+       "group": "Size and age",
+       "text": "An older town plan says it was built in 1871, in the Italianate style, to replace a building lost to fire.",
+       "cite": {
+        "href": "/documents/335?page=3",
+        "label": "Document 335, page 3"
+       }
+      },
+      {
+       "group": "Size and age",
+       "text": "The town's facilities table gives 1900 (renovated 1978), 8,872 square feet on 2 acres, condition good.",
+       "cite": {
+        "href": "/documents/240?page=113",
+        "label": "Document 240, page 113"
+       }
+      },
+      {
+       "group": "Size and age",
+       "text": "The assessor records 15,296 square feet on 1.99 acres, built 1900. The building is assessed at $4,179,800 (fiscal 2027).",
+       "cite": {
+        "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F054.0-0000-0004.0%27&outFields=SITE_ADDR%2COWNER1%2CYEAR_BUILT%2CBLD_AREA%2CLOT_SIZE%2CBLDG_VAL%2CLAND_VAL%2CFY&returnGeometry=false&f=html",
+        "label": "Assessor record (MassGIS parcels)"
+       }
+      },
+      {
+       "group": "Who is there",
+       "text": "The main town government building: 19 offices, three meeting rooms and basement storage.",
+       "cite": {
+        "href": "/documents/240?page=113",
+        "label": "Document 240, page 113"
+       }
+      },
+      {
+       "group": "History and plans",
+       "text": "A 2021 study found offices large enough, but the layout poor, with no staff break room, too few conference rooms and a shortage of records storage.",
+       "cite": {
+        "href": "/documents/1424?page=5",
+        "label": "Document 1424, page 5"
+       }
+      },
+      {
+       "group": "History and plans",
+       "text": "2023: historic exterior renovation began, including brick repointing, a slate roof on the main building, gutters, windows and new front doors.",
+       "cite": {
+        "href": "/documents/155?page=41",
+        "label": "Document 155, page 41"
+       }
+      },
+      {
+       "group": "Cost and borrowing",
+       "text": "2018: $25,000 for accessibility work at the Town House, with $150,000 to repave its parking lot.",
+       "cite": {
+        "href": "/town-meeting/atm-2018-04-09/8",
+        "label": "Town Meeting 2018, Article 8"
+       }
+      },
+      {
+       "group": "Cost and borrowing",
+       "text": "2021: borrowing of up to $2,030,000, plus $208,284 of Community Preservation money, to restore the exterior.",
+       "cite": {
+        "href": "/town-meeting/atm-2021-05-22/20",
+        "label": "Town Meeting 2021, Article 20"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "building",
+     "name": "Flagg School",
+     "year": 1859,
+     "address": "Common Street, beside the Town House",
+     "what": "Historic schoolhouse, now town offices",
+     "cite": {
+      "href": "/documents/240?page=113",
+      "label": "Document 240, page 113"
+     },
+     "facts": [
+      {
+       "group": "Size and age",
+       "text": "Built 1859, one of the five original schoolhouses, and moved here from Flagg and Deerfoot Roads.",
+       "cite": {
+        "href": "/documents/240?page=113",
+        "label": "Document 240, page 113"
+       }
+      },
+      {
+       "group": "Who is there",
+       "text": "Youth and Family Services moved in during 2026.",
+       "cite": {
+        "href": "/meetings/1599",
+        "label": "Meeting 1599"
+       }
+      },
+      {
+       "group": "Who is there",
+       "text": "Before that it was the Southborough Historical Museum.",
+       "cite": {
+        "href": "/town-meeting/atm-2017-04-25/15",
+        "label": "Town Meeting 2017, Article 15"
+       }
+      },
+      {
+       "group": "Cost and borrowing",
+       "text": "2017: $13,059 of Community Preservation money to finish restoring it.",
+       "cite": {
+        "href": "/town-meeting/atm-2017-04-25/15",
+        "label": "Town Meeting 2017, Article 15"
+       }
+      },
+      {
+       "group": "Cost and borrowing",
+       "text": "2021: $9,950 of Community Preservation money for a condition assessment.",
+       "cite": {
+        "href": "/town-meeting/atm-2021-05-22/21",
+        "label": "Town Meeting 2021, Article 21"
+       }
+      },
+      {
+       "group": "History and plans",
+       "text": "2023: the Select Board was told renovating the inside would cost about $300,000.",
+       "cite": {
+        "href": "/documents/750?page=58",
+        "label": "Document 750, page 58"
+       }
+      },
+      {
+       "group": "History and plans",
+       "text": "2024: a Community Preservation application asked for $278,000 for windows, carpentry, painting, access and a preservation restriction. Its outcome is not listed here.",
+       "cite": {
+        "href": "/documents/750?page=4",
+        "label": "Document 750, page 4"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "building",
+     "name": "South Union School (Arts Center)",
+     "year": 1911,
+     "address": "21 Highland Street",
+     "sqft": 9833,
+     "what": "Recreation and arts building",
+     "notes": "The town has twice considered selling it.",
+     "cite": {
+      "href": "/documents/240?page=114",
+      "label": "Document 240, page 114"
+     },
+     "facts": [
+      {
+       "group": "Size and age",
+       "text": "Built 1911 as the South Union School; the facilities table gives 9,833 square feet on 3 acres.",
+       "cite": {
+        "href": "/documents/240?page=113",
+        "label": "Document 240, page 113"
+       }
+      },
+      {
+       "group": "Size and age",
+       "text": "The assessor records 10,103 square feet on 3 acres, built 1915. The building is assessed at $2,704,000 (fiscal 2027).",
+       "cite": {
+        "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F003.0-0000-0003.0%27&outFields=SITE_ADDR%2COWNER1%2CYEAR_BUILT%2CBLD_AREA%2CLOT_SIZE%2CBLDG_VAL%2CLAND_VAL%2CFY&returnGeometry=false&f=html",
+        "label": "Assessor record (MassGIS parcels)"
+       }
+      },
+      {
+       "group": "Size and age",
+       "text": "Listed in the National Register of Historic Places since 2011. The listing alone does not stop demolition.",
+       "cite": {
+        "href": "/documents/743?page=2",
+        "label": "Document 743, page 2"
+       }
+      },
+      {
+       "group": "Who is there",
+       "text": "Recreation uses it. Youth and Family Services moved out in 2026, and Recreation planned to use that space.",
+       "cite": {
+        "href": "/meetings/423",
+        "label": "Meeting 423"
+       }
+      },
+      {
+       "group": "History and plans",
+       "text": "A 2021 study noted cracked exterior walls and other envelope and access problems, a small second-floor gym and no elevator.",
+       "cite": {
+        "href": "/documents/1424?page=8",
+        "label": "Document 1424, page 8"
+       }
+      },
+      {
+       "group": "Cost and borrowing",
+       "text": "2021: the town was told it cost about $37,000 a year to maintain, with over $500,000 of capital work due in ten years.",
+       "cite": {
+        "href": "/documents/743?page=10",
+        "label": "Document 743, page 10"
+       }
+      },
+      {
+       "group": "History and plans",
+       "text": "2021: an article to allow its sale was postponed indefinitely.",
+       "cite": {
+        "href": "/town-meeting/atm-2021-05-22/23",
+        "label": "Town Meeting 2021, Article 23"
+       }
+      },
+      {
+       "group": "History and plans",
+       "text": "2023: after another sale attempt and a petition of 130 residents, the Select Board formed a future use committee.",
+       "cite": {
+        "href": "/documents/743?page=3",
+        "label": "Document 743, page 3"
+       }
+      },
+      {
+       "group": "History and plans",
+       "text": "2024: a Community Preservation application asked for $620,000 to restore and protect the exterior. Its outcome is not listed here.",
+       "cite": {
+        "href": "/documents/743?page=4",
+        "label": "Document 743, page 4"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "building",
+     "name": "Cemetery Building",
+     "year": 1977,
+     "address": "11 Cordaville Road",
+     "sqft": 4800,
+     "what": "Cemetery office and storage",
+     "cite": {
+      "href": "/documents/240?page=115",
+      "label": "Document 240, page 115"
+     },
+     "facts": [
+      {
+       "group": "Size and age",
+       "text": "A small one-story building of about 4,800 square feet, rated fair.",
+       "cite": {
+        "href": "/documents/240?page=113",
+        "label": "Document 240, page 113"
+       }
+      },
+      {
+       "group": "Size and age",
+       "text": "The assessor records 4,800 square feet, built 1976, on a 17.28-acre cemetery parcel.",
+       "cite": {
+        "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F044.0-0000-0000.T%27&outFields=SITE_ADDR%2COWNER1%2CYEAR_BUILT%2CBLD_AREA%2CLOT_SIZE%2CBLDG_VAL%2CLAND_VAL%2CFY&returnGeometry=false&f=html",
+        "label": "Assessor record (MassGIS parcels)"
+       }
+      },
+      {
+       "group": "Who is there",
+       "text": "The Public Works cemetery division. Office hours 7am to 3pm on weekdays, under the cemetery rules.",
+       "cite": {
+        "href": "/documents/1359?page=9",
+        "label": "Document 1359, page 9"
+       }
+      },
+      {
+       "group": "History and plans",
+       "text": "The 2021 Master Plan says it needs renovation, better use of space and barriers removed, and that more burial land will be needed.",
+       "cite": {
+        "href": "/documents/240?page=115",
+        "label": "Document 240, page 115"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
+     "kind": "building",
+     "name": "Station 2 (old fire station)",
+     "year": 1953,
+     "address": "2 Harrington Street",
+     "sqft": 2200,
+     "what": "Former fire station used by town departments",
+     "notes": "Records also give 1956.",
+     "cite": {
+      "href": "/documents/380?page=10",
+      "label": "Document 380, page 10"
+     },
+     "facts": [
+      {
+       "group": "Size and age",
+       "text": "A small one-story building with two bays, built 1956 and renovated in 1983 and 2007.",
+       "cite": {
+        "href": "/documents/335?page=7",
+        "label": "Document 335, page 7"
+       }
+      },
+      {
+       "group": "Size and age",
+       "text": "The assessor records 2,184 square feet on 0.43 acres, built 1953. The building is assessed at $170,200 (fiscal 2027).",
+       "cite": {
+        "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F003.0-0000-0028.0%27&outFields=SITE_ADDR%2COWNER1%2CYEAR_BUILT%2CBLD_AREA%2CLOT_SIZE%2CBLDG_VAL%2CLAND_VAL%2CFY&returnGeometry=false&f=html",
+        "label": "Assessor record (MassGIS parcels)"
+       }
+      },
+      {
+       "group": "Who is there",
+       "text": "No longer a working fire station. A town maintenance plan lists it as a Public Works annex.",
+       "cite": {
+        "href": "/documents/380?page=10",
+        "label": "Document 380, page 10"
+       }
+      },
+      {
+       "group": "Who is there",
+       "text": "An older town plan says the Facilities Department used it as a workshop and for storage.",
+       "cite": {
+        "href": "/documents/335?page=7",
+        "label": "Document 335, page 7"
+       }
+      },
+      {
+       "group": "History and plans",
+       "text": "Facilities still maintains it: in 2025, new LED lighting and gutter repairs.",
+       "cite": {
+        "href": "/documents/160?page=39",
+        "label": "Document 160, page 39"
+       }
+      }
+     ],
+     "missing": []
+    },
+    {
      "kind": "vehicle",
      "name": "2017 Chevrolet Silverado",
      "year": 2017,
@@ -1919,13 +2515,20 @@
     {
      "kind": "building",
      "state": "partial",
-     "what": "Town House, DPW garage, Arts Center, Fayville Hall and other town buildings (address, year built, size)",
+     "what": "Small structures not listed yet (sheds, pavilions, restrooms), and missing sizes",
      "known": [
       {
        "text": "The Facilities Director is asking for the library parking lot to be replaced in two or three budget years.",
        "cite": {
         "href": "/meetings/65",
         "label": "Meeting 65"
+       }
+      },
+      {
+       "text": "Fayville Village Hall (42 Central Street), an older town building, is now owned by the Southborough Historical Society, so it is not listed.",
+       "cite": {
+        "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F038.0-0000-0045.0%27&outFields=SITE_ADDR%2COWNER1%2CYEAR_BUILT%2CBLD_AREA%2CLOT_SIZE%2CBLDG_VAL%2CLAND_VAL%2CFY&returnGeometry=false&f=html",
+        "label": "Assessor record (MassGIS parcels)"
        }
       }
      ],
@@ -1972,56 +2575,283 @@
    "assets": [
     {
      "kind": "building",
-     "name": "Trottier Middle School",
-     "what": "Middle school",
-     "notes": "State-aided roof project; work planned for summer 2027.",
+     "name": "Margaret A. Neary Elementary School",
+     "year": 1970,
+     "address": "53 Parkerville Road",
+     "sqft": 62736,
+     "what": "Elementary school, grades 4-5",
+     "notes": "A renovation or rebuild is being studied.",
      "cite": {
-      "href": "/meetings/42",
-      "label": "Meeting 42"
+      "href": "/documents/247?page=5",
+      "label": "Document 247, page 5"
      },
-     "missing": [
-      "year"
-     ]
+     "facts": [
+      {
+       "group": "Size and age",
+       "text": "Built 1970: 62,736 square feet on one level, on an 81-acre site.",
+       "cite": {
+        "href": "/documents/247?page=5",
+        "label": "Document 247, page 5"
+       }
+      },
+      {
+       "group": "Size and age",
+       "text": "The assessor records one parcel at 53 Parkerville Road with 193,296 square feet of building on 80.7 acres, assessed at $87,750,100 for buildings (fiscal 2027). That is close to Neary's and Trottier's sizes added together, so it likely covers both.",
+       "cite": {
+        "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F043.0-0000-0018.0%27&outFields=SITE_ADDR%2COWNER1%2CYEAR_BUILT%2CBLD_AREA%2CLOT_SIZE%2CBLDG_VAL%2CLAND_VAL%2CFY&returnGeometry=false&f=html",
+        "label": "Assessor record (MassGIS parcels)"
+       }
+      },
+      {
+       "group": "Who is there",
+       "text": "Grades 4 and 5. The school also holds the Superintendent's offices; a town space study recommended moving them.",
+       "cite": {
+        "href": "/documents/1424?page=8",
+        "label": "Document 1424, page 8"
+       }
+      },
+      {
+       "group": "History and plans",
+       "text": "It was not part of the school building work of the late 1990s and 2000s, and the district made it the first priority for renovation.",
+       "cite": {
+        "href": "/documents/247?page=5",
+        "label": "Document 247, page 5"
+       }
+      },
+      {
+       "group": "Cost and borrowing",
+       "text": "March 2026 Special Town Meeting approved $175,000 to study Neary.",
+       "cite": {
+        "href": "/town-meeting/stm-2026-03-02/1",
+        "label": "Town Meeting 2026, Article 1"
+       }
+      },
+      {
+       "group": "Cost and borrowing",
+       "text": "A $4.5 million roof project was authorized; the roof is complete on a $2,824,343.32 contract.",
+       "cite": {
+        "href": "/meetings/48",
+        "label": "Meeting 48"
+       }
+      },
+      {
+       "group": "Cost and borrowing",
+       "text": "The 10-year capital plan (January 2026) holds a $45,000,000 placeholder for a full renovation.",
+       "cite": {
+        "href": "/documents/172?page=181",
+        "label": "Document 172, page 181"
+       }
+      },
+      {
+       "group": "History and plans",
+       "text": "December 2026: updated estimates put the renovation project at $51 million to $53 million. Nothing is decided.",
+       "cite": {
+        "href": "/meetings/1989",
+        "label": "Meeting 1989"
+       }
+      }
+     ],
+     "missing": []
     },
     {
      "kind": "building",
-     "name": "Margaret Neary Elementary School",
-     "what": "Elementary school",
-     "notes": "Roof work was on track for mid-October 2026; a building project is being studied.",
+     "name": "P. Brent Trottier Middle School",
+     "year": 1998,
+     "address": "49 Parkerville Road",
+     "sqft": 130000,
+     "what": "Middle school, grades 6-8",
+     "notes": "Roof replacement planned for summer 2027.",
      "cite": {
-      "href": "/meetings/42",
-      "label": "Meeting 42"
+      "href": "/documents/247?page=5",
+      "label": "Document 247, page 5"
      },
-     "missing": [
-      "year"
-     ]
+     "facts": [
+      {
+       "group": "Size and age",
+       "text": "Opened 1998 and expanded 2004: 130,000 square feet.",
+       "cite": {
+        "href": "/documents/247?page=5",
+        "label": "Document 247, page 5"
+       }
+      },
+      {
+       "group": "Who is there",
+       "text": "Southborough's grades 6, 7 and 8.",
+       "cite": {
+        "href": "/documents/247?page=5",
+        "label": "Document 247, page 5"
+       }
+      },
+      {
+       "group": "Cost and borrowing",
+       "text": "April 2026 Town Meeting approved $8,833,964 of borrowing for the roof.",
+       "cite": {
+        "href": "/town-meeting/atm-2026-04-11/15",
+        "label": "Town Meeting 2026, Article 15"
+       }
+      },
+      {
+       "group": "Cost and borrowing",
+       "text": "The state school building authority reimburses 41.32% of eligible cost; the town's cost was put at $5,387,628.",
+       "cite": {
+        "href": "/meetings/1240",
+        "label": "Meeting 1240"
+       }
+      },
+      {
+       "group": "History and plans",
+       "text": "Roof bids are due in January 2027, with work in summer 2027.",
+       "cite": {
+        "href": "/meetings/48",
+        "label": "Meeting 48"
+       }
+      },
+      {
+       "group": "History and plans",
+       "text": "The 10-year capital plan (January 2026) totals $31,418,964 for Trottier: the roof, air conditioning, mechanical systems, security and the wastewater plant among them.",
+       "cite": {
+        "href": "/documents/172?page=181",
+        "label": "Document 172, page 181"
+       }
+      }
+     ],
+     "missing": []
     },
     {
      "kind": "building",
-     "name": "Finn School",
-     "what": "Elementary school",
-     "notes": "Floor work is going to bid; a fence repair and sink replacements are in the capital plan.",
+     "name": "Mary E. Finn School",
+     "year": 1967,
+     "address": "60 Richards Road",
+     "sqft": 76000,
+     "what": "Elementary school, pre-K to grade 1",
+     "notes": "Floor work planned for summer 2027.",
      "cite": {
-      "href": "/meetings/37",
-      "label": "Meeting 37"
+      "href": "/documents/247?page=5",
+      "label": "Document 247, page 5"
      },
-     "missing": [
-      "year"
-     ]
+     "facts": [
+      {
+       "group": "Size and age",
+       "text": "Built 1967, renovated and expanded in 2000 to 76,000 square feet.",
+       "cite": {
+        "href": "/documents/247?page=5",
+        "label": "Document 247, page 5"
+       }
+      },
+      {
+       "group": "Size and age",
+       "text": "The assessor records 83,730 square feet on 11.15 acres, with 1998 as the year built. The building is assessed at $37,434,900 (fiscal 2027).",
+       "cite": {
+        "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F007.0-0000-0021.0%27&outFields=SITE_ADDR%2COWNER1%2CYEAR_BUILT%2CBLD_AREA%2CLOT_SIZE%2CBLDG_VAL%2CLAND_VAL%2CFY&returnGeometry=false&f=html",
+        "label": "Assessor record (MassGIS parcels)"
+       }
+      },
+      {
+       "group": "Who is there",
+       "text": "The district's early childhood school: pre-K through grade 1.",
+       "cite": {
+        "href": "/documents/247?page=5",
+        "label": "Document 247, page 5"
+       }
+      },
+      {
+       "group": "History and plans",
+       "text": "2025: a hazardous materials survey and work on moisture and mold problems.",
+       "cite": {
+        "href": "/documents/1708?page=6",
+        "label": "Document 1708, page 6"
+       }
+      },
+      {
+       "group": "History and plans",
+       "text": "December 2026: moisture under the floor slab is confirmed and options for fixing it are due.",
+       "cite": {
+        "href": "/meetings/48",
+        "label": "Meeting 48"
+       }
+      },
+      {
+       "group": "Cost and borrowing",
+       "text": "April 2026 Town Meeting approved $810,000 to replace classroom floors.",
+       "cite": {
+        "href": "/town-meeting/atm-2026-04-11/12",
+        "label": "Town Meeting 2026, Article 12"
+       }
+      },
+      {
+       "group": "History and plans",
+       "text": "The 10-year capital plan (January 2026) totals $14,010,000 for Finn, including $4,200,000 for a roof and $8,000,000 for mechanical systems.",
+       "cite": {
+        "href": "/documents/172?page=181",
+        "label": "Document 172, page 181"
+       }
+      }
+     ],
+     "missing": []
     },
     {
      "kind": "building",
-     "name": "Woodward School",
-     "what": "Elementary school",
-     "notes": "Entrance stairs replacement requested at $250",
-     "0.0": null,
+     "name": "Albert S. Woodward Memorial School",
+     "year": 2004,
+     "address": "28 Cordaville Road",
+     "sqft": 68000,
+     "what": "Elementary school, grades 2-3",
+     "notes": "Front stairs replacement is in the FY28 capital plan.",
      "cite": {
-      "href": "/meetings/10",
-      "label": "Meeting 10"
+      "href": "/documents/247?page=5",
+      "label": "Document 247, page 5"
      },
-     "missing": [
-      "year"
-     ]
+     "facts": [
+      {
+       "group": "Size and age",
+       "text": "68,000 square feet, opened in 2004 where the old middle school stood.",
+       "cite": {
+        "href": "/documents/247?page=5",
+        "label": "Document 247, page 5"
+       }
+      },
+      {
+       "group": "Size and age",
+       "text": "The assessor records 69,415 square feet on 11.65 acres, built 2003. The building is assessed at $34,561,800 (fiscal 2027).",
+       "cite": {
+        "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F054.0-0000-0092.0%27&outFields=SITE_ADDR%2COWNER1%2CYEAR_BUILT%2CBLD_AREA%2CLOT_SIZE%2CBLDG_VAL%2CLAND_VAL%2CFY&returnGeometry=false&f=html",
+        "label": "Assessor record (MassGIS parcels)"
+       }
+      },
+      {
+       "group": "Who is there",
+       "text": "Grades 2 and 3.",
+       "cite": {
+        "href": "/meetings/42",
+        "label": "Meeting 42"
+       }
+      },
+      {
+       "group": "History and plans",
+       "text": "A 2021 town space study looked at Woodward as a place to bring several town departments together. It recommended further study.",
+       "cite": {
+        "href": "/documents/1424?page=8",
+        "label": "Document 1424, page 8"
+       }
+      },
+      {
+       "group": "History and plans",
+       "text": "The FY28 capital plan includes $250,000 for the front stairs.",
+       "cite": {
+        "href": "/meetings/48",
+        "label": "Meeting 48"
+       }
+      },
+      {
+       "group": "History and plans",
+       "text": "The 10-year capital plan (January 2026) totals $13,640,000 for Woodward, including $8,000,000 for heating and cooling and $4,500,000 for a roof.",
+       "cite": {
+        "href": "/documents/172?page=181",
+        "label": "Document 172, page 181"
+       }
+      }
+     ],
+     "missing": []
     },
     {
      "kind": "equipment",
@@ -2050,12 +2880,52 @@
      "kind": "land",
      "name": "Southborough Golf Club",
      "year": 2017,
+     "address": "36 Cordaville Road",
      "what": "Nine-hole public golf course on about 55.7 acres",
      "notes": "Bought from St. Mark's School. See the Town golf course page.",
      "cite": {
       "href": "/documents/199?page=1",
       "label": "Document 199, page 1"
      },
+     "missing": []
+    },
+    {
+     "kind": "building",
+     "name": "Golf clubhouse",
+     "year": 1996,
+     "address": "36 Cordaville Road",
+     "sqft": 5676,
+     "what": "Clubhouse of the town golf course",
+     "cite": {
+      "href": "/assets/golf",
+      "label": "Town golf course page"
+     },
+     "facts": [
+      {
+       "group": "Size and age",
+       "text": "The assessor records 5,676 square feet on the 55.7-acre course parcel, built 1996. The building is assessed at $259,100 (fiscal 2027).",
+       "cite": {
+        "href": "https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query?where=MAP_PAR_ID%3D%27277%2F045.0-0000-0002.0%27&outFields=SITE_ADDR%2COWNER1%2CYEAR_BUILT%2CBLD_AREA%2CLOT_SIZE%2CBLDG_VAL%2CLAND_VAL%2CFY&returnGeometry=false&f=html",
+        "label": "Assessor record (MassGIS parcels)"
+       }
+      },
+      {
+       "group": "History and plans",
+       "text": "Renovations were finished for the 2020 season, with work by Assabet Valley students.",
+       "cite": {
+        "href": "/documents/275?page=15",
+        "label": "Document 275, page 15"
+       }
+      },
+      {
+       "group": "Cost and borrowing",
+       "text": "The town handles capital improvements; the company that runs the course is not liable for them.",
+       "cite": {
+        "href": "https://southboroughtown.nextrequest.com/documents/62498779",
+        "label": "Signed management agreement, p. 5 (town records portal)"
+       }
+      }
+     ],
      "missing": []
     },
     {
@@ -2146,8 +3016,8 @@
   }
  ],
  "totals": {
-  "assets": 117,
-  "gaps": 11,
-  "details_needed": 14
+  "assets": 126,
+  "gaps": 12,
+  "details_needed": 11
  }
 }

@@ -57,14 +57,52 @@ function AssetTable({ kind, rows }: { kind: AssetKind; rows: Asset[] }) {
   );
 }
 
+const sqft = (n: number) => `${new Intl.NumberFormat("en-US").format(n)} sq ft`;
+
+/** Every building and site with an address, across departments, linking to its write-up. */
+function Sites({ rows }: { rows: { a: Asset; d: Department }[] }) {
+  return (
+    <div className="overflow-x-auto rounded-lg border border-stone-200 bg-white">
+      <table className="w-full text-left text-sm">
+        <thead className="border-b border-stone-200 bg-stone-50 text-xs text-stone-500">
+          <tr>
+            <th className="px-3 py-2 font-medium">Building or site</th>
+            <th className="hidden px-3 py-2 font-medium sm:table-cell">Address</th>
+            <th className="px-3 py-2 font-medium">Built</th>
+            <th className="hidden px-3 py-2 font-medium sm:table-cell">Size</th>
+            <th className="hidden px-3 py-2 font-medium md:table-cell">What it is</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-stone-100 align-top">
+          {rows.map(({ a, d }) => (
+            <tr key={`${d.id}-${a.name}`}>
+              <th scope="row" className="px-3 py-2 font-medium">
+                <a href={a.facts ? `#${factsId(a)}` : `#${d.id}`} className="flex items-start gap-1.5 text-[var(--brand)] hover:underline">
+                  <Icon name={KIND[a.kind].icon} size={14} className="mt-0.5 shrink-0" />{a.name}
+                </a>
+                <span className="mt-0.5 block text-xs font-normal text-stone-500 sm:hidden">{[a.address, a.sqft ? sqft(a.sqft) : null].filter(Boolean).join(" · ")}</span>
+              </th>
+              <td className="hidden px-3 py-2 text-stone-600 sm:table-cell">{a.address}</td>
+              <td className="px-3 py-2 tabular-nums">{a.kind === "building" ? a.year ?? <StatusPill kind="open">Year needed</StatusPill> : <span className="text-stone-500">Land</span>}</td>
+              <td className="hidden whitespace-nowrap px-3 py-2 tabular-nums sm:table-cell">{a.sqft ? sqft(a.sqft) : <span className="text-stone-400">—</span>}</td>
+              <td className="hidden px-3 py-2 text-stone-600 md:table-cell">{a.what}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /** What is known about one building, grouped, each line with its source. */
 function BuildingFacts({ a }: { a: Asset }) {
   const groups = [...new Set(a.facts!.map((f) => f.group))];
   return (
     <div id={factsId(a)} className="scroll-mt-24 rounded-lg border border-stone-200 bg-white px-4 py-3">
       <h4 className="flex items-center gap-2 text-sm font-semibold text-stone-900">
-        <Icon name="Building2" size={15} className="text-[var(--brand)]" />{a.name}
+        <Icon name={KIND[a.kind].icon} size={15} className="text-[var(--brand)]" />{a.name}
       </h4>
+      <p className="mt-0.5 text-xs text-stone-500">{[a.address, a.year && a.kind === "building" ? `built ${a.year}` : null, a.sqft ? sqft(a.sqft) : null].filter(Boolean).join(" · ")}</p>
       <div className="mt-2 grid gap-x-8 gap-y-4 md:grid-cols-2">
         {groups.map((g) => (
           <div key={g}>
@@ -155,7 +193,10 @@ export default function AssetsPage() {
     );
   }
   const { departments: depts, totals, ledger } = data;
-  const detailed = depts.flatMap((d) => d.assets.filter((a) => a.facts));
+  // Town buildings first, then schools, then works yards and grounds.
+  const order = ["facilities", "schools", "public-works", "parks"];
+  const rank = (d: Department) => (order.indexOf(d.id) + 1 || order.length + 1);
+  const sites = [...depts].sort((x, y) => rank(x) - rank(y)).flatMap((d) => d.assets.filter((a) => a.address).map((a) => ({ a, d })));
   const allGaps = depts.flatMap((d) => d.gaps.map((g) => ({ d, g })));
   return (
     <>
@@ -184,15 +225,13 @@ export default function AssetsPage() {
         </span>
       </Link>
 
-      {detailed.length > 0 && (
-        <p className="mb-8 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-          <span className="text-stone-500">Main buildings:</span>
-          {detailed.map((a) => (
-            <a key={a.name} href={`#${factsId(a)}`} className="inline-flex items-center gap-1.5 font-medium text-[var(--brand)] hover:underline">
-              <Icon name="Building2" size={14} />{a.name}
-            </a>
-          ))}
-        </p>
+      {sites.length > 0 && (
+        <div className="mb-10">
+          <Section title="Town buildings and sites">
+            <Sites rows={sites} />
+            <p className="mt-2 text-xs text-stone-500">Size is the town&apos;s own figure where it gives one, otherwise the assessor&apos;s. The two often differ; each write-up shows both, with sources.</p>
+          </Section>
+        </div>
       )}
 
       <div className="space-y-10">

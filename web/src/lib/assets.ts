@@ -13,6 +13,7 @@ export type Link = { href: string; label: string };
 export type Asset = {
   kind: AssetKind; name: string; year?: number | null; what?: string | null; notes?: string | null;
   cite: Link; missing: ("year" | "what")[];
+  address?: string | null; sqft?: number | null;
   /** Longer cited detail about one building, grouped under short headings. */
   facts?: { group: string; text: string; cite: Link }[];
 };
