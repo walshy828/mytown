@@ -59,19 +59,31 @@ function Costs({ loan, s }: { loan: Loan; s: Shared }) {
   );
 }
 
+/** A project's cost, which opens its settings: the number and a small pencil are one button. */
+function CostButton({ open, name, cost, panel, onClick }: { open: boolean; name: string; cost: string; panel: string; onClick: () => void }) {
+  return (
+    <button type="button" aria-expanded={open} aria-controls={panel} aria-label={`${cost}. ${open ? "Close the settings for" : "Edit"} ${name}`} title={open ? "Close" : "Edit cost, first payment and rate"} onClick={onClick}
+      className={`-my-1 -mr-1.5 inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-lg px-1.5 font-semibold tabular-nums text-stone-900 hover:bg-stone-100 ${open ? "bg-stone-100" : ""}`}>
+      {cost}<Icon name={open ? "ChevronDown" : "PencilLine"} size={14} className="text-[var(--brand)]" />
+    </button>
+  );
+}
+
 function Row({ p, loan, change, on, s, onToggle, onChange }: {
   p: ProposedLoan; loan: Loan; change: Change; on: boolean; s: Shared; onToggle: () => void; onChange: (c: Change) => void;
 }) {
   const id = useId(), option = p.options?.find((o) => o.id === change.option) ?? p.options?.[0], listed = amountOf(p, change.option);
+  const [open, setOpen] = useState(false);
   const late = loan.fy - p.fy, changed = change.cost !== undefined || late !== 0 || change.rate !== undefined;
   return (
     <li className="flex items-start gap-3 py-3 text-sm">
       <input id={id} type="checkbox" checked={on} onChange={onToggle} className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--brand)]" />
       <div className="min-w-0 flex-1 space-y-1">
-        <label htmlFor={id} className="flex cursor-pointer items-baseline justify-between gap-3"><span className="font-medium text-stone-900">{p.name}</span><span className="shrink-0 font-semibold tabular-nums text-stone-900">{abs(loan.amount)}</span></label>
-        {on && (
-          <div className="space-y-2 rounded-lg bg-stone-50 p-2.5">
-            {p.options && (
+        <div className="flex items-start justify-between gap-3">
+          <label htmlFor={id} className="min-w-0 flex-1 cursor-pointer break-words font-medium text-stone-900">{p.name}</label>
+          <CostButton open={open} name={p.name} cost={abs(loan.amount)} panel={`${id}-e`} onClick={() => setOpen(!open)} />
+        </div>
+        {p.options && (on || open) && (
               <div>
                 <label htmlFor={`${id}-o`} className="block text-xs font-medium text-stone-700">Which estimate?</label>
                 <select id={`${id}-o`} value={option!.id} onChange={(e) => onChange({ ...change, option: e.target.value, cost: typeof change.cost === "number" ? undefined : change.cost })} className={`${field} mt-0.5 w-full px-2`}>
@@ -79,7 +91,9 @@ function Row({ p, loan, change, on, s, onToggle, onChange }: {
                 </select>
                 <p className="mt-1 text-xs leading-snug text-stone-600">{option!.note}</p>
               </div>
-            )}
+        )}
+        {open && (
+          <div id={`${id}-e`} className="space-y-2 rounded-lg bg-stone-50 p-2.5">
             <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
               <div role="group" aria-label={`Cost of ${p.name}`}>
                 <label htmlFor={`${id}-c`} className="block text-xs font-medium text-stone-700">Cost</label>
@@ -102,13 +116,14 @@ function Row({ p, loan, change, on, s, onToggle, onChange }: {
                 <div className="mt-0.5"><RateBox id={`${id}-r`} rate={loan.rate} onChange={(r) => onChange({ ...change, rate: r === s.rate ? undefined : r })} /></div>
               </div>
             </div>
-            {changed && (
+            {!on && <p className="text-xs leading-snug text-stone-600">Tick this project to count it in the chart.</p>}
+          </div>
+        )}
+        {changed && (
               <p className="text-xs leading-snug text-stone-600">
-                The town&apos;s list: {abs(listed)}, first payment {fy(firstYear(p))}.{late > 0 && " Waiting often raises the price. We don't add that."}{change.rate !== undefined && ` The other new loans are at ${s.rate}%.`}{" "}
+                <strong className="text-stone-800">Changed by you{late !== 0 && `, first payment ${fy(firstYear(loan))}`}{change.rate !== undefined && `, ${loan.rate}% interest`}.</strong> The town&apos;s list: {abs(listed)}, first payment {fy(firstYear(p))}.{late > 0 && " Waiting often raises the price. We don't add that."}{change.rate !== undefined && ` The other new loans are at ${s.rate}%.`}{" "}
                 <button type="button" onClick={() => onChange({ option: change.option })} className={link}>Undo my changes</button>
               </p>
-            )}
-          </div>
         )}
         <Costs loan={loan} s={s} />
         <p className="text-xs leading-snug text-stone-500">{p.why} <Link href={(option ?? p).cite.href} className={link}>Source</Link>{p.topic && <> · <Link href={`/topics/${p.topic}`} className={link}>Follow it</Link></>}</p>
@@ -118,19 +133,22 @@ function Row({ p, loan, change, on, s, onToggle, onChange }: {
 }
 
 function OwnRow({ p, on, s, onToggle, onChange, onRemove }: { p: OwnLoan; on: boolean; s: Shared; onToggle: () => void; onChange: (p: OwnLoan) => void; onRemove: () => void }) {
-  const id = useId();
+  const id = useId(), [open, setOpen] = useState(false);
   return (
     <li className="flex items-start gap-3 py-3 text-sm">
       <input id={id} type="checkbox" checked={on} onChange={onToggle} className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--brand)]" />
       <div className="min-w-0 flex-1 space-y-1.5">
-        <label htmlFor={id} className="flex cursor-pointer items-baseline justify-between gap-3"><span className="min-w-0 break-words font-medium text-stone-900">{p.name}</span><span className="shrink-0 font-semibold tabular-nums text-stone-900">{abs(p.amount)}</span></label>
-        <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
+        <div className="flex items-start justify-between gap-3">
+          <label htmlFor={id} className="min-w-0 flex-1 cursor-pointer break-words font-medium text-stone-900">{p.name}</label>
+          <CostButton open={open} name={p.name} cost={abs(p.amount)} panel={`${id}-e`} onClick={() => setOpen(!open)} />
+        </div>
+        {open && <div id={`${id}-e`} className="flex flex-wrap items-end gap-x-4 gap-y-2 rounded-lg bg-stone-50 p-2.5">
           <div><label htmlFor={`${id}-c`} className="block text-xs font-medium text-stone-700">Cost</label><CostBox id={`${id}-c`} usd={p.amount} onChange={(amount) => onChange({ ...p, amount })} /></div>
           <div><label htmlFor={`${id}-y`} className="block text-xs font-medium text-stone-700">First payment</label><YearPick id={`${id}-y`} value={firstYear(p)} starts={s.starts} onChange={(y) => onChange({ ...p, fy: y - 1 })} /></div>
           <div><label htmlFor={`${id}-t`} className="block text-xs font-medium text-stone-700">Repaid over</label><TermPick id={`${id}-t`} value={p.term} onChange={(term) => onChange({ ...p, term })} /></div>
           <div><label htmlFor={`${id}-r`} className="block text-xs font-medium text-stone-700">Interest rate</label><RateBox id={`${id}-r`} rate={p.rate ?? s.rate} onChange={(r) => onChange({ ...p, rate: r === s.rate ? undefined : r })} /></div>
           <button type="button" onClick={onRemove} aria-label={`Remove ${p.name}`} className={`inline-flex h-9 items-center gap-1 text-sm ${link}`}><Icon name="Trash2" size={14} />Remove</button>
-        </div>
+        </div>}
         <Costs loan={{ ...p, rate: p.rate ?? s.rate }} s={s} />
       </div>
     </li>
@@ -173,7 +191,7 @@ export function BorrowingProjects({ projects, loans, changes, own, on, shared: s
     <section id="projects" aria-labelledby={`${uid}-p`} className="scroll-mt-28 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm md:p-5">
       <h2 id={`${uid}-p`} className="flex items-center gap-2 font-display text-lg font-semibold text-[var(--brand-ink)]"><Icon name="ListChecks" size={18} className="text-[var(--brand)]" />The projects: make your own mix</h2>
       <p className="mt-1 max-w-3xl text-sm leading-relaxed text-stone-700">None of these is approved. <strong>&ldquo;Likely&rdquo; means likely to come to a vote, not likely to pass.</strong> It is our reading: a board or department has talked about it in the past 15 months, and the town is preparing it or needs it to replace something it relies on.</p>
-      <p className="mt-2 max-w-3xl text-sm leading-relaxed text-stone-700">Many costs are early placeholders. Tick a project to change its cost, the year payments start or its interest rate.</p>
+      <p className="mt-2 max-w-3xl text-sm leading-relaxed text-stone-700">Many costs are early placeholders. Press a cost <Icon name="PencilLine" size={13} className="inline text-[var(--brand)]" /> to change it, the year payments start or its interest rate.</p>
       <div className="mt-2 flex flex-wrap items-center gap-2 text-sm" role="group" aria-label="Change every listed cost at once">
         <span className="text-stone-700">Every listed cost:</span>
         {([["low", "25% less"], [undefined, "As listed"], ["high", "25% more"]] as const).map(([k, l]) => (

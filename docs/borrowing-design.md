@@ -25,7 +25,8 @@ borrowing chapter off `/budget`, which now keeps a summary and four links.
 
 ## Trying other numbers (the project list)
 
-Most costs are placeholders, so a ticked project can be changed in its own row:
+Most costs are placeholders, so each project can be changed in its own row. The settings stay folded behind the cost itself (the number and a small pencil are one button), so the list is
+short; a changed project says "Changed by you" while folded, with an undo:
 
 - **Cost:** 25% less, listed, 25% more, or any amount typed in. The quarter is our round number, not the town's range, and the page says so.
   "Every listed cost" does all of them at once.
