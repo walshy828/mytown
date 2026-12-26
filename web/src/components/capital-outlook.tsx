@@ -177,9 +177,7 @@ export function DebtOutlook({ plan, research = false, short = false }: { plan: M
       {!short && (
         <div className="mt-4 rounded-xl bg-stone-50 p-3 text-sm text-stone-700">
           <p className="font-medium text-stone-900">{d.jump.headline}</p>
-          <ul className="mt-1 grid gap-x-6 sm:grid-cols-2">
-            {d.jump.parts.map((p) => <li key={p.label} className="flex justify-between gap-3"><span>{p.label}</span><span className="shrink-0 whitespace-nowrap tabular-nums">{p.printed.replace("–", "−")}</span></li>)}
-          </ul>
+          <p className="mt-1">Most of it is the first {d.jump.parts[0].short.toLowerCase()} loan ({d.jump.parts[0].printed}) and the {d.jump.parts[1].short} ({d.jump.parts[1].printed}). <Link href="/budget#debt-rise" className="font-medium text-[var(--brand)] hover:underline">See each step and what it pays for →</Link></p>
         </div>
       )}
       {research && <p className="mt-3"><Source to={citeTo(d.cite)} variant="chip" label="Approved debt and lease, 10-year outlook" /></p>}

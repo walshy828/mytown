@@ -124,16 +124,16 @@
      "text": "Finance moved the police cruiser ($78,000) and fire prevention car ($80,000) off the revenue sheet and hopes donations will cover them; one of the two DPW trucks ($275,000) is deferred. The committee advised keeping the items in until the money is confirmed missing.",
      "cite": {
       "meeting": 1599,
-      "item": 8,
-      "href": "/meetings/1599?item=8#item-8"
+      "item": 3,
+      "href": "/meetings/1599?item=3#item-3"
      }
     },
     {
      "text": "School items were reduced or phased. The sink replacements (about $360,000) can be spread over four years, and the Finn fencing and catch basin was described as $35,000 rather than $100,000.",
      "cite": {
       "meeting": 1599,
-      "item": 9,
-      "href": "/meetings/1599?item=9#item-9"
+      "item": 3,
+      "href": "/meetings/1599?item=3#item-3"
      }
     }
    ]
@@ -255,31 +255,558 @@
     "parts": [
      {
       "label": "DPW roads: first $10M bond issue begins full payments",
-      "printed": "+$1.00M"
+      "printed": "+$1.00M",
+      "short": "Roads",
+      "loan": {
+       "id": "roads",
+       "what": "The first $10M borrowed for the road program",
+       "amount": 10000000,
+       "years": 20,
+       "cite": {
+        "doc": 2299,
+        "page": 26,
+        "href": "/documents/2299?page=26"
+       },
+       "article": {
+        "meeting": "atm-2026-04-11",
+        "num": 13
+       },
+       "ballot": 3,
+       "topic": "sidewalks-and-roads"
+      }
      },
      {
       "label": "Trottier roof, $5.39M bond",
-      "printed": "+$0.54M"
+      "printed": "+$0.54M",
+      "short": "Trottier School roof",
+      "loan": {
+       "id": "trottier-roof",
+       "what": "The town's part of a new roof; the state is expected to pay the rest",
+       "amount": 5387598,
+       "years": 25,
+       "cite": {
+        "doc": 172,
+        "page": 4,
+        "href": "/documents/172?page=4"
+       },
+       "article": {
+        "meeting": "atm-2026-04-11",
+        "num": 15
+       },
+       "ballot": 2,
+       "topic": "trottier-roof-replacement"
+      }
      },
      {
       "label": "Finn school floor",
-      "printed": "+$0.09M"
+      "printed": "+$0.09M",
+      "short": "Finn School floors",
+      "loan": {
+       "id": "finn-floor",
+       "what": "New classroom floors with a moisture barrier",
+       "amount": 810000,
+       "years": 20,
+       "cite": {
+        "doc": 172,
+        "page": 4,
+        "href": "/documents/172?page=4"
+       },
+       "article": {
+        "meeting": "atm-2026-04-11",
+        "num": 12
+       }
+      }
      },
      {
       "label": "School technology",
-      "printed": "+$0.08M"
+      "printed": "+$0.08M",
+      "short": "Classroom technology",
+      "loan": {
+       "id": "school-technology",
+       "what": "Classroom projection systems, second half",
+       "amount": 365000,
+       "cite": {
+        "doc": 172,
+        "page": 4,
+        "href": "/documents/172?page=4"
+       },
+       "article": {
+        "meeting": "atm-2026-04-11",
+        "num": 12
+       }
+      }
      },
      {
       "label": "School security",
-      "printed": "+$0.07M"
+      "printed": "+$0.07M",
+      "short": "School security",
+      "loan": {
+       "id": "school-security",
+       "what": "Cameras and security systems at the four K-8 schools",
+       "amount": 1400000,
+       "cite": {
+        "doc": 172,
+        "page": 4,
+        "href": "/documents/172?page=4"
+       },
+       "article": {
+        "meeting": "atm-2026-04-11",
+        "num": 12
+       }
+      }
      },
      {
       "label": "DPW roads short-term note paid off",
-      "printed": "–$0.15M"
+      "printed": "–$0.15M",
+      "short": "Short-term road note paid off"
      },
      {
       "label": "DPW hook lift lease paid off",
-      "printed": "–$0.03M"
+      "printed": "–$0.03M",
+      "short": "DPW truck lease paid off"
+     }
+    ]
+   }
+  },
+  "debt_plan": {
+   "cite": {
+    "doc": 2299,
+    "page": 25,
+    "href": "/documents/2299?page=25"
+   },
+   "years": [
+    2027,
+    2028,
+    2029,
+    2030,
+    2031,
+    2032,
+    2033,
+    2034,
+    2035,
+    2036
+   ],
+   "other_total": [
+    2402782,
+    3806948,
+    3691110,
+    3612382,
+    3391821,
+    3318537,
+    3061975,
+    3001524,
+    2893010,
+    3058583
+   ],
+   "approved_unbonded": {
+    "label": "Neary School roof and study, and culverts",
+    "values": [
+     48429,
+     899775,
+     877601,
+     855428,
+     833254,
+     811800,
+     674906,
+     657863,
+     640819,
+     623775
+    ],
+    "since": {
+     "text": "The Neary roof is now done and needs about $1.67 million less borrowing.",
+     "cite": {
+      "meeting": 48,
+      "item": 2,
+      "href": "/meetings/48?item=2#item-2"
+     }
+    }
+   }
+  },
+  "roads": {
+   "title": "Road and sidewalk program (Article 13, April 2026)",
+   "authorized": {
+    "roads": 22255000,
+    "sidewalks": 2745000,
+    "cite": {
+     "doc": 158,
+     "page": 29,
+     "href": "/documents/158?page=29"
+    }
+   },
+   "peak_said": {
+    "text": "The biggest year comes at FY32. That's because we've now got all the phases online.",
+    "cite": {
+     "meeting": 2292,
+     "item": 11,
+     "href": "/meetings/2292?item=11#item-11"
+    },
+    "video": "https://www.youtube.com/watch?v=6BsjfLacx9M&t=8208s"
+   },
+   "payments": {
+    "cite": {
+     "doc": 2299,
+     "page": 26,
+     "href": "/documents/2299?page=26"
+    },
+    "term": 20,
+    "rate": 4.5,
+    "phases": [
+     {
+      "amount": 5000000,
+      "values": [
+       73356,
+       475000,
+       463750,
+       452500,
+       441250,
+       430000,
+       418750,
+       407500,
+       396250,
+       385000
+      ]
+     },
+     {
+      "amount": 5000000,
+      "values": [
+       0,
+       0,
+       475000,
+       463750,
+       452500,
+       441250,
+       430000,
+       418750,
+       407500,
+       396250
+      ]
+     },
+     {
+      "amount": 5000000,
+      "values": [
+       0,
+       0,
+       0,
+       475000,
+       463750,
+       452500,
+       441250,
+       430000,
+       418750,
+       407500
+      ]
+     },
+     {
+      "amount": 5000000,
+      "values": [
+       0,
+       0,
+       0,
+       0,
+       475000,
+       463750,
+       452500,
+       441250,
+       430000,
+       418750
+      ]
+     },
+     {
+      "amount": 2255000,
+      "values": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       214225,
+       209151,
+       204078,
+       199004,
+       193930
+      ]
+     }
+    ],
+    "sidewalks": {
+     "amount": 2745000,
+     "values": [
+      47379,
+      260775,
+      254599,
+      248423,
+      242246,
+      236070,
+      229894,
+      223718,
+      217541,
+      211365
+     ]
+    },
+    "total": [
+     120735,
+     735775,
+     1193349,
+     1639673,
+     2074746,
+     2237795,
+     2181545,
+     2125295,
+     2069045,
+     2012795
+    ]
+   },
+   "household": {
+    "cite": {
+     "doc": 2299,
+     "page": 27,
+     "href": "/documents/2299?page=27"
+    },
+    "value": 898100,
+    "values": [
+     27.45,
+     167.27,
+     271.29,
+     372.75,
+     471.66,
+     508.73,
+     495.94,
+     483.15,
+     470.37,
+     457.58
+    ]
+   },
+   "status": {
+    "as_of": "2026-09-15",
+    "paving": {
+     "contractor": "J.H. Lynch & Sons",
+     "amount": 1898451,
+     "due": "2027-06-30",
+     "cite": {
+      "doc": 77,
+      "page": 55,
+      "href": "/documents/77?page=55"
+     }
+    },
+    "sidewalks": {
+     "contractor": "A.F. Amorello & Sons",
+     "amount": 1878019,
+     "due": "2027-06-30",
+     "cite": {
+      "doc": 77,
+      "page": 58,
+      "href": "/documents/77?page=58"
+     }
+    },
+    "done": [
+     "Pine Hill Road",
+     "Northborough Road"
+    ],
+    "note": "The paving contract is paid from this borrowing and from state road money (Chapter 90).",
+    "note_cite": {
+     "doc": 77,
+     "page": 56,
+     "href": "/documents/77?page=56"
+    }
+   },
+   "plan": {
+    "cite": {
+     "doc": 2299,
+     "page": 31,
+     "href": "/documents/2299?page=31"
+    },
+    "note": "DPW calls the list a living document. Drainage or other repairs found along the way would shorten it.",
+    "note_cite": {
+     "doc": 2299,
+     "page": 30,
+     "href": "/documents/2299?page=30"
+    },
+    "years": [
+     {
+      "year": 2026,
+      "cost": 4870705,
+      "costs": {
+       "rebuild": 3965000,
+       "resurface": 584851,
+       "seal": 136755,
+       "crack": 184099
+      },
+      "rebuild": [
+       "Acre Bridge Rd (Marlboro Rd to Marlboro CL)",
+       "Northboro Rd (Main St to Johnson Rd)",
+       "Pine Hill Rd (#77 Driveway to Nichols St)",
+       "Woodland Rd (Turnpike Rd to Bay Path Ln)"
+      ],
+      "resurface": [
+       "Cordaville Rd (Causeway North to Rt 9)",
+       "Cordaville Rd (Rt 9 to Mt. Vickery)",
+       "Cordaville Rd (Rock Point Rd to Richards Rd)"
+      ],
+      "seal": [
+       "Clemmons St (Nichols to Pine Hill Rd)",
+       "Middle (Leeds Way to Turnpike Rd)"
+      ],
+      "crack": [
+       "Breakneck Hill Rd (Mt. Vickery Rd to Woodland Rd)",
+       "Central St (Reservoir Dr. to Cherry St)",
+       "Cherry St (Central St to Pleasant St)",
+       "Latisquama Rd (Main St to White Bagley Rd)",
+       "Learned St (Central St to Cul-de-sac)",
+       "Middle Rd. (Parkerville Rd. to Leeds Way)",
+       "Sunrise Dr. (Breakneck Hill Rd to Cul-de-sac)",
+       "White Bagley Rd. (Partridge Hill Rd to Boston Rd)",
+       "Winter St (Turnpike Rd to Central St)",
+       "Patching (Cordaville Rd, Oak Hill Rd, Framingham Rd)"
+      ]
+     },
+     {
+      "year": 2027,
+      "cost": 4682135,
+      "costs": {
+       "rebuild": 641014,
+       "resurface": 3726779,
+       "seal": 245919,
+       "crack": 68424
+      },
+      "rebuild": [
+       "Woodbury (Southville Rd to Woodland Rd)"
+      ],
+      "resurface": [
+       "Bridge St (Southville Rd to Fay Ct)",
+       "Constitution Dr (Liberty to Southville)",
+       "Independence Dr (Constitution to Cul-de-sac)",
+       "Liberty Dr (Southville to Cul-de-sac)",
+       "Marlboro Rd (St. Marks St to Framingham Rd)",
+       "Mt. Vickery Rd (Middle Rd to Breakneck Hill Ln)",
+       "Richards Rd (Parkerville Rd to Woodland Rd)",
+       "Southville Rd (Woodbury Rd to Westborough TL)",
+       "Wentworth Dr (Liberty to Cul-de-sac)",
+       "Woodland Rd (Old Breakneck Hill Rd to Cordaville Rd)"
+      ],
+      "seal": [
+       "Atwood (Highland St to Moore Rd)",
+       "Darlene Dr. (Heather Lane to Heather Ln)"
+      ],
+      "crack": [
+       "Atwood St (Moore Rd to Richards Rd)",
+       "Bryden Rd (Harris Dr to Richards Rd)",
+       "Clifford St (Deerfoot Rd to Parkerville Rd)",
+       "Deerfoot Rd (Main St to School Entrance)",
+       "Deerfoot Rd (Flagg Rd to Turnpike Rd)",
+       "Gen Henry Knox Rd (Middle Rd to Parkerville Rd)",
+       "Heather Ln (Woodbury Rd to Darlene Dr)",
+       "John Matthews Rd (Parkerville Rd to Middle Rd)",
+       "Leonard Dr (Richards Rd to Harris Dr)",
+       "Middle Rd (Turnpike Rd to Knox Rd)",
+       "Moulton Rd (Richards Rd to Harris Dr)",
+       "Vale Terr (Woodbury Rd to Darlene Dr)"
+      ]
+     },
+     {
+      "year": 2028,
+      "cost": 4650616,
+      "costs": {
+       "rebuild": 1603592,
+       "resurface": 2653406,
+       "seal": 337854,
+       "crack": 55764
+      },
+      "rebuild": [
+       "Lovers Lane (Flagg Rd to Lynbrook Rd)",
+       "Nichols Rd (Pine Hill to Joslin)",
+       "Tara Rd (Blackthorn Dr to Bantry Rd)"
+      ],
+      "resurface": [
+       "Banfill Ln (Fairview Dr to Driveway #6)",
+       "Bantry Rd (Blackthorn Dr to Tara to Cul-de-sac)",
+       "Blackthorn Dr (Flagg rd to Cul-de-sac)",
+       "Edgewood (Oregon to Ashland TL)",
+       "Fairview Dr (Parkerville Rd to Cul-de-sac)",
+       "High Ridge Rd (Fairview Rd to Summit Rd)",
+       "Joslin Ln (Nichols Rd to Cul-de-sac)",
+       "Nichols Rd (Joslin Ln to Clemmons Rd)",
+       "Oak Hill Rd (Turnpike Rd to Ashland TL)",
+       "Parkerville Rd (Turnpike Rd to Fairview Dr)",
+       "Prentiss St (Parkerville Rd to Cul-de-sac)",
+       "Skylar Dr (Parkerville Rd to Cul-de-sac)",
+       "Summit Rd (Fairview Dr to Skylar Dr.)",
+       "Witherbee Ln (Joslin Ln to Cul-de-sac)"
+      ],
+      "seal": [
+       "Glenwood Rd (Presidential Dr to Cul-de-sac)",
+       "Johnson Rd (Main St. to Northboro Rd)",
+       "Northboro Rd (Jericho Hill Rd to RR Bridge)",
+       "Northboro Rd (495 Tech Ctr to Marlboro CL)"
+      ],
+      "crack": [
+       "Candlewood Ln (Southwood Dr to Cul-de-sac)",
+       "Fisher Rd (Jericho Hill Rd to Marlboro CL)",
+       "Jericho Hill Rd (Northboro Rd to Marlboro CL)",
+       "Ledge Hill Rd (Marlboro Rd to Whistler Ln)",
+       "Northboro Rd (Jericho Hill Rd to 495 Tech Ctr)",
+       "Southwood Dr (Parkerville Rd to Cul-de-sac)",
+       "Wildwood Dr (Southwood Dr to Parkerville Rd)"
+      ]
+     },
+     {
+      "year": 2029,
+      "cost": 4775653,
+      "costs": {
+       "rebuild": 3693094,
+       "resurface": 760109,
+       "seal": 306702,
+       "crack": 15747
+      },
+      "rebuild": [
+       "Flagg Rd (Blackthorn Dr to Deerfoot Rd)",
+       "Overlook Dr. (East Main to Cul-de-sac)",
+       "Strawberry Hill Rd (Flagg Rd to Cul-de-sac)"
+      ],
+      "resurface": [
+       "Davis Rd (Breakneck Hill Rd to End)",
+       "Oregon Rd (Woodland Rd to Ashland TL)"
+      ],
+      "seal": [
+       "Sadie Hutt Ln (Sears Rd to Cul-de-sac)",
+       "Ledge Hill Rd (Wyeth Cir to Sears Rd)",
+       "Whistler Ln (Ledge Hill Rd to Cul-de-sac)"
+      ],
+      "crack": [
+       "Chestnut Hill Rd (Main St to Northboro Rd)",
+       "Hickory Rd (Red Gate Ln to Northboro Rd)",
+       "Red Gate Ln (Hickory Rd to Cul-de-sac)"
+      ]
+     },
+     {
+      "year": 2030,
+      "cost": 3004563,
+      "costs": {
+       "rebuild": 751144,
+       "resurface": 2038520,
+       "seal": 186051,
+       "crack": 28848
+      },
+      "rebuild": [
+       "Gilmore Rd (Oland Ln to Westboro TL)",
+       "Metacomet Ln (Gilmore Rd to Cul-de-sac)",
+       "New York Ave (Boston Rd to Framingham CL)",
+       "Oland Ln (Gilmore Rd to Cul-de-sac)"
+      ],
+      "resurface": [
+       "Gilmore Rd (Parkerville Rd to Oland Ln)",
+       "Kallander Dr. (Boston Rd to Meadow Ln)",
+       "Meadow Ln (Carriage Ln to Valley Rd)",
+       "Presidential Dr (Sears Rd to Sears Rd)",
+       "Sears Rd (Main St. to Marlboro Rd)"
+      ],
+      "seal": [
+       "High St. (Main St to Westboro TL)",
+       "Middle Rd (Cemetery to Main St)"
+      ],
+      "crack": [
+       "Burnett Rd (High St. to Granuaile Rd)",
+       "Main St (Sears Rd to Cordaville Rd)",
+       "Parkerville Rd (Main St to Turnpike Rd)"
+      ]
      }
     ]
    }
@@ -294,8 +821,8 @@
    "note": "No bonding proposed in FY2036. The plan assumes every request is approved; the committee chair said some items will drop out.",
    "note_cite": {
     "meeting": 1599,
-    "item": 7,
-    "href": "/meetings/1599?item=7#item-7"
+    "item": 3,
+    "href": "/meetings/1599?item=3#item-3"
    },
    "years": [
     {
@@ -458,8 +985,8 @@
     "text": "The draft FY28 budget draws $100,000 from the stabilization fund, which holds about $760,000 before the draw.",
     "cite": {
      "meeting": 1599,
-     "item": 11,
-     "href": "/meetings/1599?item=11#item-11"
+     "item": 1,
+     "href": "/meetings/1599?item=1#item-1"
     }
    },
    {
@@ -476,8 +1003,8 @@
     "text": "The latest revenue sheet read at the December 15 meeting shows about $166,000 of room under the levy limit in the draft FY28 budget, with a projected 3.81% increase in the residential tax.",
     "cite": {
      "meeting": 1599,
-     "item": 11,
-     "href": "/meetings/1599?item=11#item-11"
+     "item": 1,
+     "href": "/meetings/1599?item=1#item-1"
     }
    },
    {
@@ -485,8 +1012,8 @@
     "text": "The draft budget moves about $600,000 of stormwater costs out of the tax levy into a proposed stormwater enterprise fund paid by a fee. Town Meeting must approve the fund and the fee.",
     "cite": {
      "meeting": 1599,
-     "item": 12,
-     "href": "/meetings/1599?item=12#item-12"
+     "item": 1,
+     "href": "/meetings/1599?item=1#item-1"
     }
    },
    {

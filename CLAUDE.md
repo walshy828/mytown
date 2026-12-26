@@ -405,6 +405,10 @@ information gaps turned into questions for boards, and a capital ledger of defer
   (writes `web/content/money/plan.json`; `--check` with `DATABASE_URL` confirms every figure is printed on its cited page).
   Update it after each CIPC presentation and each free cash certification. Account balances (free cash, stabilization,
   levy room) come live from the Databank.
+- Why debt payments rise (`/budget#debt-rise`, `#roads-loan`; `components/debt-rise.tsx`): each part of the jump ties to its `loan` (amount, years, article, ballot
+  question, topic) in `money_plan.yaml`, and `roads` holds the payments by stage, the contracts and DPW's road list by year. A loan with a `topic` also shows on that
+  topic's page. `debt_outlook` (December 2026) and `debt_plan` (March 2026) are different plans: never add them together. Update `roads.status` when a
+  paving contract is awarded or finished, and `roads.plan` when DPW reissues its list (yearly).
 - The capital ledger's `priority` column (migration 0042) holds the CIPC's marks: `priority` (P) or `discussion` (PD,
   priority with discussion). Set by a person from the slide (the text layer loses the checkboxes); `/capital` shows the
   marked year as "the list heading to Town Meeting".

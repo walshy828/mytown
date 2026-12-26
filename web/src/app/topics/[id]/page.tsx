@@ -47,6 +47,8 @@ import { AddContent, ContentActions, type ContentValues } from "@/components/edi
 import { CiteLinks, EditorCard, EditorMark } from "@/components/editor-blocks";
 import { LeadPicture, PictureStrip } from "@/components/topic-picture";
 import { getTopicPictures } from "@/lib/pictures";
+import { TopicLoan } from "@/components/debt-rise";
+import { getMoneyPlan } from "@/lib/money-plan";
 
 export default function TopicPage({ params, searchParams }: PageProps<"/topics/[id]">) {
   return (
@@ -330,6 +332,8 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
           ) : null}
         </PathNow>
       </section>
+
+      <TopicLoan plan={getMoneyPlan()} topicId={topicId} />
 
       {/* The latest: the newest development in full, the ones before it folded; beside it, what is driving the change */}
       <section className={`grid gap-4 ${story?.drivers.length ? "lg:grid-cols-[1.6fr_1fr]" : ""}`}>

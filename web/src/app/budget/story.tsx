@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DebtOutlook, TierSplit } from "@/components/capital-outlook";
+import { DebtRise, RoadsLoan, StartingLoans } from "@/components/debt-rise";
 import { Fold } from "@/components/fold";
 import { Term } from "@/components/help";
 import { HomeShare } from "@/components/home-share";
@@ -130,7 +131,10 @@ export async function Borrowing({ research }: { research: boolean }) {
           of the {usd(b.total)} of new borrowing departments have proposed for the next ten years.</>}</>}>
       {plan && (
         <div className="grid items-start gap-4 lg:grid-cols-2 [&>*]:min-w-0">
-          <Panel icon="Landmark" title="Payments due on debt already approved"><DebtOutlook plan={plan} research={research} short /></Panel>
+          <Panel icon="Landmark" title="Payments due on debt already approved">
+            <DebtOutlook plan={plan} research={research} short />
+            <a href="#debt-rise" className="mt-4 inline-block text-sm font-medium text-[var(--brand)] hover:underline">Why it rises, then falls ↓</a>
+          </Panel>
           {next.length > 0 && (
             <Panel icon="Construction" title={`What departments asked to buy in ${fy(nextFy)}`}>
               <TierSplit entries={next} plan={plan} />
@@ -139,9 +143,16 @@ export async function Borrowing({ research }: { research: boolean }) {
           )}
         </div>
       )}
+      {plan && (
+        <div className="mt-4 space-y-4">
+          <Panel id="debt-rise" icon="TrendingUp" title="Why the payments rise, then fall"><DebtRise plan={plan} research={research} /></Panel>
+          <Panel id="roads-loan" icon="Construction" title="The biggest new loan: roads and sidewalks"><RoadsLoan plan={plan} research={research} /></Panel>
+        </div>
+      )}
       {debt && (
         <div className="mt-3">
           <Fold sub id="debt" title="Each loan the town is paying off" gist={`${debt.projects.length} projects, ${usd(debt.active.reduce((t, r) => t + r.payment, 0))} this year`} open={research}>
+            {plan && <div className="mb-4"><StartingLoans plan={plan} /></div>}
             <Loans debt={debt} o={o} home={home} research={research} />
           </Fold>
         </div>

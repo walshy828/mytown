@@ -445,6 +445,8 @@ then question-led chapters. Pieces: `components/money-pictures.tsx`, `components
   Town Meeting, `/budget/why` with the pieces of the rise, `/about` with one figure over time (`PickOne`).
 - **A total and its parts:** one stacked bar in one blue ramp (`RAMP`), darkest first, with the list under it. **What added up to a change:** `Waterfall`.
   **Then and now:** `ThenNowBars`. **A few years side by side:** `YearsTable`. **This town among its neighbors:** `TownStrip`, a ring per town, ours solid.
+- **Why a yearly payment changes:** one `Waterfall` per step, picked with `PickOne` tiles (`debt-rise.tsx`). What the source doesn't explain gets its own row
+  ("Not itemized", "Everything else"), never spread over the others. A row names what the money buys and links to the vote and the topic.
 - **One scale per picture.** When rows have their own scale, say so above them.
 - **Both modes have the same sections.** Year-by-year charts sit in a `Fold sub`: closed in Simple, open in Research. Sources, cites and notes
   on limits are Research only.

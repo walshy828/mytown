@@ -11,6 +11,20 @@ import { cache } from "react";
 export type Cite = { href: string; doc?: number; page?: number; meeting?: number; item?: number | null };
 type Cited = { text: string; cite: Cite };
 
+/** What was borrowed behind one step of the jump, and where it was voted. `ballot` = the May 2026 question that put it outside the levy limit. */
+export type NewLoan = { id: string; what: string; amount: number; years?: number; cite: Cite; article: { meeting: string; num: number }; ballot?: number; topic?: string };
+export type JumpPart = { label: string; short: string; printed: string; loan?: NewLoan };
+export type RoadKind = "rebuild" | "resurface" | "seal" | "crack";
+type Contract = { contractor: string; amount: number; due: string; cite: Cite };
+export type RoadProgram = {
+  title: string; authorized: { roads: number; sidewalks: number; cite: Cite }; peak_said: Cited & { video: string };
+  /** Payments by phase on the plan of March 2026, one value per `debt_plan.years`. */
+  payments: { cite: Cite; term: number; rate: number; phases: { amount: number; values: number[] }[]; sidewalks: { amount: number; values: number[] }; total: number[] };
+  household: { cite: Cite; value: number; values: number[] };
+  status: { as_of: string; paving: Contract; sidewalks: Contract; done: string[]; note: string; note_cite: Cite };
+  plan: { cite: Cite; note: string; note_cite: Cite; years: ({ year: number; cost: number; costs: Record<RoadKind, number> } & Record<RoadKind, string[]>)[] };
+};
+
 export type MoneyPlan = {
   as_of: string;
   capital: {
@@ -23,8 +37,10 @@ export type MoneyPlan = {
     fy28: { cite: Cite; new_requests: number; maintenance: number; lease: number; total: number; priority_note: string; later: Cited[] };
     debt_outlook: {
       cite: Cite; years: number[]; funds: { id: string; label: string; values: number[] }[]; total: number[];
-      jump: { headline: string; parts: { label: string; printed: string }[] };
+      jump: { headline: string; parts: JumpPart[] };
     };
+    debt_plan: { cite: Cite; years: number[]; other_total: number[]; approved_unbonded: { label: string; values: number[]; since: Cited } };
+    roads: RoadProgram;
     bond_plan: { cite: Cite; total: number; note?: string; note_cite?: Cite; years: { fy: number; amount: number; projects: string[] }[] };
   };
   accounts: {
@@ -38,6 +54,20 @@ const FILE = path.join(process.cwd(), "content", "money", "plan.json");
 export const getMoneyPlan = cache((): MoneyPlan | null => {
   try { return JSON.parse(fs.readFileSync(FILE, "utf8")); } catch { return null; }
 });
+
+/** "+$1.00M" or "–$0.15M" → dollars. */
+export const printedAmount = (s: string) => (/^[-–−]/.test(s) ? -1 : 1) * Number(s.match(/[\d.]+/)?.[0] ?? 0) * 1e6;
+
+/** The first year a loan behind the jump takes its first full payment. */
+export const jumpYear = (p: MoneyPlan) => p.capital.debt_outlook.years[1];
+
+const roadWords = (s: string) => s.replace(/\bTL\b/g, "town line").replace(/\bCL\b/g, "city line").replace(/Cul-de-sac/g, "the end").replace(/\brd\b/g, "Rd");
+
+/** "Woodland Rd (Turnpike Rd to Bay Path Ln)" → the road, and which stretch of it. */
+export function splitRoad(r: string): { name: string; part: string | null } {
+  const m = r.match(/^(.*?)\s*\((.*)\)$/);
+  return m ? { name: m[1], part: roadWords(m[2]) } : { name: r, part: null };
+}
 
 /** "Brush Fire Truck S- 24 ($0.6M)" → name "Brush Fire Truck S-24", amount "$0.6M", extra "". Display only. */
 export function splitProject(p: string): { name: string; amount: string | null; extra: string | null } {

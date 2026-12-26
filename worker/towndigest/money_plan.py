@@ -4,6 +4,9 @@ Hand-kept from the Capital Improvement and Planning Committee's presentations (s
 plan) and the draft financial reserves policy, plus the latest figures said at meetings. One cite per block:
 {doc, page} or {meeting, item}. The FY28 request list itself lives in the capital ledger (capital_requests), not here.
 
+It also ties the FY28-FY29 jump in debt payments to its loans (`jump.parts[].loan`: article, ballot question, topic) and holds
+the road program (`roads`): payments by phase, contracts, and DPW's list of roads by year.
+
 --check (needs DATABASE_URL) also confirms every figure is printed on the page it cites: each dollar amount as
 1,234,567, each bond-plan project string and each policy target as printed (spacing ignored). Meeting cites must name a
 summary item that exists.
@@ -129,6 +132,15 @@ def check(raw: dict[str, Any], pages: Pages) -> list[str]:
             errs.append(f"debt_outlook: funds add to {s:,} in year {i}, total says {t:,}")
     printed(c, [p["printed"] for p in (do.get("jump") or {}).get("parts", [])], "debt_outlook.jump")
 
+    # Each loan behind the jump: its amount printed on the page cited, an article to link to.
+    for part in (do.get("jump") or {}).get("parts", []):
+        if loan := part.get("loan"):
+            w = f"jump.{loan['id']}"
+            printed(cite(loan.get("cite"), w), [_fig(loan["amount"])] if loan["id"] != "roads" else [], w)
+            if not (loan.get("article") or {}).get("num"):
+                errs.append(f"{w}: no Town Meeting article")
+    errs += _check_roads(cap, cite, printed)
+
     bp = cap.get("bond_plan") or {}
     c = cite(bp.get("cite"), "bond_plan")
     if bp.get("note_cite"):
@@ -151,6 +163,65 @@ def check(raw: dict[str, Any], pages: Pages) -> list[str]:
     return errs
 
 
+KINDS = ("rebuild", "resurface", "seal", "crack")
+
+
+def _check_roads(cap: dict[str, Any], cite: Any, printed: Any) -> list[str]:
+    """The road program: the slide's payments by phase, DPW's list of roads and the contracts, each against its page."""
+    errs: list[str] = []
+    dp, rd = cap.get("debt_plan"), cap.get("roads")
+    if dp:
+        c = cite(dp.get("cite"), "debt_plan")
+        cite(dp["approved_unbonded"]["since"]["cite"], "debt_plan.approved_unbonded.since")
+        for name, vals in (("other_total", dp["other_total"]), ("approved_unbonded", dp["approved_unbonded"]["values"])):
+            if len(vals) != len(dp["years"]):
+                errs.append(f"debt_plan.{name}: {len(vals)} values for {len(dp['years'])} years")
+            printed(c, [_fig(v) for v in vals], f"debt_plan.{name}")
+    if not rd:
+        return errs
+    if not dp:
+        return ["roads: needs debt_plan for its years"]
+    n = len(dp["years"])
+    printed(cite(rd["authorized"]["cite"], "roads.authorized"), [_fig(rd["authorized"]["sidewalks"])], "roads.authorized")
+    cite(rd["peak_said"]["cite"], "roads.peak_said")
+    pay = rd["payments"]
+    c = cite(pay["cite"], "roads.payments")
+    rows = [*pay["phases"], pay["sidewalks"]]
+    for i, r in enumerate(rows):
+        if len(r["values"]) != n:
+            errs.append(f"roads.payments[{i}]: {len(r['values'])} values for {n} years")
+        printed(c, [_fig(r["amount"]), *[_fig(v) for v in r["values"] if v]], f"roads.payments[{i}]")
+    printed(c, [_fig(v) for v in pay["total"]], "roads.payments.total")
+    for i, t in enumerate(pay["total"]):
+        s = sum(r["values"][i] for r in rows if i < len(r["values"]))
+        if abs(s - t) > 2:
+            errs.append(f"roads.payments: phases add to {s:,} in FY{dp['years'][i]}, total says {t:,}")
+    if sum(r["amount"] for r in pay["phases"]) != rd["authorized"]["roads"]:
+        errs.append("roads.payments: phases don't add to the amount authorized for roads")
+    hh = rd["household"]
+    printed(cite(hh["cite"], "roads.household"), [_fig(hh["value"]), *[f"{v:.2f}" for v in hh["values"]]], "roads.household")
+    for k in ("paving", "sidewalks"):
+        cite(rd["status"][k]["cite"], f"roads.status.{k}")
+    plan = rd["plan"]
+    c = cite(plan["cite"], "roads.plan")
+    for y in plan["years"]:
+        w = f"roads.plan.{y['year']}"
+        printed(c, [_fig(y["cost"]), *[_fig(v) for v in y["costs"].values()], *[r for k in KINDS for r in y[k]]], w)
+        if abs(sum(y["costs"].values()) - y["cost"]) > 2:
+            errs.append(f"{w}: kinds of work don't add to the year's cost")
+    return errs
+
+
+def _respell(cap: dict[str, Any]) -> None:
+    """The road list is checked as printed, then shown with its typing slips fixed."""
+    plan = (cap.get("roads") or {}).get("plan") or {}
+    for y in plan.get("years", []):
+        for k in KINDS:
+            for a, b in (plan.get("respell") or {}).items():
+                y[k] = [re.sub(r"\s+", " ", r.replace(a, b)).replace("( ", "(") for r in y[k]]
+    plan.pop("respell", None)
+
+
 def link(c: dict) -> str:
     if "doc" in c:
         return f"/documents/{c['doc']}?page={c['page']}"
@@ -171,6 +242,7 @@ def build(raw: dict[str, Any]) -> dict[str, Any]:
             return [walk(v) for v in x]
         return x
     out = walk(raw)
+    _respell(out.get("capital") or {})
     out["as_of"] = str(raw.get("as_of"))
     return out
 
