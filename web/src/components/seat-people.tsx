@@ -7,7 +7,8 @@ import { seatLine, type SeatView } from "@/lib/seats";
 /**
  * A row of people with one contact card. A mouse opens the card on hover and can move into it (the email is a link);
  * a tap, click or Enter keeps it open until a tap outside or Esc. The card is in the top layer and kept inside the
- * window, so no clipped box or screen edge cuts it off. Use it through `SeatGrid` / `BoardSeats`, not directly.
+ * window, so no clipped box or screen edge cuts it off. Use it through `SeatGrid` / `BoardSeats`; only
+ * a client component that already has the `SeatView`s (seat-finder.tsx) uses it directly.
  */
 export function SeatPeople({ people, names, size, max }: { people: SeatView[]; names: boolean; size: number; max: number }) {
   const [open, setOpen] = useState<{ i: number; pinned: boolean } | null>(null);

@@ -21,8 +21,8 @@ stands for one thing and means the same thing on every page.
    tooltip must open on a tap, close on a second tap or a tap outside, and have a 44 px tap target.
 7. **Shapes for amounts, words for meaning.** Small inline bars, dots and seat grids beat a sentence of numbers
    ("16 done of 28") because you compare them without reading. The number stays beside the shape.
-8. **No stock photos or illustrations for now.** They date fast, need licensing, and say nothing specific. A real photo of
-   a building can come later on its own page (Library, Public Safety Building) if Dan has one to use.
+8. **No stock photos or illustrations.** They date fast, need licensing, and say nothing specific. Pictures from the record
+   (a project's rendering, a site plan, a real photo) are welcome once an editor approves them: §18.
 
 ## 2. What's already working (keep and extend)
 
@@ -235,7 +235,7 @@ color. Changes from the review:
   use `GoalTag` (were amber); "New to the Five" uses brand (was blue, which means under way); the "You, the voters" box
   uses the accent tint (was amber, which means attention); the Research topic table marks goals with the target glyph.
 - **One icon per item:** document rows and document search hits keep the type icon and show the board as a word.
-- **Gaps filled:** department pages (/government/<id>) have their icon in the title; Learn guides each have an icon.
+- **Gaps filled:** department pages (/departments/<id>) have their icon in the title; Learn guides each have an icon.
 - **Left as is:** charts that use green/red for better/worse (trend charts, budget changes, levy room) — that is the
   done/good vs urgent/trouble meaning. Search-term highlights stay amber (`<mark>`). Stacked promise bars depend on color
   in grayscale, but every bar has "x done of n" beside it, a legend with glyphs, and a tooltip per segment.
@@ -397,7 +397,7 @@ Pieces: `components/article-story.tsx`, `components/record-chart.tsx`. Use them 
 
 ## 16. Page families (added and built 2026-12-24)
 
-For pages about one subject (Boards, Schools, Money, Town votes): `FAMILIES` in `web/src/lib/site-pages.ts`, `FamilyHead` on each page. Design and mockups: [menus-and-boards-design.md](menus-and-boards-design.md).
+For pages about one subject (Boards, Departments, Schools, Money, Town votes): `FAMILIES` in `web/src/lib/site-pages.ts`, `FamilyHead` on each page. Design and mockups: [menus-and-boards-design.md](menus-and-boards-design.md).
 
 - **One subject, one door.** A family is one menu entry. Its pages are tabs, not more entries. Give a new page a family before giving it a
   place in the menu.
@@ -414,7 +414,7 @@ For pages about one subject (Boards, Schools, Money, Town votes): `FAMILIES` in 
   before the figures.
 - **Say how fresh a line is.** A headline from an older meeting shows its own date. A date from a topic is a next step; only a posted agenda is
   a "Next meeting". A date not posted yet gets a dashed `DateLeaf` and the words "No agenda posted yet".
-- **Menu panels** (Boards, Schools) look alike: key items, newest, pages. Everything in a panel is also on the page it opens.
+- **Menu panels** (Boards, Departments, Schools) look alike: key items, newest, pages. Everything in a panel is also on the page it opens.
 
 ## 17. A list with a map (added 2026-12-25)
 
@@ -426,3 +426,12 @@ For things that each sit somewhere in town (`/development`; pieces in `component
 - **Pins never cover each other:** they move apart, with a line back to the lot. A place not known exactly gets a dashed pin and a note.
 - **The map repeats the list, it doesn't replace it.** Every pin's link is also a row; a thing off the map is named under it.
 - Draw the town with `TownStreets` / `RoadNames` on `getTownBase()` (`lib/assets.ts`), so every map looks the same.
+
+## 18. Pictures (added 2026-12-26)
+
+Design and review: [topic-pictures-design.md](topic-pictures-design.md). Pieces: `LeadPicture`, `PictureStrip`, `PictureThumb` (`components/topic-picture.tsx`).
+
+- **Beside the words, never behind them.** The only thing on top of a picture is its kind.
+- **Say what it is:** a rendering is marked "Drawing, not a photo". Always a caption, a credit, and a link to the page it came from.
+- **One main picture per topic**, the same one in lists. A list with few pictures keeps its layout without them.
+- 16:9, cropped to fill; much wider or upright ones are shown whole. Tap to enlarge.

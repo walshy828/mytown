@@ -11,6 +11,7 @@ import { Empty, fmtDate, Loading } from "@/components/ui";
 import { SimpleFoot } from "@/components/view";
 import { shortBoardName } from "@/lib/board-order";
 import { type Coming, getDevelopment, getProjectMap, PIN_R, sizeOf } from "@/lib/development";
+import { getLeadPictures } from "@/lib/pictures";
 import type { TopicScore } from "@/lib/priority";
 import type { TopicCardInfo } from "@/lib/topic-cards";
 import { getView } from "@/lib/view";
@@ -63,7 +64,7 @@ async function Development() {
               <Stat icon="Building2" label="Open projects" href="#projects" value={projects.length} note={undated ? `${undated} with no date set` : "All with a date set"} />
             </StatStrip>
           </div>
-          <ProjectList projects={projects} research={research} className="self-start lg:col-span-7 lg:row-span-2" />
+          <ProjectList pictures={await getLeadPictures()} projects={projects} research={research} className="self-start lg:col-span-7 lg:row-span-2" />
           {map && <ProjectMap map={map} r={PIN_R} className="lg:col-span-5" />}
           <ComingDates coming={coming} className="self-start lg:col-span-5 lg:col-start-8" />
         </div>

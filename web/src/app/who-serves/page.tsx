@@ -1,22 +1,23 @@
-import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { FamilyHead } from "@/components/family-tabs";
-import { PeopleFinder } from "@/components/people-finder";
-import { SeatGrid, SeatLegend } from "@/components/seats";
+import { MultiSeats } from "@/components/multi-seats";
+import { SeatFinder, type FinderGroup } from "@/components/seat-finder";
+import { SeatLegend, seatView } from "@/components/seats";
 import { Stat, StatStrip } from "@/components/stat-strip";
 import { Empty, fmtDate, Loading, Section } from "@/components/ui";
-import { BodyIcon } from "@/components/visual";
-import { boardPageForRoster, getBoardDefsLive } from "@/lib/boards";
-import { getRoster, type BoardRoster } from "@/lib/roster";
+import { BOARD_NAMES } from "@/lib/board-names";
+import { boardPageForRoster, getBoardDates, getBoardDefsLive } from "@/lib/boards";
+import { getRoster } from "@/lib/roster";
 import { rosterStats } from "@/lib/roster-stats";
-import { TERM_SOON_DAYS } from "@/lib/seats";
+import { orderSeats, TERM_SOON_DAYS } from "@/lib/seats";
 
 export const metadata = { title: "People and seats" };
 
 const anchor = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-/** Who holds which seat (docs/menus-and-boards-design.md §6): find a person, then every board's seats. A board's full member list is on its own page. */
+/** Who holds which seat (docs/menus-and-boards-design.md §6): every board's seats with a search that narrows them,
+ * then who sits on more than one board. A board's full member list is on its own page. */
 export default function WhoServesPage() {
   return (
     <div>
@@ -28,54 +29,43 @@ export default function WhoServesPage() {
 
 async function WhoServes() {
   await connection();
-  const [r, defs] = await Promise.all([getRoster(), getBoardDefsLive()]);
+  const [r, defs, dates] = await Promise.all([getRoster(), getBoardDefsLive(), getBoardDates()]);
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
   if (!r) return <Empty>The Town Clerk&apos;s member list hasn&apos;t been collected yet.</Empty>;
   const st = rosterStats(r.boards, today, TERM_SOON_DAYS);
-  const adHoc = new Set(defs.filter((d) => d.charter?.kind === "ad_hoc").flatMap((d) => d.roster_names));
-  const groups: { title: string; note: string; list: BoardRoster[] }[] = [
-    { title: "Elected", note: "Chosen by voters at the town election in May.", list: r.boards.filter((b) => b.elected) },
-    { title: "Appointed", note: "Named by the Select Board, the Moderator or another board.", list: r.boards.filter((b) => !b.elected && !adHoc.has(b.name)) },
-    { title: "Set up for one job", note: "Appointed, until the work is done.", list: r.boards.filter((b) => !b.elected && adHoc.has(b.name)) },
-  ].filter((g) => g.list.length);
+  // The key boards in their set order (`key:` in the board files), then boards that met in the last 90 days, then the quiet ones; each A to Z.
+  const lately = new Date(Date.parse(today) - 90 * 86_400_000).toISOString().slice(0, 10);
+  const boards = r.boards.map((b) => {
+    const def = defs.find((d) => d.roster_names.includes(b.name)), at = def && dates.get(def.slug);
+    const rank = def?.key ?? (at?.next || (at?.last && at.last >= lately) ? 100 : 101);
+    return {
+      rank, elected: b.elected, adHoc: def?.charter?.kind === "ad_hoc", name: b.name, anchor: anchor(b.name), href: boardPageForRoster(b.name), slug: b.board_slug, key: !!def?.key,
+      names: def ? [def.name, def.slug, ...(BOARD_NAMES[def.slug] ?? [])] : [], people: orderSeats(b.seats).map((s) => seatView(s, today)),
+    };
+  }).sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
+  const pick = (f: (b: (typeof boards)[number]) => boolean) => boards.filter(f).map(({ rank: _r, elected: _e, adHoc: _a, ...b }) => b);
+  const groups: FinderGroup[] = [
+    { title: "Elected", note: "Chosen by voters at the town election in May.", boards: pick((b) => b.elected) },
+    { title: "Appointed", note: "Named by the Select Board, the Moderator or another board.", boards: pick((b) => !b.elected && !b.adHoc) },
+    { title: "Set up for one job", note: "Appointed, until the work is done.", boards: pick((b) => !b.elected && b.adHoc) },
+  ].filter((g) => g.boards.length);
   const asOf = r.as_of ? fmtDate(r.as_of, { month: "long", day: "numeric", year: "numeric" }) : null;
   const stale = r.as_of ? (Date.parse(today) - Date.parse(r.as_of)) / 86_400_000 > 90 : false;
   const soon = st.endingSoon.elected + st.endingSoon.appointed;
   return (
     <div className="space-y-8">
       <StatStrip>
-        <Stat icon="Users" label="People serving" value={String(st.people)} note={`${st.multi.length} on 2 or more boards`} href="#people" />
+        <Stat icon="Users" label="People serving" value={String(st.people)} note={`${st.multi.length} on 2 or more boards`} href="#multi" />
         <Stat icon="Vote" label="Elected seats" value={String(st.electedSeats)} note="chosen by voters" href="#seats" />
         <Stat icon="Stamp" label="Appointed seats" value={String(st.appointedSeats)} note="named by a board or official" href="#seats" />
         <Stat icon="CircleDashed" label="Open seats" value={String(st.openSeats)} note="see how to apply" href="/involved" />
-        <Stat icon="Clock" label="Terms ending soon" value={String(soon)} note={st.pastTerm ? `and ${st.pastTerm} already past` : "in the next six months"} href="#people" />
+        <Stat icon="Clock" label="Terms ending soon" value={String(soon)} note={st.pastTerm ? `and ${st.pastTerm} already past` : "in the next six months"} href="/who-serves?show=ending#seats" />
       </StatStrip>
-      <Section id="people" title="Find a person">
-        <PeopleFinder today={today} soonDays={TERM_SOON_DAYS}
-          people={st.all.map((p) => ({ name: p.name, posts: p.posts.map((x) => ({ board: x.board, slug: x.board_slug, href: boardPageForRoster(x.board), elected: x.elected, role: [x.role, x.title].filter(Boolean).join(", "), term_end: x.indefinite ? null : x.term_end })) }))} />
+      <Section id="seats" title="Who is on each board">
+        <SeatFinder groups={groups}><SeatLegend /></SeatFinder>
       </Section>
-      <Section id="seats" title="Every board's seats">
-        <p className="mb-3 text-sm text-stone-600">One circle per seat, chair first. Tap one for the name, term and email; tap a board for its page.</p>
-        <SeatLegend className="mb-4" />
-        <div className="space-y-6">
-          {groups.map((g) => (
-            <div key={g.title}>
-              <h3 className="flex flex-wrap items-baseline gap-x-2 border-b border-stone-200 pb-1 text-sm font-semibold text-stone-900">{g.title}<span className="font-normal tabular-nums text-stone-500">{g.list.length}</span><span className="font-normal text-stone-500">{g.note}</span></h3>
-              <ul className="grid gap-x-10 md:grid-cols-2 [&>*]:min-w-0">
-                {g.list.map((b) => {
-                  const href = boardPageForRoster(b.name), name = <><BodyIcon slug={b.board_slug} name={b.name} size={15} /><span className="truncate" title={b.name}>{b.name}</span></>;
-                  return (
-                    <li key={b.name} id={anchor(b.name)} className="grid scroll-mt-28 items-center gap-x-3 gap-y-1 border-b border-stone-100 py-2 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
-                      {href ? <Link href={href} className="flex min-w-0 items-center gap-2 text-sm font-medium text-stone-800 hover:text-[var(--brand)] hover:underline">{name}</Link>
-                        : <span className="flex min-w-0 items-center gap-2 text-sm text-stone-800">{name}</span>}
-                      <SeatGrid seats={b.seats} today={today} max={10} />
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
-        </div>
+      <Section id="multi" title="On more than one board">
+        <MultiSeats people={st.multi} today={today} />
       </Section>
       <p className="text-sm text-stone-600">
         From the Town Clerk&apos;s &ldquo;Board and Committee Members&rdquo; list{asOf && <>, as of {asOf}</>}.

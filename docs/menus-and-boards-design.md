@@ -1,6 +1,6 @@
 # Menus, page families and the boards pages (design, 2026-12-24)
 
-Status: **built 2026-12-24**: Menu 1, Boards page A, board page A, and the trimming in §6. The options as they were weighed, with real boards and headlines, are in
+Status: **built 2026-12-24**: Menu 1, Boards page A, board page A, and the trimming in §6. **Changed 2026-12-26:** "How the town runs" left the Boards family; departments are their own family at `/departments` ([departments-design.md](departments-design.md)). The options as they were weighed, with real boards and headlines, are in
 [mockups/boards-and-menus.html](mockups/boards-and-menus.html) (open in a browser; Desktop / Phone switch at the top right).
 Follows the last menu review ([headlines-and-navigation-design.md](headlines-and-navigation-design.md) §1, 2026-12-17). The shared pattern is
 [visual-language.md](visual-language.md) §16.
@@ -106,7 +106,7 @@ but it looks unlike the school pages.
 
 | Page | Keeps | Drops |
 |---|---|---|
-| People and seats | Figures, people on 2+ boards, terms ending, open seats, a search by person, the seat circles | The member card for every board (it's on the board's page) |
+| People and seats | Figures, then every board's seats (key boards first, names written out) with one search by person or board that narrows them and shows the person's card, then people on 2+ boards (reordered 2026-12-26) | The member card for every board (it's on the board's page) |
 | How the town runs | The who-decides-what chart, departments, promises kept | Board tiles and board annual-report cards; one link to All boards |
 | Take part | How to speak, vote and apply; open seats; help wanted | The boards table |
 | `/government/<id>` | Departments (police, fire, public works ...) | Pages for boards: they redirect to the board's page. A few names are both a department and a board (Library, Senior Center, Recreation, Assessors, Town Clerk, schools): those keep the department page, linked from the board |

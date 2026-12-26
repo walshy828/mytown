@@ -37,7 +37,7 @@ const many = (n: number, one: string, more = `${one}s`) => `${n.toLocaleString()
 export const getYourTasks = cache(async (): Promise<Task[]> => {
   if (!(await getEditor())) return [];
   const sources = await getSources();
-  const [[daily], next, [queue], outputs, corrections, [areas], ocr, databank, [sched], [toCheck]] = await Promise.all([
+  const [[daily], next, [queue], outputs, corrections, [areas], ocr, databank, [sched], [toCheck], [pictures]] = await Promise.all([
     getRunHistory(sources, { kind: "daily", limit: 2 }).then((r) => r.filter((x) => x.status !== "running")),
     getNextRun(),
     q<{ n: number; first: number | null }>(
@@ -52,6 +52,7 @@ export const getYourTasks = cache(async (): Promise<Task[]> => {
     getOcrQueue(), getDatabankStatus(),
     q<{ value: SavedSchedules }>(`SELECT value FROM app_settings WHERE town_slug=$1 AND key='schedules'`, [TOWN]),
     q<{ n: number }>(`SELECT count(*)::int AS n FROM doc_catalog WHERE town_slug=$1 AND sort_review AND status='live'`, [TOWN]),
+    q<{ n: number }>("SELECT count(*)::int AS n FROM topic_pictures WHERE town_slug=$1 AND status='proposed'", [TOWN]),
   ]);
   const out: Task[] = [];
   const add = (t: Omit<Task, "who">) => out.push({ who: "you", ...t });
@@ -76,6 +77,9 @@ export const getYourTasks = cache(async (): Promise<Task[]> => {
   if (corrections.length) add({ id: "corrections", page: "corrections", tone: "attention", n: corrections.length, flow: true,
     title: `${many(corrections.length, "correction")} to check again`, why: "The AI rewrote the source since, so the fix no longer fits. Make it again, or drop it.",
     href: "/admin/corrections", cta: "Check them" });
+  if (pictures?.n) add({ id: "pictures", page: "pictures", tone: "attention", n: pictures.n, flow: true,
+    title: `${many(pictures.n, "picture")} to approve`, why: "Found in the town's documents for a topic. Check the caption, then approve or decline.",
+    href: "/admin/topics/pictures", cta: "Look at them" });
   if (areas?.n) add({ id: "areas", page: "areas", tone: "attention", n: areas.n, flow: true,
     title: `${many(areas.n, "topic")} to file under an area`, why: "Each has a suggested area. Confirm it or pick another, one after the other.",
     href: "/admin/topics/grouping?step=1", cta: "Confirm areas" });

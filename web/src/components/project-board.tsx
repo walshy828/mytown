@@ -8,7 +8,9 @@ import { projectSize } from "@/lib/development";
 import { shortBoardName } from "@/lib/board-order";
 import { DateLeaf } from "./date-leaf";
 import { Line } from "./home-five";
+import type { TopicPicture } from "@/lib/pictures";
 import { firstSentence } from "./topic-bits";
+import { PictureThumb } from "./topic-picture";
 import { StepBar } from "./topic-row";
 import { RoadNames, TownStreets } from "./town-base";
 import { fmtDate } from "./ui";
@@ -31,7 +33,7 @@ export function PairStyles({ ids }: { ids: string[] }) {
   return <style>{css}</style>;
 }
 
-export function ProjectList({ projects, research, className = "" }: { projects: Project[]; research: boolean; className?: string }) {
+export function ProjectList({ projects, pictures, research, className = "" }: { projects: Project[]; pictures: Map<string, TopicPicture>; research: boolean; className?: string }) {
   const dated = projects.filter((p) => p.dated), rest = projects.filter((p) => !p.dated);
   return (
     <section id="projects" aria-labelledby="projects-h" className={`flex scroll-mt-20 flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm ${className}`}>
@@ -39,24 +41,24 @@ export function ProjectList({ projects, research, className = "" }: { projects: 
         <h2 id="projects-h" className="flex items-center gap-2 font-display text-lg font-semibold leading-tight"><Icon name="Building2" size={18} className="text-[var(--accent)]" />Open projects</h2>
         <span className="text-sm tabular-nums text-white/75">{projects.length}</span>
       </div>
-      <Group title="A date is set" note="soonest first" list={dated} research={research} />
-      <Group title="No date set" note="latest activity first" list={rest} research={research} />
+      <Group title="A date is set" note="soonest first" list={dated} pictures={pictures} research={research} />
+      <Group title="No date set" note="latest activity first" list={rest} pictures={pictures} research={research} />
     </section>
   );
 }
 
-function Group({ title, note, list, research }: { title: string; note: string; list: Project[]; research: boolean }) {
+function Group({ title, note, list, pictures, research }: { title: string; note: string; list: Project[]; pictures: Map<string, TopicPicture>; research: boolean }) {
   if (!list.length) return null;
   return (
     <>
       <h3 className="flex items-baseline gap-2 border-y border-stone-100 bg-stone-50 px-4 py-1 text-xs font-semibold text-stone-700 first-of-type:border-t-0 md:px-5">
         {title}<span className="font-normal text-stone-500">{list.length}, {note}</span></h3>
-      <ul className="flex flex-col divide-y divide-stone-100">{list.map((p) => <Row key={p.t.topic_id} p={p} research={research} />)}</ul>
+      <ul className="flex flex-col divide-y divide-stone-100">{list.map((p) => <Row key={p.t.topic_id} p={p} picture={pictures.get(p.t.topic_id)} research={research} />)}</ul>
     </>
   );
 }
 
-function Row({ p, research }: { p: Project; research: boolean }) {
+function Row({ p, picture, research }: { p: Project; picture?: TopicPicture; research: boolean }) {
   const { t, info } = p, last = info?.last, size = projectSize(t);
   const steps = !last && !p.next ? <p className="text-sm text-stone-500">Nothing decided on record yet.</p> : (
     <>
@@ -65,7 +67,7 @@ function Row({ p, research }: { p: Project; research: boolean }) {
     </>
   );
   return (
-    <li data-project={t.topic_id} className="relative grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 px-3 py-2 transition-colors hover:bg-stone-50 md:px-5 short:py-1.5">
+    <li data-project={t.topic_id} className={`relative grid ${picture ? "grid-cols-[1.75rem_minmax(0,1fr)] sm:grid-cols-[1.75rem_minmax(0,1fr)_5.5rem]" : "grid-cols-[1.75rem_minmax(0,1fr)]"} gap-x-3 px-3 py-2 transition-colors hover:bg-stone-50 md:px-5 short:py-1.5`}>
       <No p={p} />
       <div className="min-w-0">
         <div className="flex items-baseline justify-between gap-x-3 max-sm:flex-col">
@@ -91,6 +93,7 @@ function Row({ p, research }: { p: Project; research: boolean }) {
           </p>
         )}
       </div>
+      {picture && <PictureThumb p={picture} className="h-14 w-[5.5rem] self-center max-sm:hidden" />}
     </li>
   );
 }

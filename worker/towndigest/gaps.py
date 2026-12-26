@@ -94,7 +94,7 @@ def from_yaml(data: dict | None) -> list[dict]:
     return out
 
 
-# assets.yaml department slugs -> the government page id (/government/<id>) where they differ
+# assets.yaml department slugs -> the government page id (/departments/<id>) where they differ
 GOV_ID = {"facilities": "facilities-management", "school-committee": "schools"}
 
 

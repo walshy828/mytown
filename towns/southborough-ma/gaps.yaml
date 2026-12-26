@@ -1,7 +1,7 @@
 # Questions the record doesn't answer yet: hand-kept gaps (docs/blind-spots-design.md, B. Information gaps).
 # Load with: towndigest gaps --town southborough-ma --load   (--check only validates)
 # Each `known` line cites {doc, page}, {meeting} or {url, label}; a dollar figure in it must be printed on the cited page.
-# `who` is the department or board id the government pages use (/government/<who>), or a board slug where there is none.
+# `who` is the department or board id the government pages use (/departments/<who>), or a board slug where there is none.
 # `ask` is neutral and specific: what to ask, of whom. The site never sends it.
 
 gaps:

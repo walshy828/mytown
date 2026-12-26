@@ -45,6 +45,8 @@ import { getSharedRecord } from "@/lib/links";
 import { docTypeIcon } from "@/lib/visual";
 import { AddContent, ContentActions, type ContentValues } from "@/components/editor-content";
 import { CiteLinks, EditorCard, EditorMark } from "@/components/editor-blocks";
+import { LeadPicture, PictureStrip } from "@/components/topic-picture";
+import { getTopicPictures } from "@/lib/pictures";
 
 export default function TopicPage({ params, searchParams }: PageProps<"/topics/[id]">) {
   return (
@@ -86,8 +88,9 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
   const [raw, s, all, view, areas, editor, curations, sp] = await Promise.all([getTopic(topicId), getTopicScore(topicId), getTopicScores(),
     getView(), getAreas(), getEditor(), getCurations(topicId), searchParams]);
   const todayIso = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
-  const [added, activity, gaps, shelfAll, shared] = await Promise.all([getEditorContent(topicId), getTopicActivity([topicId], shiftDay(todayIso, -90), shiftDay(todayIso, 21)),
-    getGaps({ topicId }), getKeyDocuments(topicId, 10), getSharedRecord([topicId])]);
+  const [added, activity, gaps, shelfAll, shared, pictures] = await Promise.all([getEditorContent(topicId), getTopicActivity([topicId], shiftDay(todayIso, -90), shiftDay(todayIso, 21)),
+    getGaps({ topicId }), getKeyDocuments(topicId, 10), getSharedRecord([topicId]), getTopicPictures(topicId)]);
+  const lead = pictures[0]?.is_lead ? pictures[0] : null, others = lead ? pictures.slice(1) : pictures;
   const comingUp = activity.filter((a) => a.kind === "agenda" && a.date >= todayIso);
   const lately = byBoard(activity.filter((a) => a.date < todayIso), topicId, todayIso);
   const cites = await getCiteTitles(added);
@@ -276,7 +279,8 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
       <ViewBeacon topicId={topicId} />
       {/* Above the fold: title, catch me up, next step and the at-a-glance strip, kept close together */}
       <div className="space-y-4 md:space-y-5">
-      <div>
+      <div className={lead ? "grid items-start gap-x-8 gap-y-4 lg:grid-cols-[minmax(0,1fr)_23rem]" : ""}>
+      <div className="min-w-0">
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-x-1.5 text-sm text-stone-500">
           <Link href="/topics" className="hover:underline">Topics</Link>
           {area && <><span aria-hidden>›</span><Link href={`/topics?area=${area.area_id}`} className="inline-flex items-center gap-1.5 hover:underline"><AreaMark area={area} size={20} />{area.title}</Link></>}
@@ -303,6 +307,8 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
           </div>
         )}
         {editor && <EditorBar topicId={topicId} editing={editing} off={curations.length} />}
+      </div>
+      {lead && <LeadPicture p={lead} more={others.length} from={from} />}
       </div>
 
       {/* Where the decision stands: last done, next, after that; every other step folds under it */}
@@ -374,6 +380,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
         ...(comingUp.length + lately.length > 0 ? [{ id: "coming-up", label: "Coming up" }] : []),
         ...(risks.length + opps.length + questions.length > 0 ? [{ id: "outlook", label: "Risks and questions" }] : []),
         ...(gaps.length > 0 ? [{ id: "unanswered", label: "Unanswered" }] : []),
+        ...(others.length ? [{ id: "pictures", label: "Pictures" }] : []),
         { id: "timeline", label: "How we got here" },
         ...(numbers.length + editorNumbers.length > 0 ? [{ id: "key-numbers", label: "Key numbers" }] : []),
         { id: "sources", label: "Sources" },
@@ -444,6 +451,12 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
       {gaps.length > 0 && (
         <Fold title="Questions the record doesn't answer yet" id="unanswered" open={open} gist={count(gaps.length, "question", "questions")}>
           <OpenGaps gaps={gaps} research={research} />
+        </Fold>
+      )}
+
+      {others.length > 0 && (
+        <Fold title="Pictures and plans" id="pictures" open gist={count(others.length, "picture", "pictures")}>
+          <PictureStrip pictures={others} from={from} />
         </Fold>
       )}
 
@@ -654,6 +667,9 @@ function EditorBar({ topicId, editing, off }: { topicId: string; editing: boolea
     <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-stone-300 bg-stone-50 px-3 py-2 text-sm text-stone-600">
       <Link href={href} className="inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-2.5 py-1 font-medium text-stone-800 hover:bg-stone-50">
         <Icon name="PencilLine" size={14} />{editing ? "Done editing" : "Edit this page"}
+      </Link>
+      <Link href={`/admin/topics/pictures?topic=${encodeURIComponent(topicId)}#add`} className="inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-2.5 py-1 font-medium text-stone-800 hover:bg-stone-50">
+        <Icon name="Image" size={14} />Add a picture
       </Link>
       <span>{editing
         ? "Edit on a key number, timeline entry, source or document to hide or remove it. Research view (top right) shows every item."

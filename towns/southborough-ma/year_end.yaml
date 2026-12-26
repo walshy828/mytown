@@ -2,7 +2,7 @@
 # Source: transcript document 1928 (YouTube auto-captions). One entry per thing a department reported; every `quote` is
 # verbatim from the captions (checked by `python -m towndigest.year_end --check`). `what` is the plain-English version.
 # `corrected: true` = a person fixed a figure the captions garbled; the quote keeps the caption text, `note` says why.
-# `body` is the history id used by /government/<body> (web/content/government/history.json).
+# `body` is the history id used by /departments/<body> (web/content/government/history.json).
 meeting: 1599
 transcript_doc: 1928
 year: 2026

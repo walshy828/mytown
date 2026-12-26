@@ -535,6 +535,10 @@ def merge_topics(conn, town_slug: str, alias_id: str, into: str, *, by: str = "h
                             SELECT town_slug, %s, day, uniques FROM topic_views_daily WHERE town_slug=%s AND topic_id=%s
                             ON CONFLICT (town_slug, topic_id, day) DO UPDATE
                               SET uniques = topic_views_daily.uniques + EXCLUDED.uniques""", (into, town_slug, alias_id))
+        if conn.execute("SELECT to_regclass('topic_pictures') IS NOT NULL AS ok").fetchone()["ok"]:
+            from . import topic_pictures
+
+            topic_pictures.move(conn, town_slug, alias_id, into)
         conn.execute("DELETE FROM topics WHERE town_slug=%s AND topic_id=%s", (town_slug, alias_id))
     conn.execute(
         """INSERT INTO topic_aliases (town_slug, alias_id, topic_id, decided_by) VALUES (%s,%s,%s,%s)

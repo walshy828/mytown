@@ -385,6 +385,12 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
                         out = (editor_content.save(conn, town.slug, body, author=who, images=images)
                                if action == "content_save"
                                else editor_content.archive(conn, town.slug, int(body.get("id", 0)), by=who))
+                    elif action in ("picture_add", "picture_decide"):
+                        from . import topic_pictures
+
+                        who = str(body.get("author") or "")
+                        out = (topic_pictures.add(conn, town.slug, settings.data_dir, body, author=who, approved=True)
+                               if action == "picture_add" else topic_pictures.decide(conn, town.slug, body, by=who))
                     elif action in ("correction_save", "correction_revoke"):
                         from . import corrections
 
@@ -453,7 +459,7 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
 
                         out = curation.revoke(conn, town.slug, int(body.get("id", 0)), by=str(body.get("author") or ""))
                     else:
-                        return self._json(400, {"error": "action must be create, update, merge, decide, area, area_delete, confirm_grouping, sync, match, curate, uncurate, content_save, content_archive, correction_save, correction_revoke, speaker_save, speaker_undo, range_save, range_detect, transcribe_flag, transcribe_unflag, transcribe_names_save, transcribe_import, transcribe_cleanup or radar"})
+                        return self._json(400, {"error": "action must be create, update, merge, decide, area, area_delete, confirm_grouping, sync, match, curate, uncurate, content_save, content_archive, picture_add, picture_decide, correction_save, correction_revoke, speaker_save, speaker_undo, range_save, range_detect, transcribe_flag, transcribe_unflag, transcribe_names_save, transcribe_import, transcribe_cleanup or radar"})
             except (ValueError, json.JSONDecodeError) as e:   # TopicError is a ValueError
                 return self._json(400, {"error": str(e)})
             except Exception as e:  # noqa: BLE001

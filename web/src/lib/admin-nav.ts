@@ -6,7 +6,7 @@ import type { IconName } from "./visual";
  * runs. `words` are other names people type for a page.
  */
 export type AdminPageId =
-  | "overview" | "review" | "topics" | "areas" | "radar" | "transcripts" | "corrections"
+  | "overview" | "review" | "topics" | "areas" | "radar" | "pictures" | "transcripts" | "corrections"
   | "sources" | "documents" | "youtube" | "budget"
   | "pipeline" | "behind" | "ai-budget" | "run" | "runs" | "schedule";
 export type AdminPage = { id: AdminPageId; href: string; label: string; note: string; icon: IconName; words: string };
@@ -21,6 +21,7 @@ export const ADMIN_NAV: AdminGroup[] = [
     { id: "topics", href: "/admin/topics", label: "Topics", note: "Ranking, editor's priority, add or change a topic", icon: "MessagesSquare", words: "five rank boost feature hide close add topic score" },
     { id: "areas", href: "/admin/topics/grouping", label: "Topic areas", note: "Which area and parent each topic sits under", icon: "Network", words: "grouping parent budget schools confirm" },
     { id: "radar", href: "/admin/topics/radar", label: "Under the radar", note: "This week's cards, pin or hide one", icon: "Target", words: "blind spots stakes pin hide weekly picks" },
+    { id: "pictures", href: "/admin/topics/pictures", label: "Topic pictures", note: "Approve, add or change the pictures on topic pages", icon: "Image", words: "image photo rendering upload caption site plan lead" },
     { id: "transcripts", href: "/admin/transcripts", label: "Transcripts", note: "Name the speakers, import enhanced transcripts", icon: "NotebookPen", words: "speakers voices whisper mac flagged meetings import clean up" },
     { id: "corrections", href: "/admin/corrections", label: "Corrections", note: "Editors' fixes that stopped fitting their source", icon: "PencilLine", words: "fix wrong figure undo" },
   ] },

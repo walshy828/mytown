@@ -71,7 +71,7 @@ export const DEPARTMENTS: Department[] = [
     capital: ["Library"] },
   { id: "council-on-aging", name: "Senior Center", group: "people", what: "Programs, meals and help for older residents",
     about: "Runs classes, trips, meals and caregiver support for older residents. The Council on Aging advises it.",
-    budget: [["senior-center", "council-on-aging"]], head: "Senior Center", topics: ["senior-tax-relief"], titlesOnly: true, match: "senior center|council on aging", skip: "drone show" },
+    budget: [["senior-center-coa", "senior-center", "council-on-aging"]], head: "Senior Center", topics: ["senior-tax-relief"], titlesOnly: true, match: "senior center|council on aging", skip: "drone show" },
   { id: "youth-and-family-services", name: "Youth & Family Services", group: "people", what: "Counseling and help for young people and families",
     about: "Offers short-term counseling, mental health referrals and prevention programs, and helps families with fuel, camp and holiday needs.",
     budget: [["youth-commission"]], head: "Youth & Family Services", topics: ["youth-and-family-services", "substance-misuse-prevention"],

@@ -8,8 +8,10 @@ import { shortBoardName } from "@/lib/board-order";
 import { stepDate, type Step } from "@/lib/decision-path";
 import type { TopicScore } from "@/lib/priority";
 import type { CardStep, TopicCardInfo } from "@/lib/topic-cards";
+import type { TopicPicture } from "@/lib/pictures";
 import { EditorNote, HeatBadge } from "./priority";
 import { firstSentence } from "./topic-bits";
+import { PictureThumb } from "./topic-picture";
 import { daysUntil, usd } from "./ui";
 import { AreaMark, Icon, VoteDots } from "./visual";
 
@@ -75,7 +77,7 @@ const Money = ({ t }: { t: TopicScore }) => t.headline ? (
 ) : null;
 
 /** One topic, one card, full width. The whole card is the link. */
-export function TopicCard({ t, info, area }: { t: TopicScore; info?: TopicCardInfo; area?: Area }) {
+export function TopicCard({ t, info, area, picture }: { t: TopicScore; info?: TopicCardInfo; area?: Area; picture?: TopicPicture }) {
   return (
     <li className="group relative grid grid-cols-[2.75rem_1fr] rounded-2xl border border-stone-200 bg-white transition hover:border-stone-300 hover:shadow-sm md:grid-cols-[4rem_1fr]">
       <div className="flex flex-col items-center gap-0.5 border-r border-stone-100 pt-4 md:pt-5">
@@ -97,7 +99,10 @@ export function TopicCard({ t, info, area }: { t: TopicScore; info?: TopicCardIn
           {t.boards_30d > 0 && <span>{area ? "· " : ""}{t.boards_30d} board{t.boards_30d === 1 ? "" : "s"} took it up this month</span>}
           <EditorNote t={t} research={false} />
         </p>
-        <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-stone-600">{firstSentence(t.data.what_it_is ?? t.brief ?? undefined, 170)}</p>
+        <div className="mt-2 flex items-start gap-4">
+          <p className="line-clamp-2 min-w-0 flex-1 text-sm leading-relaxed text-stone-600">{firstSentence(t.data.what_it_is ?? t.brief ?? undefined, 170)}</p>
+          {picture && <PictureThumb p={picture} className="h-16 w-28 shrink-0 max-sm:h-14 max-sm:w-20" />}
+        </div>
         {(info?.last || info?.next) && (
           <div className="mt-3 grid gap-x-6 gap-y-3 border-t border-stone-100 pt-3 sm:grid-cols-2">
             {info.last && <StepLine kind={info.last.kind} s={info.last} />}

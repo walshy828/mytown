@@ -31,7 +31,7 @@ import {
 } from "@/lib/boards";
 import { getGaps } from "@/lib/gaps";
 import { getRosters } from "@/lib/government";
-import { displayName, getBodyHistory } from "@/lib/history";
+import { getBodyHistory } from "@/lib/history";
 import { getReferrals } from "@/lib/links";
 import { lawUrl } from "@/lib/final-say";
 import { countMentions, getBoardMentions } from "@/lib/mentions";

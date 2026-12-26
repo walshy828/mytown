@@ -14,6 +14,7 @@ import { shortBoardName } from "@/lib/board-order";
 import { getTopicScores, type TopicScore, TRAIL_WEEKS } from "@/lib/priority";
 import { figureHref } from "@/lib/source";
 import { searchTopics, sectionQuery } from "@/lib/search";
+import { getLeadPictures, type TopicPicture } from "@/lib/pictures";
 import { getTopicCards, type TopicCardInfo } from "@/lib/topic-cards";
 import { getView } from "@/lib/view";
 import { bodySlugFromName } from "@/lib/visual";
@@ -113,14 +114,14 @@ async function List({ searchParams }: { searchParams: PageProps<"/topics">["sear
     );
   }
 
-  const cards = await getTopicCards(topics);
+  const [cards, pictures] = await Promise.all([getTopicCards(topics), getLeadPictures()]);
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
   const nextDate = (t: TopicScore) => { const n = cards.get(t.topic_id)?.next; return n?.date && (n.month ? n.date.slice(0, 7) >= today.slice(0, 7) : n.date >= today) ? n.date : null; };
   // A step known only by its month counts from the end of it, after the ones with a day.
   const dueBy = (t: TopicScore) => (cards.get(t.topic_id)?.next?.month ? `${nextDate(t)!.slice(0, 7)}-31` : nextDate(t)!);
   let rows = topics.filter((t) => keep(t));
   if (sort === "soon") rows = rows.filter((t) => t.status !== "closed" && nextDate(t)).sort((a, b) => dueBy(a).localeCompare(dueBy(b)) || a.rank - b.rank);
-  const of = (t: TopicScore) => ({ t, info: cards.get(t.topic_id), area: t.area_id ? areaById.get(t.area_id) : undefined });
+  const of = (t: TopicScore) => ({ t, info: cards.get(t.topic_id), area: t.area_id ? areaById.get(t.area_id) : undefined, picture: pictures.get(t.topic_id) });
 
   return (
     <div className="space-y-6">
@@ -137,7 +138,7 @@ async function List({ searchParams }: { searchParams: PageProps<"/topics">["sear
 }
 
 /** Simple: a card for each topic that is active now, a line for the ones ticking along, the quiet ones folded. */
-function Ranked({ rows, of }: { rows: TopicScore[]; of: (t: TopicScore) => { t: TopicScore; info?: TopicCardInfo; area?: Area } }) {
+function Ranked({ rows, of }: { rows: TopicScore[]; of: (t: TopicScore) => { t: TopicScore; info?: TopicCardInfo; area?: Area; picture?: TopicPicture } }) {
   const open = rows.filter((t) => t.status !== "closed");
   const top = open.filter((t) => t.heat === "hot" || t.heat === "warm");
   const steady = open.filter((t) => t.heat === "steady");

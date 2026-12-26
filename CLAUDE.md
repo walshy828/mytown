@@ -179,7 +179,7 @@ Not yet: a nightly step, and a cheaper refresh of `latest` alone.
   `headlines` fills any still missing from the stored summary via the API. Hand-off: `towndigest headlines --town X
   --export DIR` → `town-reader` (Haiku) writes `headlines-out-NNN.json`, `headlines --validate` (length, no hype, every
   number printed in the summary) → `--import` (keeps existing ones unless `--force`). Editors correct it like any summary text.
-- Top bar: Topics · Headlines · Calendar · Boards ▾ · Schools ▾ · More ▾ ("Menus and page families" below). `/headlines` (`web/src/lib/headlines.ts`): summarized
+- Top bar: Topics · Headlines · Calendar · Boards ▾ · Departments ▾ · Schools ▾ · More ▾ ("Menus and page families" below). `/headlines` (`web/src/lib/headlines.ts`): summarized
   meetings as stories by day (news headline, start of the summary, a fact strip read off the summary: main vote, money,
   next decision date, residents who spoke), board / time / Votes-only filters and full-text search, and a Today card from
   the day's agendas and previews (no AI). `/decisions` is retired: `/calendar` has the meetings, dated decisions on their
@@ -333,6 +333,13 @@ Every topic has a home `area_id` (topic_areas: Budgets and taxes, Schools, ...),
 `towndigest topics areas --town X` (marks them `grouping_by='proposed'`; never overwrites `human`). New topics get a
 proposed area from the topics beside them (`topics.propose_areas`, run in sync). Admin → Topic areas.
 
+## Topic pictures (renderings, photos, plans)
+
+Design: [docs/topic-pictures-design.md](docs/topic-pictures-design.md). Table `topic_pictures` (migration 0073), `worker/towndigest/topic_pictures.py`: `python -m
+towndigest.topic_pictures --town X --find --topic ID [--fetch] --export DIR` → fill in crop, caption, alt, credit → `--validate` → `--import`. Found pictures wait
+at Admin → Topic pictures until an editor approves them; never approve one for the editor. Shown beside a topic's title, under "Pictures and plans", and small on
+`/topics` and `/development`. A caption says only what the picture shows.
+
 ## Under the radar (blind spots) and development projects
 
 Design: [docs/blind-spots-design.md](docs/blind-spots-design.md) (ROADMAP §12). It covers high-stakes, low-attention items,
@@ -348,7 +355,7 @@ information gaps turned into questions for boards, and a capital ledger of defer
 - `topics.move_mentions` moves evidence between topics and marks it `found_by='human'`, so a resync keeps it there.
 - YouTube auto-transcripts hear "Southville" as "South Hill"; the printed packets are right.
 - Gaps ("Questions the record doesn't answer yet", table `gaps`, migration 0036, `worker/towndigest/gaps.py`): what the
-  record says (cited), what's missing, `who` (government page id, or a board slug like `cipc`) and a neutral `ask`.
+  record says (cited), what's missing, `who` (department id, or a board slug like `cipc`) and a neutral `ask`.
   Hand-kept ones live in `towns/<slug>/gaps.yaml`; `assets.yaml` department gaps and `schools.yaml` `algonquin.gaps`
   load too. `towndigest gaps --town X --load` (`--check` validates: cited page exists, every $ figure printed on it,
   trailing-$ spreadsheet figures included). Editor-made and answered gaps are never overwritten; a loaded gap that leaves
@@ -540,18 +547,28 @@ else" and members over time (annual-report names by year + roster) are live/rule
 `/boards` (`components/board-browser.tsx`, `lib/board-news.ts`): live search and filters kept in the address; key boards first (`key: 1..6` in the
 board file, then `--build`), then by latest meeting. A board's page: figures, What it is working on (`TopicSteps`, shared with Schools) beside
 Meetings, then folded chapters (`components/board-work.tsx`: What has it done?, Who makes the final decision?; `lib/final-say.ts` reads who decides); a topic's dated step with no posted agenda gets a dashed leaf and is never called a meeting. A board's annual
-reports are its `#reports` chapter (`components/body-reports.tsx`); only departments (`isDepartment`: `lib/org.ts` plus schools) keep
-`/government/<id>`, and `next.config.ts` redirects the rest. Link to either with `bodyHref`.
+reports are its `#reports` chapter (`components/body-reports.tsx`); only departments (`isDepartment`: `lib/org.ts`) have
+`/departments/<id>`, and `next.config.ts` redirects the rest. Link to either with `bodyHref`.
 
 Two boards that sat together get one video and one summary, filed under one of them. The view `joint_meetings` (migration 0071) says whose
 summary the other's meeting should use (the video's or meeting's title must name it); board pages, `/boards`, profiles and freshness read it.
 
+## Departments (/departments, /departments/<id>, top bar)
+
+Design: [docs/departments-design.md](docs/departments-design.md). No AI of its own: everything is read from data other pages show (`web/src/lib/departments.ts`).
+`web/src/lib/org.ts` is the one list of departments (17, in four groups), kept by hand: plain-words line, budget line names (newest name first), topic ids,
+the words that find it in meeting items (`match` / `skip`, checked against real titles), staff-list and asset names, links, and figures for the first
+screen. The Town Administrator is one of them. Planning, Health, Conservation and Zoning are `BOARD_OFFICES`: their page is the board's.
+The budget shown is the newest year on file; a year not voted yet is drawn dashed and called "asked". When a budget document renames a line, add
+the new name to that department's `budget`. A new department = one entry there (and an icon in `visual.ts`); menu, search and overview follow.
+`/government*` addresses redirect.
+
 ## Menus and page families
 
 Design: [docs/menus-and-boards-design.md](docs/menus-and-boards-design.md); rules: docs/visual-language.md §16. Pages about one subject are a family
-(`FAMILIES` in `web/src/lib/site-pages.ts`: boards, schools, money, votes): one menu entry, one tab row on every page (`FamilyHead`).
+(`FAMILIES` in `web/src/lib/site-pages.ts`: boards, departments, schools, money, votes): one menu entry, one tab row on every page (`FamilyHead`).
 A new page joins a family there if it can; the menus, tabs and site search all read that file. Only `/boards` lists the boards:
-`/who-serves` is people and seats, `/government` the chart and departments, `/involved` how to take part.
+`/who-serves` is people and seats (`components/seat-finder.tsx`: key boards first by `key:`, then ones that met in the last 90 days, then quiet ones, each A to Z; `?q=`, `?show=ending`), `/departments` the departments and who decides what, `/involved` how to take part.
 
 ## News Flash posts and the files they link to
 
@@ -631,12 +648,12 @@ figures; web pages are not checked, so read them first). `big: true` = a turning
 the town's 2000 narrative history (Document Center 1308; its PDF page numbers are the printed ones). Keep disagreements
 between sources under `disputes`, gaps under `missing`. After a 2027 anniversary event changes, update `anniversary`.
 
-## Town staff (/government/staff)
+## Town staff (/departments/staff)
 
 `towns/southborough-ma/staff.yaml` → `cd worker && .venv/bin/python -m towndigest.staff` (writes `web/content/government/staff.json`;
 `--check` validates). Names, titles and departments from the town's 2025 employee list (records request 26-287). **Never add pay.**
 Casual, seasonal and student jobs and the senior tax work-off program are counts only. Shown on department pages ("Who works here")
-and `/government/staff`. Replace it from a newer release, not by hand-editing from memory.
+and `/departments/staff`. Replace it from a newer release, not by hand-editing from memory.
 
 ## School newsletters and each school's Five
 
@@ -781,9 +798,9 @@ Every new or changed page follows [docs/visual-language.md](docs/visual-language
   and first, open seats dashed and last, one contact card on hover/tap. Data: `getRoster` only, which drops non-town emails.
   Who decides: `BodyChain`. Meeting attachments: `AttachmentIcons` + `AttachmentLegend`. Votes: `VoteDots`.
   Document types: `docTypeIcon`. Section headings with an icon: `IconHeading`.
-  The /government chart's tiles: `web/src/lib/org.ts`.
+  Departments and their groups: `web/src/lib/org.ts`.
 - Tooltips explain but never carry what you need to read the page; use `Help` / `Term` (popover, opens on tap).
-- Amounts as small shapes (bars, seat rows, vote dots) with the number beside them. No stock photos.
+- Amounts as small shapes (bars, seat rows, vote dots) with the number beside them. No stock photos; pictures from the record go through review (§18).
 
 ## YouTube: queue and pacing
 

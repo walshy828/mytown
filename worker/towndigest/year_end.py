@@ -2,7 +2,7 @@
 
 A board meeting sometimes has each department's own list of the year's accomplishments read aloud (Select Board,
 2026-12-15). Each entry is one thing a department reported, with a verbatim quote from the transcript. The file feeds
-the "Reported at the year-end readout" block on /government/<body> (not the annual report, which comes later).
+the "Reported at the year-end readout" block on /departments/<body> (not the annual report, which comes later).
 
 Checks (no AI): the body id exists in the department histories; every quote is in the transcript text; every figure in
 `what` is also in the quote, unless the entry is `corrected: true` (a person fixed a caption).
