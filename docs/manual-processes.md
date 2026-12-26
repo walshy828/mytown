@@ -19,7 +19,8 @@ Conventions used below:
 Contents: [A. Enhanced transcripts](#a-enhanced-transcripts-whisper--speaker-names) ·
 [B. Manual AI work in a web chat](#b-manual-ai-work-in-a-web-chat-gemini--chatgpt--grok-document-cards) ·
 [C. Other hand-offs](#c-other-hand-offs-same-pattern) ·
-[D. Cleanup](#d-cleanup-what-to-delete-and-when)
+[D. Cleanup](#d-cleanup-what-to-delete-and-when) ·
+[F. Hand-kept pages](#f-hand-kept-pages-the-refresh-plan)
 
 ---
 
@@ -413,3 +414,23 @@ there is one, after Pass T has read the enhanced transcript. From `worker/`:
 5. Add any ask that came back to `web/content/town-meeting/returns.json`.
 
 Later evidence (the Clerk's minutes, a transcript) makes a card due again: export the same meeting once more.
+
+---
+
+## F. Hand-kept pages: the refresh plan
+
+Pages like Borrowing, Schools plans, Golf and Town history are not rewritten by the nightly run. The refresh plan
+([refresh-plan-design.md](refresh-plan-design.md)) says when each needs another look.
+
+```bash
+worker/.venv/bin/towndigest refresh-plan --town southborough-ma
+```
+
+Or open Admin → Refresh plan. Copy the prompt for a page that is due into Claude Code. When the page has been compared with the record, whether or not
+anything changed:
+
+```bash
+worker/.venv/bin/towndigest refresh-plan --town southborough-ma --done borrowing
+```
+
+That moves the entry's `checked` date in `towns/southborough-ma/refresh.yaml`. Commit it with the page's changes, then rebuild the worker and web images.

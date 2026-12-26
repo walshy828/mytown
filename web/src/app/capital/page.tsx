@@ -112,7 +112,7 @@ async function Ledger({ searchParams }: { searchParams: Promise<Record<string, s
 
         {plan && b && d && (
           <Chapter id="borrowing" title="How much could the town borrow?"
-            answer={<>Big projects are paid for by borrowing and repaid over 5 to 20 years. Departments have listed <strong>{usd(b.total)}</strong> of projects for {fyLabel(b.years[0].fy)} to {fyLabel(b.years.at(-1)!.fy)}.
+            answer={<>Big projects are paid for by borrowing and repaid over 5 to 30 years. Departments have listed <strong>{usd(b.total)}</strong> of projects for {fyLabel(b.years[0].fy)} to {fyLabel(b.years.at(-1)!.fy)}.
               That is the most it could be, not a decision: it assumes every request is approved.</>}>
             <div className="grid items-start gap-4 lg:grid-cols-2 [&>*]:min-w-0">
               <Panel icon="Construction" title="New borrowing proposed" note="By the year each bond would be issued. Pick a year to see its projects."><BondPlan plan={plan} research={research} /></Panel>
@@ -124,7 +124,7 @@ async function Ledger({ searchParams }: { searchParams: Promise<Record<string, s
               </Fold>
               <Fold sub id="debt-table" title="Payments due, to the dollar" gist={`${d.funds.length} accounts, ${d.years.length} years`}><DebtTable plan={plan} /></Fold>
             </div>
-            <p className="mt-3 text-sm"><Link href="/budget#capital" className="font-medium text-[var(--brand)] hover:underline">What it means for the budget, and each loan →</Link></p>
+            <p className="mt-3 text-sm"><Link href="/borrowing" className="font-medium text-[var(--brand)] hover:underline">See what these would add to yearly payments and to your tax bill →</Link></p>
           </Chapter>
         )}
 

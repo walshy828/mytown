@@ -13,7 +13,8 @@ Steps, in order (each is skipped when it has nothing to do):
   rank       today's scores -> topic_score_history; the Five before and after
 
   budget     no AI: what every pass has waiting, its token cost and impact tier (ai/budget.py; Admin → Pipeline)
-  freshness  no AI: alert when a Five topic's page, story or path is a week behind its evidence (freshness.py)
+  freshness  no AI: alert when a Five topic's page, story or path is a week behind its evidence (freshness.py),
+             and which hand-kept pages are due for a refresh (refresh_plan.py, towns/<slug>/refresh.yaml)
 
 sort-titles and download come first and are off in the default list: they belong in a schedule of their own right after
 the collection (Admin → Schedule), because the OCR service needs time to read the files before the other steps use them.
@@ -299,15 +300,19 @@ def _run(settings, town, steps, trigger, label, topic_ids, provider, schedule=No
                     hi = sum((p["tiers"].get("high") or {}).get("in_tokens", 0) for p in snap["passes"])
                     progress.finish(step, "ok", note=f"High-impact work waiting: ~{hi / 1e3:,.0f}K tokens in")
                 elif step == "freshness":   # no AI: what's behind, and the alert when it matters (freshness.py)
-                    from . import freshness
+                    from . import freshness, refresh_plan
                     rows = freshness.ledger(conn, town.slug, settings.towns_dir)
                     res = freshness.alert(settings, town, conn)
                     slice_ = freshness.tonight(conn, town.slug)
                     counts["behind"] = len(rows)
                     counts["tonight_topics"] = len(slice_["topics"])
+                    kept = refresh_plan.snapshot(conn, town.slug, settings.towns_dir, today=today)   # hand-kept pages (refresh.yaml)
+                    refresh_plan.alert(settings, town, conn, kept)
+                    counts["refresh_due"] = sum(r["state"] == "due" for r in kept)
                     progress.finish(step, "ok", note=f"{len(rows)} written sections behind the record, "
                                     f"{res['urgent']} urgent" + (" (alert sent)" if res["sent"] else "")
-                                    + f"; tonight's slice: {len(slice_['topics'])} topics, ~{slice_['tokens'] / 1e3:,.0f}K tokens")
+                                    + f"; tonight's slice: {len(slice_['topics'])} topics, ~{slice_['tokens'] / 1e3:,.0f}K tokens"
+                                    + f"; {counts['refresh_due']} hand-kept pages due")
                 elif step == "roles":   # no AI: speakers' roles from the rosters and minutes in effect that day
                     from . import speaker_roles
                     res = speaker_roles.recompute(conn, town.slug)

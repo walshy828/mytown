@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { DebtOutlook, TierSplit } from "@/components/capital-outlook";
-import { DebtRise, RoadsLoan, StartingLoans } from "@/components/debt-rise";
 import { Fold } from "@/components/fold";
 import { Term } from "@/components/help";
 import { HomeShare } from "@/components/home-share";
-import { BalanceBars, DebtTimeline, DriverBars, FutureBars } from "@/components/money";
+import { BalanceBars, DriverBars } from "@/components/money";
 import { PictureCard } from "@/components/money-pictures";
 import { PickOne } from "@/components/pick-one";
 import { SourceFoot } from "@/components/source";
@@ -17,10 +16,11 @@ import { getCapital } from "@/lib/capital";
 import type { FiscalPoint } from "@/lib/dashboard";
 import { debtSeries } from "@/lib/databank";
 import { usd } from "@/lib/fmt";
-import { getAverageHome, getDebt, getOutlook, perHome } from "@/lib/money";
+import { getAverageHome, getOutlook, perHome } from "@/lib/money";
 import { getMoneyPlan } from "@/lib/money-plan";
 import { getTopicScores } from "@/lib/priority";
 import { getTopicCards } from "@/lib/topic-cards";
+import type { IconName } from "@/lib/visual";
 import { spendingByGroup, SPENDING_GROUPS, thenVsNow } from "@/lib/town-numbers";
 import { Chapter, Panel } from "../schools/parts";
 import { soonest, todayHere } from "../schools/shared";
@@ -118,50 +118,48 @@ export function Savings({ fiscal, research }: { fiscal: Fiscal; research: boolea
   return <TownAccounts fiscal={fiscal} plan={getMoneyPlan()} research={research} />;
 }
 
-/** What the town buys and borrows, in short: the capital plan page has the lists. */
+/** What the town buys and borrows, in short: the capital plan and borrowing pages have the lists and the story. */
 export async function Borrowing({ research }: { research: boolean }) {
-  const [plan, cap, home, debt, o] = [getMoneyPlan(), await getCapital(), await getAverageHome(), getDebt(), getOutlook()];
-  if (!plan && !debt) return null;
+  const [plan, cap] = [getMoneyPlan(), await getCapital()];
+  if (!plan) return null;
   const nextFy = Math.max(0, ...[...cap.byYear.entries()].filter(([, es]) => es.some((e) => e.priority)).map(([y]) => y));
-  const next = nextFy ? cap.byYear.get(nextFy) ?? [] : [], d = plan?.capital.debt_outlook, b = plan?.capital.bond_plan;
+  const next = nextFy ? cap.byYear.get(nextFy) ?? [] : [], d = plan.capital.debt_outlook, b = plan.capital.bond_plan;
+  // The ids are the sections that used to be here, so older links still land on the way to them.
+  const more: { id: string; href: string; icon: IconName; title: string; note: string }[] = [
+    { id: "borrowing-plans", href: "/borrowing", icon: "Landmark", title: "What could the town borrow next?", note: "Neary School and the rest: pick the projects and see the cost for your home" },
+    { id: "debt-rise", href: "/borrowing#debt-rise", icon: "TrendingUp", title: "Why do payments rise, then fall?", note: "What each new loan pays for, year by year" },
+    { id: "roads-loan", href: "/borrowing#roads-loan", icon: "Construction", title: "The biggest new loan: roads", note: "Which roads, when, and what it costs" },
+    { id: "debt", href: "/borrowing#debt", icon: "ListChecks", title: "Every loan being paid off", note: "What it bought and when it ends" },
+  ];
   return (
     <Chapter id="capital" title="What is it buying and borrowing?"
-      answer={<>Small items are paid in cash from the year&apos;s budget. Big ones are borrowed and repaid over 5 to 20 years.
-        {d && b && <> Payments the general fund already owes rise from <strong>{usd(d.funds[0].values[0])}</strong> in {fy(d.years[0])} to <strong>{usd(d.funds[0].values[1])}</strong> in {fy(d.years[1])}, before any
-          of the {usd(b.total)} of new borrowing departments have proposed for the next ten years.</>}</>}>
-      {plan && (
-        <div className="grid items-start gap-4 lg:grid-cols-2 [&>*]:min-w-0">
-          <Panel icon="Landmark" title="Payments due on debt already approved">
-            <DebtOutlook plan={plan} research={research} short />
-            <a href="#debt-rise" className="mt-4 inline-block text-sm font-medium text-[var(--brand)] hover:underline">Why it rises, then falls ↓</a>
+      answer={<>Small items are paid in cash from the year&apos;s budget. Big ones are borrowed and repaid over 5 to 30 years.
+        Payments the general fund already owes rise from <strong>{usd(d.funds[0].values[0])}</strong> in {fy(d.years[0])} to <strong>{usd(d.funds[0].values[1])}</strong> in {fy(d.years[1])}, before any
+        of the {usd(b.total)} of new borrowing departments have proposed for the next ten years.</>}>
+      <div className="grid items-start gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+        <Panel icon="Landmark" title="Payments due on debt already approved"><DebtOutlook plan={plan} research={research} short /></Panel>
+        {next.length > 0 && (
+          <Panel icon="Construction" title={`What departments asked to buy in ${fy(nextFy)}`}>
+            <TierSplit entries={next} plan={plan} />
+            <Link href="/capital" className="mt-4 inline-block text-sm font-medium text-[var(--brand)] hover:underline">Every item, the ten-year plan and what was put off →</Link>
           </Panel>
-          {next.length > 0 && (
-            <Panel icon="Construction" title={`What departments asked to buy in ${fy(nextFy)}`}>
-              <TierSplit entries={next} plan={plan} />
-              <Link href="/capital" className="mt-4 inline-block text-sm font-medium text-[var(--brand)] hover:underline">Every item, the ten-year plan and what was put off →</Link>
-            </Panel>
-          )}
-        </div>
-      )}
-      {plan && (
-        <div className="mt-4 space-y-4">
-          <Panel id="debt-rise" icon="TrendingUp" title="Why the payments rise, then fall"><DebtRise plan={plan} research={research} /></Panel>
-          <Panel id="roads-loan" icon="Construction" title="The biggest new loan: roads and sidewalks"><RoadsLoan plan={plan} research={research} /></Panel>
-        </div>
-      )}
-      {debt && (
-        <div className="mt-3">
-          <Fold sub id="debt" title="Each loan the town is paying off" gist={`${debt.projects.length} projects, ${usd(debt.active.reduce((t, r) => t + r.payment, 0))} this year`} open={research}>
-            {plan && <div className="mb-4"><StartingLoans plan={plan} /></div>}
-            <Loans debt={debt} o={o} home={home} research={research} />
-          </Fold>
-        </div>
-      )}
+        )}
+      </div>
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+        {more.map((x) => (
+          <li key={x.id} id={x.id} className="scroll-mt-28">
+            <Link href={x.href} className="flex h-full items-center gap-3 rounded-2xl border border-stone-200 bg-white px-4 py-2.5 hover:bg-stone-50">
+              <Icon name={x.icon} size={18} className="shrink-0 text-[var(--brand)]" />
+              <span className="min-w-0 flex-1 text-sm text-stone-600"><span className="block font-medium text-[var(--brand)]">{x.title}</span>{x.note}</span>
+              <Icon name="ArrowRight" size={16} className="shrink-0 text-[var(--brand)]" />
+            </Link>
+          </li>
+        ))}
+      </ul>
     </Chapter>
   );
 }
 
-type Home = NonNullable<Awaited<ReturnType<typeof getAverageHome>>>;
 type O = NonNullable<ReturnType<typeof getOutlook>>;
 
 function OutlookTable({ o }: { o: O }) {
@@ -182,62 +180,6 @@ function OutlookTable({ o }: { o: O }) {
           <tr><td className="px-3 py-2">Tax rate per $1,000, as projected</td>{o.taxRate.map((x, i) => <td key={i} className="px-3 py-2 text-right">${x.toFixed(2)}</td>)}</tr>
         </tbody>
       </table>
-    </div>
-  );
-}
-
-function Loans({ debt, o, home, research }: { debt: NonNullable<ReturnType<typeof getDebt>>; o: O | null; home: Home | null; research: boolean }) {
-  const owed = debt.active.reduce((a, r) => a + (r.balance ?? 0), 0);
-  const excl = debt.active.filter((r) => r.excluded);
-  const lastExcl = Math.max(0, ...excl.map((r) => r.payoff ?? 0));
-  const i = o ? o.years.indexOf(debt.year) : -1;
-  const exclHome = o && home && i >= 0 ? perHome(o.excludedDebt[i], o.assessedThousands[i], home.value) : null;
-  const fut = debt.future, lastYear = fut ? Math.max(...fut.rows.map((r) => r.to)) : null;
-  return (
-    <div className="space-y-4">
-      <p className="max-w-3xl text-[15px] leading-relaxed text-stone-700">
-        About <strong>{usd(owed)}</strong> is still owed on these. {exclHome && <>Loans voters agreed to pay on top of the levy limit (a <Term k="debt-exclusion">debt exclusion</Term>) cost
-          the average home about <strong>{dollars(exclHome)}</strong> in {fy(debt.year)}{lastExcl ? <>, ending around {fy(lastExcl)}</> : null}. </>}
-        Payoff years and what is owed are our estimates, from how each loan&apos;s interest falls year to year; the budget doesn&apos;t print them.
-      </p>
-      <DebtTimeline rows={debt.projects} from={debt.year} research={research} />
-      {research && (
-        <SourceFoot srcs={[debt.source, ...(debt.source.excluded_page ? [{ ...debt.source, page: debt.source.excluded_page }] : [])]}>
-          The first page shows payments by project, the second which are excluded. Community Preservation bonds (Town House, Library, Burnett House), water bonds and
-          the town&apos;s share of Algonquin Regional debt are paid from other accounts and aren&apos;t listed here.
-        </SourceFoot>
-      )}
-      {fut && (
-        <Panel icon="Landmark" title="All town bonds: payments still due each year" note={<span className="flex flex-wrap gap-x-3">
-          <span><span aria-hidden className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-[var(--brand)]" />principal</span><span><span aria-hidden className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-[var(--accent)]" />interest</span><span>grouped years shown as a yearly average</span></span>}>
-          <FutureBars rows={fut.rows} />
-          <p className="mt-3 text-sm text-stone-600">Bonds counted in the last audit are repaid by {lastYear ? fy(lastYear) : "—"}. Anything borrowed since then comes on top.</p>
-          {research && <SourceFoot srcs={[fut.source]}>Audited; bonds issued since then are not included.</SourceFoot>}
-        </Panel>
-      )}
-      {research && (
-        <details>
-          <summary className="cursor-pointer text-sm text-[var(--brand)]">Every loan, year by year</summary>
-          <div className="mt-3 overflow-x-auto rounded-xl border border-stone-200 bg-white">
-            <table className="w-full text-sm tabular-nums">
-              <thead className="bg-stone-50 text-left text-xs text-stone-500">
-                <tr><th className="px-3 py-2">Loan</th>{debt.active[0]?.history.map((h) => <th key={h.fy} className="px-3 py-2 text-right">{fy(h.fy)}</th>)}<th className="px-3 py-2 text-right">Est. rate</th><th className="px-3 py-2 text-right">Est. payoff</th></tr>
-              </thead>
-              <tbody className="divide-y divide-stone-100">
-                {[...debt.active, ...debt.paidOff].map((r) => (
-                  <tr key={r.name} className={r.payment ? "" : "text-stone-500"}>
-                    <td className="px-3 py-2">{r.name}{r.excluded ? " ★" : ""}</td>
-                    {r.history.map((h) => <td key={h.fy} className="px-3 py-2 text-right">{h.principal + h.interest ? usd(h.principal + h.interest) : "–"}</td>)}
-                    <td className="px-3 py-2 text-right">{r.rate ? `${(r.rate * 100).toFixed(1)}%` : "–"}</td>
-                    <td className="px-3 py-2 text-right">{r.payoff ? fy(r.payoff) : r.payment ? "?" : "paid"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="px-3 py-2 text-xs text-stone-500">★ excluded debt. Principal + interest per year. Rate = fall in interest ÷ principal paid the year before.</p>
-          </div>
-        </details>
-      )}
     </div>
   );
 }

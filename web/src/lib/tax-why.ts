@@ -29,7 +29,7 @@ function csv(name: DataFile): Record<string, string>[] {
 }
 
 /** US city average CPI for a fiscal year: the mean of its two calendar years. */
-function priceLevel() {
+export function priceLevel() {
   const byYear = new Map<number, number[]>();
   for (const r of csv("inflation-cpi.csv")) {
     const v = Number(r.value);

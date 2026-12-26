@@ -12,7 +12,7 @@ page needs an entry there (group, icon, one line, other words people use) and an
 | (top) | Overview |
 | Editing | Review queue, Topics, Topic areas, Under the radar, Transcripts, Corrections |
 | Sources | All sources, Document catalog, YouTube, Budget data |
-| Processing | Pipeline, What's behind, AI work and tokens |
+| Processing | Pipeline, What's behind, Refresh plan, AI work and tokens |
 | Runs | Start a run, Run history, Schedule |
 | Site | Settings |
 

@@ -25,6 +25,14 @@ export type RoadProgram = {
   plan: { cite: Cite; note: string; note_cite: Cite; years: ({ year: number; cost: number; costs: Record<RoadKind, number> } & Record<RoadKind, string[]>)[] };
 };
 
+/** Who pays a loan back: taxes (the general fund), water users, Community Preservation money, or ambulance bills. */
+export type Payer = "general" | "water" | "cpa" | "ambulance";
+/** One project on the ten-year bond plan. `fy` = bond year; `likely` = likely to come to a vote (docs/borrowing-design.md), not to pass. */
+export type ProposedLoan = {
+  id: string; from: string; fy: number; name: string; amount: number; term: number; pays: Payer; likely: boolean; why: string; cite: Cite; topic?: string;
+  options?: { id: string; label: string; amount: number; note: string; cite: Cite }[];
+};
+
 export type MoneyPlan = {
   as_of: string;
   capital: {
@@ -39,9 +47,14 @@ export type MoneyPlan = {
       cite: Cite; years: number[]; funds: { id: string; label: string; values: number[] }[]; total: number[];
       jump: { headline: string; parts: JumpPart[] };
     };
-    debt_plan: { cite: Cite; years: number[]; other_total: number[]; approved_unbonded: { label: string; values: number[]; since: Cited } };
+    debt_plan: { cite: Cite; years: number[]; other_total: number[]; bonded: number[]; atm_2026: { label: string; values: number[] }; approved_unbonded: { label: string; values: number[]; since: Cited } };
     roads: RoadProgram;
     bond_plan: { cite: Cite; total: number; note?: string; note_cite?: Cite; years: { fy: number; amount: number; projects: string[] }[] };
+    rates: {
+      seen: { when: string; what: string; length: string; rate: number; href: string }[]; notes: { amount: string; due: string; url: string };
+      sale_video: string; high_video: string; refinanced: { href: string }; rating: { href: string }; existing: { href: string };
+    };
+    proposed: { rate: number; rate_cite: Cite; projects: ProposedLoan[] };
   };
   accounts: {
     policy: { title: string; cite: Cite; total_target: Cited; targets: { id: string; label: string; target: string; cite: Cite }[] };

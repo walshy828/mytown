@@ -92,7 +92,7 @@ export function DebtRise({ plan, research }: { plan: MoneyPlan; research: boolea
               { label: "Loans paid down", value: at(last) - at(peak), note: "Nothing already approved is left to add, so interest falls and older loans end." },
               { label: `${fy(last)} payments`, value: at(last), total: true },
             ])}
-            <p className="mt-2 text-sm leading-relaxed text-stone-700"><strong>This is only what is already approved.</strong> Departments have listed {`$${Math.round(c.bond_plan.total / 1e6)}M`} more, which would come on top. <Link href="/capital#borrowing" className={link}>See the list</Link></p>
+            <p className="mt-2 text-sm leading-relaxed text-stone-700"><strong>This is only what is already approved.</strong> Departments have listed {`$${Math.round(c.bond_plan.total / 1e6)}M`} more, which would come on top. <a href="#plans" className={link}>See what they would add</a></p>
           </div>) },
       ]} />
       {research && (
@@ -230,7 +230,7 @@ export function TopicLoan({ plan, topicId }: { plan: MoneyPlan | null; topicId: 
   if (!plan || !part) return null;
   const roads = part.loan!.id === "roads";
   return (
-    <Link href={roads ? "/budget#roads-loan" : "/budget#debt-rise"} className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-white px-4 py-2.5 shadow-sm hover:bg-stone-50">
+    <Link href={roads ? "/borrowing#roads-loan" : "/borrowing#debt-rise"} className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-white px-4 py-2.5 shadow-sm hover:bg-stone-50">
       <Icon name="Landmark" size={18} className="shrink-0 text-[var(--brand)]" />
       <span className="min-w-0 flex-1 text-sm text-stone-600"><span className="block font-medium text-[var(--brand)]">{roads ? "What the road borrowing costs, and which roads are next" : "How this loan changes the town's payments"}</span>
         {terms(part.loan!)}. It adds about {abs(printedAmount(part.printed))} to town payments in {fy(jumpYear(plan))}.</span>

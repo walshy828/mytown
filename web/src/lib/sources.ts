@@ -59,7 +59,7 @@ export const ENRICH_STEPS: { id: string; label: string; note: string; nightly: b
   { id: "radar", label: "Under the radar picks", note: "Choose this week's high-stakes, low-attention cards for Home (no AI)", nightly: true, ai: false },
   { id: "school-five", label: "Each school's Five", note: "Rebuild this week's Five for every school from the newsletters (no AI)", nightly: true, ai: false },
   { id: "budget", label: "AI work budget", note: "Count what every AI pass has waiting and its token cost (no AI, about half a minute)", nightly: true, ai: false },
-  { id: "freshness", label: "What's behind", note: "List AI-written sections that are behind the record and alert when a Five topic's page is a week behind (no AI)", nightly: true, ai: false },
+  { id: "freshness", label: "What's behind", note: "List AI-written sections that are behind the record and alert when a Five topic's page is a week behind; also works out which hand-kept pages are due (no AI)", nightly: true, ai: false },
 ];
 
 /** Why a run nobody scheduled or pressed a button for happened (worker/towndigest/api.py starts these after an import). */

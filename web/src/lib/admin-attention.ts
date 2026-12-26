@@ -10,6 +10,7 @@ import { getDatabankStatus } from "./data";
 import { q, TOWN } from "./db";
 import { getBehind } from "./freshness";
 import { NIGHTLY_DEFAULT } from "./pipeline";
+import { getRefreshPlan, refreshPrompt } from "./refresh-plan";
 import { readSchedules, runs, type SavedSchedules, scheduledSteps } from "./schedule-shape";
 import { explain, fmtWhen } from "./sources";
 import { getFlagged, getOutputs } from "./transcripts-admin";
@@ -101,15 +102,18 @@ export const getYourTasks = cache(async (): Promise<Task[]> => {
 
 /** Work you hand to Claude Code or the Mac, and what the worker is already dealing with. For the Overview only. */
 export async function getOtherTasks(): Promise<Task[]> {
-  const [{ holds, tooLarge }, videos, catalog, behind, flagged, outputs, [judge], sources] = await Promise.all([
+  const [{ holds, tooLarge }, videos, catalog, behind, flagged, outputs, [judge], sources, plan] = await Promise.all([
     getHolds(), getYouTubeQueue(), getCatalogProgress(), getBehind(), getFlagged(), getOutputs(),
-    q<{ n: number }>(`SELECT count(*)::int AS n FROM topic_candidates WHERE town_slug=$1 AND status='pending'`, [TOWN]), getSources(),
+    q<{ n: number }>(`SELECT count(*)::int AS n FROM topic_candidates WHERE town_slug=$1 AND status='pending'`, [TOWN]), getSources(), getRefreshPlan(),
   ]);
   const out: Task[] = [];
   const urgent = behind.filter((b) => b.urgent).length;
   if (urgent) out.push({ id: "behind", page: "behind", who: "handoff", tone: "attention", n: urgent, title: `${many(urgent, "page section")} over a week behind`,
     why: "On a Five topic, or a topic with a decision due within a week.", href: "/admin/pipeline/behind?show=urgent", cta: "See which",
     prompt: "Refresh the town data: rewrite what the freshness list marks as over a week behind. Report the token estimate before starting." });
+  const due = plan?.entries.filter((e) => e.state === "due") ?? [];
+  if (due.length) out.push({ id: "refresh", page: "refresh", who: "handoff", tone: "attention", n: due.length, title: `${many(due.length, "hand-kept page")} due for a refresh`,
+    why: `${due.slice(0, 3).map((e) => e.title).join("; ")}${due.length > 3 ? ` and ${due.length - 3} more` : ""}.`, href: "/admin/pipeline/refresh?show=due", cta: "See why", prompt: refreshPrompt(due) });
   if (catalog.untriaged) out.push({ id: "untriaged", page: "documents", who: "handoff", tone: "open", n: catalog.untriaged,
     title: `${many(catalog.untriaged, "document title")} to sort`, why: "The rules couldn't place them. Sort them with the API on the Document catalog page, or hand them to Claude Code.", href: "/admin/documents#sorting", cta: "Sort them",
     prompt: "Sort the untriaged document catalog titles with town-triage (Haiku), spot-check, then import." });

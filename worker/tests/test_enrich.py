@@ -92,3 +92,22 @@ def test_snapshot_new_to_five(settings):  # noqa: F811
         # As of 3 days ago the meeting (2026-12-02) may or may not have happened; history never counts later evidence.
         rows = conn.execute("SELECT count(DISTINCT day) AS n FROM topic_score_history").fetchone()["n"]
         assert rows == 5
+
+
+def test_the_freshness_step_works_out_the_refresh_plan_and_alerts_once(settings, monkeypatch):  # noqa: F811
+    from towndigest import notify, refresh_plan
+    sent = []
+    monkeypatch.setattr(notify, "send", lambda *a, **k: sent.append(k["title"]))
+    row = {"id": "golf", "title": "Golf", "state": "due", "why": ["Not checked for 6 months"]}
+    with db.connect(settings.database_url) as conn:
+        town = _town(conn)
+        conn.commit()
+        assert refresh_plan.alert(settings, town, conn, [row]) is True
+        assert refresh_plan.alert(settings, town, conn, [row]) is False                       # still waiting: said once
+        assert refresh_plan.alert(settings, town, conn, [{**row, "state": "ok"}]) is False    # done
+        assert refresh_plan.alert(settings, town, conn, [row]) is True                        # due again
+    assert len(sent) == 2 and "1 hand-kept page due" in sent[0]
+    out = enrich.run_enrich(settings, town, steps=["freshness"], trigger="test")
+    assert out["status"] == "ok" and "refresh_due" in out["counts"], out["errors"]
+    with db.connect(settings.database_url) as conn:
+        assert "entries" in conn.execute("SELECT value FROM app_settings WHERE town_slug=%s AND key='refresh_plan'", (town.slug,)).fetchone()["value"]

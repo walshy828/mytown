@@ -444,7 +444,7 @@ async function About() {
                 );
               })()}
                   {debtSvc.at(-1) && <p className="mt-3 text-sm text-stone-600">Paying back what is owed took {debtSvc.at(-1)!.value.toFixed(1)}% of the general fund in FY{debtSvc.at(-1)!.fiscal_year}.</p>}
-                  <p className="mt-3 text-sm"><Link href="/capital#borrowing" className="font-medium text-[var(--brand)] hover:underline">What the town may borrow next →</Link></p>
+                  <p className="mt-3 text-sm"><Link href="/borrowing" className="font-medium text-[var(--brand)] hover:underline">What the town may borrow next →</Link></p>
                 </Panel>
               </div>
             </div>

@@ -8,7 +8,7 @@ import type { IconName } from "./visual";
 export type AdminPageId =
   | "overview" | "review" | "topics" | "areas" | "radar" | "pictures" | "transcripts" | "corrections"
   | "sources" | "documents" | "youtube" | "budget"
-  | "pipeline" | "behind" | "ai-budget" | "run" | "runs" | "schedule";
+  | "pipeline" | "behind" | "refresh" | "ai-budget" | "run" | "runs" | "schedule";
 export type AdminPage = { id: AdminPageId; href: string; label: string; note: string; icon: IconName; words: string };
 export type AdminGroup = { heading: string | null; items: AdminPage[] };
 
@@ -34,6 +34,7 @@ export const ADMIN_NAV: AdminGroup[] = [
   { heading: "Processing", items: [
     { id: "pipeline", href: "/admin/pipeline", label: "Pipeline", note: "Every stage, what is waiting, who moves it on", icon: "Milestone", words: "stages summaries cards claude prompt" },
     { id: "behind", href: "/admin/pipeline/behind", label: "What's behind", note: "Pages whose writing is older than the record", icon: "Hourglass", words: "freshness stale out of date dossier story tonight" },
+    { id: "refresh", href: "/admin/pipeline/refresh", label: "Refresh plan", note: "Hand-kept pages and when each needs another look", icon: "CalendarClock", words: "master refresh yearly schedule hand-kept yaml money schools golf assets elections due" },
     { id: "ai-budget", href: "/admin/pipeline/budget", label: "AI work and tokens", note: "Tokens waiting and spent, by impact", icon: "Sparkles", words: "ai budget cost usage tier spend" },
   ] },
   { heading: "Runs", items: [

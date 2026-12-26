@@ -47,3 +47,28 @@ def test_listed_parts_explain_the_jump(raw):
     vals = gf["values"] if isinstance(gf, dict) else gf
     parts = sum((-1 if p["printed"][0] in "-–−" else 1) * float(p["printed"].strip("+-–−$M")) * 1e6 for p in d["jump"]["parts"])
     assert abs((vals[1] - vals[0]) - parts) < 150_000
+
+
+def proposed_errors(raw):
+    return mp._check_proposed(raw["capital"], lambda c, w: c, lambda c, texts, w: None)
+
+
+def test_every_project_on_the_bond_plan_is_on_the_borrowing_page(raw):
+    assert proposed_errors(raw) == []
+
+
+def test_a_missing_project_or_a_moved_year_is_caught(raw):
+    bad = copy.deepcopy(raw)
+    ps = bad["capital"]["proposed"]["projects"]
+    ps[:] = [p for p in ps if p["id"] != "trottier-hvac"]     # one of two entries behind one printed line
+    next(p for p in ps if p["id"] == "finn-roof")["fy"] = 2031
+    found = " ".join(proposed_errors(bad))
+    assert "Woodward & Trottier HVAC" in found and "finn-roof" in found
+
+
+def test_a_rate_on_record_needs_one_source(raw):
+    bad = copy.deepcopy(raw)
+    bad["capital"]["rates"]["seen"][0].pop("cite")
+    pages = mp.Pages()
+    assert not [e for e in mp.check(raw, pages) if "rates." in e]
+    assert any("March 2018" in e for e in mp.check(bad, pages))

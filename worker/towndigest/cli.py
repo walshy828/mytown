@@ -299,6 +299,12 @@ def main(argv: list[str] | None = None) -> int:
     fp.add_argument("--queue", action="store_true", help="every topic waiting for a rewrite, best first")
     fp.add_argument("--allowance", type=int, metavar="TOKENS", help="set the daily token allowance")
     fp.add_argument("--auto-tiers", metavar="high,medium", help="tiers spent without asking (default: high)")
+    pl = sub.add_parser("refresh-plan", help="hand-kept pages: which are due for a refresh and why (no AI; towns/<slug>/refresh.yaml)")
+    pl.add_argument("--town", required=True)
+    pl.add_argument("--json", action="store_true", help="with the steps for each")
+    pl.add_argument("--check", action="store_true", help="only check the plan file, and that every hand-kept file is in it")
+    pl.add_argument("--done", metavar="ID", help="mark an entry as compared with the record (edits refresh.yaml)")
+    pl.add_argument("--on", type=date.fromisoformat, metavar="DATE", help="with --done: the date, if not today")
     rp = sub.add_parser("radar", help="Under the radar: score candidates and pick this week's cards")
     rp.add_argument("--town", required=True)
     rp.add_argument("--force", action="store_true", help="rebuild this week's picks")
@@ -825,6 +831,28 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 out = freshness.tonight(conn, a.town)
         print(json.dumps(out, indent=2, default=str))
+        return 0
+
+    if a.cmd == "refresh-plan":
+        from pathlib import Path
+
+        from . import refresh_plan as plan
+
+        file = plan.path(settings.towns_dir, a.town)
+        if a.done:
+            file.write_text(plan.done(file.read_text(), a.done, a.on or date.today()))
+            print(f"{a.done}: checked {a.on or date.today()}")
+        entries = plan.load(settings.towns_dir, a.town)
+        errs = plan.check(entries)
+        repo = Path(settings.towns_dir).resolve().parent
+        if not errs and (repo / "web" / "content").exists():
+            errs = [f"{f}: no entry lists this file" for f in plan.unclaimed(entries, repo, a.town)]
+        if errs or a.check:
+            print("\n".join(errs) or "OK")
+            return 1 if errs else 0
+        with db.connect(settings.database_url) as conn:
+            rows = plan.snapshot(conn, a.town, settings.towns_dir)
+        print(json.dumps(rows, indent=1) if a.json else plan.report(rows))
         return 0
 
     if a.cmd == "radar":

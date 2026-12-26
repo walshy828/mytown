@@ -1,0 +1,278 @@
+# The master refresh plan: every page or list on the site that a person or Claude Code keeps by hand, and when to look at it again.
+# Topics, meetings, headlines and boards' news refresh on their own schedule (Admin -> Schedule, What's behind). This is the rest.
+# Design: docs/refresh-plan-design.md. Shown at Admin -> Refresh plan; worked out nightly by the `freshness` step.
+#
+#   towndigest refresh-plan --town southborough-ma            what is due, and why
+#   towndigest refresh-plan --town southborough-ma --check    this file is sound (also a test)
+#   towndigest refresh-plan --town southborough-ma --done ID  after a refresh, also when nothing had to change
+#
+# ADDING A FEATURE WITH HAND-KEPT DATA? Give it an entry here. A test fails for any file in towns/<slug>/ or web/content/ no entry lists.
+#
+# Per entry:
+#   title, pages (where readers see it), files (what is edited or built; globs allowed)
+#   checked   the last time someone compared it with the record. A file's own `as_of`, when later, counts instead.
+#   due when any of these is true:
+#     every     months since it was checked
+#     expect    [{by: "MM-DD", what}]: news that comes at the same time each year, and the date it should be on record by
+#     watch     what in the record makes it out of date, since it was checked:
+#                 {boards: [slugs], items: regex}   a meeting-summary item (boards optional)
+#                 {documents: regex}                a document's title
+#                 {topics: area-id}                 a new topic in that area
+#     rest      days after a check before `watch` can make it due again (default 14)
+#   effort    small (minutes) | medium (a few agents) | large
+#   steps     what to do, in order; the prompt on the admin page is built from them
+#   never: true  kept for reference, not refreshed
+
+entries:
+  - id: borrowing
+    title: Borrowing, debt and the capital outlook
+    pages: [/borrowing, /capital, "/budget#accounts"]
+    files: [towns/southborough-ma/money_plan.yaml, web/content/money/plan.json]
+    checked: 2026-12-26
+    every: 4
+    expect:
+      - {by: "01-20", what: "the Neary School cost and the capital committee's updated plan"}
+      - {by: "02-10", what: "how the town's January 28 notes were repaid or replaced, and at what rate"}
+      - {by: "04-01", what: "the finance director's debt plan for Town Meeting"}
+      - {by: "05-20", what: "Town Meeting and ballot results on borrowing"}
+      - {by: "11-15", what: "certified free cash and the new capital requests"}
+    watch:
+      - {boards: [cipc, select-board, advisory, town-meeting], items: "debt (service|outlook|plan|exclusion)|bond (plan|issu|sale|rating|anticipation)|interest rate|capital (plan|improvement|request)|free cash (is |was )?certif"}
+      - {boards: [school-committee, esbc], items: "Neary.{0,80}(estimate|cost|\\$)|debt exclusion"}
+      - {boards: [select-board], items: "Atwood|paving contract|stormwater fee"}
+    effort: medium
+    steps:
+      - "Read the new capital committee, Select Board and School Committee items on debt, the capital plan, Neary's cost and free cash."
+      - "Update towns/southborough-ma/money_plan.yaml: debt_outlook, bond_plan, proposed (amounts, bond year, who pays, `likely` by the written test), roads.status, accounts.latest. After a bond or note sale, update `rates`; a loan sold as bonds is locked in, so take it out of unlockedLoans in web/src/lib/borrowing.ts. Move a project out of `proposed` once it is approved and in the debt outlook."
+      - "Run python -m towndigest.money_plan --check, then without --check. Look at /borrowing with Nothing new, Likely and Everything."
+
+  - id: budget-books
+    title: Budget detail, revenue outlook and loans being repaid
+    pages: [/budget, "/borrowing#debt"]
+    files: [web/content/money/money.json]
+    checked: 2026-12-08
+    every: 12
+    expect: [{by: "04-15", what: "the proposed budget detail for Town Meeting"}]
+    watch: [{documents: "budget detail|final financial statements|audited financial"}]
+    effort: small
+    steps:
+      - "Point python -m towndigest.money at the newest budget detail and audit, rebuild money.json, and check the totals against the PDF."
+
+  - id: taxes-why
+    title: Why taxes rose
+    pages: [/budget/why, /budget/why/research]
+    files: [web/content/taxes/research.md, web/content/taxes/data/*]
+    checked: 2026-12-24
+    every: 12
+    expect: [{by: "02-15", what: "the state's figures for the new tax year and new school staffing numbers"}]
+    effort: medium
+    steps:
+      - "Read web/content/taxes/research.md first. Rebuild the CSVs with scripts/research/headcount_data.py."
+      - "Check every hand-written sentence in web/src/app/budget/why/page.tsx and AS_OF, BASE_FY and RESIDENTS in web/src/lib/tax-why.ts against the new figures."
+
+  - id: schools
+    title: Schools plans, budget and capital
+    pages: [/schools, /schools/algonquin, /schools/budget/fy28]
+    files: [towns/southborough-ma/schools.yaml, web/content/schools/schools.json]
+    checked: 2026-12-09
+    every: 4
+    expect:
+      - {by: "03-31", what: "the final school budget and regional assessment"}
+      - {by: "10-31", what: "October enrollment and the new budget calendar"}
+    watch: [{boards: [school-committee, regional-school-committee, combined-school-committees], items: "budget|enrollment|capital plan|improvement plan|Neary|override"}]
+    effort: medium
+    steps:
+      - "Run python -m towndigest.schools --pending, --export, one town-reader (Haiku) agent per packet, --validate, --draft, review, --apply."
+
+  - id: golf
+    title: Town golf course
+    pages: [/assets/golf]
+    files: [towns/southborough-ma/golf.yaml, web/content/golf/golf.json]
+    checked: 2026-12-24
+    every: 6
+    expect: [{by: "12-15", what: "the season report"}]
+    watch:
+      - {boards: [golf-committee, golf-course-committee], items: "season|revolving|irrigation|contract|revenue|rounds"}
+      - {boards: [select-board], items: "golf"}
+    rest: 30
+    effort: small
+    steps:
+      - "Update towns/southborough-ma/golf.yaml (season, fund, irrigation, operator), then python -m towndigest.golf. Reread the hand-written answers in web/src/app/assets/golf/page.tsx."
+
+  - id: assets
+    title: Town assets, parks and trails
+    pages: [/assets, /assets/parks]
+    files: [towns/southborough-ma/assets.yaml, web/content/assets/assets.json, web/content/assets/parcels.json]
+    checked: 2026-12-25
+    every: 6
+    expect: [{by: "05-20", what: "vehicles, land and building work voted at Town Meeting"}]
+    watch: [{boards: [select-board, recreation-commission, conservation, stewardship-committee, trails-committee, community-preservation-committee], items: "playground|pickleball|(purchase|acquire|acquisition|accept|gift).{0,60}(land|parcel|property|vehicle|truck|engine)|new (truck|ambulance|engine)"}]
+    rest: 60
+    effort: small
+    steps:
+      - "Add or change rows in towns/southborough-ma/assets.yaml: bought and retired vehicles, land, `offers`, dated facts for What's changing. Then python -m towndigest.assets. Run --map only when land changed."
+
+  - id: town-meeting
+    title: Town Meeting results, money and article pages
+    pages: [/town-meeting, /town-meeting/votes]
+    files: [towns/southborough-ma/town_meetings.yaml, towns/southborough-ma/tm_money.yaml, web/content/town-meeting/returns.json]
+    checked: 2026-12-23
+    every: 12
+    expect: [{by: "05-15", what: "the annual Town Meeting's results"}]
+    watch: [{boards: [town-meeting], items: "."}, {documents: "^(?!.*(bylaw|article \\d)).*(final|official|signed).*warrant|town meeting.*minutes"}]
+    effort: large
+    steps:
+      - "Follow docs/manual-processes.md, part E: load the warrant and minutes, then the money, the debate and the article cards."
+      - "Add any request that came back to web/content/town-meeting/returns.json."
+
+  - id: elections
+    title: Town elections and ballot questions
+    pages: [/elections]
+    files: [towns/southborough-ma/elections.yaml, web/content/elections/elections.json]
+    checked: 2026-12-23
+    every: 12
+    expect: [{by: "05-31", what: "the annual town election results"}]
+    watch: [{documents: "election results|(town|special) election.*(results|official)"}]
+    effort: small
+    steps:
+      - "Add the results document to SOURCES in worker/towndigest/elections.py, then --export, one town-reader (Haiku) agent, --validate, --merge. Write `about` and `article` for each ballot question, set `exclusion: true` where it borrows outside the limit, and rebuild."
+
+  - id: boards
+    title: Boards, seats and charters
+    pages: [/boards, /who-serves]
+    files: [towns/southborough-ma/boards/*.yaml, web/content/government/boards.json]
+    checked: 2026-12-21
+    every: 6
+    expect: [{by: "07-15", what: "the yearly appointments and any new or ended committee"}]
+    watch: [{boards: [select-board, town-meeting], items: "(establish|create|form|dissolve|disband|sunset)\\w*.{0,60}(committee|commission|task force|working group)"}]
+    effort: medium
+    steps:
+      - "Add a file in towns/southborough-ma/boards/ for each new body and end the ones that finished."
+      - "Run python -m towndigest.board_profiles --export DIR --due, the agents it names, --validate, --import and --build."
+
+  - id: departments
+    title: Departments and who runs them
+    pages: [/departments]
+    files: [web/src/lib/org.ts, web/content/government/history.json]
+    checked: 2026-12-26
+    every: 12
+    expect: [{by: "05-15", what: "the annual town report and the voted budget"}]
+    watch: [{documents: "annual (town )?report.*20\\d\\d$|^20\\d\\d annual town report"}]
+    rest: 60
+    effort: medium
+    steps:
+      - "Check each department's budget line names, links and figures in web/src/lib/org.ts against the newest budget."
+      - "With a new annual report: python -m towndigest.history --export, the agents, --validate, then --build."
+
+  - id: year-end
+    title: Departments' year-end readout
+    pages: [/departments]
+    files: [towns/southborough-ma/year_end.yaml, web/content/government/year-end.json]
+    checked: 2026-12-26
+    every: 13
+    expect: [{by: "12-31", what: "the departments' year-end lists at the Select Board"}]
+    effort: small
+    steps:
+      - "Find the December Select Board readout in the transcript, replace towns/southborough-ma/year_end.yaml and run python -m towndigest.year_end."
+
+  - id: staff
+    title: Town staff list
+    pages: [/departments/staff]
+    files: [towns/southborough-ma/staff.yaml, web/content/government/staff.json]
+    checked: 2026-12-25
+    every: 14
+    watch: [{documents: "employee data|staff directory"}]
+    effort: small
+    steps:
+      - "Needs a new records release (Dan asks the town for the yearly employee list). Replace towns/southborough-ma/staff.yaml from it; never add pay. Then python -m towndigest.staff."
+
+  - id: police
+    title: Police yearly totals and street map
+    pages: [/police]
+    files: [web/content/police/annual.json, web/content/police/streets.json]
+    checked: 2026-12-21
+    every: 14
+    expect: [{by: "05-15", what: "the police section of the annual town report"}]
+    effort: small
+    steps:
+      - "Add the year's totals, cited, to web/content/police/annual.json. The map only needs python -m towndigest.police --streets when streets change."
+
+  - id: development
+    title: Development project map
+    pages: [/development]
+    files: [towns/southborough-ma/project_places.yaml, web/content/development/places.json]
+    checked: 2026-12-25
+    every: 6
+    watch: [{topics: development}]
+    rest: 0
+    effort: small
+    steps:
+      - "For each new project, put the assessor's lot as the agenda prints it in towns/southborough-ma/project_places.yaml (never looked up by street address), then python -m towndigest.project_places."
+
+  - id: gaps
+    title: Questions the record doesn't answer
+    pages: ["/capital#questions", /topics]
+    files: [towns/southborough-ma/gaps.yaml]
+    checked: 2026-12-26
+    every: 3
+    effort: small
+    steps:
+      - "Go through each open gap with the MCP tools (list_gaps, search). Mark the answered ones, tighten the rest, then towndigest gaps --town southborough-ma --load."
+
+  - id: headline-figures
+    title: Headline figures and topic areas
+    pages: [/, /topics]
+    files: [towns/southborough-ma/headline_figures.yaml, towns/southborough-ma/topic_areas.yaml]
+    checked: 2026-12-22
+    every: 3
+    effort: small
+    steps:
+      - "Run towndigest topics figures --town southborough-ma --check and compare the figure on each of the top 20 topics with its newest source. Remove entries the record has passed."
+
+  - id: history
+    title: Town history and the 300th anniversary
+    pages: [/history]
+    files: [towns/southborough-ma/history.yaml, web/content/history/history.json]
+    checked: 2026-12-26
+    every: 12
+    expect: [{by: "07-31", what: "the July 2027 anniversary and its events"}]
+    watch: [{boards: [tricentennial-committee], items: "event|date|schedule|parade|gala|budget"}]
+    rest: 60
+    effort: small
+    steps:
+      - "Update `anniversary` and any dated event in towns/southborough-ma/history.yaml, then python -m towndigest.town_history."
+
+  - id: learn
+    title: Learn the terms, how this site works and the tour
+    pages: [/learn, /how-it-works]
+    files: [web/content/learn/*.md, web/src/app/how-it-works/page.tsx, web/src/lib/tour.ts]
+    checked: 2026-12-26
+    every: 6
+    effort: small
+    steps:
+      - "Reread each explainer for dates, dollar examples and links that have passed. Check that /how-it-works still says what AI writes, the sources and what is stored about readers."
+
+  - id: vocabulary
+    title: Spelling list for transcripts
+    pages: []
+    files: [towns/southborough-ma/vocabulary.yaml]
+    checked: 2026-12-16
+    every: 12
+    effort: small
+    steps: ["Add names the last months' transcripts got wrong; the first four matter most."]
+
+  - id: refresh-plan
+    title: This plan
+    pages: []
+    files: [towns/southborough-ma/refresh.yaml]
+    checked: 2026-12-26
+    every: 6
+    effort: small
+    steps: ["Read every entry: dates that proved wrong, watch words that fire too often or miss things, features with no entry."]
+
+  - id: goals
+    title: Select Board goals (retired December 2026)
+    pages: []
+    files: [towns/southborough-ma/goals.yaml, towns/southborough-ma/goals-status-draft.yaml]
+    checked: 2026-12-24
+    never: true

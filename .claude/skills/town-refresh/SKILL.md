@@ -120,6 +120,18 @@ meeting items behind it, and one stage on the NEXT DEADLINE date. Validate, read
 `topics rank --town southborough-ma` snapshots today's scores and reports the Five and what changed (the nightly
 enrichment run does this too). Put the Five before/after in the report.
 
+### 9. Schools plans — `town-reader` (Haiku) — *built*
+`python -m towndigest.schools --pending`, then `--export`, `--validate`, `--draft` and `--apply`: CLAUDE.md, "Schools page", "Drafting that update from a new packet".
+
+### 10. Hand-kept pages (the refresh plan) — main model, `town-reader` for packets — *built*
+`towndigest refresh-plan --town southborough-ma` lists the pages kept by hand that are due, why, and links to what is new
+(`--json` adds each entry's `steps`). When asked to refresh one, or all that are due, take them one at a time:
+1. Read the entry's steps in `towns/southborough-ma/refresh.yaml` and the CLAUDE.md section on that page.
+2. Compare the page's file with every meeting and document since `checked`, not only the ones listed.
+3. Show the user what would change (old, new, source) before saving. Changes of judgment (`likely` on /borrowing, hand-written sentences) need their yes.
+4. Run the file's own check and build, look at the page, then `towndigest refresh-plan --town southborough-ma --done ID`, also when nothing had to change.
+In a general "refresh the town data", only report what is due; don't start these unless asked. A `medium` or `large` one needs a token estimate first.
+
 ## Running agents
 
 - One agent per batch of independent items, several in parallel. Haiku for steps 2, 3, 5 (`town-reader`, `town-triage`),

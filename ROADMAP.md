@@ -543,6 +543,14 @@ See the design doc §6.
 
 ---
 
+## 24. Borrowing page and the master refresh plan (built 2026-12-26)
+
+- `/borrowing`: what is approved, what is likely to come to a vote and everything on the ten-year list, year by year, with the cost for your home
+  ([docs/borrowing-design.md](docs/borrowing-design.md)). Next: Algonquin's own loans beside the town's; state aid as a choice per school project once the state
+  answers; a line per project showing what was first listed, asked for and voted.
+- Refresh plan: when each hand-kept page needs another look ([docs/refresh-plan-design.md](docs/refresh-plan-design.md)). Next: draft updates for money_plan.yaml from a
+  new capital packet, the way schools.yaml has.
+
 ## 23. Simpler menus and boards pages
 
 `built` 2026-12-24. Design: [docs/menus-and-boards-design.md](docs/menus-and-boards-design.md). Pages about one subject are one menu entry with

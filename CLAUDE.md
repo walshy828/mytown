@@ -285,6 +285,14 @@ stores `story.latest`, `story.latest_at`, `next_deadline`). Rule links (`links.p
 every edge (AI tags, agenda rule, schedule, rules). Board pages show "Works with", topic pages "Also in the record"
 (`web/src/lib/links.ts`).
 
+## Master refresh plan (hand-kept pages)
+
+Design: [docs/refresh-plan-design.md](docs/refresh-plan-design.md). `towns/<slug>/refresh.yaml` has one entry per page or list kept by hand: its files, when it was last
+`checked`, and what makes it due (`every` N months, `expect` a yearly date, `watch` meeting items / document titles / new topics). `worker/towndigest/refresh_plan.py`
+(no AI) works it out in the nightly `freshness` step, alerts once when something becomes due, and Admin → Refresh plan shows why, with a prompt.
+**A new feature with hand-kept data must get an entry**: `tests/test_refresh_plan.py` fails for any file in `towns/<slug>/` or `web/content/` that no entry lists. After
+refreshing a page, or finding nothing to change: `towndigest refresh-plan --town X --done ID`. A later `as_of` in the file counts too.
+
 ## Home page
 
 Design: [docs/home-page-design.md](docs/home-page-design.md). `web/src/app/page.tsx`; no AI, everything is read from data other
@@ -390,9 +398,15 @@ information gaps turned into questions for boards, and a capital ledger of defer
 
 ## Money page: capital outlook and the town's accounts
 
-- The money pages (`/budget`, `/budget/why`, `/capital`, `/about`) share one layout and set of pictures: docs/visual-language.md §19
+- The money pages (`/budget`, `/budget/why`, `/borrowing`, `/capital`, `/about`) share one layout and set of pictures: docs/visual-language.md §19
   (`components/money-pictures.tsx`). Keep the anchors other pages link to: `/budget#moved`, `#capital`, `#accounts`, `/capital#next`,
   `/capital?fy=N#year` (`radar.py`), `/about#money`.
+- `/borrowing` ([docs/borrowing-design.md](docs/borrowing-design.md)): the planner first (`components/borrowing-planner.tsx`: nothing new / likely votes / everything / your own
+  mix, a stacked column per year (FY03 to the last loan's end, on a slider; past years count only what taxes paid; after FY37 our estimate) for the whole town or per home, with an inflation checkbox, and what changes in the year picked; `borrowing-projects.tsx`: each project's cost, first year and rate, and the
+  reader's own projects, kept in the tab only), then what is approved, the roads loan, each loan, interest rates (`#rates`; add each bond or note sale to `capital.rates`), what taxes don't repay, how approval works,
+  our math. `money_plan.yaml` `capital.proposed` has one entry per project on the bond plan (bond year, term, who `pays`, `likely`, `why`, cite). **`likely` means likely
+  to come to a vote, never likely to pass**; the written test is in the yaml. Only `pays: general` is drawn. The check fails when a bond-plan line has no
+  entry. Once a project is approved and in `debt_outlook`, take it out of `proposed` and `bond_plan`.
 - `/budget` chapters: your own bill (`components/home-share.tsx`), where it comes from (`income.tsx`), where it goes (Town by the numbers' seven
   groups, `SPENDING_GROUPS` in `lib/town-numbers.ts`), the limit, what moved the bill (`levy-moves.tsx`), the town's accounts
   (`town-accounts.tsx`), borrowing (`capital-outlook.tsx`, shared with `/capital`), what meetings said. This year's tax rate is the one set
@@ -405,7 +419,7 @@ information gaps turned into questions for boards, and a capital ledger of defer
   (writes `web/content/money/plan.json`; `--check` with `DATABASE_URL` confirms every figure is printed on its cited page).
   Update it after each CIPC presentation and each free cash certification. Account balances (free cash, stabilization,
   levy room) come live from the Databank.
-- Why debt payments rise (`/budget#debt-rise`, `#roads-loan`; `components/debt-rise.tsx`): each part of the jump ties to its `loan` (amount, years, article, ballot
+- Why debt payments rise (`/borrowing#debt-rise`, `#roads-loan`; the same anchors on `/budget` are link cards to them; `components/debt-rise.tsx`): each part of the jump ties to its `loan` (amount, years, article, ballot
   question, topic) in `money_plan.yaml`, and `roads` holds the payments by stage, the contracts and DPW's road list by year. A loan with a `topic` also shows on that
   topic's page. `debt_outlook` (December 2026) and `debt_plan` (March 2026) are different plans: never add them together. Update `roads.status` when a
   paving contract is awarded or finished, and `roads.plan` when DPW reissues its list (yearly).

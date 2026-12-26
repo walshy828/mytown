@@ -9,6 +9,9 @@ import type { IconName } from "@/lib/visual";
 /** Biggest slice darkest. Not status colors. */
 export const RAMP = ["#1f3a5f", "#3d5a80", "#5b7ea6", "#7f9dbf", "#a3b9d1", "#c4d2e1", "#dde5ee"];
 
+/** Money nobody has approved yet: the same color, hatched. Always with the words beside it. */
+export const hatch = (c: string) => `repeating-linear-gradient(135deg, ${c} 0 5px, color-mix(in srgb, ${c} 55%, white) 5px 8px)`;
+
 /** A first-screen card: the heading with its icon, and room on the right for a control or a link. */
 export function PictureCard({ id, icon, title, side, children, className = "", "data-tour": tour }: {
   id: string; icon: IconName; title: React.ReactNode; side?: React.ReactNode; children: React.ReactNode; className?: string; "data-tour"?: string;
@@ -24,7 +27,8 @@ export function PictureCard({ id, icon, title, side, children, className = "", "
   );
 }
 
-export type WaterRow = { label: React.ReactNode; note?: React.ReactNode; value: number; /** A level the steps start from or add up to, drawn from zero. */ total?: boolean };
+export type WaterRow = { label: React.ReactNode; note?: React.ReactNode; value: number; /** A level the steps start from or add up to, drawn from zero. */ total?: boolean;
+  /** Not decided yet: hatched, as on /borrowing's columns. */ maybe?: boolean };
 
 /**
  * How one amount became another, a step to a row: each bar starts where the one above ended, so the eye follows the
@@ -50,9 +54,9 @@ export function Waterfall({ rows, fmt, signed }: { rows: WaterRow[]; fmt: (n: nu
               <span className={`shrink-0 tabular-nums ${b.total ? "font-display text-lg font-semibold leading-none text-[var(--brand-ink)]" : "font-semibold text-stone-900"}`}>{b.total ? fmt(b.value) : signed(b.value)}</span>
             </div>
             <div aria-hidden className="relative mt-1.5 h-3 rounded-sm bg-stone-100">
-              <span className={`absolute inset-y-0 rounded-sm ${b.total ? "bg-[var(--brand-ink)]" : b.value >= 0 ? "bg-[#5b7ea6]" : "border border-dashed border-[#5b7ea6] bg-white"}`} style={{ left: `${x(left)}%`, width: `${width}%` }} />
+              <span className={`absolute inset-y-0 rounded-sm ${b.total ? "bg-[var(--brand-ink)]" : b.maybe && b.value >= 0 ? "" : b.value >= 0 ? "bg-[#5b7ea6]" : "border border-dashed border-[#5b7ea6] bg-white"}`} style={{ left: `${x(left)}%`, width: `${width}%`, ...(b.maybe && b.value >= 0 ? { background: hatch("#5b7ea6") } : {}) }} />
               {/* The running total carried down to the next step. */}
-              {i < bars.length - 1 && !bars[i + 1].total && <span className="absolute top-0 h-[calc(100%+1.25rem)] w-px bg-stone-300" style={{ left: `${x(b.to)}%` }} />}
+              {i < bars.length - 1 && !bars[i + 1].total && <span className={`absolute top-0 w-px bg-stone-300 ${b.note ? "h-[calc(100%+0.25rem)]" : "h-[calc(100%+1.25rem)]"}`} style={{ left: `${x(b.to)}%` }} />}
             </div>
             {b.note && <p className="mt-1.5 text-xs leading-snug text-stone-500">{b.note}</p>}
           </li>

@@ -5,7 +5,8 @@ plan) and the draft financial reserves policy, plus the latest figures said at m
 {doc, page} or {meeting, item}. The FY28 request list itself lives in the capital ledger (capital_requests), not here.
 
 It also ties the FY28-FY29 jump in debt payments to its loans (`jump.parts[].loan`: article, ballot question, topic) and holds
-the road program (`roads`): payments by phase, contracts, and DPW's list of roads by year.
+the road program (`roads`): payments by phase, contracts, and DPW's list of roads by year. `proposed` is every project on the
+bond plan, one by one, for /borrowing: who would pay, how long, and whether a vote on it is likely (docs/borrowing-design.md).
 
 --check (needs DATABASE_URL) also confirms every figure is printed on the page it cites: each dollar amount as
 1,234,567, each bond-plan project string and each policy target as printed (spacing ignored). Meeting cites must name a
@@ -140,6 +141,18 @@ def check(raw: dict[str, Any], pages: Pages) -> list[str]:
             if not (loan.get("article") or {}).get("num"):
                 errs.append(f"{w}: no Town Meeting article")
     errs += _check_roads(cap, cite, printed)
+    rates = cap.get("rates") or {}
+    for s in rates.get("seen") or []:
+        w = f"rates.{s.get('when')}"
+        if ("cite" in s) == ("href" in s):
+            errs.append(f"{w}: needs a cite or an href, not both")
+        elif "cite" in s:
+            printed(cite(s["cite"], w), [s.get("printed") or f"{s['rate']:.2f}"], w)
+        elif not s["href"].startswith("https://"):
+            errs.append(f"{w}: href must be a web address")
+    for k in ("refinanced", "rating", "existing"):
+        if rates:
+            cite((rates.get(k) or {}).get("cite"), f"rates.{k}")
 
     bp = cap.get("bond_plan") or {}
     c = cite(bp.get("cite"), "bond_plan")
@@ -150,6 +163,8 @@ def check(raw: dict[str, Any], pages: Pages) -> list[str]:
         printed(c, [_fig(y["amount"]), *y["projects"]], f"bond_plan.FY{y['fy']}")
     if bp and sum(y["amount"] for y in bp["years"]) != bp["total"]:
         errs.append("bond_plan: years don't add to total")
+
+    errs += _check_proposed(cap, cite, printed)
 
     acc = raw.get("accounts") or {}
     pol = acc.get("policy") or {}
@@ -163,6 +178,50 @@ def check(raw: dict[str, Any], pages: Pages) -> list[str]:
     return errs
 
 
+PAYS = ("general", "water", "cpa", "ambulance")
+
+
+def _printed_usd(project: str) -> float:
+    """"Woodward & Trottier HVAC replacement ($8.0M each)" -> 16,000,000: what one line of the bond plan adds up to."""
+    m = re.search(r"\(\$([\d.]+)M(\s+each)?", project)
+    return float(m.group(1)) * 1e6 * (2 if m.group(2) else 1) if m else 0.0
+
+
+def _check_proposed(cap: dict[str, Any], cite: Any, printed: Any) -> list[str]:
+    """/borrowing's projects against the bond plan: every printed project is covered, in its year, for its amount."""
+    pr, errs = cap.get("proposed"), []
+    if not pr:
+        return errs
+    cite(pr.get("rate_cite"), "proposed.rate")
+    plan = {p: y["fy"] for y in (cap.get("bond_plan") or {}).get("years") or [] for p in y["projects"]}
+    sums: dict[str, float] = dict.fromkeys(plan, 0.0)
+    ids = [p["id"] for p in pr["projects"]]
+    errs += [f"proposed: {i} is listed twice" for i in sorted({i for i in ids if ids.count(i) > 1})]
+    for p in pr["projects"]:
+        w = f"proposed.{p['id']}"
+        if p["from"] not in plan:
+            errs.append(f"{w}: '{p['from']}' is not in the bond plan (a new plan was read: match it again)")
+            continue
+        sums[p["from"]] += p["amount"]
+        if p["fy"] != plan[p["from"]]:
+            errs.append(f"{w}: bond year FY{p['fy']}, the bond plan says FY{plan[p['from']]}")
+        if p["pays"] not in PAYS:
+            errs.append(f"{w}: pays must be one of {', '.join(PAYS)}")
+        if p.get("likely") and p["pays"] != "general":
+            errs.append(f"{w}: likely is only for projects paid from taxes")
+        if not p.get("why") or not 1 <= p.get("term", 0) <= 30:
+            errs.append(f"{w}: needs a why and a term of 1 to 30 years")
+        cite(p.get("cite"), w)
+        for o in p.get("options") or []:
+            c = cite(o.get("cite"), f"{w}.{o['id']}")
+            if o["amount"] % 100_000:       # an exact figure must be printed; a rounded one is said or shortened ("$45.0M")
+                printed(c, [_fig(o["amount"])], f"{w}.{o['id']}")
+    for line, total in sums.items():
+        if abs(total - _printed_usd(line)) > 5_000:
+            errs.append(f"proposed: entries for '{line}' add to {total:,.0f}")
+    return errs
+
+
 KINDS = ("rebuild", "resurface", "seal", "crack")
 
 
@@ -173,7 +232,11 @@ def _check_roads(cap: dict[str, Any], cite: Any, printed: Any) -> list[str]:
     if dp:
         c = cite(dp.get("cite"), "debt_plan")
         cite(dp["approved_unbonded"]["since"]["cite"], "debt_plan.approved_unbonded.since")
-        for name, vals in (("other_total", dp["other_total"]), ("approved_unbonded", dp["approved_unbonded"]["values"])):
+        rows = {"bonded": dp["bonded"], "approved_unbonded": dp["approved_unbonded"]["values"], "atm_2026": dp["atm_2026"]["values"]}
+        for i, t in enumerate(dp["other_total"]):
+            if abs(sum(v[i] for v in rows.values() if i < len(v)) - t) > 2:
+                errs.append(f"debt_plan: rows don't add to other_total in FY{dp['years'][i]}")
+        for name, vals in (("other_total", dp["other_total"]), *rows.items()):
             if len(vals) != len(dp["years"]):
                 errs.append(f"debt_plan.{name}: {len(vals)} values for {len(dp['years'])} years")
             printed(c, [_fig(v) for v in vals], f"debt_plan.{name}")
@@ -234,9 +297,11 @@ def build(raw: dict[str, Any]) -> dict[str, Any]:
     def walk(x: Any) -> Any:
         if isinstance(x, dict):
             out = {k: walk(v) for k, v in x.items()}
-            for k in ("cite", "note_cite"):
+            for k in ("cite", "note_cite", "rate_cite"):
                 if isinstance(x.get(k), dict):
                     out[k] = {**x[k], "href": link(x[k])}
+            if "rate" in x and "when" in x or set(x) == {"cite"}:      # rates: one link per row, whether ours or outside
+                out.setdefault("href", link(x["cite"]) if "cite" in x else None)
             return out
         if isinstance(x, list):
             return [walk(v) for v in x]

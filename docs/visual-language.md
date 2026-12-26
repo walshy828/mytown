@@ -438,7 +438,7 @@ Design and review: [topic-pictures-design.md](topic-pictures-design.md). Pieces:
 
 ## 19. Money pages (added 2026-12-26)
 
-`/budget`, `/budget/why`, `/capital` and `/about` share one shape (§13): five figures, then an interactive card beside a decision or picture card,
+`/budget`, `/budget/why`, `/borrowing`, `/capital` and `/about` share one shape (§13): five figures, then an interactive card beside a decision or picture card,
 then question-led chapters. Pieces: `components/money-pictures.tsx`, `components/home-share.tsx`, `components/capital-outlook.tsx`.
 
 - **First screen answers "what does it mean for me?"**: `/budget` opens with the reader's own bill (`HomeShare`), `/capital` with the list heading to
@@ -447,6 +447,8 @@ then question-led chapters. Pieces: `components/money-pictures.tsx`, `components
   **Then and now:** `ThenNowBars`. **A few years side by side:** `YearsTable`. **This town among its neighbors:** `TownStrip`, a ring per town, ours solid.
 - **Why a yearly payment changes:** one `Waterfall` per step, picked with `PickOne` tiles (`debt-rise.tsx`). What the source doesn't explain gets its own row
   ("Not itemized", "Everything else"), never spread over the others. A row names what the money buys and links to the vote and the topic.
+- **Money nobody has approved is hatched** (`hatch` in `money-pictures.tsx`, `maybe` on a `Waterfall` row), approved money is solid, and the legend says "not approved".
+  Choices that redraw a picture (`/borrowing`) keep one scale, so the bars move and the axis doesn't.
 - **One scale per picture.** When rows have their own scale, say so above them.
 - **Both modes have the same sections.** Year-by-year charts sit in a `Fold sub`: closed in Simple, open in Research. Sources, cites and notes
   on limits are Research only.
