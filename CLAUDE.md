@@ -296,6 +296,12 @@ page's own data (null when the data is missing); the open lesson and the word of
 `PickOne` (`pick-one.tsx`) is the pick-one-see-it-in-place control. The `short:` CSS variant trims lines on short laptop screens:
 check 1440x900, 1280x720, 1024x768 and 375x812 after changing the first screen.
 
+## Walkthrough for new readers
+
+Design: [docs/tour-design.md](docs/tour-design.md). Stops in `web/src/lib/tour.ts`, each pointing at an element marked `data-tour="..."` on a real page
+(`components/tour.tsx`, in the root layout). Keep the mark when you redraw one of those elements (`worker/tests/test_tour.py` checks). Home offers it
+until the reader takes or declines it (cookie `toured`); any link to `/?tour=1` opens it. A new main section should get a stop or a mention in the last one.
+
 ## Select Board goals (retired 2026-12-24)
 
 The goals page, goal tags, the MCP `get_goals` tool, the +50% goal weight in topic ranking and the goal list in AI prompts were removed:
