@@ -435,3 +435,20 @@ Design and review: [topic-pictures-design.md](topic-pictures-design.md). Pieces:
 - **Say what it is:** a rendering is marked "Drawing, not a photo". Always a caption, a credit, and a link to the page it came from.
 - **One main picture per topic**, the same one in lists. A list with few pictures keeps its layout without them.
 - 16:9, cropped to fill; much wider or upright ones are shown whole. Tap to enlarge.
+
+## 19. Money pages (added 2026-12-26)
+
+`/budget`, `/budget/why`, `/capital` and `/about` share one shape (§13): five figures, then an interactive card beside a decision or picture card,
+then question-led chapters. Pieces: `components/money-pictures.tsx`, `components/home-share.tsx`, `components/capital-outlook.tsx`.
+
+- **First screen answers "what does it mean for me?"**: `/budget` opens with the reader's own bill (`HomeShare`), `/capital` with the list heading to
+  Town Meeting, `/budget/why` with the pieces of the rise, `/about` with one figure over time (`PickOne`).
+- **A total and its parts:** one stacked bar in one blue ramp (`RAMP`), darkest first, with the list under it. **What added up to a change:** `Waterfall`.
+  **Then and now:** `ThenNowBars`. **A few years side by side:** `YearsTable`. **This town among its neighbors:** `TownStrip`, a ring per town, ours solid.
+- **One scale per picture.** When rows have their own scale, say so above them.
+- **Both modes have the same sections.** Year-by-year charts sit in a `Fold sub`: closed in Simple, open in Research. Sources, cites and notes
+  on limits are Research only.
+- **Each list lives on one page.** The others link to it.
+- **Only add up like with like.** A year's total counts voted items when there are votes, never a recommendation and its vote together.
+- **Chart labels stay readable on a phone:** give a phone the narrow `LineChart`, not the `wide` one. Labels in `StatStrip` stay under about 18 letters.
+- `<OpenOnHash />` goes inside the part of the page that streams in, or links to an anchor stay at the top.

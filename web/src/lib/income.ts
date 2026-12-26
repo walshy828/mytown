@@ -103,9 +103,10 @@ export const getIncome = cache(async (): Promise<Income | null> => {
 
 /** Lights up on its own when the state's "levy by class" or "assessed values by class" reports are imported. */
 function classShare(m: Map<string, Map<number, { value: number; proposed: boolean }>>): ClassShare | null {
-  for (const [kind, re] of [["levy", /(levy|tax).*by-class/], ["value", /(assess|value).*by-class/]] as const) {
+  for (const [kind, re] of [["levy", /(levy|levies|tax).*by-class/], ["value", /(assess|value).*by-class/]] as const) {
     const names = [...m.keys()].filter((k) => re.test(k.split(":")[0]) && !k.startsWith("tax-rates-by-class"));
-    const bySlug = (slug: string) => names.find((n) => n.split(":")[1] === slug);
+    // The state's report calls the columns "residential-levy", "commercial-levy", ...
+    const bySlug = (slug: string) => names.find((n) => [slug, `${slug}-levy`, `${slug}-value`].includes(n.split(":")[1]));
     const found = CLASSES.map(([slug, label]) => ({ slug, label, name: bySlug(slug) })).filter((c) => c.name);
     if (found.length < 2) continue;
     const fy = Math.max(...found.flatMap((c) => [...m.get(c.name!)!.keys()]));

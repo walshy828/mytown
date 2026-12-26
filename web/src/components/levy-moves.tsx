@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { Fold } from "@/components/fold";
 import { SourceFoot } from "@/components/source";
-import { Section } from "@/components/ui";
+import { Waterfall } from "@/components/money-pictures";
 import { StatusPill } from "@/components/visual";
 import type { FiscalPoint } from "@/lib/dashboard";
 import { getElections, questionName } from "@/lib/elections";
 import { usd } from "@/lib/fmt";
 import { levyMoves, type Move } from "@/lib/levy-moves";
+import { Chapter, Panel } from "@/app/schools/parts";
 
 const signed = (v: number) => (Math.round(v / 1000) === 0 ? "–" : `${v > 0 ? "+" : ""}${usd(Math.round(v))}`);
 const fy = (y: number) => `FY${String(y).slice(2)}`;
@@ -19,47 +20,40 @@ const PIECES: { key: "allowed" | "growth" | "outside" | "room"; label: string; w
   { key: "room", label: "Unused room taken up", what: <>The town may tax less than the limit. The budget voted at <Link href="/town-meeting/votes" className="text-[var(--brand)] hover:underline">Town Meeting</Link> and the tax rate set afterwards decide how much of that room is used.</> },
 ];
 
-export function LevyMoves({ fiscal }: { fiscal: Map<string, FiscalPoint[]> }) {
+/** "What moved the tax bill?": the levy then, the pieces that changed it, the levy now. `beside` is the picture next to it, `children` more folds. */
+export function LevyMoves({ fiscal, research, beside, children }: { fiscal: Map<string, FiscalPoint[]>; research: boolean; beside?: React.ReactNode; children?: React.ReactNode }) {
   const moves = levyMoves(fiscal);
   if (moves.length < 2) return null;
   const first = moves[0], last = moves[moves.length - 1];
   const before = first.levy - first.change;
   const total = last.levy - before;
   const sum = (k: (typeof PIECES)[number]["key"]) => moves.reduce((t, m) => t + m[k], 0);
-  const max = Math.max(...PIECES.map((p) => Math.abs(sum(p.key))));
   const peak = moves.reduce((a, b) => (b.unused > a.unused ? b : a));
   const bills = new Map((fiscal.get("average-single-family-tax-bill:single-family-tax-bill") ?? []).map((p) => [p.fiscal_year, p.value]));
   const billBefore = bills.get(first.year - 1), questions = getElections().flatMap((e) => e.questions.filter((q) => q.exclusion).map((q) => ({ e, q })));
 
   return (
-    <Section id="moved" title="What moved the tax bill">
-      <p className="mb-4 max-w-3xl text-[15px] leading-relaxed text-stone-700">
-        All the property tax the town collects (the levy) went from <strong>{usd(before)}</strong> in {fy(first.year - 1)} to <strong>{usd(last.levy)}</strong> in {fy(last.year)}.
-        That is {usd(total)} more, in four pieces.
-        {billBefore && last.bill ? <> Over the same years the average single-family bill went from <strong>{dollars(billBefore)}</strong> to <strong>{dollars(last.bill)}</strong>.</> : null}
-      </p>
-      <ul className="divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white">
-        {PIECES.map((p) => {
-          const v = sum(p.key);
-          return (
-            <li key={p.key} className="grid gap-x-4 gap-y-1 px-5 py-3 sm:grid-cols-[13rem_6rem_minmax(0,1fr)] sm:items-center">
-              <p className="font-medium text-stone-900">{p.label}</p>
-              <p className="tabular-nums font-semibold">{signed(v)}</p>
-              <div>
-                <span aria-hidden className="mb-1 block h-2 rounded-full bg-stone-600" style={{ width: `${Math.max(1, (100 * Math.abs(v)) / max)}%`, opacity: v < 0 ? 0.35 : 1 }} />
-                <p className="text-sm text-stone-600">{p.what}</p>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      {peak.unused - last.unused > 500_000 && (
-        <p className="mt-3 max-w-3xl text-[15px] text-stone-700">
-          Unused room was {usd(peak.unused)} in {fy(peak.year)} and is {usd(last.unused)} in {fy(last.year)}.
-          The {usd(peak.unused - last.unused)} taken up since then raised taxes faster than the limit grew, and it can only be used once.
-        </p>
-      )}
-
+    <Chapter id="moved" title="What moved the tax bill?"
+      answer={<>The property tax the town collects went from {usd(before)} in {fy(first.year - 1)} to {usd(last.levy)} in {fy(last.year)}, <strong>{usd(total)} more</strong>.
+        {billBefore && last.bill ? <> The average single-family bill went from {dollars(billBefore)} to <strong>{dollars(last.bill)}</strong>.</> : null}</>}>
+      <div className="grid items-start gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+        <Panel icon="TrendingUp" title={`All property tax, ${fy(first.year - 1)} to ${fy(last.year)}`}>
+          <Waterfall fmt={(n) => usd(Math.round(n))} signed={signed} rows={[
+            { label: fy(first.year - 1), value: before, total: true },
+            ...PIECES.map((p) => ({ label: p.label, note: p.what, value: sum(p.key) })),
+            { label: fy(last.year), value: last.levy, total: true },
+          ]} />
+        </Panel>
+        <div className="space-y-4">
+          {beside}
+          {peak.unused - last.unused > 500_000 && (
+            <p className="rounded-2xl bg-stone-100/70 p-4 text-[15px] leading-relaxed text-stone-700">
+              Unused room was {usd(peak.unused)} in {fy(peak.year)} and is {usd(last.unused)} in {fy(last.year)}.
+              The {usd(peak.unused - last.unused)} taken up since then raised taxes faster than the limit grew, and it can only be used once.
+            </p>
+          )}
+        </div>
+      </div>
       <div className="mt-3">
         <Fold sub id="moved-years" title="Year by year" gist={`${fy(first.year)} to ${fy(last.year)}`}>
           <Years moves={moves} />
@@ -82,12 +76,13 @@ export function LevyMoves({ fiscal }: { fiscal: Map<string, FiscalPoint[]> }) {
             </p>
           </Fold>
         )}
+        {children}
       </div>
-      <SourceFoot srcs={[]}>
+      {research && <SourceFoot srcs={[]}>
         Massachusetts DLS Municipal Databank, levy limit report. New construction is the limit&apos;s growth beyond 2.5%. This explains the
         town&apos;s total; one home&apos;s bill also depends on its assessed value and on how values shifted among property owners.
-      </SourceFoot>
-    </Section>
+      </SourceFoot>}
+    </Chapter>
   );
 }
 

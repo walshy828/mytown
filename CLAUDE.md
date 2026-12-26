@@ -390,10 +390,16 @@ information gaps turned into questions for boards, and a capital ledger of defer
 
 ## Money page: capital outlook and the town's accounts
 
-- `/budget` sections: your bill, where it comes from, where it goes (Town by the numbers' seven groups, `SPENDING_GROUPS`
-  in `lib/town-numbers.ts`), the limit, drivers (labels follow the same groups where the revenue sheet allows), the
-  town's accounts (`components/town-accounts.tsx`), capital and borrowing (`components/capital-outlook.tsx`, shared with
-  `/capital`), then each loan.
+- The money pages (`/budget`, `/budget/why`, `/capital`, `/about`) share one layout and set of pictures: docs/visual-language.md §19
+  (`components/money-pictures.tsx`). Keep the anchors other pages link to: `/budget#moved`, `#capital`, `#accounts`, `/capital#next`,
+  `/capital?fy=N#year` (`radar.py`), `/about#money`.
+- `/budget` chapters: your own bill (`components/home-share.tsx`), where it comes from (`income.tsx`), where it goes (Town by the numbers' seven
+  groups, `SPENDING_GROUPS` in `lib/town-numbers.ts`), the limit, what moved the bill (`levy-moves.tsx`), the town's accounts
+  (`town-accounts.tsx`), borrowing (`capital-outlook.tsx`, shared with `/capital`), what meetings said. This year's tax rate is the one set
+  (Databank), not the spring projection.
+- `/capital`: the list heading to Town Meeting, borrowing, one year at a time (`?fy=`), what was put off, open questions.
+- `/about` (Town by the numbers): one figure over time, then spending, state aid, taxes, savings and debt, schools, people, nearby towns.
+  Student totals come from the state's October count; the school budget books count preschool differently from year to year.
 - Hand-kept, cited: `towns/southborough-ma/money_plan.yaml` (CIPC spend trend, FY28 totals, 10-year debt outlook, bond
   plan, draft reserve-policy targets, latest figures said at meetings) → `cd worker && .venv/bin/python -m towndigest.money_plan`
   (writes `web/content/money/plan.json`; `--check` with `DATABASE_URL` confirms every figure is printed on its cited page).

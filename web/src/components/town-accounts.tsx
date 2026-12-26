@@ -6,7 +6,9 @@
  */
 import Link from "next/link";
 import { LineChart } from "@/components/charts";
+import { Fold, FoldLine } from "@/components/fold";
 import { Term } from "@/components/help";
+import { Chapter, Panel } from "@/app/schools/parts";
 import { Source } from "@/components/source";
 import { Icon, StatusPill } from "@/components/visual";
 import { citeTo } from "@/components/capital-outlook";
@@ -131,65 +133,81 @@ export function TownAccounts({ fiscal, plan, research }: { fiscal: Fiscal; plan:
     },
     {
       id: "enterprise", icon: "Droplets", name: "Enterprise and special funds",
-      what: <>Accounts kept apart from the general fund and paid by the people who use the service, or by a dedicated source: the <strong>water fund</strong> (water bills), the <strong>Community Preservation fund</strong> (a property tax surcharge plus state match), the <strong>ambulance fund</strong> (ambulance billing) and the <strong>septic</strong> loan fund. Each pays its own debt (see Capital and borrowing below).</>,
+      what: <>Accounts kept apart from the general fund and paid by the people who use the service, or by a dedicated source: the <strong>water fund</strong> (water bills), the <strong>Community Preservation fund</strong> (a property tax surcharge plus state match), the <strong>ambulance fund</strong> (ambulance billing) and the <strong>septic</strong> loan fund. Each pays its own debt (see borrowing, below).</>,
       here: <>The water fund&apos;s leftover money (retained earnings) has a draft target of 25% of its budget. A new <strong>stormwater</strong> enterprise fund, paid by a fee, is proposed for FY28.</>,
       latest: latest("stormwater"),
     },
   ];
 
-  return (
-    <div>
-      <p className="mb-4 max-w-3xl text-[15px] leading-relaxed text-stone-700">
-        The town keeps its money in several accounts with different rules. What can be spent on what, and how fast it can be
-        refilled, is often what a budget debate turns on. Balances are the latest we have, each with its date; the town&apos;s own
-        figures for this year&apos;s balances aren&apos;t published until the books close.
-      </p>
-      {total !== null && fc && stab && (
-        <div className="mb-5 max-w-3xl rounded-lg border border-stone-200 bg-white p-4">
-          <p className="font-medium text-stone-900">Free cash and stabilization together: {full(fc.value + stab.value)}</p>
-          <p className="text-xs text-stone-500">Free cash certified July 1, {fc.fiscal_year - 1}, plus the stabilization fund for {fy(stab.fiscal_year)}, against the {fy(fc.fiscal_year - 1)} budget. The two dates differ, so read it as a rough guide.</p>
-          {totalTarget && <Gauge value={total} target={totalTarget} label="General fund reserves" />}
-          {plan && <p className="mt-2 text-xs"><Source to={citeTo(plan.accounts.policy.total_target.cite)} variant="chip" label="Draft financial reserves policy (not yet adopted)" /></p>}
+  const gauges = accounts.filter((a) => a.gauge && a.balance);
+  const row = (a: Account) => (
+    <li key={a.id} id={`acct-${a.id}`} className="scroll-mt-28">
+      <FoldLine open={research} className="px-4 py-2.5 md:px-5 [&>summary]:no-underline" line={
+        <span className="flex flex-wrap items-baseline gap-x-3">
+          <span className="inline-flex items-center gap-2 font-medium text-stone-900"><Icon name={a.icon} size={16} className="translate-y-px text-[var(--brand)]" />{a.name}</span>
+          {a.balance ? <span className="text-sm text-stone-600"><span className="font-semibold tabular-nums text-stone-900">{a.balance.value}</span> {a.balance.asOf.split(",")[0]}</span> : null}
+        </span>}>
+        <div className="max-w-3xl space-y-1.5 pt-1 text-sm leading-relaxed text-stone-700">
+          <p>{a.what}</p>
+          <p><strong className="font-medium text-stone-900">In Southborough: </strong>{a.here}</p>
+          {a.latest?.map((x, i) => <p key={i}><Icon name="History" size={13} className="mr-1 inline text-stone-500" />{x.text} {research && <Source to={citeTo(x.cite)} variant="chip" label={x.cite.meeting ? "Meeting summary" : "Draft policy"} />}</p>)}
+          {research && a.balance && <p className="text-xs text-stone-500">{a.balance.asOf}. Source: {a.balance.source}.{targets.get(a.id) && <> Draft policy target: {targets.get(a.id)!.target}.</>}</p>}
         </div>
-      )}
-      <ul className="grid gap-4 md:grid-cols-2">
-        {accounts.map((a) => (
-          <li key={a.id} id={`acct-${a.id}`} className="scroll-mt-28 rounded-lg border border-stone-200 bg-white p-4 text-sm">
-            <p className="flex items-center gap-1.5 text-base font-semibold text-stone-900"><Icon name={a.icon} size={17} className="text-[var(--brand)]" />{a.name}</p>
-            {a.balance && (
-              <p className="mt-1"><span className="font-display text-2xl font-semibold tabular-nums text-stone-900">{a.balance.value}</span>
-                <span className="ml-2 text-xs text-stone-500">{a.balance.asOf}</span></p>
-            )}
-            {a.gauge && <Gauge value={a.gauge.value} target={a.gauge.target} label={typeof a.name === "string" ? a.name : a.id} />}
-            <p className="mt-2 leading-relaxed text-stone-700">{a.what}</p>
-            <p className="mt-1.5 leading-relaxed text-stone-600"><strong className="font-medium text-stone-800">In Southborough: </strong>{a.here}</p>
-            {a.latest && a.latest.length > 0 && (
-              <ul className="mt-2 space-y-1 rounded bg-stone-50 p-2 text-xs text-stone-700">
-                {a.latest.map((x, i) => <li key={i}><Icon name="History" size={12} className="mr-1 inline text-stone-500" />{x.text} <Source to={citeTo(x.cite)} variant="chip" label={x.cite.meeting ? "Meeting summary" : "Draft policy"} /></li>)}
-              </ul>
-            )}
-            {research && a.balance && <p className="mt-2 text-xs text-stone-500">Source: {a.balance.source}</p>}
-            {research && targets.get(a.id) && <p className="mt-1 text-xs text-stone-500">Draft policy target: {targets.get(a.id)!.target} {a.id === "water-retained-earnings" ? "of the water budget" : /%/.test(targets.get(a.id)!.target) ? "of the prior year's general fund revenue" : ""}</p>}
-          </li>
-        ))}
-      </ul>
-      {research && fcSeries.length > 2 && (
-        <div className="mt-5 grid gap-4 md:grid-cols-2">
+      </FoldLine>
+    </li>
+  );
+
+  return (
+    <Chapter id="accounts" title="What does the town have saved?"
+      answer={total !== null && fc && stab
+        ? <>Free cash and the rainy-day fund together hold <strong>{full(fc.value + stab.value)}</strong>, about {pct(total)} of the budget{totalTarget ? <>. A draft town policy aims for {totalTarget[0] * 100}-{totalTarget[1] * 100}%</> : null}.
+          Each account has its own rules about what it can pay for and how fast it refills.</>
+        : <>The town keeps its money in several accounts, each with its own rules about what it can pay for and how fast it refills.</>}>
+      <div className="grid items-start gap-4 lg:grid-cols-12 [&>*]:min-w-0">
+        <div className="lg:col-span-5">
+          <Panel icon="PiggyBank" title="Savings against the draft target" note="Share of the budget. The gray band is the target.">
+            <div className="space-y-5">
+              {gauges.map((a) => (
+                <div key={a.id}>
+                  <p className="flex items-baseline justify-between gap-3"><span className="font-medium text-stone-900">{a.name}</span><span className="font-display text-xl font-semibold tabular-nums text-stone-900">{a.balance!.value}</span></p>
+                  <Gauge value={a.gauge!.value} target={a.gauge!.target} label={a.id} />
+                </div>
+              ))}
+              {total !== null && totalTarget && fc && stab && (
+                <div className="border-t border-stone-100 pt-4">
+                  <p className="flex items-baseline justify-between gap-3"><span className="font-medium text-stone-900">Both together</span><span className="font-display text-xl font-semibold tabular-nums text-stone-900">{full(fc.value + stab.value)}</span></p>
+                  <Gauge value={total} target={totalTarget} label="General fund reserves" />
+                  {research && <p className="mt-2 text-xs text-stone-500">Free cash certified July 1, {fc.fiscal_year - 1}, plus the stabilization fund for {fy(stab.fiscal_year)}, against the {fy(fc.fiscal_year - 1)} budget. The two dates differ, so read it as a rough guide.
+                    {plan && <> <Source to={citeTo(plan.accounts.policy.total_target.cite)} variant="chip" label="Draft financial reserves policy (not yet adopted)" /></>}</p>}
+                </div>
+              )}
+            </div>
+          </Panel>
+        </div>
+        <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white lg:col-span-7">
+          <h3 className="border-b border-stone-100 px-4 py-3 font-semibold text-stone-900 md:px-5">The accounts, and what each is for</h3>
+          <ul className="divide-y divide-stone-100">{accounts.map(row)}</ul>
+        </div>
+      </div>
+      {fcSeries.length > 2 && (
+        <div className="mt-3"><Fold sub id="savings-years" title="Savings over the years" gist={`since ${fy(Math.max(2012, fcSeries[0].fiscal_year))}`} open={research}>
+          <div className="grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
           <LineChart title="Free cash certified each July" subtitle="By the fiscal year it is certified for" zeroBased fmt="usd"
             points={fcSeries.filter((p) => p.fiscal_year >= 2012).map((p) => ({ label: fy(p.fiscal_year), value: p.value }))}
             compare={used.map((p) => ({ label: fy(p.fiscal_year - 1), value: p.value }))} compareName="Used in the next budget"
             help={{ what: "Free cash the state certified each July, and (second line, where the town's budget recap shows it) how much of it the next year's budget counted as revenue.", why: "Free cash is one-time money. When the next budget uses all of it, there is no cushion left over and next year's budget has to find that money again.", lean: "neutral" }}
-            source={`${DLS}; town budget recaps`} />
+            source={research ? `${DLS}; town budget recaps` : undefined} />
           <LineChart title="General stabilization fund" subtitle="Balance reported to the state each year" zeroBased fmt="usd"
             points={(fiscal.get("stabilization:stabilization-fund-balance") ?? []).filter((p) => p.fiscal_year >= 2012).sort((a, b) => a.fiscal_year - b.fiscal_year).map((p) => ({ label: fy(p.fiscal_year), value: p.value }))}
             help={{ what: "The town's rainy-day fund at the end of each year.", why: "Rating agencies and the draft policy look at it as a share of the budget: the draft target is 5-6%.", lean: "up-good", upMeans: "more saved for emergencies", downMeans: "the town has drawn on its savings" }}
-            source={DLS} />
-        </div>
+            source={research ? DLS : undefined} />
+          </div>
+        </Fold></div>
       )}
-      <p className="mt-4 max-w-3xl text-xs text-stone-500">
+      <p className="mt-3 max-w-3xl text-xs text-stone-500">
         Plain-language definitions are ours. The targets are from the Select Board&apos;s draft financial policies (September 2026), which
         haven&apos;t been adopted. <Link href="/learn/money-terms" className="text-[var(--brand)] hover:underline">More money terms →</Link>
       </p>
-    </div>
+    </Chapter>
   );
 }

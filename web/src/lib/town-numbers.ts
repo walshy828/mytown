@@ -117,15 +117,9 @@ export function taxFinding(fiscal: Fiscal): string | null {
 }
 
 export function reservesFinding(fiscal: Fiscal): string | null {
-  const room = series(fiscal, "levy-limit:excess-levy-capacity");
   const fc = series(fiscal, "free-cash:certified-free-cash-as-of-7-1");
   const fcPct = series(fiscal, "free-cash:certified-free-cash-as-a-of-the-budget");
   const parts: string[] = [];
-  const r = latest(room);
-  if (r) {
-    const prev = room.find((p) => p.fiscal_year === r.fiscal_year - 1);
-    parts.push(`Unused taxing room is ${usd(r.value)} in FY${r.fiscal_year}${prev ? `, ${r.value < prev.value ? "down" : "up"} from ${usd(prev.value)} a year earlier` : ""}.`);
-  }
   const f = latest(fc);
   if (f) {
     const p = fcPct.find((x) => x.fiscal_year === f.fiscal_year);
