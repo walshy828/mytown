@@ -15,18 +15,18 @@ const inFamily = (path: string | null, id: FamilyId) => FAMILIES[id].pages.some(
 const inMore = (path: string | null) => !LINKS.some((l) => isActive(path, l))
   && MORE_GROUPS.some((g) => g.items.some((i) => (typeof i === "string" ? inFamily(path, i) : isActive(path, i))));
 
-/** What the Boards and Schools panels hold, made on the server (components/menu-panels.tsx). */
-export type Panels = { boards: React.ReactNode; schools: React.ReactNode };
+/** What the Boards, Departments and Schools panels hold, made on the server (components/menu-panels.tsx). */
+export type Panels = { boards: React.ReactNode; departments: React.ReactNode; schools: React.ReactNode };
 
 export function NavLinks(panels: Panels) {
   return <NavLinksView path={usePathname()} {...panels} />;
 }
 
-const barItem = (on: boolean) => `relative whitespace-nowrap rounded-md px-2 py-1.5 transition-colors xl:px-3 ${on ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10 hover:text-white"}`;
-const underline = <span aria-hidden className="absolute inset-x-2 -bottom-[5px] h-0.5 rounded bg-[var(--accent)] xl:inset-x-3" />;
+const barItem = (on: boolean) => `relative whitespace-nowrap rounded-md px-1.5 py-1.5 transition-colors xl:px-2 ${on ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10 hover:text-white"}`;
+const underline = <span aria-hidden className="absolute inset-x-1.5 -bottom-[5px] h-0.5 rounded bg-[var(--accent)] xl:inset-x-2" />;
 
 /** Also used as the Suspense fallback (no active highlight) while the pathname streams in. */
-export function NavLinksView({ path, boards, schools }: { path: string | null } & Panels) {
+export function NavLinksView({ path, boards, departments, schools }: { path: string | null } & Panels) {
   return (
     <div className="flex items-center gap-0.5 text-[14px] xl:text-[15px]">
       {LINKS.map((l) => {
@@ -38,6 +38,7 @@ export function NavLinksView({ path, boards, schools }: { path: string | null } 
         );
       })}
       <Panel label={FAMILIES.boards.label} active={inFamily(path, "boards")} path={path}>{boards}</Panel>
+      <Panel label={FAMILIES.departments.label} active={inFamily(path, "departments")} path={path}>{departments}</Panel>
       <Panel label={FAMILIES.schools.label} active={inFamily(path, "schools")} path={path}>{schools}</Panel>
       <Panel label="More" active={inMore(path)} path={path}><MorePanel /></Panel>
     </div>
@@ -189,7 +190,7 @@ export function MobileMenu({ search, schools }: { search: React.ReactNode; schoo
       sub: id === "schools" ? schools.map((x) => ({ href: `/schools/${x.id}`, label: x.short })) : f.pages.map((p) => ({ href: p.href, label: p.short ?? pageName(p) })) };
   };
   const groups: { heading: string; rows: PhoneRow[] }[] = [
-    { heading: "", rows: [{ href: "/", label: "Home", note: "This week's Southborough Five", icon: "House" }, ...LINKS, family("boards"), family("schools")] },
+    { heading: "", rows: [{ href: "/", label: "Home", note: "This week's Southborough Five", icon: "House" }, ...LINKS, family("boards"), family("departments"), family("schools")] },
     { heading: "More", rows: MORE_GROUPS.flatMap((g) => g.items).map((i) => (typeof i === "string" ? family(i) : i)) },
   ];
   return (

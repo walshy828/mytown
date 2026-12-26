@@ -70,7 +70,7 @@ export function boardPageForRoster(name: string): string | null {
 }
 
 /** Annual-report names that are a department first, whatever board oversees them: they keep a page of their own. */
-const DEPARTMENT_IDS = new Set([...DEPARTMENTS.map((t) => t.history), "schools"]);
+const DEPARTMENT_IDS = new Set(DEPARTMENTS.map((t) => t.id));
 export const isDepartment = (historyId: string) => DEPARTMENT_IDS.has(historyId);
 /**
  * Where a name from the annual reports, or a board slug, is written up: a board's own page, else the department's.
@@ -78,7 +78,7 @@ export const isDepartment = (historyId: string) => DEPARTMENT_IDS.has(historyId)
  */
 export function bodyHref(id: string): string | null {
   const b = load().find((x) => x.history === id || x.slug === id);
-  if (getBodyHistory(id) && (!b || isDepartment(id))) return `/government/${id}`;
+  if (isDepartment(id)) return `/departments/${id}`;
   return b ? `/boards/${b.slug}` : null;
 }
 

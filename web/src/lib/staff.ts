@@ -3,7 +3,7 @@ import fs from "node:fs";
 /** Town staff by department, built by worker/towndigest/staff.py. Names and titles only; pay is never kept. */
 export type StaffDepartment = {
   name: string;
-  /** Its department page, /government/<page>. */
+  /** Its department page, /departments/<page>. */
   page?: string;
   /** What the list leaves out, from another dated source. */
   note?: string;

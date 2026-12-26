@@ -12,7 +12,7 @@ export type SitePage = {
 };
 
 // The logo goes home, so Home isn't repeated in the desktop bar; the phone menu lists it.
-// Top bar: Topics, Headlines and Calendar, then the Boards and Schools panels, then More (docs/menus-and-boards-design.md).
+// Top bar: Topics, Headlines and Calendar, then the Boards, Departments and Schools panels, then More (docs/menus-and-boards-design.md).
 export const LINKS: SitePage[] = [
   { href: "/topics", label: "Topics", note: "Everything the town is working on, ranked", icon: "Tag", names: ["Issues"] },
   { href: "/headlines", label: "Headlines", note: "What happened at every board's meetings, newest first", also: ["/meetings/"], icon: "Newspaper",
@@ -26,18 +26,22 @@ export const LINKS: SitePage[] = [
  * docs/visual-language.md §16). A new page about a subject here is a tab in its family, not a new menu entry. The first
  * page is the family's front door. The Schools tabs are the schools themselves, from schools.yaml.
  */
-export type FamilyId = "boards" | "schools" | "money" | "votes";
+export type FamilyId = "boards" | "departments" | "schools" | "money" | "votes";
 export type Family = { label: string; note: string; icon: IconName; pages: SitePage[] };
 export const FAMILIES: Record<FamilyId, Family> = {
   boards: { label: "Boards", note: "Who decides, what they are working on and how to take part", icon: "Users", pages: [
     { href: "/boards", label: "Boards and committees", tab: "All boards", note: "Every board: its latest news, members and meetings", icon: "Users",
-      names: ["Boards", "Committees", "Commissions", "Subcommittees"] },
+      names: ["Boards", "Committees", "Commissions", "Subcommittees", "Boards and who's who"] },
     { href: "/who-serves", label: "People and seats", short: "People", note: "Who serves, term ends and open seats", icon: "IdCard",
       names: ["Who serves", "Board members", "Committee members", "Open seats", "Vacancies", "Elected officials"] },
-    { href: "/government", label: "How the town runs", short: "How it runs", note: "Who decides what, and the town's departments", icon: "Landmark",
-      names: ["Government", "Departments", "Town departments", "Who decides", "Boards and who's who"] },
     { href: "/involved", label: "Take part", note: "Speak, vote, or apply for an open seat", icon: "Megaphone",
       names: ["Get involved", "Volunteer", "Public comment", "Open seats"] },
+  ] },
+  departments: { label: "Departments", note: "Police, fire, public works and the rest: the news, the cost and who runs each", icon: "Building", pages: [
+    { href: "/departments", label: "Departments", tab: "All departments", note: "Every department: its latest news, budget and who runs it", icon: "Building",
+      names: ["Town departments", "Government", "How the town runs", "Who decides", "Town offices", "Town services"] },
+    { href: "/departments/staff", label: "Town staff", note: "Who works in each department, by job title", icon: "IdCard",
+      names: ["Staff", "Employees", "Town employees", "Job titles", "Staff directory", "Who works for the town"] },
   ] },
   schools: { label: "Schools", note: "Students, staff, the school budget and plans", icon: "GraduationCap", pages: [
     { href: "/schools", label: "Schools", tab: "All schools", note: "Students, staff, the school budget and plans", icon: "GraduationCap",
@@ -89,8 +93,6 @@ export const MORE_GROUPS: { heading: string; items: (FamilyId | SitePage)[] }[] 
 
 /** Pages that no menu lists (another page links to them), for search only. */
 export const OTHER_PAGES: SitePage[] = [
-  { href: "/government/staff", label: "Town staff", note: "Who works in each department, by job title", icon: "IdCard",
-    names: ["Staff", "Employees", "Town employees", "Job titles", "Staff directory", "Who works for the town"] },
   { href: "/how-it-works", label: "How this site works", note: "Who it is not, where the records come from and what AI writes", icon: "CircleHelp",
     names: ["About this site", "Disclaimer", "Not affiliated with the town", "AI", "Privacy", "Contact"] },
   { href: "/assets/parks", label: "Parks, fields and trails", note: "Playgrounds, courts, ball fields, trails and conservation land: where they are and what is changing", icon: "Trees",

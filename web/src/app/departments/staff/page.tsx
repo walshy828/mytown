@@ -23,7 +23,7 @@ export default function StaffPage() {
   return (
     <div>
       <OpenOnHash />
-      <FamilyHead family="boards" at="/government" name="Town staff" line={`Who does what: ${named} people by job title, and ${counted} casual or seasonal workers as counts.`} />
+      <FamilyHead family="departments" at="/departments/staff" name="Town staff" line={`Who does what: ${named} people by job title, and ${counted} casual or seasonal workers as counts.`} />
       <StaffSource source={source} />
       <p className="mt-2 mb-6 max-w-3xl text-sm text-stone-500">
         Town departments only: school employees aren&apos;t on this list. Elected boards are on <Link href="/who-serves" className="text-[var(--brand)] hover:underline">People and seats</Link>.
@@ -47,7 +47,7 @@ async function Departments({ departments }: { departments: StaffDepartment[] }) 
           <Fold key={d.name} id={d.name.toLowerCase().replace(/[^a-z]+/g, "-")} title={d.name} open={research}
             gist={[n && `${n} named`, c && `${c} counted`].filter(Boolean).join(", ")}>
             <StaffRoles d={d} />
-            {d.page && <p className="mt-2 text-sm"><Link href={`/government/${d.page}`} className="text-[var(--brand)] hover:underline">About this department →</Link></p>}
+            {d.page && <p className="mt-2 text-sm"><Link href={`/departments/${d.page}`} className="text-[var(--brand)] hover:underline">About this department →</Link></p>}
           </Fold>
         );
       })}

@@ -4,7 +4,7 @@ import { DEPARTMENTS } from "./src/lib/org";
 
 /** A board's annual-report page is now part of its own page (docs/menus-and-boards-design.md §6). Same rule as `bodyHref` in lib/boards.ts. */
 const boards: { slug: string; history: string | null }[] = JSON.parse(fs.readFileSync("content/government/boards.json", "utf8")).boards;
-const departments = new Set([...DEPARTMENTS.map((t) => t.history), "schools"]);
+const departments = new Set(DEPARTMENTS.map((t) => t.id));
 const moved = boards.filter((b) => b.history && !departments.has(b.history));
 
 const nextConfig: NextConfig = {
@@ -19,7 +19,10 @@ const nextConfig: NextConfig = {
       { source: "/decisions", destination: "/calendar", permanent: true },
       // The goals page is retired (nearly every topic matched a goal); the Board's page links its goals document.
       { source: "/goals", destination: "/boards/select-board", permanent: false },
-      ...moved.map((b) => ({ source: `/government/${b.history}`, destination: `/boards/${b.slug}#reports`, permanent: false })),
+      ...["government", "departments"].flatMap((at) => moved.map((b) => ({ source: `/${at}/${b.history}`, destination: `/boards/${b.slug}#reports`, permanent: false }))),
+      // Departments were /government until December 2026.
+      { source: "/government", destination: "/departments", permanent: false },
+      { source: "/government/:id", destination: "/departments/:id", permanent: false },
       { source: "/boards", has: [{ type: "query" as const, key: "show", value: "(elected|appointed|ad_hoc)" }], destination: "/who-serves#seats", permanent: false },
     ];
   },

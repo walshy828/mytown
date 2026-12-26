@@ -3,7 +3,8 @@ import { STATUS_LABEL } from "@/lib/history";
 import { STATUS, type StatusKind } from "@/lib/visual";
 import { Legend, StatusPill } from "./visual";
 
-const fmt = (v: number, unit: string) =>
+/** A count from the annual reports, short. */
+export const seriesValue = (v: number, unit: string) =>
   unit === "usd" ? (v >= 1e6 ? `$${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `$${Math.round(v / 1e3)}K` : `$${Math.round(v)}`)
   : unit === "percent" ? `${v}%`
   : v >= 1e4 ? `${(v / 1e3).toFixed(v >= 1e5 ? 0 : 1)}K` : Math.round(v * 10) / 10 === Math.round(v) ? Math.round(v).toLocaleString("en-US") : v.toFixed(1);
@@ -21,17 +22,17 @@ export function TrendChart({ s, years }: { s: Series; years: [number, number] })
     <figure className="rounded-2xl border border-stone-200 bg-white p-4">
       <figcaption className="flex items-baseline justify-between gap-3">
         <span className="font-medium leading-snug text-stone-900">{s.label}</span>
-        <span className="whitespace-nowrap font-display text-lg font-semibold tabular-nums">{fmt(last.value, s.unit)}</span>
+        <span className="whitespace-nowrap font-display text-lg font-semibold tabular-nums">{seriesValue(last.value, s.unit)}</span>
       </figcaption>
       <p className={`text-xs ${tone}`}>
-        {change === null ? `${first.year}–${last.year}` : `${change >= 0 ? "+" : "−"}${Math.abs(Math.round(change * 100))}% since ${first.year} (${fmt(first.value, s.unit)})`}
+        {change === null ? `${first.year}–${last.year}` : `${change >= 0 ? "+" : "−"}${Math.abs(Math.round(change * 100))}% since ${first.year} (${seriesValue(first.value, s.unit)})`}
       </p>
       <div className="mt-3 flex h-20 items-end gap-[3px]" role="img"
-        aria-label={`${s.label}: ${s.points.map((p) => `${p.year} ${fmt(p.value, s.unit)}`).join(", ")}`}>
+        aria-label={`${s.label}: ${s.points.map((p) => `${p.year} ${seriesValue(p.value, s.unit)}`).join(", ")}`}>
         {Array.from({ length: span }, (_, i) => from + i).map((y) => {
           const p = s.points.find((x) => x.year === y);
           return (
-            <div key={y} className="flex-1" title={p ? `${y}: ${fmt(p.value, s.unit)} (“${p.as_printed}”)` : `${y}: not reported`}>
+            <div key={y} className="flex-1" title={p ? `${y}: ${seriesValue(p.value, s.unit)} (“${p.as_printed}”)` : `${y}: not reported`}>
               {p ? <div className="w-full rounded-t bg-[var(--brand)]/80" style={{ height: `${Math.max(3, (p.value / max) * 80)}px` }} />
                 : <div className="h-px w-full bg-stone-200" />}
             </div>

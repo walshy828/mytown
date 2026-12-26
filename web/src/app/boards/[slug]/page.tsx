@@ -192,14 +192,14 @@ async function Board({ params }: { params: PageProps<"/boards/[slug]">["params"]
         {!quiet && why}
         {reports && (
           <Fold id="reports" title="Did it do what it said?" open={research} gist={`Its annual reports, ${reports.years[0]}–${reports.years.at(-1)}`}>
-            <BodyReports h={reports} research={research} sub />
+            <BodyReports h={reports} research={research} />
           </Fold>
         )}
       </div>
 
       <div className="mt-6 space-y-2 text-sm">
         <ul className="flex flex-wrap gap-x-6 gap-y-2">
-          {hist && department && <li><Link href={`/government/${department}`} className="text-[var(--brand)] hover:underline">{displayName(hist)}, the department: numbers, plans and annual reports {hist.years[0]}–{hist.years.at(-1)} →</Link></li>}
+          {hist && department && <li><Link href={`/departments/${department}`} className="text-[var(--brand)] hover:underline">The department: its news, budget, staff and annual reports →</Link></li>}
           {goalsDoc && <li><a href={goalsDoc.url} target="_blank" rel="noreferrer" className="text-[var(--brand)] hover:underline">{goalsDoc.title} (town PDF) ↗</a></li>}
         </ul>
         {(c || p) && (

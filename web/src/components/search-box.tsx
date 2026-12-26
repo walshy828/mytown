@@ -127,13 +127,13 @@ export function HeaderSearch() {
   if (path?.startsWith("/search")) return null;
   return (
     <>
-      <Form action="/search" role="search" className="relative hidden lg:block">
+      <Form action="/search" role="search" className="relative hidden xl:block">
         <Glass className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/60" />
         <SuggestInput ref={ref} aria-label="Search the site" placeholder="Search" listClass="right-0 w-96"
-          className="w-28 rounded-md border border-white/20 bg-white/10 py-1 pl-8 pr-2 text-sm text-white placeholder:text-white/60 outline-none focus:border-white/50 focus:bg-white/15 xl:w-56 xl:pr-7" />
+          className="rounded-md border border-white/20 bg-white/10 py-1 pl-8 pr-2 text-sm text-white placeholder:text-white/60 outline-none focus:border-white/50 focus:bg-white/15 xl:w-44 xl:pr-7" />
         <kbd aria-hidden className="pointer-events-none absolute right-2 top-1/2 hidden xl:block -translate-y-1/2 rounded border border-white/25 px-1 text-[10px] text-white/50">/</kbd>
       </Form>
-      <Link href="/search" aria-label="Search" className="rounded-md p-1.5 text-white/80 hover:bg-white/10 hover:text-white lg:hidden">
+      <Link href="/search" aria-label="Search" className="rounded-md p-1.5 text-white/80 hover:bg-white/10 hover:text-white xl:hidden">
         <Glass className="h-5 w-5" />
       </Link>
     </>

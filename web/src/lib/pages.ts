@@ -4,7 +4,6 @@ import { firstSentence } from "@/components/topic-bits";
 import { BOARD_NAMES } from "@/lib/board-names";
 import { getBoardDefsLive } from "@/lib/boards";
 import { q, TOWN } from "@/lib/db";
-import { displayName, getAllHistories } from "@/lib/history";
 import { listExplainers } from "@/lib/learn";
 import { DEPARTMENTS } from "@/lib/org";
 import { matchName, readings } from "@/lib/page-match";
@@ -24,7 +23,8 @@ const SCHOOL_NAMES: Record<string, string[]> = { algonquin: ["ARHS", "Algonquin"
 const DEPARTMENT_NAMES: Record<string, string[]> = {
   "public-works": ["DPW", "Department of Public Works", "Highway Department"], "library": ["Southborough Library"],
   "council-on-aging": ["Senior Center"], "treasurer-collector": ["Treasurer", "Tax Collector"], "technology-department": ["IT Department"],
-  "building-department": ["Building Inspector", "Building permits"],
+  "building-department": ["Building Inspector", "Building permits"], "town-administrator": ["Town Manager", "Town House"],
+  "animal-control": ["Dog Officer", "Animal control officer"], "youth-and-family-services": ["SYFS", "Youth Services"],
 };
 
 export const getPageIndex = cache(async (): Promise<PageEntry[]> => {
@@ -50,16 +50,10 @@ export const getPageIndex = cache(async (): Promise<PageEntry[]> => {
     names: [d.slug, ...d.roster_names, ...d.meeting_boards, ...(BOARD_NAMES[d.slug] ?? [])],
   }));
 
-  // Departments: the /government chart's tiles, then any other annual-report body that has no board page.
-  const tiles = DEPARTMENTS;
-  const covered = new Set([...tiles.map((t) => t.history), ...defs.flatMap((d) => [d.slug, d.history ?? ""]), "schools"]);
-  const departments = [
-    ...tiles.map((t) => ({ id: t.history, title: t.name, note: t.what })),
-    ...getAllHistories().filter((h) => !covered.has(h.body))
-      .map((h) => ({ id: h.body, title: displayName(h), note: firstSentence(h.timeline.at(-1)?.summary, 140) })),
-  ].map((t): PageEntry => ({
-    kind: "department", href: `/government/${t.id}`, title: t.title, note: t.note, icon: bodyIcon(t.id),
-    names: [t.id, `${t.title} Department`, ...(DEPARTMENT_NAMES[t.id] ?? [])],
+  // Departments: every page under /departments.
+  const departments = DEPARTMENTS.map((t): PageEntry => ({
+    kind: "department", href: `/departments/${t.id}`, title: t.name, note: t.what, icon: bodyIcon(t.id),
+    names: [t.id, `${t.name} Department`, ...(DEPARTMENT_NAMES[t.id] ?? [])],
   }));
 
   const learn = listExplainers().map((e): PageEntry => ({ kind: "explainer", href: `/learn/${e.slug}`, title: e.title, note: e.summary, icon: "BookOpen",

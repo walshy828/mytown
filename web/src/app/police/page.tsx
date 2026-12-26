@@ -11,7 +11,7 @@ export default function PolicePage() {
     <div>
       <PageHeader title="Police activity"
         intro={<>What the Police Department’s published daily logs show: what kind of calls, when, where and how they ended.
-          Counts only; no one is named. <Link href="/government/police" className="text-[var(--brand)] underline">About the department</Link></>} />
+          Counts only; no one is named. <Link href="/departments/police" className="text-[var(--brand)] underline">About the department</Link></>} />
       <Suspense fallback={<Loading />}><Activity /></Suspense>
     </div>
   );

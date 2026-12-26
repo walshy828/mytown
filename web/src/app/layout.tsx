@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BrandMark } from "@/components/brand";
-import { BoardsPanel, SchoolsPanel } from "@/components/menu-panels";
+import { BoardsPanel, DepartmentsPanel, SchoolsPanel } from "@/components/menu-panels";
 import { MobileMenu, NavLinks, NavLinksView, ViewSwitch } from "@/components/nav";
 import { HeaderSearch, SearchBox } from "@/components/search-box";
 import { getSchoolsPlan } from "@/lib/schools";
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
-  const panels = { boards: <BoardsPanel />, schools: <SchoolsPanel /> };
+  const panels = { boards: <BoardsPanel />, departments: <DepartmentsPanel />, schools: <SchoolsPanel /> };
   const schools = (getSchoolsPlan()?.schools ?? []).map((s) => ({ id: s.id, short: s.short }));
   return (
     <html lang="en">

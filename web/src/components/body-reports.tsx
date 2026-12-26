@@ -1,47 +1,45 @@
 import { PromiseBar, PromiseItem, StatusChip, TrendChart } from "@/components/history";
-import { Section } from "@/components/ui";
+import { More } from "@/components/more";
 import { type BodyHistory, getYearEnd, STATUS_LABEL, tally, type PromiseStatus } from "@/lib/history";
 import { citeHref } from "@/lib/source";
 import Link from "next/link";
 
-/** The same part inside a fold that already has its heading. */
-const SubPart = ({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) => (
+const Part = ({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) => (
   <section className="mt-6 first:mt-0">
     <div className="mb-2 flex items-baseline justify-between gap-3"><h3 className="font-semibold text-stone-900">{title}</h3>{action}</div>
     {children}
   </section>
 );
 
-/**
- * What a department or board's annual reports say over the years: its numbers, whether plans were followed up, the
- * latest year-end readout and each year's summary. On a department's page (/government/<id>), and in a fold on a board's own page (`sub`).
- */
-export function BodyReports({ h, research, sub = false }: { h: BodyHistory; research: boolean; sub?: boolean }) {
-  const Part = sub ? SubPart : Section;
+/** What it counted in its annual reports, a small chart each: the ones still being counted first. */
+export function ReportNumbers({ h, research }: { h: BodyHistory; research: boolean }) {
   const first = h.years[0], last = h.years.at(-1)!;
-  const yearEnd = getYearEnd(h.body);
-  const promises = h.promises ?? [];
-  const t = tally(promises);
-  const followed = promises.filter((p) => p.status !== "no_word");
-  const shown = research ? promises : followed;
-  const order: PromiseStatus[] = ["done", "in_progress", "repeated", "changed", "no_word"];
-
+  const all = [...h.series].sort((a, b) => b.points.at(-1)!.year - a.points.at(-1)!.year);
+  const shown = research ? all : all.slice(0, 6), rest = all.slice(shown.length);
   return (
-    <div className={sub ? "" : "space-y-10"}>
-      {h.series.length > 0 && (
-        <Part title="The numbers, year by year">
+    <>
           <p className="mb-4 max-w-3xl text-sm text-stone-600">
             What the department counted in its own annual reports. A gap means that year's report didn't print the number.
             Hover a bar to see the wording used that year.
           </p>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {(research ? h.series : h.series.slice(0, 6)).map((s) => <TrendChart key={s.label} s={s} years={[first, last]} />)}
+            {shown.map((s) => <TrendChart key={s.label} s={s} years={[first, last]} />)}
           </div>
-        </Part>
-      )}
+          <More count={rest.length} noun="figures"><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{rest.map((s) => <TrendChart key={s.label} s={s} years={[first, last]} />)}</div></More>
+            </>
+  );
+}
 
-      {promises.length > 0 && (
-        <Part title="Did it do what it said it would?">
+/** Each plan from its annual reports, and what later reports say became of it. */
+export function ReportPromises({ h, research }: { h: BodyHistory; research: boolean }) {
+  const last = h.years.at(-1)!;
+  const promises = h.promises ?? [];
+  const t = tally(promises);
+  const followed = promises.filter((p) => p.status !== "no_word");
+  const shown = research ? promises : followed;
+  const order: PromiseStatus[] = ["done", "in_progress", "repeated", "changed", "no_word"];
+  return (
+    <>
           <div className="grid gap-6 md:grid-cols-[1fr_18rem]">
             <div>
               <p className="max-w-3xl text-sm leading-relaxed text-stone-600">
@@ -72,25 +70,14 @@ export function BodyReports({ h, research, sub = false }: { h: BodyHistory; rese
               <p className="mt-3 text-xs text-stone-500">Plans from {last} aren't checked yet; there's no later report.</p>
             </aside>
           </div>
-        </Part>
-      )}
+            </>
+  );
+}
 
-      {yearEnd && (
-        <Part title={`What ${yearEnd.name} reported for ${yearEnd.year}`}
-          action={<Link href={`/meetings/${yearEnd.meeting}`} className="text-xs text-[var(--brand)] hover:underline">{yearEnd.heard} →</Link>}>
-          <p className="mb-2 text-sm text-stone-600">Read aloud to the Select Board, not yet in an annual report. The {yearEnd.year} Annual Town Report will have the full account.</p>
-          <ul className="list-disc space-y-1 pl-5 text-stone-800">
-            {yearEnd.items.map((it, i) => (
-              <li key={i}>
-                {it.what}
-                {research && <span className="block text-xs text-stone-500">“{it.quote}”{it.note ? ` — ${it.note}` : ""}</span>}
-              </li>
-            ))}
-          </ul>
-        </Part>
-      )}
-
-      <Part title="Year by year">
+/** Each year's own account, newest first. */
+export function ReportYears({ h, research }: { h: BodyHistory; research: boolean }) {
+  return (
+    <>
         <ol className="space-y-4">
           {[...h.timeline].reverse().slice(0, research ? undefined : 6).map((y) => (
             <li key={y.year} className="grid gap-x-6 gap-y-1 rounded-2xl border border-stone-200 bg-white p-5 md:grid-cols-[5rem_1fr]">
@@ -113,11 +100,40 @@ export function BodyReports({ h, research, sub = false }: { h: BodyHistory; rese
           ))}
         </ol>
         {!research && h.timeline.length > 6 && <p className="mt-2 text-xs text-stone-500">Showing the last 6 years. Research view shows all {h.timeline.length}.</p>}
-      </Part>
+          </>
+  );
+}
 
-      <p className="text-xs text-stone-500">
-        Source: the town's Annual Town Reports {first}–{last}, read by AI into page-cited summaries. Status labels: {Object.values(STATUS_LABEL).join(", ")}.
-      </p>
+export const ReportSource = ({ h }: { h: BodyHistory }) => (
+  <p className="text-xs text-stone-500">
+    Source: the town's Annual Town Reports {h.years[0]}–{h.years.at(-1)}, read by AI into page-cited summaries. Status labels: {Object.values(STATUS_LABEL).join(", ")}.
+  </p>
+);
+
+/** All of it in one fold of a board's page. A department's page (/departments/<id>) gives each part its own. */
+export function BodyReports({ h, research }: { h: BodyHistory; research: boolean }) {
+  const yearEnd = getYearEnd(h.body);
+  return (
+    <div>
+      {h.series.length > 0 && <Part title="The numbers, year by year"><ReportNumbers h={h} research={research} /></Part>}
+      {!!h.promises?.length && <Part title="Did it do what it said it would?"><ReportPromises h={h} research={research} /></Part>}
+      {yearEnd && (
+        <Part title={`What ${yearEnd.name} reported for ${yearEnd.year}`}
+          action={<Link href={`/meetings/${yearEnd.meeting}`} className="text-xs text-[var(--brand)] hover:underline">{yearEnd.heard} →</Link>}>
+          <p className="mb-2 text-sm text-stone-600">Read aloud to the Select Board, not yet in an annual report. The {yearEnd.year} Annual Town Report will have the full account.</p>
+          <ul className="list-disc space-y-1 pl-5 text-stone-800">
+            {yearEnd.items.map((it, i) => (
+              <li key={i}>
+                {it.what}
+                {research && <span className="block text-xs text-stone-500">“{it.quote}”{it.note ? ` — ${it.note}` : ""}</span>}
+              </li>
+            ))}
+          </ul>
+        </Part>
+      )}
+
+      <Part title="Year by year"><ReportYears h={h} research={research} /></Part>
+      <div className="mt-6"><ReportSource h={h} /></div>
     </div>
   );
 }
