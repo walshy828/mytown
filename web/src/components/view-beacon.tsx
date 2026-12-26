@@ -5,6 +5,7 @@ import { useEffect } from "react";
 /** Tells the server a topic page was read (once per page load). Where the reader came from is sent as a path only. */
 export function ViewBeacon({ topicId }: { topicId: string }) {
   useEffect(() => {
+    if ("touring" in document.documentElement.dataset) return;   // the walkthrough opened it (components/tour.tsx), not a reader
     let from: string | null = null;
     try {
       const r = document.referrer ? new URL(document.referrer) : null;

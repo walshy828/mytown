@@ -5,8 +5,10 @@ import { BrandMark } from "@/components/brand";
 import { BoardsPanel, DepartmentsPanel, SchoolsPanel } from "@/components/menu-panels";
 import { MobileMenu, NavLinks, NavLinksView, ViewSwitch } from "@/components/nav";
 import { HeaderSearch, SearchBox } from "@/components/search-box";
+import { Tour } from "@/components/tour";
 import { getSchoolsPlan } from "@/lib/schools";
 import { SITE } from "@/lib/site";
+import { TOUR_HREF } from "@/lib/tour";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -36,7 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <NavLinks {...panels} />
               </Suspense>
             </nav>
-            <div className="ml-auto flex items-center gap-1 sm:gap-2">
+            <div data-tour="search" className="ml-auto flex items-center gap-1 sm:gap-2">
               <Suspense fallback={null}>
                 <HeaderSearch />
               </Suspense>
@@ -69,6 +71,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <li><Link href="/budget" className="hover:underline">Money: budget and taxes</Link></li>
                 <li><Link href="/boards" className="hover:underline">Boards: who decides, and what they are working on</Link></li>
                 <li><Link href="/search" className="hover:underline">Search everything</Link></li>
+                <li><Link href={TOUR_HREF} className="hover:underline">Take the tour: what&apos;s on this site</Link></li>
               </ul>
             </div>
             <div>
@@ -81,6 +84,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </div>
           </div>
         </footer>
+        <Suspense fallback={null}><Tour /></Suspense>
       </body>
     </html>
   );

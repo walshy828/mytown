@@ -77,7 +77,7 @@ export function BoardBrowser({ boards, mine, today, areas, children }: {
         </section>
       ) : (
         <>
-          <ul aria-label={followed.length ? "Your boards and the key boards" : "Key boards"} className="grid gap-3 max-sm:gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <ul data-tour="boards" aria-label={followed.length ? "Your boards and the key boards" : "Key boards"} className="grid gap-3 max-sm:gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {tiles.map((b) => <Tile key={b.slug} b={b} mine={mine.includes(b.slug)} />)}
           </ul>
           {children}

@@ -103,6 +103,7 @@ export default function HowItWorksPage() {
             <li>Officials, staff and applicants may be named for what they say in public meetings. In our notes on who argued what, residents are shown only as &ldquo;Resident&rdquo;.</li>
             <li>The police activity page leaves out names and home addresses.</li>
             <li>You don&apos;t need an account. We count how many people read each topic using a random ID in a cookie, without storing your name or IP address, and we skip the count if your browser sends a Do Not Track or Global Privacy Control signal.</li>
+            <li>Other cookies only remember your choices on this site, such as Simple or Research, the schools and boards you follow, and that you have seen the tour.</li>
           </ul>
         </Section>
 

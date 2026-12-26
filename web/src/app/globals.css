@@ -52,3 +52,22 @@ body:has([data-admin-shell]:not([style*="display: none"], [style*="display: none
   & > #main { padding: 0; }
   & > footer { display: none; }
 }
+
+/* The walkthrough (components/tour.tsx). The hole's shadow dims the page around it; its own fill dims the element too until
+   the brackets lock on. */
+.tour-hole { box-shadow: 0 0 0 200vmax rgb(20 38 63 / 0.66); background: rgb(20 38 63 / 0.66); transition: background-color 180ms; }
+.tour-hole[data-lit="true"] { background: transparent; }
+.tour-card { transition: transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 200ms; }
+.tour-card:not([data-placed]) { opacity: 0; }
+.tour-fade { animation: tour-fade 200ms ease-out; }
+.tour-rise { animation: tour-rise 320ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.tour-deal { animation: tour-rise 320ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.tour-offer { animation: tour-rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) 900ms both; }
+.tour-mini { animation: tour-lock 620ms cubic-bezier(0.2, 0.8, 0.2, 1) 1250ms both; }
+@keyframes tour-fade { from { opacity: 0; } }
+@keyframes tour-rise { from { opacity: 0; translate: 0 18px; } }
+@keyframes tour-lock { from { opacity: 0; scale: 2.2; } 65% { opacity: 1; scale: 0.9; } }
+@media (prefers-reduced-motion: reduce) {
+  .tour-card, .tour-hole { transition: none; }
+  .tour-fade, .tour-rise, .tour-deal, .tour-offer, .tour-mini { animation: none; }
+}

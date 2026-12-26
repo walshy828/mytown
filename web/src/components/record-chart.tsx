@@ -15,7 +15,7 @@ export function RecordChart({ rows, match, current, href }: { rows: RecordRow[];
   const meetings = [...Map.groupBy(rows, (r) => r.tm_key).values()].reverse();   // oldest on the left
   const years = [...Map.groupBy(meetings, (m) => m[0].meeting_date.slice(0, 4))];
   return (
-    <section aria-label="Every article since 2013" className="rounded-2xl border border-stone-200 bg-white px-4 pb-3 pt-4 shadow-sm">
+    <section aria-label="Every article since 2013" data-tour="votes" className="rounded-2xl border border-stone-200 bg-white px-4 pb-3 pt-4 shadow-sm">
       <div dir="rtl" className="overflow-x-auto pb-1 [scrollbar-width:thin]">{/* rtl: a phone opens on the newest year */}
         <ol dir="ltr" className="flex w-max min-w-full items-end justify-between gap-1 pt-1">
           {years.map(([year, list]) => (

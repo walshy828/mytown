@@ -28,7 +28,7 @@ const underline = <span aria-hidden className="absolute inset-x-1.5 -bottom-[5px
 /** Also used as the Suspense fallback (no active highlight) while the pathname streams in. */
 export function NavLinksView({ path, boards, departments, schools }: { path: string | null } & Panels) {
   return (
-    <div className="flex items-center gap-0.5 text-[14px] xl:text-[15px]">
+    <div data-tour="menu" className="flex items-center gap-0.5 text-[14px] xl:text-[15px]">
       {LINKS.map((l) => {
         const active = isActive(path, l);
         return (
@@ -195,7 +195,7 @@ export function MobileMenu({ search, schools }: { search: React.ReactNode; schoo
   ];
   return (
     <>
-      <button type="button" aria-expanded={open} aria-controls="site-menu" onClick={() => setOpen(!open)}
+      <button type="button" data-tour="menu" aria-expanded={open} aria-controls="site-menu" onClick={() => setOpen(!open)}
         className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium text-white/90 ring-1 ring-white/25 hover:bg-white/10">
         <svg aria-hidden viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
           {open ? <path d="M5 5l10 10M15 5 5 15" /> : <path d="M3 6h14M3 10h14M3 14h14" />}

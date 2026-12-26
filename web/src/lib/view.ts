@@ -15,6 +15,11 @@ export async function noticeClosed(): Promise<boolean> {
   return (await cookies()).has("noticed");
 }
 
+/** Whether this reader took the tour or closed Home's offer of it in the last year (components/tour.tsx). */
+export async function tourSeen(): Promise<boolean> {
+  return (await cookies()).has("toured");
+}
+
 export type Dollars = "nominal" | "real";
 
 /** Whether dollar charts are shown as reported ("nominal") or adjusted for inflation ("real"). */

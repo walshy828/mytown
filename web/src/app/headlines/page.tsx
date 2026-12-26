@@ -195,7 +195,7 @@ function Story({ r, f, topicOf }: { r: StoryRow; f: StoryFacts; topicOf: TopicOf
   const topics = f.topics.map(topicOf).filter((t): t is { id: string; title: string } => !!t)
     .filter((t, i, a) => a.findIndex((x) => x.id === t.id) === i).slice(0, 2);
   return (
-    <article className="grid gap-x-8 gap-y-3 px-4 py-4 md:px-5 lg:grid-cols-[minmax(0,1fr)_19rem] [&>*]:min-w-0">
+    <article data-tour="headlines" className="grid gap-x-8 gap-y-3 px-4 py-4 md:px-5 lg:grid-cols-[minmax(0,1fr)_19rem] [&>*]:min-w-0">
       <div>
         <p className="flex items-center gap-1.5 text-xs font-semibold text-stone-600"><BodyIcon slug={r.board_slug} name={r.board} size={15} className="text-[var(--brand)]" />{shortBoardName(r.board)}</p>
         <h3 className="mt-1 font-display text-lg font-semibold leading-snug text-[var(--brand-ink)]">

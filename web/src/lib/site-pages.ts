@@ -1,3 +1,4 @@
+import { TOUR_HREF } from "@/lib/tour";
 import type { IconName } from "@/lib/visual";
 
 /**
@@ -79,6 +80,8 @@ export const MORE_GROUPS: { heading: string; items: (FamilyId | SitePage)[] }[] 
   { heading: "Votes and terms", items: [
     "votes",
     { href: "/learn", label: "Learn the terms", note: "Levy, free cash, 40B and more", icon: "BookOpen", names: ["Glossary", "Definitions"] },
+    { href: TOUR_HREF, label: "Take the tour", note: "What's on this site, in two minutes", icon: "Play",
+      names: ["Tour", "Tutorial", "Walkthrough", "Getting started", "New here", "Help", "How to use this site"] },
   ] },
   { heading: "Records", items: [
     { href: "/history", label: "Town history", note: "Founding, families, turning points and the 300th anniversary", icon: "History",

@@ -85,7 +85,7 @@ async function Assets() {
           </StatStrip>
           <div className="grid items-stretch gap-4 lg:grid-cols-12 [&>*]:min-w-0">
             {map && (
-              <section aria-labelledby="where" className="rounded-2xl border border-stone-200 bg-white shadow-sm lg:col-span-7">
+              <section aria-labelledby="where" data-tour="assets" className="rounded-2xl border border-stone-200 bg-white shadow-sm lg:col-span-7">
                 <h2 id="where" className="flex items-center gap-2 border-b border-stone-100 px-4 py-2.5 font-display text-lg font-semibold text-[var(--brand-ink)]"><Icon name="MapPin" size={18} className="text-[var(--brand)]" />Where it is</h2>
                 <AssetMap map={map} />
                 {research && <p className="px-4 pb-3 text-xs text-stone-500">{map.source}</p>}

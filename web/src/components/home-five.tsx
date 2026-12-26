@@ -20,7 +20,7 @@ export async function HomeFive({ research, className = "" }: { research: boolean
   const areaOf = new Map(areas.map((a) => [a.area_id, a]));
   const cards = await getTopicCards(top);
   return (
-    <section aria-labelledby="five" className={`flex flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm ${className}`}>
+    <section aria-labelledby="five" data-tour="five" className={`flex flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm ${className}`}>
       <div className="flex items-center justify-between gap-3 bg-[var(--brand)] px-4 py-2.5 text-white md:px-5">
         <div className="min-w-0">
           <h2 id="five" className="font-display text-lg font-semibold leading-tight tracking-tight sm:text-xl">

@@ -312,7 +312,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
       </div>
 
       {/* Where the decision stands: last done, next, after that; every other step folds under it */}
-      <section id="path" aria-label="Where it stands" className="scroll-mt-28">
+      <section id="path" data-tour="topic" aria-label="Where it stands" className="scroll-mt-28">
         <PathNow steps={path} next={next} roadmap={!!roadmap} today={todayIso}>
           {path.length > 0 || data.who_decides ? (
             <div className="space-y-5">

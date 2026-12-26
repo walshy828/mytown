@@ -132,7 +132,7 @@ export function SchoolWeek({ schools, fives, mine, yours, names, research, picke
     <div className="pt-1">{yours.length ? <FiveLines items={yours} research={research} from="/schools" names={names} /> : none("your schools")}</div>
   ) });
   return (
-    <section id="this-week" aria-labelledby="week-title" className={`flex scroll-mt-28 flex-col rounded-2xl border border-stone-200 bg-white shadow-sm ${className}`}>
+    <section id="this-week" data-tour="schools" aria-labelledby="week-title" className={`flex scroll-mt-28 flex-col rounded-2xl border border-stone-200 bg-white shadow-sm ${className}`}>
       <div className="flex items-center justify-between gap-2 border-b border-stone-100 px-4 py-2.5 md:px-5">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2.5">
           <h2 id="week-title" className="flex items-center gap-2 font-display text-lg font-semibold leading-tight text-[var(--brand-ink)]"><Icon name="Newspaper" size={18} className="text-[var(--brand)]" />This week at school</h2>

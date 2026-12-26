@@ -119,7 +119,7 @@ function YourBill({ home, o, cur }: { home: Home; o: O | null; cur: number }) {
     rate ? { label: `Tax rate, ${fy(home.fy)}`, value: `$${rate.toFixed(2)}`, note: "per $1,000 of assessed value" } : null,
   ].filter(Boolean) as { label: string; value: string; note: string }[];
   return (
-    <section aria-label="Your tax bill">
+    <section aria-label="Your tax bill" data-tour="money">
       <div className="grid gap-4 md:grid-cols-3">
         {tiles.map((t, k) => (
           <div key={t.label} className={`rounded-2xl p-5 ${k === 0 ? "bg-[var(--brand)] text-white" : "border border-stone-200 bg-white"}`}>

@@ -16,7 +16,7 @@ export function CalendarMonth({ entries, today, until, className = "" }: { entri
   const on = new Map<string, AgendaEntry[]>();
   for (const e of entries) on.set(e.date, [...(on.get(e.date) ?? []), e]);
   return (
-    <section aria-labelledby="month-h" className={`rounded-2xl border border-stone-200 bg-white p-4 shadow-sm ${className}`}>
+    <section aria-labelledby="month-h" data-tour="calendar" className={`rounded-2xl border border-stone-200 bg-white p-4 shadow-sm ${className}`}>
       <h2 id="month-h" className="flex items-center gap-2 font-display text-lg font-semibold leading-tight text-[var(--brand-ink)]">
         <Icon name="CalendarDays" size={18} className="text-[var(--brand)]" />The weeks ahead
       </h2>

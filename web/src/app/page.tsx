@@ -11,13 +11,15 @@ import { Bodies, ScoreHelp, ScoreMeter, Sparkline } from "@/components/priority"
 import { Empty, fmtDate, Loading, MoreLink, Section } from "@/components/ui";
 import { SiteNotice } from "@/components/site-notice";
 import { UnderRadar } from "@/components/under-radar";
+import { TourOffer } from "@/components/tour";
 import { SimpleFoot } from "@/components/view";
 import { Icon } from "@/components/visual";
 import { getMoneyItems, getRecentVotes, getRisksAndOpportunities } from "@/lib/dashboard";
 import { getNews, getVacancies } from "@/lib/data";
 import { getRankedDecisions, getTopicScores } from "@/lib/priority";
 import { MENU_PAGES } from "@/lib/site-pages";
-import { getView, noticeClosed } from "@/lib/view";
+import { TOUR_HREF } from "@/lib/tour";
+import { getView, noticeClosed, tourSeen } from "@/lib/view";
 import type { IconName } from "@/lib/visual";
 
 export default function Home() {
@@ -30,7 +32,7 @@ export default function Home() {
 
 async function Overview() {
   await connection();
-  const research = (await getView()) === "research", today = townToday(), notice = !(await noticeClosed());
+  const research = (await getView()) === "research", today = townToday(), notice = !(await noticeClosed()), offer = !(await tourSeen());
   return (
     <div className="space-y-8 md:space-y-10">
       {/* First screen: the big issues, this week and what just happened. On phones they stack in that order. */}
@@ -77,6 +79,7 @@ async function Overview() {
         </>
       ) : null}
       <SimpleFoot research={research} />
+      {offer && <TourOffer />}
     </div>
   );
 }
@@ -89,7 +92,7 @@ function Welcome({ today, notice }: { today: string; notice: boolean }) {
         <h1 className="font-display text-[1.25rem] font-semibold leading-tight tracking-tight text-[var(--brand-ink)] sm:text-2xl md:text-[1.75rem]">What&apos;s going on in Southborough</h1>
         <p className="text-sm text-stone-600">
           {fmtDate(today, { weekday: "long", month: "long", day: "numeric" })}
-          <span className="hidden lg:inline"> · New here? <a href="#learn" className="text-[var(--brand)] hover:underline">Get to know your town ↓</a></span>
+          <span className="hidden lg:inline"> · New here? <Link href={TOUR_HREF} scroll={false} className="text-[var(--brand)] hover:underline">Take the tour</Link> · <a href="#learn" className="text-[var(--brand)] hover:underline">Get to know your town ↓</a></span>
         </p>
       </div>
       {notice && <SiteNotice />}

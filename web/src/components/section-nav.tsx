@@ -62,7 +62,7 @@ export function SectionNav({ items }: { items: { id: string; label: string }[] }
 
   if (!many) return null;
   return (
-    <nav aria-label="On this page" className="sticky top-14 z-20 -mx-4 border-b border-stone-200 bg-[var(--paper)] px-4 md:mx-0 md:px-0">
+    <nav aria-label="On this page" data-section-nav className="sticky top-14 z-20 -mx-4 border-b border-stone-200 bg-[var(--paper)] px-4 md:mx-0 md:px-0">
       <div ref={row} className="flex items-center gap-2">
         <div ref={bar} className={`flex min-w-0 flex-1 gap-1 overflow-x-auto py-2 [scrollbar-width:none] ${tight ? "[mask-image:linear-gradient(to_right,black_calc(100%_-_2rem),transparent)] pr-6" : ""}`}>
           {shown.map((i) => (
