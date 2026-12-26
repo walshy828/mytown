@@ -77,6 +77,8 @@ export const MORE_GROUPS: { heading: string; items: (FamilyId | SitePage)[] }[] 
     { href: "/learn", label: "Learn the terms", note: "Levy, free cash, 40B and more", icon: "BookOpen", names: ["Glossary", "Definitions"] },
   ] },
   { heading: "Records", items: [
+    { href: "/history", label: "Town history", note: "Founding, families, turning points and the 300th anniversary", icon: "History",
+      names: ["History", "Timeline", "300th anniversary", "Tricentennial", "Founding", "Burnett", "Old buildings", "Historical"] },
     { href: "/meetings", label: "Meeting archive", note: "Every meeting with its agenda, packet, minutes and video", icon: "Video",
       names: ["Meetings", "Minutes", "Agendas", "Meeting videos"] },
     { href: "/documents", label: "Documents", note: "Everything the town has posted", icon: "Files", names: ["Reports", "Town documents"] },

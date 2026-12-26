@@ -4,7 +4,7 @@
  */
 import Link from "next/link";
 import {
-  ToyBrick, Diamond, Goal, CircleDot, Volleyball, Timer, Utensils, Lightbulb,
+  Church, TrainFront, ToyBrick, Diamond, Goal, CircleDot, Volleyball, Timer, Utensils, Lightbulb,
   Accessibility, Tv, Network, HandCoins, ArrowRight, CalendarDays, TrendingUp, Milestone, BookOpen, SearchCheck, NotebookPen, Handshake, Tag, Megaphone, PartyPopper, Newspaper, Image, File, Circle, CircleHelp, Banknote, Bike, Briefcase, Building, Building2, Bus, Calculator, Check, CircleAlert,
   CircleDashed, Mail, ClipboardList, Clock, Construction, ExternalLink, Droplet, Droplets, FileText, Files, Flag, Flame, Flower, Footprints,
   Gavel, GraduationCap, Hammer, HeartHandshake, HeartPulse, House, IdCard, Landmark, Library, ListChecks, type LucideIcon,
@@ -15,7 +15,7 @@ import {
 import { areaVisual, bodyIcon, bodySlugFromName, type IconName, parseVote, STATUS, type StatusKind } from "@/lib/visual";
 
 const ICONS: Record<IconName, LucideIcon> = {
-  ToyBrick, Diamond, Goal, CircleDot, Volleyball, Timer, Utensils, Lightbulb,
+  Church, TrainFront, ToyBrick, Diamond, Goal, CircleDot, Volleyball, Timer, Utensils, Lightbulb,
   Landmark, Rss, Vote, Gavel, Briefcase, Calculator, Hammer, School, Shield, Flame, Siren, PawPrint, Droplet, Truck, Building2,
   Library, Stamp, Banknote, ClipboardList, Map, Scale, Trees, Footprints, Mountain, Sprout, HeartPulse, HeartHandshake,
   Users, Mail, Bike, Flag, House, Store, ScrollText, Flower, IdCard, Medal, Monitor, Palette, Bus, Accessibility, MonitorPlay, Tv, Network, HandCoins,

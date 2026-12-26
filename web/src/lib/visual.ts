@@ -21,7 +21,7 @@ export const ICON_NAMES = [
   // document types
   "Milestone", "BookOpen", "SearchCheck", "NotebookPen", "Handshake", "Tag", "Megaphone", "PartyPopper", "Newspaper", "Image", "File",
   // meeting stages and agenda items (lib/meeting-page.ts)
-  "Presentation", "UserPlus", "X", "CalendarClock", "Hourglass", "MapPin", "History",
+  "Church", "TrainFront", "Presentation", "UserPlus", "X", "CalendarClock", "Hourglass", "MapPin", "History",
   // meeting attachments and documents
   "ListChecks", "Files", "FileText", "Video", "Sparkles", "MessagesSquare", "ChevronRight", "ChevronDown", "ExternalLink",
   // editing (signed-in editors only)

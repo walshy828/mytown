@@ -1,0 +1,1244 @@
+{
+ "town": "southborough-ma",
+ "as_of": "2026-12-26",
+ "incorporated": "1727-07-17",
+ "narrative": {
+  "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF",
+  "label": "Narrative History of Southborough (2000)"
+ },
+ "eras": [
+  {
+   "id": "native",
+   "title": "Nipmuc land and Stony Brook",
+   "from": 1500,
+   "to": 1726,
+   "line": "Native paths, then an outlying corner of Marlborough."
+  },
+  {
+   "id": "farm",
+   "title": "A new town of farms",
+   "from": 1727,
+   "to": 1830,
+   "line": "A meetinghouse, a militia, a turnpike and a few small mills."
+  },
+  {
+   "id": "mills",
+   "title": "Railroads, mills and new institutions",
+   "from": 1831,
+   "to": 1870,
+   "line": "Mill villages grow along the tracks. The library, high school and two private schools open."
+  },
+  {
+   "id": "reservoir",
+   "title": "The reservoir and the great estates",
+   "from": 1871,
+   "to": 1914,
+   "line": "Boston floods a large part of town. Wealthy families build large farms and houses."
+  },
+  {
+   "id": "between",
+   "title": "Between the wars",
+   "from": 1915,
+   "to": 1945,
+   "line": "Trolleys give way to Route 9. Dairy farming carries the town."
+  },
+  {
+   "id": "suburb",
+   "title": "From farm town to suburb",
+   "from": 1946,
+   "to": 2000,
+   "line": "Tornado, highways, new schools, office parks and the last big farms."
+  },
+  {
+   "id": "today",
+   "title": "This century",
+   "from": 2001,
+   "to": 2030,
+   "line": "New public buildings, preservation and the run-up to the 300th."
+  }
+ ],
+ "events": [
+  {
+   "year": 1500,
+   "theme": "town",
+   "title": "Nipmuc homeland",
+   "text": "Nipmuc people lived, hunted, fished and farmed here. Today's Main Street follows one of their east-west paths, and the ground beside the Old Burial Ground was a Nipmuc burial site.",
+   "when": "Before the 1630s",
+   "big": true,
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=2",
+    "label": "Narrative History (2000), p. 2"
+   }
+  },
+  {
+   "year": 1660,
+   "theme": "town",
+   "title": "Part of Marlborough",
+   "text": "Most of what is now Southborough became part of the new town of Marlborough, where it was known for decades as Stony Brook.",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=1",
+    "label": "Narrative History (2000), p. 1"
+   }
+  },
+  {
+   "year": 1664,
+   "theme": "work",
+   "title": "First mill on Stony Brook",
+   "text": "Peter Bent set up the first mill on Stony Brook. Within a few years the site had a gristmill, a cornmill and a sawmill.",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=3",
+    "label": "Narrative History (2000), p. 3"
+   }
+  },
+  {
+   "year": 1676,
+   "theme": "town",
+   "title": "King Philip's War",
+   "text": "Most settlers left Marlborough during the war. There was no permanent English settlement in Stony Brook for decades.",
+   "when": "1675–1676",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=3",
+    "label": "Narrative History (2000), p. 3"
+   }
+  },
+  {
+   "year": 1727,
+   "theme": "town",
+   "title": "Southborough becomes a town",
+   "text": "Thirty-five Stony Brook landholders and five Marlborough selectmen petitioned to separate. The Legislature passed the act on July 17, 1727.",
+   "when": "July 17, 1727",
+   "big": true,
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=5",
+    "label": "Narrative History (2000), p. 5"
+   }
+  },
+  {
+   "year": 1727,
+   "theme": "town",
+   "title": "First town meeting",
+   "text": "The first town meeting was held a week after incorporation at Timothy Brigham's house, where St. Mark's School is now.",
+   "when": "July 24, 1727",
+   "cite": {
+    "href": "https://www.southboroughma.gov/373/History",
+    "label": "Town website, police history page"
+   }
+  },
+  {
+   "year": 1728,
+   "theme": "faith",
+   "title": "First meetinghouse",
+   "text": "The first meetinghouse was finished beside the burial ground. The church was organized in October 1730 with Rev. Nathan Stone as its first minister.",
+   "when": "1728–1730",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=6",
+    "label": "Narrative History (2000), p. 6"
+   }
+  },
+  {
+   "year": 1735,
+   "theme": "school",
+   "title": "First schoolhouse",
+   "text": "The town built a small schoolhouse, and three more the next year in the east, west and south parts of town.",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=6",
+    "label": "Narrative History (2000), p. 6"
+   }
+  },
+  {
+   "year": 1775,
+   "theme": "town",
+   "title": "Seventy-one men march",
+   "text": "Capt. Josiah Fay led Southborough men toward Concord on April 19. They arrived after the battle but harried the British on the way back to Boston.",
+   "when": "April 19, 1775",
+   "big": true,
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=5",
+    "label": "Narrative History (2000), p. 5"
+   }
+  },
+  {
+   "year": 1776,
+   "theme": "travel",
+   "title": "Knox's cannon pass through",
+   "text": "Gen. Henry Knox came through with the artillery from Fort Ticonderoga on the way to Boston. A 1927 granite marker at 28 Main Street records it.",
+   "when": "January 1776",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=8",
+    "label": "Narrative History (2000), p. 8"
+   }
+  },
+  {
+   "year": 1786,
+   "theme": "town",
+   "title": "The town grows south",
+   "text": "A 300-acre piece of Framingham called the Fiddleneck was added, giving the town its frontage and water power on the Sudbury River.",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=8",
+    "label": "Narrative History (2000), p. 8"
+   }
+  },
+  {
+   "year": 1806,
+   "theme": "faith",
+   "title": "Second meetinghouse",
+   "text": "A new meetinghouse replaced the first, with a Paul Revere bell. Rebuilt in 1857–58, it is today's Pilgrim Church.",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=9",
+    "label": "Narrative History (2000), p. 9"
+   },
+   "also": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=13",
+    "label": "Narrative History (2000), p. 13"
+   }
+  },
+  {
+   "year": 1808,
+   "theme": "travel",
+   "title": "Boston and Worcester Turnpike",
+   "text": "The turnpike, now Route 9, opened straight across the south half of town. A village grew at one of its crossings and became Fayville.",
+   "when": "1808–1809",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=8",
+    "label": "Narrative History (2000), p. 8"
+   },
+   "also": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=9",
+    "label": "Narrative History (2000), p. 9"
+   }
+  },
+  {
+   "year": 1825,
+   "theme": "people",
+   "title": "Lafayette stops for dinner",
+   "text": "The Marquis de Lafayette stopped at Woodbury's Tavern on the turnpike and met the town's seven surviving Revolutionary veterans.",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=9",
+    "label": "Narrative History (2000), p. 9"
+   }
+  },
+  {
+   "year": 1835,
+   "theme": "travel",
+   "title": "The railroad arrives",
+   "text": "The Boston and Worcester Railroad opened along the south edge of town, with stops at Cordaville and Southville.",
+   "big": true,
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=12",
+    "label": "Narrative History (2000), p. 12"
+   }
+  },
+  {
+   "year": 1842,
+   "theme": "town",
+   "title": "Rural Cemetery opens",
+   "text": "The Old Burial Ground was full, so a new cemetery opened on Cordaville Road.",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=13",
+    "label": "Narrative History (2000), p. 13"
+   }
+  },
+  {
+   "year": 1846,
+   "theme": "work",
+   "title": "Cordaville is founded",
+   "text": "Milton Sanford built a textile mill by the Sudbury River and founded the village of Cordaville, named for his wife. Its blankets later supplied the Union Army.",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=14",
+    "label": "Narrative History (2000), p. 14"
+   },
+   "also": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=15",
+    "label": "Narrative History (2000), p. 15"
+   }
+  },
+  {
+   "year": 1852,
+   "theme": "building",
+   "title": "A free public library",
+   "text": "The Francis B. Fay Library was founded, among the first free town libraries in the country. It was housed in the Town Hall.",
+   "big": true,
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=13",
+    "label": "Narrative History (2000), p. 13"
+   }
+  },
+  {
+   "year": 1859,
+   "theme": "school",
+   "title": "Peters High School",
+   "text": "The town's first high school opened in a former church building, thanks to Henry Peters and support from the town.",
+   "big": true,
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=13",
+    "label": "Narrative History (2000), p. 13"
+   }
+  },
+  {
+   "year": 1861,
+   "theme": "town",
+   "title": "The Civil War",
+   "text": "219 Southborough men enlisted and seventeen died. In 1862 the women of the town formed a Soldiers Aid Society.",
+   "when": "1861–1865",
+   "big": true,
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=14",
+    "label": "Narrative History (2000), p. 14"
+   }
+  },
+  {
+   "year": 1863,
+   "theme": "faith",
+   "title": "St. Mark's Church",
+   "text": "St. Mark's Episcopal Church was completed in the town center. Joseph Burnett had organized the town's first Episcopal services in 1850.",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=13",
+    "label": "Narrative History (2000), p. 13"
+   }
+  },
+  {
+   "year": 1865,
+   "theme": "school",
+   "title": "St. Mark's School",
+   "text": "Joseph Burnett founded St. Mark's School, a college preparatory school for boys.",
+   "big": true,
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=14",
+    "label": "Narrative History (2000), p. 14"
+   }
+  },
+  {
+   "year": 1866,
+   "theme": "school",
+   "title": "Fay School",
+   "text": "Harriet Burnett and Eliza Burnett Fay, cousins of Joseph Burnett, founded Fay School to prepare younger boys for St. Mark's.",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1376/Joseph-Burnett-History-PDF",
+    "label": "Historical Society, The Life and Legacy of Joseph Burnett"
+   }
+  },
+  {
+   "year": 1866,
+   "theme": "town",
+   "title": "Soldiers Monument",
+   "text": "The town's memorial to its Civil War dead went up on the Common and was dedicated in 1867.",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=15",
+    "label": "Narrative History (2000), p. 15"
+   },
+   "also": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=18",
+    "label": "Narrative History (2000), p. 18"
+   }
+  },
+  {
+   "year": 1870,
+   "theme": "building",
+   "title": "A new Town House",
+   "text": "The 1840 Town Hall burned and was replaced by the brick Town House, designed by Alexander Esty. It still houses town offices.",
+   "big": true,
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=13",
+    "label": "Narrative History (2000), p. 13"
+   },
+   "also": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=18",
+    "label": "Narrative History (2000), p. 18"
+   }
+  },
+  {
+   "year": 1870,
+   "theme": "work",
+   "title": "Deerfoot sausage",
+   "text": "Joseph Burnett's Deerfoot Farm began selling sausage commercially. It became a nationally known name.",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1376/Joseph-Burnett-History-PDF",
+    "label": "Historical Society, The Life and Legacy of Joseph Burnett"
+   }
+  },
+  {
+   "year": 1872,
+   "theme": "work",
+   "title": "Shoes in Fayville",
+   "text": "Curtis and Dexter Newton turned a barn into a shoe factory. By 1888 it employed 300 people.",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=23",
+    "label": "Narrative History (2000), p. 23"
+   }
+  },
+  {
+   "year": 1879,
+   "theme": "faith",
+   "title": "St. Matthew's Church",
+   "text": "Catholics, many working in the mills, completed St. Matthew's in Cordaville. St. Anne's followed in 1887.",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=20",
+    "label": "Narrative History (2000), p. 20"
+   }
+  },
+  {
+   "year": 1892,
+   "theme": "people",
+   "title": "Cleveland's campaign at Deerfoot",
+   "text": "Deerfoot Farm was Grover Cleveland's New England campaign headquarters, and the Clevelands stayed two days.",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1376/Joseph-Burnett-History-PDF",
+    "label": "Historical Society, The Life and Legacy of Joseph Burnett"
+   }
+  },
+  {
+   "year": 1895,
+   "theme": "water",
+   "title": "The reservoir takes the land",
+   "text": "Boston and the state built the Sudbury Reservoir. It flooded nearly 2,000 acres, over 23% of the town, and displaced about sixty homes. Over twenty houses were moved.",
+   "when": "1895–1898",
+   "big": true,
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=21",
+    "label": "Narrative History (2000), p. 21"
+   }
+  },
+  {
+   "year": 1896,
+   "theme": "town",
+   "title": "Police and fire protection begin",
+   "text": "A police department had started in the early 1890s and a fire force was organized in 1896, both helped by the Water Works because of the reservoir workforce.",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=19",
+    "label": "Narrative History (2000), p. 19"
+   }
+  },
+  {
+   "year": 1903,
+   "theme": "travel",
+   "title": "The Trolley Air Line",
+   "text": "A high-speed trolley from Boston to Worcester ran through town. Its stone abutments still stand on Parkerville Road.",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=19",
+    "label": "Narrative History (2000), p. 19"
+   }
+  },
+  {
+   "year": 1911,
+   "theme": "building",
+   "title": "Fayville Hall",
+   "text": "A second town hall went up in Fayville. It is now home to the Southborough Historical Society.",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=22",
+    "label": "Narrative History (2000), p. 22"
+   },
+   "also": {
+    "href": "https://southboroughhistory.org/",
+    "label": "Southborough Historical Society"
+   }
+  },
+  {
+   "year": 1912,
+   "theme": "building",
+   "title": "The library gets its own building",
+   "text": "The library moved to 25 Main Street, on land given by the Burnett family. Some town records date the building to 1911.",
+   "when": "1911–1912",
+   "big": true,
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=21",
+    "label": "Narrative History (2000), p. 21"
+   },
+   "also": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=22",
+    "label": "Narrative History (2000), p. 22"
+   }
+  },
+  {
+   "year": 1912,
+   "theme": "school",
+   "title": "South Union School",
+   "text": "A brick school in Southville replaced three small ones. It is now the town's arts and recreation building.",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=20",
+    "label": "Narrative History (2000), p. 20"
+   },
+   "also": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=34",
+    "label": "Narrative History (2000), p. 34"
+   }
+  },
+  {
+   "year": 1927,
+   "theme": "town",
+   "title": "The town turns 200",
+   "text": "At the Farmers' Club's last big event, held for the 200th anniversary, C. F. Choate Jr. and Henry Ford each showed a yoke of oxen.",
+   "big": true,
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=29",
+    "label": "Narrative History (2000), p. 29"
+   }
+  },
+  {
+   "year": 1927,
+   "theme": "building",
+   "title": "First major firehouse",
+   "text": "The town built a brick firehouse at 5 Main Street. The building is now a restaurant.",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=33",
+    "label": "Narrative History (2000), p. 33"
+   }
+  },
+  {
+   "year": 1929,
+   "theme": "work",
+   "title": "Deerfoot is sold",
+   "text": "National Dairy Products bought the Deerfoot companies. They kept the name and most of the local jobs.",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=31",
+    "label": "Narrative History (2000), p. 31"
+   }
+  },
+  {
+   "year": 1932,
+   "theme": "travel",
+   "title": "Route 9 replaces the trolley",
+   "text": "A new four-lane state highway followed the old turnpike, and the Trolley Air Line stopped running.",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=28",
+    "label": "Narrative History (2000), p. 28"
+   }
+  },
+  {
+   "year": 1938,
+   "theme": "town",
+   "title": "The Great Hurricane",
+   "text": "The storm wrecked the trees on the Common, toppled gravestones and damaged farms and orchards.",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=29",
+    "label": "Narrative History (2000), p. 29"
+   }
+  },
+  {
+   "year": 1941,
+   "theme": "town",
+   "title": "The Second World War",
+   "text": "Fifteen Southborough residents died in the war and twenty-seven men were taken prisoner.",
+   "when": "1941–1945",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=28",
+    "label": "Narrative History (2000), p. 28"
+   }
+  },
+  {
+   "year": 1953,
+   "theme": "town",
+   "title": "The tornado",
+   "text": "The June 9 tornado devastated parts of Route 9 and the south of town. Three people were killed, seventy-five injured and the Fayville post office destroyed.",
+   "when": "June 9, 1953",
+   "big": true,
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=34",
+    "label": "Narrative History (2000), p. 34"
+   }
+  },
+  {
+   "year": 1955,
+   "theme": "travel",
+   "title": "The Massachusetts Turnpike",
+   "text": "The turnpike was built across the south of town. A hurricane the same year flooded Route 9 for two weeks.",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=34",
+    "label": "Narrative History (2000), p. 34"
+   }
+  },
+  {
+   "year": 1955,
+   "theme": "school",
+   "title": "Woodward School",
+   "text": "Upper elementary and junior high grades moved to the new Woodward School on Cordaville Road.",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=34",
+    "label": "Narrative History (2000), p. 34"
+   }
+  },
+  {
+   "year": 1959,
+   "theme": "school",
+   "title": "Algonquin Regional High School",
+   "text": "Southborough students moved to the new regional high school in Northborough, and Peters High School closed.",
+   "big": true,
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=34",
+    "label": "Narrative History (2000), p. 34"
+   }
+  },
+  {
+   "year": 1964,
+   "theme": "travel",
+   "title": "Interstate 495",
+   "text": "I-495 cut through the west of town. With its Route 9 interchange and 1960s rezoning, it brought office parks.",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=34",
+    "label": "Narrative History (2000), p. 34"
+   },
+   "also": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=36",
+    "label": "Narrative History (2000), p. 36"
+   }
+  },
+  {
+   "year": 1965,
+   "theme": "school",
+   "title": "Finn and Neary schools",
+   "text": "Finn School opened in 1965 and Neary School on Parkerville Road in 1970.",
+   "when": "1965 and 1970",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=34",
+    "label": "Narrative History (2000), p. 34"
+   }
+  },
+  {
+   "year": 1969,
+   "theme": "work",
+   "title": "Deerfoot Farms closes",
+   "text": "After more than a century the Deerfoot operation ended, and much of its land was divided for development.",
+   "big": true,
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=35",
+    "label": "Narrative History (2000), p. 35"
+   },
+   "also": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=36",
+    "label": "Narrative History (2000), p. 36"
+   }
+  },
+  {
+   "year": 1979,
+   "theme": "town",
+   "title": "Breakneck Hill is bought for conservation",
+   "text": "The town bought the Breakneck Hill land from the Davis family with a state grant and town money.",
+   "cite": {
+    "href": "https://southboroughma.gov/440/Breakneck-Hill-Conservation-Land",
+    "label": "Town website, Breakneck Hill"
+   }
+  },
+  {
+   "year": 1982,
+   "theme": "building",
+   "title": "South Union becomes an arts center",
+   "text": "The closed South Union School reopened as an arts center, thanks to the Southborough Arts Council.",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=34",
+    "label": "Narrative History (2000), p. 34"
+   }
+  },
+  {
+   "year": 1998,
+   "theme": "school",
+   "title": "Trottier Middle School",
+   "text": "The new Trottier Middle School opened for grades 6 to 8.",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=34",
+    "label": "Narrative History (2000), p. 34"
+   },
+   "also": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=35",
+    "label": "Narrative History (2000), p. 35"
+   }
+  },
+  {
+   "year": 2002,
+   "theme": "travel",
+   "title": "Trains return",
+   "text": "Southborough station on the Boston to Worcester commuter line opened on June 22, 2002.",
+   "cite": {
+    "href": "https://en.wikipedia.org/wiki/Southborough,_Massachusetts",
+    "label": "Wikipedia, Southborough"
+   }
+  },
+  {
+   "year": 2004,
+   "theme": "school",
+   "title": "A new Woodward School",
+   "text": "The present Woodward School opened where the old middle school stood.",
+   "cite": {
+    "href": "/documents/247?page=5",
+    "label": "School space needs study (2021), p. 5"
+   }
+  },
+  {
+   "year": 2017,
+   "theme": "town",
+   "title": "The town buys the golf course",
+   "text": "Special Town Meeting voted to buy the St. Mark's golf course, to keep the course and make room for a new police and fire building.",
+   "when": "March 2017",
+   "big": true,
+   "cite": {
+    "href": "/documents/279?page=69",
+    "label": "Annual Town Report 2017, p. 69"
+   }
+  },
+  {
+   "year": 2019,
+   "theme": "building",
+   "title": "Public Safety Building",
+   "text": "Police and fire moved into a new building of about 35,000 square feet.",
+   "big": true,
+   "cite": {
+    "href": "/documents/240?page=114",
+    "label": "2021 Master Plan, p. 114"
+   }
+  },
+  {
+   "year": 2021,
+   "theme": "building",
+   "title": "Town center on the National Register",
+   "text": "The Southborough Center Historic District was added to the National Register of Historic Places.",
+   "when": "December 2021",
+   "cite": {
+    "href": "https://en.wikipedia.org/wiki/Southborough_Center_Historic_District",
+    "label": "Wikipedia, Southborough Center Historic District"
+   }
+  },
+  {
+   "year": 2023,
+   "theme": "town",
+   "title": "Planning the 300th",
+   "text": "The Select Board created the Tricentennial Committee to plan the 2027 anniversary.",
+   "cite": {
+    "href": "/documents/844?page=1",
+    "label": "Committee charge, p. 1"
+   }
+  }
+ ],
+ "families": [
+  {
+   "id": "burnett",
+   "name": "The Burnetts",
+   "line": "Vanilla, Deerfoot Farm and much of the town center.",
+   "about": "Joseph Burnett (1820–1894) was born in Southborough, made his name in Boston with flavoring extracts and ran Deerfoot Farm here. He and his family shaped the center of town.",
+   "items": [
+    {
+     "when": "1847",
+     "text": "Joseph Burnett began making liquid vanilla extract and bought two Southborough farms that became Deerfoot Farm.",
+     "cite": {
+      "href": "https://southboroughma.gov/DocumentCenter/View/1376/Joseph-Burnett-History-PDF",
+      "label": "Historical Society, The Life and Legacy of Joseph Burnett"
+     }
+    },
+    {
+     "when": "About 1850",
+     "text": "Built the stone mansion at 84 Main Street, the first of the town's great country houses.",
+     "cite": {
+      "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=15",
+      "label": "Narrative History (2000), p. 15"
+     }
+    },
+    {
+     "when": "1863",
+     "text": "Led the founding of St. Mark's parish, whose church was completed this year.",
+     "cite": {
+      "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=13",
+      "label": "Narrative History (2000), p. 13"
+     }
+    },
+    {
+     "when": "1865",
+     "text": "Founded St. Mark's School.",
+     "cite": {
+      "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=14",
+      "label": "Narrative History (2000), p. 14"
+     }
+    },
+    {
+     "when": "1866",
+     "text": "Cousins Harriet Burnett and Eliza Burnett Fay founded Fay School, with support from Joseph Burnett.",
+     "cite": {
+      "href": "https://southboroughma.gov/DocumentCenter/View/1376/Joseph-Burnett-History-PDF",
+      "label": "Historical Society, The Life and Legacy of Joseph Burnett"
+     }
+    },
+    {
+     "when": "1870",
+     "text": "Gave a large sum toward the new Town House and chose its architect.",
+     "cite": {
+      "href": "https://www.mysouthborough.com/2009/12/04/southborough%E2%80%99s-historic-places-the-town-house/",
+      "label": "MySouthborough local history, 2009"
+     }
+    },
+    {
+     "when": "1908",
+     "text": "Robert Burnett gave the bath house for the town's new swimming pool.",
+     "cite": {
+      "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=21",
+      "label": "Narrative History (2000), p. 21"
+     }
+    },
+    {
+     "when": "About 1908",
+     "text": "The family gave the land for the library at 25 Main Street.",
+     "cite": {
+      "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=21",
+      "label": "Narrative History (2000), p. 21"
+     },
+     "also": {
+      "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=22",
+      "label": "Narrative History (2000), p. 22"
+     }
+    }
+   ]
+  },
+  {
+   "id": "fay",
+   "name": "The Fays",
+   "line": "First settlers, soldiers, storekeepers and the library.",
+   "about": "The Fays are on record from the first permanent home in Stony Brook. Fayville carries their name.",
+   "items": [
+    {
+     "when": "1680s",
+     "text": "David Fay built a house along the brook for John Fay, believed to be the first known permanent settler.",
+     "cite": {
+      "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=4",
+      "label": "Narrative History (2000), p. 4"
+     }
+    },
+    {
+     "when": "1775",
+     "text": "Capt. Josiah Fay led the town's men toward Concord. He later died in the war in New York.",
+     "cite": {
+      "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=5",
+      "label": "Narrative History (2000), p. 5"
+     },
+     "also": {
+      "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=8",
+      "label": "Narrative History (2000), p. 8"
+     }
+    },
+    {
+     "when": "1817",
+     "text": "Dexter Fay's store on the turnpike had a post office, with Francis Ball Fay as postmaster. The family's businesses built up Fayville.",
+     "cite": {
+      "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=10",
+      "label": "Narrative History (2000), p. 10"
+     }
+    },
+    {
+     "when": "1852",
+     "text": "Francis B. Fay, by then living in Chelsea, was the main benefactor of the town's first public library.",
+     "cite": {
+      "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=16",
+      "label": "Narrative History (2000), p. 16"
+     },
+     "also": {
+      "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=13",
+      "label": "Narrative History (2000), p. 13"
+     }
+    }
+   ]
+  },
+  {
+   "id": "choate-sears",
+   "name": "The Choates and Searses",
+   "line": "Gentleman farms and the Community House.",
+   "about": "Boston families who made large farms in the north and west of town from the 1870s.",
+   "items": [
+    {
+     "when": "1879",
+     "text": "Lawyer Charles F. Choate acquired Chestnut Hill Farm.",
+     "cite": {
+      "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=22",
+      "label": "Narrative History (2000), p. 22"
+     }
+    },
+    {
+     "when": "1880s",
+     "text": "J. Montgomery Sears, married to Choate's daughter, built Wolf Pen Farm, a 400-acre estate.",
+     "cite": {
+      "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=22",
+      "label": "Narrative History (2000), p. 22"
+     }
+    },
+    {
+     "when": "1920s",
+     "text": "Charles F. Choate Jr. bought 28 Main Street and gave it to the Southborough Village Society as the Community House. It was a gift to the society, not to the town.",
+     "cite": {
+      "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=28",
+      "label": "Narrative History (2000), p. 28"
+     }
+    }
+   ]
+  },
+  {
+   "id": "newton",
+   "name": "The Newtons",
+   "line": "Builders, shoemakers and shopkeepers.",
+   "about": "A native family that built houses, ran factories and developed parts of the town center.",
+   "items": [
+    {
+     "when": "1811",
+     "text": "Master builder Moses Newton built his house at 15 Main Street.",
+     "cite": {
+      "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=11",
+      "label": "Narrative History (2000), p. 11"
+     }
+    },
+    {
+     "when": "1862",
+     "text": "Cora Newton led the women who founded the Soldiers Aid Society.",
+     "cite": {
+      "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=14",
+      "label": "Narrative History (2000), p. 14"
+     }
+    },
+    {
+     "when": "1872",
+     "text": "Curtis and Dexter Newton started a large shoe factory in Fayville.",
+     "cite": {
+      "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=23",
+      "label": "Narrative History (2000), p. 23"
+     }
+    }
+   ]
+  },
+  {
+   "id": "brigham",
+   "name": "The Brighams",
+   "line": "Hosts of the new town.",
+   "about": "Early landholders whose house served the town before it had public buildings.",
+   "items": [
+    {
+     "when": "1724",
+     "text": "Timothy Brigham built a house in the center, used for church services and then the first town meetings.",
+     "cite": {
+      "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=5",
+      "label": "Narrative History (2000), p. 5"
+     }
+    },
+    {
+     "when": "1745",
+     "text": "Capt. Timothy Brigham led men from town on the Louisbourg expedition.",
+     "cite": {
+      "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=4",
+      "label": "Narrative History (2000), p. 4"
+     }
+    },
+    {
+     "when": "1865",
+     "text": "The old Timothy Brigham House became St. Mark's School's first building.",
+     "cite": {
+      "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=14",
+      "label": "Narrative History (2000), p. 14"
+     }
+    }
+   ]
+  }
+ ],
+ "places": [
+  {
+   "name": "Old Burial Ground",
+   "where": "Town Common",
+   "year": "Stones from the 1740s",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=7",
+    "label": "Narrative History (2000), p. 7"
+   }
+  },
+  {
+   "name": "Town Pound",
+   "where": "Behind Pilgrim Church",
+   "year": "About 1750, rebuilt 1797",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=7",
+    "label": "Narrative History (2000), p. 7"
+   }
+  },
+  {
+   "name": "Knox cannon route marker",
+   "where": "28 Main Street",
+   "year": "Set in 1927",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=8",
+    "label": "Narrative History (2000), p. 8"
+   }
+  },
+  {
+   "name": "Pilgrim Church",
+   "where": "Town center",
+   "year": "1806, remodeled 1857–58",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=13",
+    "label": "Narrative History (2000), p. 13"
+   },
+   "also": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=9",
+    "label": "Narrative History (2000), p. 9"
+   }
+  },
+  {
+   "name": "Burnett House",
+   "where": "84 Main Street",
+   "year": "Begun 1848",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=17",
+    "label": "Narrative History (2000), p. 17"
+   }
+  },
+  {
+   "name": "Flagg School",
+   "where": "Beside the Town House",
+   "year": "1859",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=18",
+    "label": "Narrative History (2000), p. 18"
+   }
+  },
+  {
+   "name": "St. Mark's Church",
+   "where": "Town center",
+   "year": "1863",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=18",
+    "label": "Narrative History (2000), p. 18"
+   }
+  },
+  {
+   "name": "Soldiers Monument",
+   "where": "In front of the Town House",
+   "year": "Dedicated 1867",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=18",
+    "label": "Narrative History (2000), p. 18"
+   }
+  },
+  {
+   "name": "Town House",
+   "where": "17 Common Street",
+   "year": "1870",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=18",
+    "label": "Narrative History (2000), p. 18"
+   }
+  },
+  {
+   "name": "Sudbury Dam and reservoir",
+   "where": "Northeast of town",
+   "year": "Opened 1898",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=28",
+    "label": "Narrative History (2000), p. 28"
+   }
+  },
+  {
+   "name": "Fayville Hall",
+   "where": "42 Central Street",
+   "year": "1911",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=26",
+    "label": "Narrative History (2000), p. 26"
+   }
+  },
+  {
+   "name": "Public Library",
+   "where": "25 Main Street",
+   "year": "1912",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=27",
+    "label": "Narrative History (2000), p. 27"
+   }
+  }
+ ],
+ "population": {
+  "cite": {
+   "href": "https://en.wikipedia.org/wiki/Southborough,_Massachusetts",
+   "label": "Wikipedia, Southborough"
+  },
+  "also": {
+   "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=12",
+   "label": "Narrative History (2000), p. 12"
+  },
+  "counts": [
+   [
+    1790,
+    837
+   ],
+   [
+    1830,
+    1080
+   ],
+   [
+    1840,
+    1145
+   ],
+   [
+    1850,
+    1347
+   ],
+   [
+    1860,
+    1854
+   ],
+   [
+    1870,
+    2135
+   ],
+   [
+    1880,
+    2142
+   ],
+   [
+    1890,
+    2114
+   ],
+   [
+    1900,
+    1921
+   ],
+   [
+    1910,
+    1745
+   ],
+   [
+    1920,
+    1838
+   ],
+   [
+    1930,
+    2166
+   ],
+   [
+    1940,
+    2231
+   ],
+   [
+    1950,
+    2760
+   ],
+   [
+    1960,
+    3996
+   ],
+   [
+    1970,
+    5798
+   ],
+   [
+    1980,
+    6193
+   ],
+   [
+    1990,
+    6628
+   ],
+   [
+    2000,
+    8781
+   ],
+   [
+    2010,
+    9767
+   ],
+   [
+    2020,
+    10450
+   ]
+  ]
+ },
+ "anniversary": {
+  "note": "Announced by the Tricentennial Committee in July 2026. Dates and events can change.",
+  "cite": {
+   "href": "https://www.mysouthborough.com/2026/07/24/southborough-turns-300-years-old-in-2027-2/",
+   "label": "MySouthborough, July 24, 2026"
+  },
+  "topic": "tricentennial-2027",
+  "board": "tricentennial-committee",
+  "events": [
+   {
+    "when": "January 1",
+    "what": "Opening day, with a drone show"
+   },
+   {
+    "when": "February",
+    "what": "St. Mark's Museum Day and Family Day at Fay School"
+   },
+   {
+    "when": "April",
+    "what": "History in Bloom"
+   },
+   {
+    "when": "May",
+    "what": "Heritage tree planting in each village"
+   },
+   {
+    "when": "July 6",
+    "what": "Incorporation Day and time capsule"
+   },
+   {
+    "when": "July 16",
+    "what": "Antique fire engine muster"
+   },
+   {
+    "when": "August",
+    "what": "Tricentennial music event"
+   },
+   {
+    "when": "September",
+    "what": "House tour"
+   },
+   {
+    "when": "October",
+    "what": "Grand parade and Heritage Day"
+   },
+   {
+    "when": "November",
+    "what": "Voices from the Grave, a walking tour of the Old Burial Ground and Burnett Park"
+   }
+  ]
+ },
+ "disputes": [
+  {
+   "what": "July 6 or July 17?",
+   "text": "Both are used for the founding. The act is dated July 6, 1727 in the calendar of the time, which is July 17 in today's calendar.",
+   "cite": {
+    "href": "https://www.mysouthborough.com/2026/07/24/southborough-turns-300-years-old-in-2027-2/",
+    "label": "MySouthborough, July 24, 2026"
+   }
+  },
+  {
+   "what": "How early was the library?",
+   "text": "The 2000 history calls it believed to be the fourth earliest free town library in the country. Wikipedia calls it reputedly the second.",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=13",
+    "label": "Narrative History (2000), p. 13"
+   },
+   "also": {
+    "href": "https://en.wikipedia.org/wiki/Francis_B._Fay",
+    "label": "Wikipedia, Francis B. Fay"
+   }
+  },
+  {
+   "what": "When was the Town House built?",
+   "text": "The history says 1870. Town records also give 1871 and 1900.",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=13",
+    "label": "Narrative History (2000), p. 13"
+   },
+   "also": {
+    "href": "/documents/240?page=113",
+    "label": "2021 Master Plan, p. 113"
+   }
+  },
+  {
+   "what": "First Catholic Mass",
+   "text": "The 2000 history says 1861. A Historical Society article says Easter 1849. Both place it in Cordaville.",
+   "cite": {
+    "href": "https://southboroughma.gov/DocumentCenter/View/1308/Narrative-History-of-Southborough-PDF#page=13",
+    "label": "Narrative History (2000), p. 13"
+   },
+   "also": {
+    "href": "https://southboroughhistory.org/the-mills-at-cordaville/",
+    "label": "Historical Society, The Mills at Cordaville"
+   }
+  }
+ ],
+ "missing": [
+  "Who the Neary, Finn, Woodward and Trottier schools are named for.",
+  "Two older accounts we could not read: Dexter Newton's 1889 town history and the Holy Hill walking tour.",
+  "Much of what happened after 2000. The town's narrative history stops there.",
+  "Family photographs, letters and stories. The Southborough Historical Society is the place to take them."
+ ]
+}

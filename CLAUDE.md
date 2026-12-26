@@ -623,6 +623,14 @@ naming a month in the past year, so write the month into a dated fact ("In Decem
   `aerial.greens` / `fairways` / `bunkers` / `trees`, traced on the photo. After changing a tracing or the bounds, run the script again. When a tee
   or green moves, change the hole's line and yards, and add a note; `tests/test_golf.py` checks the card's totals and each line's length.
 
+## Town history page (/history, More → Records)
+
+Hand-kept, cited: `towns/southborough-ma/history.yaml` -> `cd worker && .venv/bin/python -m towndigest.town_history` (writes
+`web/content/history/history.json`; with `DATABASE_URL`, document and meeting cites must print the entry's year and dollar
+figures; web pages are not checked, so read them first). `big: true` = a turning point shown at the top. The main source is
+the town's 2000 narrative history (Document Center 1308; its PDF page numbers are the printed ones). Keep disagreements
+between sources under `disputes`, gaps under `missing`. After a 2027 anniversary event changes, update `anniversary`.
+
 ## Town staff (/government/staff)
 
 `towns/southborough-ma/staff.yaml` → `cd worker && .venv/bin/python -m towndigest.staff` (writes `web/content/government/staff.json`;
