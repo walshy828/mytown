@@ -14,7 +14,7 @@ import { Empty, fmtDate, Loading } from "@/components/ui";
 import { SimpleFoot } from "@/components/view";
 import { BodyIcon, Icon, StatusPill } from "@/components/visual";
 import { getBoardNews } from "@/lib/board-news";
-import { aerialMarks, type Cite, type Dated, getGolf, type GolfData, type Labeled, type PaidFrom, townShare } from "@/lib/golf";
+import { aerialMarks, type Cite, type Dated, getGolf, type GolfData, type PaidFrom, townShare } from "@/lib/golf";
 import { getTopicScores } from "@/lib/priority";
 import { getTopicCards } from "@/lib/topic-cards";
 import type { RecordRow } from "@/lib/town-record-shared";

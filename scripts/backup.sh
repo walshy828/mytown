@@ -15,6 +15,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; . "$HERE/lib.sh"
 
+umask 077   # a dump holds the editors' password hashes: readable by its owner only
 OUT="./backups"; REMOTE=""; DO_DATA=1; PAUSE=0; KEEP=7; PROJECT=""; NO_GUARD=0
 while [ $# -gt 0 ]; do
   case "$1" in

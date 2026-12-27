@@ -4,14 +4,19 @@
 # Build sources. Unset = this checkout. To build from GitHub instead, set in .env:
 #   WORKER_CONTEXT=https://github.com/walshy828/mytown.git#main
 #   WEB_CONTEXT=https://github.com/walshy828/mytown.git#main:web
+x-hardening: &hardening
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging: {driver: json-file, options: {max-size: "10m", max-file: "3"}}   # Docker's default log grows without end
+
 x-worker-build: &worker-build
   context: ${WORKER_CONTEXT:-.}
   dockerfile: worker/Dockerfile
 
 services:
   db:
+    <<: *hardening
     image: postgres:17-alpine
-    restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-towndigest}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
@@ -27,8 +32,8 @@ services:
       retries: 10
 
   worker:
+    <<: *hardening
     build: *worker-build
-    restart: unless-stopped
     depends_on:
       db: {condition: service_healthy}
     env_file: .env
@@ -43,14 +48,19 @@ services:
     # default command (Dockerfile): upgrade yt-dlp, migrate, then scheduler + run API on :8077
     expose: ["8077"]
     ports: ["${WORKER_BIND:-127.0.0.1}:8077:8077"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8077/health', timeout=4)"]
+      interval: 60s
+      timeout: 5s
+      start_period: 90s   # it upgrades yt-dlp and migrates first
 
   # Reads the download queue: OCR for scanned PDFs. More copies: `docker compose up -d --scale ocr=2`.
   # Each copy reads OCR_JOBS files at once, OCR_PAGE_THREADS pages per file (one Tesseract process each).
   # Rebuild it alone with `docker compose up -d --build --no-deps ocr`: without --no-deps, compose also rebuilds and
   # restarts the worker, which ends a download run. Stopping it hands its unfinished files back to the queue.
   ocr:
+    <<: *hardening
     build: *worker-build
-    restart: unless-stopped
     depends_on:
       db: {condition: service_healthy}
       worker: {condition: service_started}
@@ -73,9 +83,9 @@ services:
   #   docker compose --profile mcp up -d mcp
   # Needs MCP_TOKENS in .env. Listens on 127.0.0.1 only unless MCP_BIND is set (e.g. your Tailscale address).
   mcp:
+    <<: *hardening
     build: *worker-build
     profiles: ["mcp"]
-    restart: unless-stopped
     depends_on:
       db: {condition: service_healthy}
     env_file: .env
@@ -91,18 +101,32 @@ services:
     ports: ["${MCP_BIND:-127.0.0.1}:8078:8078"]
 
   web:
+    <<: *hardening
     build: ${WEB_CONTEXT:-./web}
-    restart: unless-stopped
     depends_on:
       db: {condition: service_healthy}
-    env_file: .env
+    cap_drop: [ALL]
+    # The only public service, so it gets just the settings it reads, never all of .env (the AI, ntfy and MCP keys).
+    # A new setting the web app needs must be added here.
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-towndigest}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-towndigest}
       WORKER_URL: http://worker:8077
+      WORKER_API_TOKEN: ${WORKER_API_TOKEN:-}
+      ADMIN_SESSION_SECRET: ${ADMIN_SESSION_SECRET:-}
+      WEB_URL: ${WEB_URL:-}
+      TOWN_SLUG: ${TOWN_SLUG:-southborough-ma}
+      MYTOWN_SERVER: ${MYTOWN_SERVER:-}
+      AI_PROVIDER: ${AI_PROVIDER:-}
+      AI_PROFILES: ${AI_PROFILES:-}
       # Server-rendered dates and times (run list, today's date) use the town's time zone, not the container's UTC.
       TZ: America/New_York
     ports:
       - "${WEB_BIND:-127.0.0.1}:3000:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
 
 volumes:
   pgdata:

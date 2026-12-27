@@ -7,7 +7,36 @@ const boards: { slug: string; history: string | null }[] = JSON.parse(fs.readFil
 const departments = new Set(DEPARTMENTS.map((t) => t.id));
 const moved = boards.filter((b) => b.history && !departments.has(b.history));
 
+const dev = process.env.NODE_ENV === "development";
+/**
+ * What pages may load and who may frame them. Inline scripts stay allowed because pages are prerendered (a nonce would
+ * turn that off). The outside hosts are the YouTube player and its still pictures (components/meeting-video.tsx).
+ */
+const CSP = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline' https://www.youtube.com${dev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' blob: data: https://i.ytimg.com",
+  `connect-src 'self'${dev ? " ws:" : ""}`,
+  "frame-src https://www.youtube.com https://www.youtube-nocookie.com",
+  "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
+].join("; ");
+
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  async headers() {
+    return [
+      { source: "/:path*", headers: [
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "X-Frame-Options", value: "DENY" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },   // YouTube's player needs the origin
+        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+        { key: "Strict-Transport-Security", value: "max-age=31536000" },   // browsers ignore it over plain http
+      ] },
+      // Uploaded pictures set a stricter policy of their own (app/api/upload).
+      { source: "/((?!api/upload/).*)", headers: [{ key: "Content-Security-Policy", value: CSP }] },
+    ];
+  },
   output: "standalone",          // small Docker image (see web/Dockerfile)
   cacheComponents: true,
   partialPrefetching: true,

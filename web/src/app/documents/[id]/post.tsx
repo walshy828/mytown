@@ -19,8 +19,9 @@ import { POST_KIND } from "@/lib/visual";
 export async function PostReader({ doc, quote, from }: { doc: DocumentRead; quote: string | null; from: { href: string; label: string } | null }) {
   const [items, view] = await Promise.all([getPostItems(doc.id), getView()]);
   const page = doc.pages[0], mask = doc.mask_names ?? [];
-  const shown = excerptFor(page.text, quote, mask);
   const item = quote ? items.find((i) => i.quote.slice(0, 300).trim() === quote) : undefined;
+  // Only passages our own summary lines quote: any other ?q= would let anyone page through a post we don't republish.
+  const shown = item ? excerptFor(page.text, quote, mask) : null;
   const rest = items.filter((i) => i !== item && i.kind !== "reminder");
   const original = originalOf(doc, page, quote);
   const school = getSchoolsPlan()?.schools.find((s) => s.id === doc.school);

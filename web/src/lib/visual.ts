@@ -107,9 +107,6 @@ export const STATUS: Record<StatusKind, { color: string; icon: IconName; label: 
   open: { color: "var(--status-open)", icon: "CircleDashed", label: "Open", means: "Vacant seat or missing document" },
 };
 
-/** Badge tones (components/ui.tsx) and what each means. The five status tones follow STATUS; the rest are identity. */
-export const TONE_STATUS = { red: "urgent", amber: "attention", green: "done", sky: "active", stone: "quiet" } as const;
-
 /** "5-0", "4-1 (roll call)", "4-0-1 on …" → counts, when the vote text starts with a tally. Anything else → null. */
 export function parseVote(v: string | null | undefined): { yes: number; no: number; abstain: number } | null {
   const m = v?.match(/^\s*(\d{1,2})\s*[-–]\s*(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?(?!\d)/);

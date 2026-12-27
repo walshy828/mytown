@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { dayOfStamp } from "@/lib/dates";
 import { notFound } from "next/navigation";
+import { dbId } from "@/lib/db";
 import { Suspense } from "react";
 import { SummaryView } from "@/components/summary";
 import { getItemDiscussions } from "@/lib/discussion";
@@ -49,8 +50,8 @@ import { TownMeetingView } from "@/components/town-meeting";
 import { endOf, itemWindows, LINE_RE, mainVoices, parseSpeakerLines, SPEAKER_RE, speakerGroups, speakerRoles, whoSpoke, type ItemVoices, type SpeakerRole, type SpeakerStat } from "@/lib/speaking";
 
 export async function generateMetadata({ params }: PageProps<"/meetings/[id]">) {
-  const id = Number((await params).id);
-  if (!Number.isInteger(id)) return {};
+  const id = dbId((await params).id);
+  if (id == null) return {};
   const [m, ai] = await Promise.all([getMeeting(id), getMeetingSummary(id)]);
   const headline = ai?.summary.news_headline?.trim();
   return m ? { title: headline ? `${headline} · ${m.board}` : m.board } : {};
@@ -58,13 +59,13 @@ export async function generateMetadata({ params }: PageProps<"/meetings/[id]">) 
 
 async function Meeting({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const research = (await getView()) === "research";
-  const id = Number((await params).id);
+  const id = dbId((await params).id);
   const sp = await searchParams;
   const n = parseN(sp.n);
   const itemNo = Number(Array.isArray(sp.item) ? sp.item[0] : sp.item);
   const focus = n != null && Number.isInteger(itemNo) && itemNo >= 0 ? { item: itemNo, n } : null;
   const from = safeFrom(sp.from);
-  if (!Number.isInteger(id)) notFound();
+  if (id == null) notFound();
   const [m, ai, editor, pv, joints] = await Promise.all([getMeeting(id), getMeetingSummary(id), getEditor(), getMeetingPreview(id), getJointMeetings()]);
   if (!m) notFound();
   // Held with another board: the one video and its summary are on that board's meeting.

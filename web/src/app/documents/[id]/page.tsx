@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { dayOfStamp } from "@/lib/dates";
 import { notFound } from "next/navigation";
+import { dbId } from "@/lib/db";
 import { Suspense } from "react";
 import { Icon } from "@/components/visual";
 import { ScrollTo } from "@/components/scroll-to";
@@ -29,8 +30,8 @@ export default function DocumentPage({ params, searchParams }: PageProps<"/docum
 }
 
 async function Reader({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const id = Number((await params).id);
-  if (!Number.isInteger(id)) notFound();
+  const id = dbId((await params).id);
+  if (id == null) notFound();
   const sp = await searchParams;
   const doc = await getDocumentRead(id);
   if (!doc || !doc.pages.length) notFound();

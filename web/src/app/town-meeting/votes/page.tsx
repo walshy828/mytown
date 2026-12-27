@@ -12,7 +12,7 @@ import { SimpleFoot } from "@/components/view";
 import { AreaMark, BodyIcon, Icon, Legend } from "@/components/visual";
 import { getAreas } from "@/lib/areas";
 import { getTownRecord } from "@/lib/town-record";
-import { articleHref, isRoutine, type RecordRow, resultOf, RESULT_LABEL, SOURCE_NAME } from "@/lib/town-record-shared";
+import { articleHref, isRoutine, type RecordRow, RESULT_LABEL, SOURCE_NAME } from "@/lib/town-record-shared";
 import { against, approved, type Board, bySource, follow, OUTCOMES, returns, split, type SourceRow, type Stance } from "@/lib/town-votes";
 import { getView } from "@/lib/view";
 import { STATUS } from "@/lib/visual";

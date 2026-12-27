@@ -168,11 +168,6 @@ export const KIND_LABEL: Record<string, { label: string; icon: "Banknote" | "Con
   other: { label: "Other", icon: "FileText" },
 };
 
-export const FUNDING_LABEL: Record<string, string> = {
-  free_cash: "free cash", tax_levy: "taxes", borrowing: "borrowing", debt_exclusion: "borrowing outside the tax limit",
-  cpa: "Community Preservation funds", stabilization: "a stabilization fund", enterprise: "the enterprise fund", other: "other funds",
-};
-
 export const NEEDS: Record<string, string> = {
   two_thirds: "Needs two thirds", four_fifths: "Needs four fifths", nine_tenths: "Needs nine tenths",
 };
@@ -190,24 +185,11 @@ export function alignment(a: TmArticle): { body: string; body_name: string; agre
     .map((r) => ({ body: r.body, body_name: r.body_name, agreed: (r.position === "support") === (res === "passed") }));
 }
 
-/** Boards that split: one recommends, another recommends against. */
-export function boardsSplit(a: TmArticle): boolean {
-  const p = new Set(a.recs.map((r) => r.position).filter((x) => x === "support" || x === "not_support"));
-  return p.size === 2;
-}
-
 /** A recommendation whose position or count changed between sources (warrant → report → floor). */
 export function changes(a: TmArticle, body: string): TmRec[] {
   const rs = a.history.filter((r) => r.body === body);
   const sig = (r: TmRec) => `${r.position}|${countText(r) ?? ""}`;
   return rs.length > 1 && new Set(rs.map(sig)).size > 1 ? rs : [];
-}
-
-/** Tally for the header: how many articles passed, failed, were put off, or have no result yet. */
-export function tally(articles: TmArticle[]) {
-  const t = { passed: 0, failed: 0, postponed: 0, unknown: 0 };
-  for (const a of articles) t[a.outcome ? ACTION[a.outcome.action].result : "unknown"]++;
-  return t;
 }
 
 /** Votes needed to pass, when the count and the threshold are known: two thirds of those voting. */

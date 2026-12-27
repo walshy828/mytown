@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { dbId } from "@/lib/db";
 import { Suspense } from "react";
 import { FilterList } from "@/components/filter-list";
 import { Icon } from "@/components/visual";
@@ -19,8 +20,8 @@ export default function RunPage({ params }: PageProps<"/admin/runs/[id]">) {
 }
 
 async function Run({ params }: { params: Promise<{ id: string }> }) {
-  const id = Number((await params).id);
-  if (!Number.isInteger(id)) notFound();
+  const id = dbId((await params).id);
+  if (id == null) notFound();
   const sources = await getSources();
   const run = await getRun(sources, id);
   if (!run) notFound();

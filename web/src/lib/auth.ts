@@ -2,7 +2,8 @@ import "server-only";
 import { scrypt as scryptCb, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { q } from "@/lib/db";
+import { connection } from "next/server";
+import { q, rawQuery } from "@/lib/db";
 import { passwordFingerprint, readSession, SESSION_COOKIE, SESSION_DAYS, sessionSecret, signSession } from "@/lib/session";
 
 export type Editor = { id: number; email: string; name: string; role: "admin" | "editor" };
@@ -28,9 +29,15 @@ export async function verifyPassword(password: string, stored: string): Promise<
 
 /** The signed-in editor, confirmed in the database (not disabled, password unchanged since sign-in), or null. */
 export async function getEditor(): Promise<Editor | null> {
-  const s = await readSession((await cookies()).get(SESSION_COOKIE)?.value);
+  await connection();
+  return editorOf((await cookies()).get(SESSION_COOKIE)?.value);
+}
+
+/** The editor behind a session cookie's value. Also used by src/proxy.ts, so it runs outside a page render. */
+export async function editorOf(cookie: string | undefined): Promise<Editor | null> {
+  const s = await readSession(cookie);
   if (!s) return null;
-  const [e] = await q<Row>("SELECT id, email, name, role, password_hash, disabled_at FROM editors WHERE id=$1", [s.eid]);
+  const [e] = await rawQuery<Row>("SELECT id, email, name, role, password_hash, disabled_at FROM editors WHERE id=$1", [s.eid]);
   if (!e || e.disabled_at || !e.password_hash || (await passwordFingerprint(e.password_hash)) !== s.pv) return null;
   return { id: e.id, email: e.email, name: e.name, role: e.role };
 }
@@ -60,22 +67,28 @@ function tooMany(keys: string[]): boolean {
 
 function fail(keys: string[]) {
   const now = Date.now();
+  if (failures.size > 5000) for (const [k, ts] of failures) if (now - ts[ts.length - 1] >= WINDOW) failures.delete(k);
   for (const k of keys) failures.set(k, [...(failures.get(k) ?? []).filter((t) => now - t < WINDOW), now]);
 }
+
+/** Checked when the email has no editor, so an unknown address takes as long to refuse as a wrong password. */
+const NO_EDITOR = `scrypt$16384$8$1$${Buffer.alloc(16).toString("base64")}$${Buffer.alloc(64).toString("base64")}`;
 
 export type SignInResult = { ok: true } | { ok: false; message: string };
 
 export async function signIn(email: string, password: string, ip: string): Promise<SignInResult> {
   if (!sessionSecret()) return { ok: false, message: "Sign-in isn't set up: ADMIN_SESSION_SECRET is missing from the server's settings." };
   const addr = email.trim().toLowerCase();
+  if (addr.length > 254 || password.length > 1024) return { ok: false, message: "That email and password don't match an editor." };
   const keys = [`e:${addr}`, `ip:${ip}`];
   if (tooMany(keys)) return { ok: false, message: "Too many tries. Wait 15 minutes and try again." };
+  fail(keys);   // counted before the check, so a burst of tries sent at once can't all slip in under the limit
   const [e] = await q<Row>("SELECT id, email, name, role, password_hash, disabled_at FROM editors WHERE email=$1", [addr]);
-  const ok = !!e && !e.disabled_at && !!e.password_hash && (await verifyPassword(password, e.password_hash));
-  if (!ok || !e?.password_hash) {
-    fail(keys);
+  const matches = await verifyPassword(password, e?.password_hash ?? NO_EDITOR);
+  if (!matches || !e?.password_hash || e.disabled_at) {
     return { ok: false, message: "That email and password don't match an editor." };
   }
+  for (const k of keys) failures.delete(k);
   const exp = Math.floor(Date.now() / 1000) + SESSION_DAYS * 86400;
   const value = await signSession({ eid: e.id, pv: await passwordFingerprint(e.password_hash), exp });
   (await cookies()).set(SESSION_COOKIE, value, {

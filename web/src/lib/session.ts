@@ -1,7 +1,6 @@
 /**
- * The signed admin session cookie (docs/admin-curation-design.md §6). Web Crypto only, so the route guard
- * (src/proxy.ts) can check it without the database. That check is optimistic; pages and server actions confirm the
- * editor in the database with getEditor() (lib/auth.ts).
+ * The signed admin session cookie (docs/admin-curation-design.md §6). This checks only the signature and expiry; the
+ * route guard, pages and server actions confirm the editor in the database (lib/auth.ts).
  *
  * Cookie value: base64url(JSON {eid, pv, exp}) + "." + base64url(HMAC-SHA256). `pv` is a fingerprint of the editor's
  * password hash, so changing a password ends that person's sessions. Secret: ADMIN_SESSION_SECRET (32+ characters);

@@ -96,8 +96,6 @@ SELECT document_id::int, title, doc_type, to_char(date, 'YYYY-MM-DD') AS date, e
   ) s
  ORDER BY score DESC, date DESC NULLS LAST, document_id`;
 
-export const KEY_DOCUMENTS_SQL = SQL;
-
 /** The shelf: pinned documents first (in pin order), then the best by score; at most `limit`. */
 export async function getKeyDocuments(topicId: string, limit = 10): Promise<KeyDocument[]> {
   const idx = curationIndex(await getCurations(topicId));

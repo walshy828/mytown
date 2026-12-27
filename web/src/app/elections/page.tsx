@@ -9,7 +9,7 @@ import { Stat, StatStrip } from "@/components/stat-strip";
 import { Empty, fmtDate, Loading } from "@/components/ui";
 import { SimpleFoot } from "@/components/view";
 import { Icon, StatusPill } from "@/components/visual";
-import { ACTION_LABEL, type Article, type Contest, type Election, getElections, type Question, questionName } from "@/lib/elections";
+import { ACTION_LABEL, type Article, type Contest, type Election, getElections, questionName } from "@/lib/elections";
 import { getTownRecord } from "@/lib/town-record";
 import { getView } from "@/lib/view";
 

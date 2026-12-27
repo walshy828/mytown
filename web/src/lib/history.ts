@@ -27,14 +27,6 @@ const load = cache((): HistoryFile | null => {
   try { return JSON.parse(fs.readFileSync(FILE, "utf8")); } catch { return null; }
 });
 
-/** The history id for a department id as one report's reader named it ("dpw" → "public-works"). */
-export function historyId(body: string): string | null {
-  const f = load();
-  if (!f) return null;
-  const id = f.aliases[body] ?? body;
-  return f.bodies[id] ? id : null;
-}
-
 export const getBodyHistory = cache((id: string): BodyHistory | null => load()?.bodies[id] ?? null);
 
 export const getAllHistories = cache((): BodyHistory[] => Object.values(load()?.bodies ?? {}));
@@ -72,7 +64,3 @@ export const getYearEnd = cache((id: string): YearEnd | null => {
   return f && b ? { meeting: f.meeting, year: f.year, heard: f.heard, name: b.name, t: b.t, items: b.items } : null;
 });
 
-/** "3:07:50" -> 11270 seconds, for a video link. */
-export function clockSeconds(t: string): number {
-  return t.split(":").reduce((n, p) => n * 60 + Number(p), 0);
-}

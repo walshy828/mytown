@@ -10,3 +10,6 @@ worker/tests
 worker/assets
 **/__pycache__
 **/.pytest_cache
+.claude
+tools
+scripts

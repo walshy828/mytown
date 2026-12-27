@@ -204,8 +204,6 @@ async function About() {
   const cherryNow = cherry.at(-1);
   const cherryPts = (f: (c: (typeof cherry)[number]) => number) => cherry.map((c) => ({ label: fy2(c.fy), value: f(c) }));
   const hasAid = !!aid || cherry.length > 1;
-  const spendYear = t?.now;
-  const taxYear = billNow?.fiscal_year;
 
   // ---- the first screen's chart picker: one figure over time, in place ----
   const picksAt = (wide: boolean) => [

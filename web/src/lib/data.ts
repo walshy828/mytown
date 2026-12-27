@@ -2,16 +2,6 @@ import type { CorrectionNote } from "./corrections";
 import "server-only";
 import { q, TOWN } from "./db";
 
-export type Branding = { site_title: string; primary_color: string; accent_color?: string; disclaimer: string };
-
-export async function getTown() {
-  const rows = await q<{ slug: string; name: string; state: string; config: { branding: Branding } }>(
-    "SELECT slug, name, state, config FROM towns WHERE slug=$1",
-    [TOWN],
-  );
-  return rows[0] ?? null;
-}
-
 /** Zoom details from the town's Virtual Meetings page (meetings.source_refs.zoom). */
 export type ZoomInfo = { url?: string; webinar_id?: string; passcode?: string; time?: string };
 
@@ -46,28 +36,6 @@ export async function getVacancies() {
     [snap[0].id],
   );
   return { ...snap[0], rows };
-}
-
-export async function getFiscalSummary() {
-  return q<{ metric: string; years: number; first_year: number; last_year: number }>(
-    `SELECT metric, count(*)::int AS years, min(fiscal_year) AS first_year, max(fiscal_year) AS last_year
-       FROM fiscal_metrics WHERE town_slug=$1 GROUP BY metric ORDER BY metric`,
-    [TOWN],
-  );
-}
-
-export type RunRow = {
-  id: number; trigger: string; status: string; started_at: string; finished_at: string | null;
-  counts: Record<string, number>; items: { type: string; title: string; url: string }[];
-  errors: { source: string; error: string }[];
-};
-
-export async function getRuns(limit = 20) {
-  return q<RunRow>(
-    `SELECT id, trigger, status, started_at::text, finished_at::text, counts, items, errors
-       FROM runs WHERE town_slug=$1 ORDER BY started_at DESC LIMIT $2`,
-    [TOWN, limit],
-  );
 }
 
 export type NewsRow = { id: number; title: string; url: string; published_at: string | null; tags: string[]; source_id: string };
@@ -129,32 +97,6 @@ export async function getMeetingSummary(meetingId: number) {
     [meetingId],
   );
   return rows[0] ?? null;
-}
-
-export type Digest = {
-  headlines: string[]; basics: string;
-  items: { section: string; topic_id: string; title: string; summary: string; board: string | null; meeting_date: string | null; meeting_ids: number[]; tax_impact: TaxImpact; decision: Decision }[];
-  coming_up: { date: string; body: string; what: string; topic_ids: string[] }[];
-  risks: string[]; opportunities: string[]; volunteer: string | null;
-  range: { start: string; end: string };
-  coverage: { read: string[]; not_read: string[]; no_captions: string[] };
-};
-
-export async function getLatestDigest() {
-  const rows = await q<{ week: string; digest: Digest; source: string; created_at: string }>(
-    "SELECT week, digest, source, created_at::text FROM digests WHERE town_slug=$1 ORDER BY range_end DESC LIMIT 1",
-    [TOWN],
-  );
-  return rows[0] ?? null;
-}
-
-export async function getMeetingHeadlines(ids: number[]) {
-  if (!ids.length) return new Map<number, string>();
-  const rows = await q<{ meeting_id: number; headline: string }>(
-    "SELECT meeting_id, summary->>'headline' AS headline FROM meeting_summaries WHERE meeting_id = ANY($1::int[])",
-    [ids],
-  );
-  return new Map(rows.map((r) => [r.meeting_id, r.headline]));
 }
 
 export type DatabankStatus = { file: string; first_year: number; last_year: number; metrics: number; imported_at: string };

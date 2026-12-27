@@ -19,7 +19,6 @@ from typing import Literal
 
 import hashlib
 import hmac
-import os
 
 from mcp.server.auth.middleware.auth_context import get_access_token
 from mcp.server.auth.provider import AccessToken

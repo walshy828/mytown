@@ -216,9 +216,3 @@ def detect_all(conn, town_slug: str, *, board_name: str = "Town Meeting", meetin
     if not dry_run:
         conn.commit()
     return out
-
-
-def clear_auto(conn, meeting_id: int) -> None:
-    conn.execute("""UPDATE meetings SET content_start_s=NULL, content_end_s=NULL, range_by=NULL, range_reason=NULL
-                     WHERE id=%s AND range_by='auto'""", (meeting_id,))
-    conn.commit()

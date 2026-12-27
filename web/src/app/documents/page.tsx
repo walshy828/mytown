@@ -9,7 +9,7 @@ import { docTypeIcon } from "@/lib/visual";
 import { SearchBox } from "@/components/search-box";
 import { HitList, SortLinks, WholeSiteLink } from "@/components/search-results";
 import { getCatalog, getCatalogFacets, defaultDir, ORDERS, type CatalogFilter, type CatalogOrder } from "@/lib/catalog";
-import { type SearchParams, type SearchSort, sectionQuery } from "@/lib/search";
+import { type SearchParams, type SearchSort } from "@/lib/search";
 import { getView } from "@/lib/view";
 
 export const metadata = { title: "Documents" };

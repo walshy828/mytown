@@ -1,7 +1,6 @@
-import Link from "next/link";
 import { shortBoardName } from "@/lib/board-order";
 import { dayOf } from "@/lib/dates";
-import { BOARD_WEIGHT_NOTE, BOOST_LABEL, HALF_LIFE_DAYS, HEAT_LABEL, type Heat, INTEREST_MAX, INTEREST_MIN_READERS, TOP_N, type TopicScore } from "@/lib/priority";
+import { BOARD_WEIGHT_NOTE, BOOST_LABEL, HALF_LIFE_DAYS, HEAT_LABEL, type Heat, INTEREST_MAX, INTEREST_MIN_READERS, type TopicScore } from "@/lib/priority";
 import { usd } from "@/lib/fmt";
 import { Help } from "./help";
 
@@ -107,10 +106,6 @@ export function Bodies({ t, max = 3 }: { t: TopicScore; max?: number }) {
       {t.bodies.slice(0, max).map((b) => shortBoardName(b.name)).join(" · ")}{rest > 0 ? ` +${rest} more` : ""}
     </span>
   );
-}
-
-export function TopicLink({ id, children, className = "" }: { id: string; children: React.ReactNode; className?: string }) {
-  return <Link href={`/topics/${id}`} className={className}>{children}</Link>;
 }
 
 /** Discloses an editor's boost or feature. Simple view: a small tag; Research view: points, reason and end date. */

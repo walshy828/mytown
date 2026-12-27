@@ -717,7 +717,7 @@ and `/departments/staff`. Replace it from a newer release, not by hand-editing f
 - `/admin` needs a signed-in editor: `towndigest editors add --email X --name "Y"` (in Docker:
   `docker compose exec worker towndigest editors add ...`), and `ADMIN_SESSION_SECRET` (32+ chars) in `.env`.
   Every admin server action must start with `actionEditor()` (`web/src/lib/auth.ts`); server actions can be called from
-  any page, so the route guard (`web/src/proxy.ts`) is not enough.
+  any page, so the route guard (`web/src/proxy.ts`, which confirms the editor in the database) is not enough.
 - Editors hide or remove key numbers, timeline entries and evidence on a topic page (`?edit=1`). Decisions live in
   `curations`, never in `topics.data`, and every AI pass reads them (`worker/towndigest/curation.py`; web twin
   `web/src/lib/curation.ts`, keep in step).
@@ -846,6 +846,19 @@ YouTube** (`/admin/youtube`, worker GET/POST `/youtube`) shows and changes all o
   2026-12-22 came right after listings of 700-1,400 videos. One process asks at a time (Postgres advisory lock).
 - `mac-transcribe` audio downloads and a second copy of the site share the network's allowance.
 - No cookies, proxies or PO tokens. Don't raise the pace without a week of runs with no pause.
+
+## Security and deployment rules
+
+- The web container gets only the settings listed under `web:` in `docker-compose.yml`, never all of `.env`. A new
+  `process.env.X` in `web/src` must be added there, or it is empty in production.
+- Security headers and the content policy are in `web/next.config.ts`. A page that loads anything from another host (script, picture,
+  frame, fetch) must have that host added to `CSP`, or the browser blocks it.
+- Ids from an address go through `dbId` (`web/src/lib/db.ts`). SQL values are always `$1` parameters. `/api/health` is the web health check.
+- School newsletters: the reader shows a passage only when `?q=` is a quote one of our own summary lines uses (`app/documents/[id]/post.tsx`).
+- The worker API checks the token once for every address but `/health` (`_authorized` in `api.py`; `tests/test_api_auth.py`).
+- `worker/constraints.txt` pins the worker's Python packages (not yt-dlp); its first lines say how to refresh it.
+- Going public: put an HTTPS reverse proxy in front, set `WEB_URL=https://...` (that makes the sign-in cookie HTTPS-only) and leave `WEB_BIND`
+  at `127.0.0.1`. Publish only port 3000; the worker (8077), Postgres (5433) and MCP (8078) stay private.
 
 ## Working notes
 

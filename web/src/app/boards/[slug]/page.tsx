@@ -22,7 +22,7 @@ import { firstSentence } from "@/components/topic-bits";
 import { soonest, TopicSteps } from "@/components/topic-steps";
 import { Empty, fmtDate, Loading } from "@/components/ui";
 import { BodyIcon, Icon } from "@/components/visual";
-import { NewTag, WrittenNote } from "@/components/written-note";
+import { NewTag } from "@/components/written-note";
 import { getBoardNews } from "@/lib/board-news";
 import { shortBoardName } from "@/lib/board-order";
 import {

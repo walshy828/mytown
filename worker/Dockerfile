@@ -22,9 +22,9 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 # Build context is the repo root (so towns/ and db/migrations/ are baked in and a GitHub URL context works).
-COPY worker/pyproject.toml ./
+COPY worker/pyproject.toml worker/constraints.txt ./
 COPY worker/towndigest ./towndigest
-RUN pip install --no-cache-dir . "yt-dlp[default,curl-cffi]"
+RUN pip install --no-cache-dir -c constraints.txt . "yt-dlp[default,curl-cffi]"
 
 COPY towns /app/towns
 COPY db/migrations /app/db/migrations

@@ -22,8 +22,6 @@ export const MENTION_KIND: Record<MentionKind, { word: string; icon: IconName; a
   info: { word: "Shared information", icon: "FileText", asks: false, means: "A report, plan or figures from or about this board came up" },
   mention: { word: "Named", icon: "MessagesSquare", asks: false, means: "This board was named, with no ask" },
 };
-export const KIND_ORDER: MentionKind[] = ["handed", "waiting", "review", "question", "concern", "member", "info", "mention"];
-
 export type Mention = {
   id: number; kind: MentionKind; source: "summary" | "agenda"; from: string; fromName: string; fromHref: string | null;
   meeting_id: number; item_idx: number | null; date: string; title: string | null; sentence: string;

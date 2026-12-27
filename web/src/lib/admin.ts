@@ -170,9 +170,3 @@ export async function getNextRun(): Promise<{ reachable: boolean; next: string |
   }
 }
 
-/** The daily run's schedule and window, from the town config. */
-export async function getSchedule() {
-  const rows = await q<{ cron: string | null; tz: string }>(
-    `SELECT config->'schedule'->>'ingest_cron' AS cron, timezone AS tz FROM towns WHERE slug=$1`, [TOWN]);
-  return rows[0] ?? { cron: null, tz: "America/New_York" };
-}

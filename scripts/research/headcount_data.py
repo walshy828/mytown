@@ -7,7 +7,7 @@ DIR holds the Census public employment individual-unit files, unzipped into DIR/
 https://www2.census.gov/programs-surveys/apes/datasets/ (record layouts are in each zip's Tech Doc PDF).
 State school data is fetched from educationtocareer.data.mass.gov, inflation from api.bls.gov.
 """
-import argparse, collections, csv, glob, json, time, urllib.parse, urllib.request
+import argparse, csv, glob, json, time, urllib.parse, urllib.request
 
 E2C = "https://educationtocareer.data.mass.gov/resource/{}.json?"
 DISTRICTS = "('Southborough','Northborough','Hopkinton','Westborough','Ashland','Northboro-Southboro')"

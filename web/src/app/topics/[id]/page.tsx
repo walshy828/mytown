@@ -38,7 +38,7 @@ import { OpenOnHash } from "@/components/open-on-hash";
 import { Cited, SourceNotes } from "@/components/cited";
 import { sourceCtx, type SourceCtx } from "@/lib/sentence-cites";
 import { getEditor } from "@/lib/auth";
-import { citeLines, type Cite, type Curation, curationIndex, type EditorItem, getCiteTitles, figure, getCurations, getEditorContent } from "@/lib/curation";
+import { citeLines, type Curation, curationIndex, type EditorItem, getCiteTitles, figure, getCurations, getEditorContent } from "@/lib/curation";
 import { CurateMenu, UndoCuration } from "@/components/curate";
 import { docTypeWord, getKeyDocuments, type KeyDocument } from "@/lib/reading";
 import { getSharedRecord } from "@/lib/links";

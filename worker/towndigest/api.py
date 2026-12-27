@@ -59,6 +59,8 @@ log = logging.getLogger(__name__)
 
 def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Scheduler | None):
     class Handler(BaseHTTPRequestHandler):
+        timeout = 60   # seconds a silent connection may hold a thread
+
         def _json(self, code: int, body: dict) -> None:
             data = json.dumps(body, default=str).encode()
             self.send_response(code)
@@ -70,8 +72,18 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
         def log_message(self, fmt, *args):  # route through logging
             log.info("api: " + fmt, *args)
 
+        def _authorized(self) -> bool:
+            """Every request but /health needs the shared secret; checked once, before anything else is looked at."""
+            sent = self.headers.get("x-api-token", "").encode()
+            if settings.worker_api_token and hmac.compare_digest(sent, settings.worker_api_token.encode()):
+                return True
+            self._json(401, {"error": "bad or missing x-api-token"})
+            return False
+
         def do_GET(self):
             u = urlsplit(self.path)
+            if u.path != "/health" and not self._authorized():
+                return None
             if u.path in ("/page-image", "/page-image/info"):
                 return self._page_image(u)
             if u.path == "/schedules":
@@ -95,9 +107,6 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
             """Read (GET) or save (POST) the timed jobs' settings: towndigest.schedules."""
             from . import db, schedules
 
-            token = self.headers.get("x-api-token", "")
-            if not settings.worker_api_token or not hmac.compare_digest(token, settings.worker_api_token):
-                return self._json(401, {"error": "bad or missing x-api-token"})
             town = towns.get({k: v[0] for k, v in parse_qs(u.query).items()}.get("town", ""))
             if town is None:
                 return self._json(400, {"error": f"unknown town; one of {list(towns)}"})
@@ -115,9 +124,6 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
             """The YouTube queue (GET), or an editor's change to it (POST): towndigest.youtube_queue."""
             from . import db, youtube_queue
 
-            token = self.headers.get("x-api-token", "")
-            if not settings.worker_api_token or not hmac.compare_digest(token, settings.worker_api_token):
-                return self._json(401, {"error": "bad or missing x-api-token"})
             town = towns.get({k: v[0] for k, v in parse_qs(u.query).items()}.get("town", ""))
             if town is None:
                 return self._json(400, {"error": f"unknown town; one of {list(towns)}"})
@@ -133,9 +139,6 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
         def _page_image(self, u):
             from . import db, page_images
 
-            token = self.headers.get("x-api-token", "")
-            if not settings.worker_api_token or not hmac.compare_digest(token, settings.worker_api_token):
-                return self._json(401, {"error": "bad or missing x-api-token"})
             q = {k: v[0] for k, v in parse_qs(u.query).items()}
             town = towns.get(q.get("town", ""))
             doc, page = q.get("doc", ""), q.get("page", "1")
@@ -155,6 +158,8 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
 
         def do_POST(self):
             u = urlsplit(self.path)
+            if not self._authorized():
+                return None
             if u.path in ("/schedules", "/youtube"):
                 size = int(self.headers.get("content-length") or 0)
                 if not 0 < size <= 100_000:
@@ -163,9 +168,6 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
             if u.path not in ("/run", "/run/stop", "/ai", "/upload", "/catalog", "/catalog/stop", "/catalog/sorted", "/topics", "/enrich",
                               "/transcribe/import"):
                 return self._json(404, {"error": "not found"})
-            token = self.headers.get("x-api-token", "")
-            if not settings.worker_api_token or not hmac.compare_digest(token, settings.worker_api_token):
-                return self._json(401, {"error": "bad or missing x-api-token"})
             q = {k: v[0] for k, v in parse_qs(u.query).items()}
             town = towns.get(q.get("town", ""))
             if town is None:
@@ -483,9 +485,6 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
         def _transcribe_get(self, u):
             from . import db, enhanced_transcripts as et
 
-            token = self.headers.get("x-api-token", "")
-            if not settings.worker_api_token or not hmac.compare_digest(token, settings.worker_api_token):
-                return self._json(401, {"error": "bad or missing x-api-token"})
             qs = parse_qs(u.query)
             q = {k: v[0] for k, v in qs.items()}
             town = towns.get(q.get("town", ""))
@@ -522,9 +521,6 @@ def make_handler(settings: Settings, towns: dict[str, Town], scheduler: Schedule
         def _transcribe_review_get(self, u):
             from . import db, transcript_review as tr
 
-            token = self.headers.get("x-api-token", "")
-            if not settings.worker_api_token or not hmac.compare_digest(token, settings.worker_api_token):
-                return self._json(401, {"error": "bad or missing x-api-token"})
             q = {k: v[0] for k, v in parse_qs(u.query).items()}
             town = towns.get(q.get("town", ""))
             if town is None:

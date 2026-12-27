@@ -319,8 +319,6 @@ def build(conn, d: Path, out_dir: Path) -> dict:
         pin, pout = d / f"promises-in-{body}.json", d / f"promises-out-{body}.json"
         if pin.exists() and pout.exists() and not validate(pout):
             task, res = json.loads(pin.read_text()), json.loads(pout.read_text())
-            later = {x["id"]: x for x in task["later"]}
-            by_id = {v["id"]: v for v in res["verdicts"]}
             entry["promises"] = merge_repeats(task, res)
 
         min_, mout = d / f"metrics-in-{body}.json", d / f"metrics-out-{body}.json"

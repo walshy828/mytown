@@ -1,11 +1,7 @@
 import Link from "next/link";
-import type { Decision } from "@/lib/data";
-import { Help } from "@/components/help";
 
 export const fmtDate = (d: string, opts: Intl.DateTimeFormatOptions = { weekday: "short", month: "short", day: "numeric" }) =>
   new Date(d.slice(0, 10) + "T12:00:00").toLocaleDateString("en-US", opts);
-
-export const fmtLong = (d: string) => fmtDate(d, { weekday: "long", month: "long", day: "numeric" });
 
 export { usd } from "@/lib/fmt";
 
@@ -80,30 +76,3 @@ export function MoreLink({ href, children }: { href: string; children: React.Rea
   return <Link href={href} className="text-sm text-[var(--brand)] hover:underline">{children} →</Link>;
 }
 
-export function DecisionNext({ d }: { d: Decision }) {
-  if (!d.next_step && !d.decide_by) return null;
-  return (
-    <span>
-      {d.next_step}
-      {d.decided_by_body ? ` — ${d.decided_by_body}` : ""}
-      {d.decide_by ? `, by ${fmtDate(d.decide_by, { month: "short", day: "numeric", year: "numeric" })}` : ""}
-    </span>
-  );
-}
-
-export function Stat({ label, value, note, href, help, helpAlign }: {
-  label: string; value: React.ReactNode; note?: React.ReactNode; href?: string; help?: React.ReactNode; helpAlign?: "left" | "right";
-}) {
-  const inner = (
-    <>
-      <p className="text-sm text-stone-500">{label}{help && <Help label={`About ${label}`} align={helpAlign}>{help}</Help>}</p>
-      <p className="mt-1 text-2xl font-semibold text-stone-900">{value}</p>
-      {note && <p className="mt-0.5 text-xs text-stone-500">{note}</p>}
-    </>
-  );
-  return href ? (
-    <Link href={href} className="block rounded-lg border border-stone-200 bg-white p-4 hover:border-stone-300">{inner}</Link>
-  ) : (
-    <div className="rounded-lg border border-stone-200 bg-white p-4">{inner}</div>
-  );
-}

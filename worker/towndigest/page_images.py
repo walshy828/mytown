@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import threading
 from collections.abc import Callable
 from pathlib import Path
 
@@ -150,6 +151,11 @@ def reader_info(conn, data_dir: Path, town_slug: str, doc_id: int) -> dict:
     return {"all": False, "pages": sorted(pages)}
 
 
+# Readers' requests draw at most this many pages at once: anyone can ask for any page, and each takes a CPU core.
+_drawing = threading.BoundedSemaphore(2)
+DRAW_WAIT = 20   # seconds to wait for a turn (the site gives up after 30)
+
+
 def reader_page(conn, data_dir: Path, town_slug: str, doc_id: int, page: int, *,
                 render: Renderer = render_page) -> bytes | None:
     """JPEG bytes of one page for the reader, or None when we hold no picture and no PDF."""
@@ -167,11 +173,16 @@ def reader_page(conn, data_dir: Path, town_slug: str, doc_id: int, page: int, *,
         pdf = find_pdf(conn, data_dir, town_slug, doc, fetch=False)
     except ValueError:
         return None
+    if not _drawing.acquire(timeout=DRAW_WAIT):
+        log.warning("reader page %s/%s: too many pages being drawn", doc_id, page)
+        return None
     try:
         data, _, _ = render(pdf, page)
     except ValueError as e:
         log.warning("reader page %s/%s: %s", doc_id, page, e)
         return None
+    finally:
+        _drawing.release()
     d.mkdir(parents=True, exist_ok=True)
     (d / f"view-{page}.jpg").write_bytes(data)
     return data

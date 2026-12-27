@@ -8,16 +8,13 @@ import { SimpleFoot } from "@/components/view";
 import { getAllFives, mergeFives } from "@/lib/school-news";
 import { Suspense } from "react";
 import { IndexChart, LineChart } from "@/components/charts";
-import { Help, Term } from "@/components/help";
+import { Term } from "@/components/help";
 import { Rich } from "@/components/rich";
 import { Empty, Loading, PageHeader } from "@/components/ui";
 import { BodyIcon, BodyName, Icon, StatusPill } from "@/components/visual";
 import { getDistrictEnrollment } from "@/lib/about";
 import { getSchoolStats } from "@/lib/dashboard";
-import {
-  getAccountability, getAlgonquin, getDese, getSchoolFiscal, getSchoolMeetings, getSchoolRosters, getSchoolSiteSpend, getSchoolsPlan,
-  getSchoolTopics, PEERS, proposalHref, rankOf, STATE, valueFor, yearsOf, type DeseSeries, type SchoolsPlan, type YearValue,
-} from "@/lib/schools";
+import { getAccountability, getAlgonquin, getDese, getSchoolFiscal, getSchoolMeetings, getSchoolRosters, getSchoolSiteSpend, getSchoolsPlan, getSchoolTopics, PEERS, proposalHref, rankOf, STATE, valueFor, yearsOf, type DeseSeries, type YearValue } from "@/lib/schools";
 import { FOLLOWABLE_SCHOOLS, getMySchools, getView } from "@/lib/view";
 import { getTopicScores } from "@/lib/priority";
 import { getTopicCards } from "@/lib/topic-cards";
@@ -81,8 +78,6 @@ async function Schools() {
   const shareNow = shareSeries.at(-1);
   const shareYear = last(edu)?.fy;
   const shareProposed = !!last(edu)?.proposed;
-  const allIn = fiscal.get("budget-recap:total-school"), allTotal = fiscal.get("budget-recap:total-expenditures");
-  const allInNow = shareYear ? at(allIn, shareYear) : undefined, allTotalNow = shareYear ? at(allTotal, shareYear) : undefined;
   const k8Line = fiscal.get("budget-line:education:southborough-schools"), algonquin = fiscal.get("budget-line:education:algonquin");
   const assabet = fiscal.get("budget-line:education:assabet");
   const benefits = fiscal.get("budget-recap:school-employee-benefits"), schoolDebt = fiscal.get("budget-recap:school-debt-and-interest");
@@ -103,8 +98,6 @@ async function Schools() {
   const algonquinSb = oct1 ? { fy: Number(oct1.as_of.slice(0, 4)) + 1, v: oct1.sb_total } : [...stats].filter(([k]) => k.startsWith("enrollment|") && k.endsWith("|Algonquin (Southborough students)|")).map(([k, v]) => ({ fy: Number(k.split("|")[1]), v })).sort((a, b) => a.fy - b.fy).at(-1);
   const fteYear = Math.max(0, ...[...stats.keys()].filter((k) => k.startsWith("fte|")).map((k) => Number(k.split("|")[1])));
   const fteOf = (school: string, role?: string) => (role ? [role] : ROLES).reduce((t, r) => t + (stats.get(`fte|${fteYear}|${school}|${r}`) ?? 0), 0);
-  const fteK8 = Object.values(STAT_NAME).reduce((t, s) => t + fteOf(s), 0);
-  const teachersK8 = Object.values(STAT_NAME).reduce((t, s) => t + fteOf(s, "K-5 teachers") + fteOf(s, "Grades 6-8 academic teachers"), 0);
   const siteYear = Math.max(0, ...[...sites.keys()].filter((y) => y <= plan.current_year.fiscal_year));
   const siteSpend = sites.get(siteYear) ?? new Map<string, number>();
 
