@@ -202,6 +202,19 @@ capital:
         amount: 1900000
         projects: ["Engine 22 pumper ($1.9M)"]
 
+  # What borrowing is for: how /borrowing groups payments and projects. The order is the chart's color and stacking order, so add
+  # at the end. `loans` = patterns matching the loan names in the town's budget (money.json); each loan must match exactly one
+  # category (the check fails otherwise). Every project below names one with `category`. docs/capital-plan-intake.md
+  categories:
+    - {id: schools, label: Schools, icon: GraduationCap, loans: ["^Neary", "^School "]}
+    - {id: roads, label: Roads and sidewalks, icon: Construction, loans: ["Road"]}
+    - {id: safety, label: Public safety building, icon: Siren, loans: ["^Public Safety Complex"]}
+    - {id: fire, label: Fire and police equipment, icon: Flame, loans: ["^Fire ", "^PS Radios"]}
+    - {id: dpw, label: Public works equipment, icon: Truck, loans: ["^DPW "]}
+    - {id: cleanup, label: Cleanup and restoration, icon: Sprout, loans: ["Remediation"]}
+    - {id: town, label: "Town buildings, parks and other", icon: Building2, loans: ["^MWRA", "^Recreation", "^Golf"]}
+    - {id: water, label: Water system, icon: Droplets, loans: []}
+
   # /borrowing: every project on the bond plan above, one entry each, with who would pay and whether a vote on it is likely.
   # `from` is the project as page 25 prints it (the check adds the entries up to that amount). `fy` = the bond year; the first full payment
   # is taken a year later, as with the 2026 loans. `term` = years to repay: 30 for a school project (the finance director's own example),
@@ -239,7 +252,7 @@ capital:
          note: "The superintendent's draft used 18.5% and called it conservative. This is the slower route: if the state said yes the first time, the school would open about 2035. Payments would start later and prices would likely be higher. We don't change either for you.",
          links: [{label: "Meeting summary", cite: {meeting: 37, item: 0}}, {label: "Hear it, 1:24:05", href: "https://www.youtube.com/watch?v=T0wz6L1UDBc&t=5045s"}]}
     projects:
-      - {id: neary, from: "Neary Elementary School renovation ($45.0M)", fy: 2028, name: Neary School renovation, amount: 45000000, term: 30, pays: general, likely: true, topic: neary-school-project,
+      - {id: neary, category: schools, from: "Neary Elementary School renovation ($45.0M)", fy: 2028, name: Neary School renovation, amount: 45000000, term: 30, pays: general, likely: true, topic: neary-school-project,
          why: "Designers are preparing drawings for a Town Meeting vote in 2027. It would also need a ballot vote.", cite: {meeting: 1989, item: 2},
          try: [core, repair], aid_note: "We found no state aid counted in the plan so far. To get it, the town would have to apply and wait several years. The schools don't mark this project as eligible for the repair program, whose rate is 41%.",
          aid_links: [{label: "State aid or town money alone? Both sides", href: "/topics/neary-school-project#decided"}],
@@ -247,64 +260,64 @@ capital:
                    {id: plan, label: "$45M: in the capital plan", amount: 45000000, note: "The placeholder in the capital committee's ten-year plan.", cite: {doc: 1925, page: 25}},
                    {id: goals, label: "$32.9M: upgrades only", amount: 32923888, note: "The November estimate for building systems and the roof, with no bigger gym or entrance and before most site work.", cite: {doc: 59, page: 71}},
                    {id: small, label: "$15M: first budget", amount: 15000000, note: "The architects say this would need deep cuts in scope.", cite: {doc: 59, page: 71}}]}
-      - {id: meters, from: "Smart Water Meter System ($1.82M)", fy: 2028, name: Smart water meters, amount: 1820000, term: 10, pays: water, likely: false, topic: water-system,
+      - {id: meters, category: water, from: "Smart Water Meter System ($1.82M)", fy: 2028, name: Smart water meters, amount: 1820000, term: 10, pays: water, likely: false, topic: water-system,
          why: "Paid by water users. A study comes first, and the state water authority may lend the money at 0%.", cite: {meeting: 27, item: 2}}
-      - {id: fayville, from: "Fayville Park upgrade ($1.07M, CPC-eligible, unconfirmed)", fy: 2028, name: Fayville Park spray park and dog park, amount: 1070000, term: 10, pays: cpa, likely: false, topic: fayville-park-improvements,
+      - {id: fayville, category: town, from: "Fayville Park upgrade ($1.07M, CPC-eligible, unconfirmed)", fy: 2028, name: Fayville Park spray park and dog park, amount: 1070000, term: 10, pays: cpa, likely: false, topic: fayville-park-improvements,
          why: "A grant covers about half. The rest would come from Community Preservation money, if Town Meeting agrees.", cite: {meeting: 23, item: 0}}
-      - {id: atwood, from: "Atwood Tank cleanup ($0.82M)", fy: 2028, name: Atwood water tank site cleanup, amount: 823000, term: 10, pays: general, likely: true, topic: atwood-water-tower,
+      - {id: atwood, category: cleanup, from: "Atwood Tank cleanup ($0.82M)", fy: 2028, name: Atwood water tank site cleanup, amount: 823000, term: 10, pays: general, likely: true, topic: atwood-water-tower,
          why: "The soil has lead in it. The Select Board is weighing how to clean it up; grants could cover part.", cite: {meeting: 1, item: 0}}
-      - {id: tara-tank, from: "Tara Road Tank cleaning & repainting ($0.70M)", fy: 2028, name: Tara Road water tank repainting, amount: 700000, term: 10, pays: water, likely: false, topic: water-system,
+      - {id: tara-tank, category: water, from: "Tara Road Tank cleaning & repainting ($0.70M)", fy: 2028, name: Tara Road water tank repainting, amount: 700000, term: 10, pays: water, likely: false, topic: water-system,
          why: "Paid by water users. The state requires the work.", cite: {meeting: 27, item: 1}}
-      - {id: contingency, from: "Facilities contingency ($2.68M)", fy: 2029, name: Facilities contingency, amount: 2680000, term: 20, pays: general, likely: false,
+      - {id: contingency, category: town, from: "Facilities contingency ($2.68M)", fy: 2029, name: Facilities contingency, amount: 2680000, term: 20, pays: general, likely: false,
          why: "A reserve for repairs, not a named project.", cite: {doc: 1925, page: 25}}
-      - {id: library-lot, from: "Library parking lot repave ($2.0M)", fy: 2029, name: Library parking lot, amount: 2000000, term: 20, pays: general, likely: true,
+      - {id: library-lot, category: town, from: "Library parking lot repave ($2.0M)", fy: 2029, name: Library parking lot, amount: 2000000, term: 20, pays: general, likely: true,
          why: "The Facilities Director is preparing the request. The library can't help pay, and state aid is unlikely.", cite: {meeting: 65, item: 1}}
-      - {id: dispatch-radio, from: "Dispatch & emergency radio equipment ($0.9M)", fy: 2029, name: Dispatch and emergency radio equipment, amount: 900000, term: 5, pays: general, likely: false,
+      - {id: dispatch-radio, category: fire, from: "Dispatch & emergency radio equipment ($0.9M)", fy: 2029, name: Dispatch and emergency radio equipment, amount: 900000, term: 5, pays: general, likely: false,
          why: "Dispatch is due to move to a regional center in 2028, so what the town needs may change.", cite: {doc: 1925, page: 27}}
-      - {id: catch-basin, from: "Catch basin cleaner truck ($0.43M)", fy: 2029, name: Catch basin cleaner truck, amount: 430000, term: 10, pays: general, likely: false,
+      - {id: catch-basin, category: dpw, from: "Catch basin cleaner truck ($0.43M)", fy: 2029, name: Catch basin cleaner truck, amount: 430000, term: 10, pays: general, likely: false,
          why: "A contractor does this work now. It may depend on a proposed stormwater fee.", cite: {meeting: 27, item: 5}}
-      - {id: fire-gear, from: "Firefighter PPE ($0.36M)", fy: 2029, name: Firefighter protective gear, amount: 360000, term: 5, pays: general, likely: false,
+      - {id: fire-gear, category: fire, from: "Firefighter PPE ($0.36M)", fy: 2029, name: Firefighter protective gear, amount: 360000, term: 5, pays: general, likely: false,
          why: "The latest gear was paid for from the ambulance fund, not taxes.", cite: {doc: 158, page: 26}}
-      - {id: woodward-hvac, from: "Woodward & Trottier HVAC replacement ($8.0M each)", fy: 2030, name: Woodward School heating and air conditioning, amount: 8000000, term: 20, pays: general, likely: true, aid: repair,
+      - {id: woodward-hvac, category: schools, from: "Woodward & Trottier HVAC replacement ($8.0M each)", fy: 2030, name: Woodward School heating and air conditioning, amount: 8000000, term: 20, pays: general, likely: true, aid: repair,
          aid_note: "The state's repair program covers heating only when a school switches to heat pumps.",
          why: "In the School Committee's ten-year plan.", cite: {meeting: 42, item: 21}}
-      - {id: trottier-hvac, from: "Woodward & Trottier HVAC replacement ($8.0M each)", fy: 2030, name: Trottier School heating and air conditioning, amount: 8000000, term: 20, pays: general, likely: true, aid: repair,
+      - {id: trottier-hvac, category: schools, from: "Woodward & Trottier HVAC replacement ($8.0M each)", fy: 2030, name: Trottier School heating and air conditioning, amount: 8000000, term: 20, pays: general, likely: true, aid: repair,
          aid_note: "The state's repair program covers heating only when a school switches to heat pumps.",
          why: "In the School Committee's ten-year plan.", cite: {meeting: 42, item: 21}}
-      - {id: finn-roof, from: "Finn roof ($4.2M)", fy: 2030, name: Finn School roof, amount: 4200000, term: 25, pays: general, likely: true, aid: repair,
+      - {id: finn-roof, category: schools, from: "Finn roof ($4.2M)", fy: 2030, name: Finn School roof, amount: 4200000, term: 25, pays: general, likely: true, aid: repair,
          why: "Roofs are among the main needs the schools listed. The state paid part of Trottier's.", cite: {meeting: 1219, item: 3}}
-      - {id: booster, from: "Tara Road booster pump station ($1.5M)", fy: 2030, name: Tara Road booster pump station, amount: 1500000, term: 20, pays: water, likely: false, topic: water-system,
+      - {id: booster, category: water, from: "Tara Road booster pump station ($1.5M)", fy: 2030, name: Tara Road booster pump station, amount: 1500000, term: 20, pays: water, likely: false, topic: water-system,
          why: "Water projects are paid by water users.", cite: {meeting: 27, item: 1}}
-      - {id: trottier-systems, from: "Trottier septic, HVAC upgrades and energy management ($1.6M)", fy: 2030, name: "Trottier septic, heating upgrades and energy controls", amount: 1600000, term: 20, pays: general, likely: false,
+      - {id: trottier-systems, category: schools, from: "Trottier septic, HVAC upgrades and energy management ($1.6M)", fy: 2030, name: "Trottier septic, heating upgrades and energy controls", amount: 1600000, term: 20, pays: general, likely: false,
          why: "On the list. No board discussion found yet.", cite: {doc: 59, page: 39}}
-      - {id: a29, from: "Ambulance A29 ($0.6M)", fy: 2030, name: Ambulance A29, amount: 600000, term: 10, pays: ambulance, likely: false,
+      - {id: a29, category: fire, from: "Ambulance A29 ($0.6M)", fy: 2030, name: Ambulance A29, amount: 600000, term: 10, pays: ambulance, likely: false,
          why: "Ambulance loans are paid from ambulance bills.", cite: {doc: 1925, page: 24}}
-      - {id: woodward-roof, from: "Woodward roof ($4.5M)", fy: 2031, name: Woodward School roof, amount: 4500000, term: 25, pays: general, likely: true, aid: repair,
+      - {id: woodward-roof, category: schools, from: "Woodward roof ($4.5M)", fy: 2031, name: Woodward School roof, amount: 4500000, term: 25, pays: general, likely: true, aid: repair,
          why: "Roofs are among the main needs the schools listed. The state paid part of Trottier's.", cite: {meeting: 1219, item: 3}}
-      - {id: engine-23, from: "Engine 23 pumper ($1.3M)", fy: 2031, name: Fire Engine 23, amount: 1300000, term: 10, pays: general, likely: false,
+      - {id: engine-23, category: fire, from: "Engine 23 pumper ($1.3M)", fy: 2031, name: Fire Engine 23, amount: 1300000, term: 10, pays: general, likely: false,
          why: "On the list. No board discussion found yet.", cite: {doc: 1925, page: 25}}
-      - {id: neary-field, from: "Neary field upgrades ($1.29M, CPC-eligible)", fy: 2031, name: Neary field upgrades, amount: 1290000, term: 10, pays: cpa, likely: false,
+      - {id: neary-field, category: town, from: "Neary field upgrades ($1.29M, CPC-eligible)", fy: 2031, name: Neary field upgrades, amount: 1290000, term: 10, pays: cpa, likely: false,
          why: "Could be paid from Community Preservation money.", cite: {doc: 1925, page: 25}}
-      - {id: trottier-doors, from: "Trottier exterior doors ($0.36M)", fy: 2031, name: Trottier School exterior doors, amount: 360000, term: 20, pays: general, likely: false,
+      - {id: trottier-doors, category: schools, from: "Trottier exterior doors ($0.36M)", fy: 2031, name: Trottier School exterior doors, amount: 360000, term: 20, pays: general, likely: false,
          why: "On the list. No board discussion found yet.", cite: {doc: 59, page: 39}}
-      - {id: a28, from: "Ambulance A28 ($0.65M)", fy: 2032, name: Ambulance A28, amount: 650000, term: 10, pays: ambulance, likely: false,
+      - {id: a28, category: fire, from: "Ambulance A28 ($0.65M)", fy: 2032, name: Ambulance A28, amount: 650000, term: 10, pays: ambulance, likely: false,
          why: "Ambulance loans are paid from ambulance bills.", cite: {doc: 1925, page: 24}}
-      - {id: trottier-generator, from: "Trottier emergency generator ($0.5M)", fy: 2032, name: Trottier School emergency generator, amount: 500000, term: 20, pays: general, likely: false,
+      - {id: trottier-generator, category: schools, from: "Trottier emergency generator ($0.5M)", fy: 2032, name: Trottier School emergency generator, amount: 500000, term: 20, pays: general, likely: false,
          why: "On the list. No board discussion found yet.", cite: {doc: 59, page: 39}}
-      - {id: finn-hvac, from: "Finn HVAC replacement ($8.0M)", fy: 2033, name: Finn School heating and air conditioning, amount: 8000000, term: 20, pays: general, likely: true, aid: repair,
+      - {id: finn-hvac, category: schools, from: "Finn HVAC replacement ($8.0M)", fy: 2033, name: Finn School heating and air conditioning, amount: 8000000, term: 20, pays: general, likely: true, aid: repair,
          aid_note: "The state's repair program covers heating only when a school switches to heat pumps.",
          why: "In the School Committee's ten-year plan.", cite: {meeting: 42, item: 21}}
-      - {id: choate-turf, from: "Synthetic turf at Choate ($3.26M, potential fundraising)", fy: 2033, name: Artificial turf at Choate Field, amount: 3260000, term: 10, pays: general, likely: false,
+      - {id: choate-turf, category: town, from: "Synthetic turf at Choate ($3.26M, potential fundraising)", fy: 2033, name: Artificial turf at Choate Field, amount: 3260000, term: 10, pays: general, likely: false,
          why: "Something new, and donations could pay part.", cite: {doc: 1925, page: 25}}
-      - {id: town-house-hvac, from: "Town House HVAC ($0.45M)", fy: 2033, name: Town House heating and air conditioning, amount: 450000, term: 20, pays: general, likely: false,
+      - {id: town-house-hvac, category: town, from: "Town House HVAC ($0.45M)", fy: 2033, name: Town House heating and air conditioning, amount: 450000, term: 20, pays: general, likely: false,
          why: "On the list. No board discussion found yet.", cite: {doc: 1925, page: 25}}
-      - {id: fire-radios, from: "Portable radios – Fire ($0.4M)", fy: 2034, name: Fire portable radios, amount: 400000, term: 5, pays: general, likely: false,
+      - {id: fire-radios, category: fire, from: "Portable radios – Fire ($0.4M)", fy: 2034, name: Fire portable radios, amount: 400000, term: 5, pays: general, likely: false,
          why: "On the list. The radios bought in 2024 are paid off in about FY29.", cite: {doc: 1925, page: 25}}
-      - {id: brush-truck, from: "Brush Fire Truck S- 24 ($0.6M)", fy: 2035, name: Brush fire truck, amount: 600000, term: 10, pays: general, likely: true,
+      - {id: brush-truck, category: fire, from: "Brush Fire Truck S- 24 ($0.6M)", fy: 2035, name: Brush fire truck, amount: 600000, term: 10, pays: general, likely: true,
          why: "Repairs approved in 2026 were meant to make the current truck last until FY36.", cite: {doc: 145, page: 31}}
-      - {id: finn-field, from: "Mooney/Finn soccer field design & rebuild ($0.36M)", fy: 2035, name: Mooney and Finn soccer fields, amount: 360000, term: 10, pays: general, likely: false,
+      - {id: finn-field, category: town, from: "Mooney/Finn soccer field design & rebuild ($0.36M)", fy: 2035, name: Mooney and Finn soccer fields, amount: 360000, term: 10, pays: general, likely: false,
          why: "On the list. No board discussion found yet.", cite: {doc: 1925, page: 25}}
-      - {id: engine-22, from: "Engine 22 pumper ($1.9M)", fy: 2037, name: Fire Engine 22, amount: 1900000, term: 10, pays: general, likely: false,
+      - {id: engine-22, category: fire, from: "Engine 22 pumper ($1.9M)", fy: 2037, name: Fire Engine 22, amount: 1900000, term: 10, pays: general, likely: false,
          why: "On the list. Its first payment would be after the years shown.", cite: {doc: 1925, page: 25}}
 
 # The town's accounts. Balances that the state publishes (free cash, stabilization, levy room) come live from the

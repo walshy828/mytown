@@ -22,6 +22,8 @@
 /* `short:` a wide but short screen (most laptops, once the browser's own bars are counted). Home trims a line here and
    there so the Five, this week and the headlines still share the first screen. */
 @custom-variant short (@media (min-width: 64rem) and (max-height: 820px));
+/* A wide screen with room for the borrowing planner's two panes to fit on it at once. */
+@custom-variant bench (@media (width >= 64rem) and (height >= 40rem));
 
 @theme {
   /* Headings: a book serif that every platform has, so nothing is downloaded. */

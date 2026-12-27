@@ -4,18 +4,36 @@
  * work it out, with its first full payment the year after the bond. Rules: docs/borrowing-design.md.
  */
 import type { Aid, ProposedLoan } from "./money-plan";
+import type { IconName } from "./visual";
 
-/** One line of a year's change, for the running-total picture. */
-export type Step = { label: string; value: number; note?: string; href?: string; linkText?: string };
+/** What borrowing is for, with its chart color (categorical slots in a fixed order, checked for color blindness). */
+export type Cat = { id: string; label: string; icon: IconName; color: string };
+export const CAT_COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2"];
+/** Money in a year's total that no loan on record explains. Always last, always gray. */
+export const REST: Cat = { id: "rest", label: "Not broken down", icon: "CircleHelp", color: "#a8a29e" };
+/** One payment in one year. `name` is the same from year to year, so a change can be worked out; `maybe` = not approved. */
+export type Item = { cat: string; name: string; value: number; maybe?: boolean; note?: string; href?: string; linkText?: string };
+export type ItemsByYear = Record<number, Item[]>;
+
+/** Items of the same name added together, small leftovers dropped. */
+export function mergeItems(items: Item[]): Item[] {
+  const by = new Map<string, Item>();
+  for (const i of items) { const k = `${i.cat}|${i.name}|${i.maybe ? 1 : 0}`, was = by.get(k); by.set(k, was ? { ...was, value: was.value + i.value } : { ...i }); }
+  return [...by.values()].filter((i) => Math.abs(i.value) >= 500);
+}
+/** A year's total by category. */
+export const byCat = (items: Item[]) => items.reduce<Record<string, number>>((m, i) => ({ ...m, [i.cat]: (m[i.cat] ?? 0) + i.value }), {});
 
 /** A loan as the arithmetic sees it: `amount` is what the town borrows. `fy` = the year it is borrowed; `rate` in percent, fixed for the whole loan. */
-export type Loan = { id: string; name: string; amount: number; fy: number; term: number; rate: number };
+export type Loan = { id: string; name: string; /** A Cat id. */ cat: string; amount: number; fy: number; term: number; rate: number };
 /** Money from the state or anyone else that the town doesn't repay: a percent of the cost, or dollars. 0 = none. */
 export type Grant = { kind: "pct" | "usd"; value: number };
 /** A project's loan with what it was worked out from: `amount` = `cost` − `aid`. */
 export type Project = Loan & { cost: number; aid: number; grant: Grant };
 /** A reader's own project; `amount` is its whole cost. Without a rate of its own it follows the rate picked for all new loans. */
-export type OwnLoan = Omit<Loan, "rate"> & { rate?: number; grant?: Grant };
+export type OwnLoan = Omit<Loan, "rate" | "cat"> & { cat?: string; rate?: number; grant?: Grant };
+/** Where a reader's own project goes when they don't say. */
+export const OWN_CAT = "town";
 /** What a reader changed about a listed project: which estimate, its cost (a quarter off or on, or dollars), the grant, the year it is borrowed and its rate. */
 export type Change = { option?: string; cost?: "low" | "high" | number; grant?: Grant; fy?: number; rate?: number };
 export const NO_GRANT: Grant = { kind: "pct", value: 0 };
@@ -35,9 +53,9 @@ export const amountOf = (p: ProposedLoan, option?: string) => p.options?.find((o
 export function settle(p: ProposedLoan, rate: number, aid: AidKinds, c: Change = {}): Project {
   const listed = amountOf(p, c.option);
   const cost = typeof c.cost === "number" ? c.cost : c.cost === "low" ? listed * (1 - SPREAD) : c.cost === "high" ? listed * (1 + SPREAD) : listed;
-  return { id: p.id, name: p.name, ...lessGrant(cost, c.grant ?? listedGrant(p, aid)), fy: c.fy ?? p.fy, term: p.term, rate: c.rate ?? rate };
+  return { id: p.id, name: p.name, cat: p.category, ...lessGrant(cost, c.grant ?? listedGrant(p, aid)), fy: c.fy ?? p.fy, term: p.term, rate: c.rate ?? rate };
 }
-export const settleOwn = (p: OwnLoan, rate: number): Project => ({ id: p.id, name: p.name, ...lessGrant(p.amount, p.grant ?? NO_GRANT), fy: p.fy, term: p.term, rate: p.rate ?? rate });
+export const settleOwn = (p: OwnLoan, rate: number): Project => ({ id: p.id, name: p.name, cat: p.cat ?? OWN_CAT, ...lessGrant(p.amount, p.grant ?? NO_GRANT), fy: p.fy, term: p.term, rate: p.rate ?? rate });
 export const firstYear = (p: Pick<Loan, "fy">) => p.fy + 1;
 export const lastYear = (p: Pick<Loan, "fy" | "term">) => p.fy + p.term;
 
@@ -78,19 +96,4 @@ export function parseCost(text: string): number | null {
   if (!m) return null;
   const n = Number(m[1]), usd = m[2] === "k" ? n * 1e3 : m[2] === "m" || n < 1000 ? n * 1e6 : n;
   return usd > 0 && usd <= 1e9 ? Math.round(usd) : null;
-}
-
-/** What the picked projects change from the year before: loans that start, loans that end, and interest falling on the rest. */
-export function newSteps(picked: Loan[], y: number): Step[] {
-  const starts: Step[] = [], ends: Step[] = [];
-  let falls = 0;
-  for (const p of picked) {
-    if (!p.amount) continue;      // a grant pays for all of it
-    const was = payment(p, y - 1), now = payment(p, y);
-    if (y === firstYear(p)) starts.push({ label: p.name, value: now, note: "A new loan's first full payment, if it is approved." });
-    else if (y === lastYear(p) + 1) ends.push({ label: `${p.name}: paid off`, value: -was });
-    else falls += now - was;
-  }
-  starts.sort((a, b) => b.value - a.value);
-  return [...starts, ...ends, ...(falls < -500 ? [{ label: "Interest falls on the new loans", value: falls }] : [])];
 }

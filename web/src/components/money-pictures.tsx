@@ -71,12 +71,12 @@ export function Waterfall({ rows, fmt, signed }: { rows: WaterRow[]; fmt: (n: nu
  * read. `shared` puts every row on one scale (staff by department); otherwise each row has its own (people, staff).
  */
 export function YearsTable({ years, rows, shared = false, head }: {
-  years: string[]; head: string; shared?: boolean; rows: { label: React.ReactNode; values: number[]; fmt?: (n: number) => string; strong?: boolean; change?: string }[];
+  years: string[]; head: string; shared?: boolean; rows: { label: React.ReactNode; values: number[]; fmt?: (n: number) => string; strong?: boolean; change?: string; /** One color for every bar in the row, where no column is "now". */ color?: string }[];
 }) {
   const all = Math.max(...rows.filter((r) => !r.strong).flatMap((r) => r.values));
   const changes = rows.some((r) => r.change);
   return (
-    <table className="w-full table-fixed text-sm">
+    <table className="w-full table-fixed text-sm max-sm:text-xs">
       <thead>
         <tr className="text-xs text-stone-500">
           <th scope="col" className="w-[34%] pb-1 text-left font-medium">{head}</th>
@@ -93,7 +93,7 @@ export function YearsTable({ years, rows, shared = false, head }: {
               {r.values.map((v, i) => (
                 <td key={i} className="py-2 pl-2 align-middle sm:pl-3">
                   <span className="tabular-nums text-stone-900">{(r.fmt ?? String)(v)}</span>
-                  {!r.strong && <span aria-hidden className="mt-1 block h-1.5 rounded-full bg-stone-100"><span className={`block h-full rounded-full ${i === r.values.length - 1 ? "bg-[var(--brand)]" : "bg-[var(--brand)]/35"}`} style={{ width: `${(v / max) * 100}%` }} /></span>}
+                  {!r.strong && <span aria-hidden className="mt-1 block h-1.5 rounded-full bg-stone-100"><span className={`block h-full rounded-full ${r.color ? "" : i === r.values.length - 1 ? "bg-[var(--brand)]" : "bg-[var(--brand)]/35"}`} style={{ width: `${(v / max) * 100}%`, background: r.color }} /></span>}
                 </td>
               ))}
               {changes && <td className="py-2 text-right tabular-nums text-stone-700">{r.change}</td>}

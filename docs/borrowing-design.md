@@ -5,12 +5,40 @@ borrowing chapter off `/budget`, which now keeps a summary and four links.
 
 ## The planner (first screen)
 
+**A workbench, so a change and its effect are on screen together** (December 2026; before, the project list sat under the chart and you scrolled between them).
+From 1024px wide: a side panel of choices that scrolls on its own, beside the chart and the picked year's changes. From 640px tall too, the two fill the window.
+Smaller screens get the chart, with a bar at its foot that opens the same panel in a pop-up. A pop-up on desktop was rejected: it would cover the chart while you change it.
+The five figures sit under the workbench so it starts higher.
+
+- **Panel:** the three starting plans on top, then three tabs. *Projects:* tick to count, Edit to change one. *Assumptions:* interest rate, home value, every cost, state aid.
+  *Scenarios:* save what is on screen.
+- **Edit** turns the panel into that project's settings (the chart updates as you type). *Done* keeps them; *Cancel* puts back what was there when it was opened.
+  A line above the buttons shows the highest year on one home, before and after.
+- **Scenarios:** up to 6 named mixes. *Open* brings one back; *Compare on chart* draws it as a dashed line across the bars. Kept in the tab like everything else.
+
 - **Three plans:** Nothing new (approved only), Likely votes, Everything. Ticking a project makes "Your own mix". The plan is kept in the address (`?plan=none|likely|all`).
-- **A column per year**, FY03 to the year after the last loan ends: paid (gray), approved (solid), Neary (hatched), other projects (hatched, second color). It opens on 20
+- **A column per year**, FY03 to the year after the last loan ends, stacked by category (see above; total-only past years are gray). It opens on 20
   years (FY18 to FY37); 10 years / 20 years / All sets how many show and a slider moves through them. One scale for every year, so sliding never resizes the bars.
-- **Pick a year** to see what changes from the year before: what starts, what ends, interest falling, and what the sources don't explain ("Not itemized").
+- **Pick a year** to see each category and its change from the year before.
 - **Whole town / Per home** switches the chart and the year's changes between town dollars and one home's tax bill.
 - **Your home:** the assessed value typed in stays in the browser.
+
+## Grouped by what the money is for (December 27, 2026)
+
+The default view. Categories are `capital.categories` in the money plan (schools, roads and sidewalks, public safety building, fire and police
+equipment, public works equipment, cleanup and restoration, town buildings, parks and other), each with a fixed color in `CAT_COLORS`
+(colorblind-checked in that order; add at the end). Used for these charts only.
+
+- **Chart:** bars stack by category; solid = approved or paid, hatched = not approved. A legend button shows one category alone, rescaled.
+- **The picked year** (`YearBreakdown`): each category's amount and change since the year before; open a row, or "Every loan", for the loans.
+- **How borrowing could play out** (`PlayOut`): four steps (today, approved peak, with likely votes, with everything), each shown on the chart,
+  then a table of category by year for the plan on screen.
+- **Projects panel** groups by category, with a box per group; "How likely" is the other grouping. Loans under "Each loan" group the same way.
+- **Where the split comes from** (`lib/borrowing.ts`): FY23 to this year, the town budget's loan-by-loan figures (state repayments taken off
+  schools). Later years print only totals, so loans run off on their own terms and the Neary roof row comes from the March plan. The total is
+  always the town's; the rest is "Not broken down" (about 5 to 16% a year), and if the parts overshoot they are scaled down. Before FY23: totals only.
+
+A new plan: [capital-plan-intake.md](capital-plan-intake.md).
 
 ## Past years, later years and inflation
 
@@ -25,22 +53,20 @@ borrowing chapter off `/budget`, which now keeps a summary and four links.
 
 ## Trying other numbers (the project list)
 
-Most costs are placeholders, so each project can be changed in its own row. The settings stay folded behind the cost itself (the number and a small pencil are one button), so the list is
-short; a changed project says "Changed by you" while folded, with an undo:
+Most costs are placeholders, so each project can be changed: press Edit (see the workbench above). A changed project says "Changed by you" in the list, with a way back to the town's figures.
 
 - **Cost:** 25% less, listed, 25% more, or any amount typed in. The quarter is our round number, not the town's range, and the page says so.
   "Every listed cost" does all of them at once.
 - **State aid or a grant:** none, a percent of the cost, or dollars. It comes off the cost before the loan is worked out, so payments and each home's share follow what the
-  town borrows. The button keeps showing the whole cost (that is what Town Meeting votes on); a tag under the name says the aid and what the town borrows. See the next section.
+  town borrows. The list keeps showing the whole cost (that is what Town Meeting votes on), with a line saying the aid. See the next section.
 - **First payment:** the year payments start, to see a delay. The cost doesn't change with the year; the row says waiting often raises it.
 - **Neary has several estimates,** picked in its row. The newest is the default; the older ones stay as choices, each cited.
-- **Interest rate:** one rate for every new loan, below the chart (a point lower, the town's 4.5%, one or two points higher, or typed). A project can have its own,
+- **Interest rate:** one rate for every new loan, on the Assumptions tab (a point lower, the town's 4.5%, one or two points higher, or typed). A project can have its own,
   for a bond sold in a later year. The same rate moves approved loans that aren't locked in (`unlockedLoans`): only the difference from 4.5% is added, since the
   December totals already hold their payments. A box turns that off.
 - **Your own projects:** name, cost, first payment, years. At most 12, repaid from taxes.
-- A bar at the foot of the list keeps the highest year in view while you change things.
 
-The town's figure stays in the row beside any change. Costs, years, ticks and own projects are kept in `sessionStorage`: gone when the tab closes, never
+The town's figure stays in the row beside any change. Costs, years, ticks, own projects and saved scenarios are kept in `sessionStorage`: gone when the tab closes, never
 sent to the server. Only the plan's name goes in the address, so a shared link never shows someone's made-up costs as the town's.
 
 ## State aid and grants

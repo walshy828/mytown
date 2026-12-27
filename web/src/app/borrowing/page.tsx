@@ -14,7 +14,7 @@ import { TopicSteps } from "@/components/topic-steps";
 import { Empty, Loading } from "@/components/ui";
 import { SimpleFoot } from "@/components/view";
 import { Icon } from "@/components/visual";
-import { approvedLongRun, approvedPayments, INFLATION, pastPayments, unlockedLoans } from "@/lib/borrowing";
+import { approvedLongRun, approvedPayments, categories, categoryOf, INFLATION, pastItems, pastPayments, unlockedLoans } from "@/lib/borrowing";
 import { amountOf, firstYear } from "@/lib/borrowing-shared";
 import { usd } from "@/lib/fmt";
 import { getAverageHome, getDebt, getOutlook } from "@/lib/money";
@@ -83,6 +83,8 @@ async function Story({ searchParams }: { searchParams: Promise<Record<string, st
       <SectionNav items={nav} />
       <div className="space-y-12 pt-4">
         <div id="plans" className="scroll-mt-28 space-y-4">
+          <BorrowingPlanner past={past} years={long.years} base={long.values} printedTo={long.printedTo} cats={categories(plan)} items={{ ...pastItems(plan, debt, past), ...long.items }} inflation={INFLATION} projects={taxed} aid={pr.aid} assumed={pr.rate} unlocked={unlockedLoans(plan)} start={start}
+            home={{ value: home.value, perDollar, fy: home.fy }} />
           <StatStrip>
             <Stat icon="Banknote" label={`Payments, ${fy(years[0])}`} value={usd(values[0])} note="From taxes, this year" href="#approved" />
             <Stat icon="TrendingUp" label="Approved peak" value={usd(values[peak])} note={`In ${fy(years[peak])}, with nothing new`} href="#debt-rise" />
@@ -90,8 +92,6 @@ async function Story({ searchParams }: { searchParams: Promise<Record<string, st
             <Stat icon="Vote" label="Likely votes" value={usd(sum(likely))} note={`${likely.length} projects, before any state aid`} href="#projects" />
             <Stat icon="ListChecks" label="Everything listed" value={usd(sum(taxed))} note={`${taxed.length} projects, before any state aid`} href="#projects" />
           </StatStrip>
-          <BorrowingPlanner past={past} years={long.years} base={long.values} printedTo={long.printedTo} steps={long.steps} inflation={INFLATION} projects={taxed} aid={pr.aid} assumed={pr.rate} unlocked={unlockedLoans(plan)} start={start}
-            home={{ value: home.value, perDollar, fy: home.fy }} />
           <p className="max-w-3xl text-xs leading-relaxed text-stone-500">
             An estimate, not a town forecast. New loans start at {pr.rate}%, the town&apos;s planning rate. We take {Math.round(pr.aid.repair.pct)}% state aid off {taxed.filter((p) => p.aid).length} school repair projects, which the state has not approved. No aid is taken off the Neary School. Project costs and dates are the town&apos;s early figures and will change. <a href="#method" className={link}>How we worked it out</a>
           </p>
@@ -108,7 +108,7 @@ async function Story({ searchParams }: { searchParams: Promise<Record<string, st
             <div className="mt-3">
               <Fold sub id="debt" title="Each loan the town is paying off" gist={`${debt.projects.length} projects, ${usd(debt.active.reduce((t, r) => t + r.payment, 0))} this year`} open={research}>
                 <div className="mb-4"><StartingLoans plan={plan} /></div>
-                <Loans debt={debt} o={o} home={home} research={research} />
+                <Loans debt={debt} o={o} home={home} research={research} cats={categories(plan)} catOf={(n) => categoryOf(plan, n)} />
               </Fold>
             </div>
           )}
@@ -162,6 +162,7 @@ async function Story({ searchParams }: { searchParams: Promise<Record<string, st
             </Panel>
             <Panel icon="Scale" title="What we assumed">
               <ul className="list-disc space-y-1.5 pl-4 text-sm leading-relaxed text-stone-700">
+                <li>Payments are grouped by what the money is for. That grouping is ours. FY23 to this year use the town budget&apos;s loan-by-loan figures. For later years the town prints only totals, so we split them: today&apos;s loans and the 2026 loans on their own terms, and the Neary roof and culverts as the March plan had them. What that doesn&apos;t explain is shown as &ldquo;Not broken down&rdquo;. Before FY23 we have totals only.</li>
                 <li>The first full payment comes the year after the bond, as it did for the 2026 loans.</li>
                 <li>A school renovation is repaid over 30 years, a roof over 25, building systems over 20, trucks over 10, and radios and gear over 5.</li>
                 <li>Past years are what the town reported to the state. We took out what the state paid toward old school loans, which the record gives for FY03 to FY05 and FY18 to FY23. For FY06 to FY17 the split isn&apos;t on file. A home&apos;s share in a past year uses that year&apos;s average tax bill.</li>

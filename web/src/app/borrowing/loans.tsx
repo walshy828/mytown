@@ -1,6 +1,7 @@
 import { Term } from "@/components/help";
 import { DebtTimeline, FutureBars } from "@/components/money";
 import { SourceFoot } from "@/components/source";
+import type { Cat } from "@/lib/borrowing-shared";
 import { usd } from "@/lib/fmt";
 import { type getAverageHome, type getDebt, type getOutlook, perHome } from "@/lib/money";
 import { Panel } from "../schools/parts";
@@ -11,7 +12,8 @@ type Home = NonNullable<Awaited<ReturnType<typeof getAverageHome>>>;
 type O = NonNullable<ReturnType<typeof getOutlook>>;
 
 /** Every loan the general fund is paying off: what it bought, what is left and about when it ends. */
-export function Loans({ debt, o, home, research }: { debt: NonNullable<ReturnType<typeof getDebt>>; o: O | null; home: Home | null; research: boolean }) {
+export function Loans({ debt, o, home, research, cats, catOf }: { debt: NonNullable<ReturnType<typeof getDebt>>; o: O | null; home: Home | null; research: boolean; cats: Cat[]; catOf: (name: string) => string }) {
+  const groups = cats.map((c) => ({ ...c, rows: debt.projects.filter((r) => catOf(r.name) === c.id) })).filter((g) => g.rows.length);
   const owed = debt.active.reduce((a, r) => a + (r.balance ?? 0), 0);
   const excl = debt.active.filter((r) => r.excluded);
   const lastExcl = Math.max(0, ...excl.map((r) => r.payoff ?? 0));
@@ -25,7 +27,7 @@ export function Loans({ debt, o, home, research }: { debt: NonNullable<ReturnTyp
           the average home about <strong>{dollars(exclHome)}</strong> in {fy(debt.year)}{lastExcl ? <>, ending around {fy(lastExcl)}</> : null}. </>}
         Payoff years and what is owed are our estimates, from how each loan&apos;s interest falls year to year; the budget doesn&apos;t print them.
       </p>
-      <DebtTimeline rows={debt.projects} from={debt.year} research={research} />
+      <DebtTimeline rows={debt.projects} groups={groups} from={debt.year} research={research} />
       {research && (
         <SourceFoot srcs={[debt.source, ...(debt.source.excluded_page ? [{ ...debt.source, page: debt.source.excluded_page }] : [])]}>
           The first page shows payments by project, the second which are excluded. Community Preservation bonds (Town House, Library, Burnett House), water bonds and

@@ -7,6 +7,8 @@ plan) and the draft financial reserves policy, plus the latest figures said at m
 It also ties the FY28-FY29 jump in debt payments to its loans (`jump.parts[].loan`: article, ballot question, topic) and holds
 the road program (`roads`): payments by phase, contracts, and DPW's list of roads by year. `proposed` is every project on the
 bond plan, one by one, for /borrowing: who would pay, how long, and whether a vote on it is likely (docs/borrowing-design.md).
+`categories` groups projects and loans by what the money is for. --sheet / --compare take a new capital plan in as a
+spreadsheet (docs/capital-plan-intake.md).
 
 --check (needs DATABASE_URL) also confirms every figure is printed on the page it cites: each dollar amount as
 1,234,567, each bond-plan project string and each policy target as printed (spacing ignored). Meeting cites must name a
@@ -17,6 +19,7 @@ Run:  python -m towndigest.money_plan [--town southborough-ma] [--out ../web/con
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import os
 import re
@@ -165,6 +168,7 @@ def check(raw: dict[str, Any], pages: Pages) -> list[str]:
         errs.append("bond_plan: years don't add to total")
 
     errs += _check_proposed(cap, cite, printed)
+    errs += check_categories(cap, loan_names())
 
     acc = raw.get("accounts") or {}
     pol = acc.get("policy") or {}
@@ -245,6 +249,28 @@ def _check_proposed(cap: dict[str, Any], cite: Any, printed: Any) -> list[str]:
     return errs
 
 
+def loan_names() -> list[str]:
+    """Every loan in the town's budget detail (web/content/money/money.json), which /borrowing groups by category."""
+    f = ROOT / "web" / "content" / "money" / "money.json"
+    return [p["name"] for p in json.loads(f.read_text())["debt"]["projects"]] if f.exists() else []
+
+
+def check_categories(cap: dict[str, Any], loans: list[str]) -> list[str]:
+    """Every listed project has a category and every loan falls in exactly one, so no payment is grouped by guesswork."""
+    cats = cap.get("categories") or []
+    ids = [c.get("id") for c in cats]
+    errs = [f"categories: {i} is listed twice" for i in sorted({i for i in ids if ids.count(i) > 1})]
+    errs += [f"categories.{c.get('id')}: needs a label and an icon" for c in cats if not c.get("label") or not c.get("icon")]
+    for p in (cap.get("proposed") or {}).get("projects") or []:
+        if p.get("category") not in ids:
+            errs.append(f"proposed.{p['id']}: category must be one of {', '.join(ids)}")
+    for name in loans:
+        hits = [c["id"] for c in cats if any(re.search(x, name) for x in c.get("loans") or [])]
+        if len(hits) != 1:
+            errs.append(f"categories: loan '{name}' matches {', '.join(hits) or 'none'}; it needs exactly one")
+    return errs
+
+
 KINDS = ("rebuild", "resurface", "seal", "crack")
 
 
@@ -308,6 +334,46 @@ def _respell(cap: dict[str, Any]) -> None:
     plan.pop("respell", None)
 
 
+SHEET = ("project_id", "project", "category", "bond_year", "amount", "term_years", "paid_by", "note")
+
+
+def sheet_rows(raw: dict[str, Any]) -> list[dict[str, str]]:
+    """The listed projects as a spreadsheet, the form a new capital plan should come back in (docs/capital-plan-intake.md)."""
+    return [{"project_id": p["id"], "project": p["name"], "category": p["category"], "bond_year": str(p["fy"]),
+             "amount": str(int(p["amount"])), "term_years": str(p["term"]), "paid_by": p["pays"], "note": ""}
+            for p in raw["capital"]["proposed"]["projects"]]
+
+
+def compare_sheet(raw: dict[str, Any], rows: list[dict[str, str]]) -> list[str]:
+    """What a returned sheet changes against what the site lists, one line each. It changes nothing: a person edits the yaml."""
+    have = {r["project_id"]: r for r in sheet_rows(raw)}
+    cats = {c["id"] for c in raw["capital"].get("categories") or []}
+
+    def clean(k: str, v: str) -> str:
+        v = (v or "").strip()
+        if k in ("bond_year", "amount", "term_years"):
+            v = re.sub(r"[$,\s]|^FY", "", v, flags=re.I)
+        return v
+
+    out, seen = [], set()
+    for i, row in enumerate(rows, 2):
+        r = {k: clean(k, row.get(k, "")) for k in SHEET}
+        pid = r["project_id"]
+        if not any(r.values()):
+            continue
+        if pid and pid in seen:
+            out.append(f"ROW {i}: project_id '{pid}' is used twice")
+        if r["category"] and r["category"] not in cats:
+            out.append(f"ROW {i}: '{r['category']}' is not a category ({', '.join(sorted(cats))})")
+        if pid not in have:
+            out.append(f"NEW row {i}: {r['project']} (FY{r['bond_year']}, {r['amount']}, category {r['category'] or 'missing'})")
+        else:
+            seen.add(pid)
+            out += [f"CHANGED {pid}: {k} {have[pid][k]} -> {r[k]}" for k in SHEET[1:-1] if r[k] and r[k] != have[pid][k]]
+    out += [f"DROPPED {pid}: {have[pid]['project']} is not on the sheet" for pid in have if pid not in seen]
+    return out
+
+
 def link(c: dict) -> str:
     if "doc" in c:
         return f"/documents/{c['doc']}?page={c['page']}"
@@ -340,8 +406,22 @@ def main() -> int:
     ap.add_argument("--town", default="southborough-ma")
     ap.add_argument("--out", default=str(ROOT / "web" / "content" / "money"))
     ap.add_argument("--check", action="store_true", help="validate only (figures checked against pages when DATABASE_URL is set)")
+    ap.add_argument("--sheet", metavar="CSV", help="write the listed projects as a spreadsheet to hand to the capital committee")
+    ap.add_argument("--compare", metavar="CSV", help="report what a returned spreadsheet adds, changes and drops")
     a = ap.parse_args()
     raw = yaml.safe_load((ROOT / "towns" / a.town / "money_plan.yaml").read_text())
+    if a.sheet:
+        with open(a.sheet, "w", newline="") as f:
+            w = csv.DictWriter(f, SHEET)
+            w.writeheader()
+            w.writerows(sheet_rows(raw))
+        print("wrote", a.sheet)
+        return 0
+    if a.compare:
+        with open(a.compare, newline="", encoding="utf-8-sig") as f:
+            found = compare_sheet(raw, list(csv.DictReader(f)))
+        print("\n".join(found) if found else "No changes")
+        return 0
     pages = Pages()
     errs = check(raw, pages)
     for e in errs:

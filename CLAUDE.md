@@ -402,12 +402,14 @@ information gaps turned into questions for boards, and a capital ledger of defer
   (`components/money-pictures.tsx`). Keep the anchors other pages link to: `/budget#moved`, `#capital`, `#accounts`, `/capital#next`,
   `/capital?fy=N#year` (`radar.py`), `/about#money`.
 - `/borrowing` ([docs/borrowing-design.md](docs/borrowing-design.md)): the planner first (`components/borrowing-planner.tsx`: nothing new / likely votes / everything / your own
-  mix, a stacked column per year (FY03 to the last loan's end, on a slider; past years count only what taxes paid; after FY37 our estimate) for the whole town or per home, with an inflation checkbox, and what changes in the year picked; `borrowing-projects.tsx`: each project's cost, first year and rate, and the
-  reader's own projects, kept in the tab only), then what is approved, the roads loan, each loan, interest rates (`#rates`; add each bond or note sale to `capital.rates`), what taxes don't repay, how approval works,
+  mix, a stacked column per year (FY03 to the last loan's end, on a slider; past years count only what taxes paid; after FY37 our estimate) for the whole town or per home, with an inflation checkbox, and what changes in the year picked; `borrowing-projects.tsx`: the panel beside the chart, a pop-up on small screens,
+  to tick and edit projects, change assumptions and save scenarios, kept in the tab only), then what is approved, the roads loan, each loan, interest rates (`#rates`; add each bond or note sale to `capital.rates`), what taxes don't repay, how approval works,
   our math. `money_plan.yaml` `capital.proposed` has one entry per project on the bond plan (bond year, term, who `pays`, `likely`, `why`, cite). **`likely` means likely
   to come to a vote, never likely to pass**; the written test is in the yaml. Only `pays: general` is drawn.
   State aid (`capital.proposed.aid`, a project's `aid` / `try`) is counted from the start only for projects the schools' plan marks MSBA eligible; Neary counts none and offers 18.5% and 41% as presets. The check fails when a bond-plan line has no
   entry. Once a project is approved and in `debt_outlook`, take it out of `proposed` and `bond_plan`.
+- `/borrowing` groups payments and projects by `capital.categories` (what the money is for): every proposed project names one, every loan in the town budget
+  matches exactly one (the check fails otherwise). A new capital plan: [docs/capital-plan-intake.md](docs/capital-plan-intake.md) (`money_plan --sheet` / `--compare`).
 - `/budget` chapters: your own bill (`components/home-share.tsx`), where it comes from (`income.tsx`), where it goes (Town by the numbers' seven
   groups, `SPENDING_GROUPS` in `lib/town-numbers.ts`), the limit, what moved the bill (`levy-moves.tsx`), the town's accounts
   (`town-accounts.tsx`), borrowing (`capital-outlook.tsx`, shared with `/capital`), what meetings said. This year's tax rate is the one set

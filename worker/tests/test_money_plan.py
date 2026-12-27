@@ -85,3 +85,21 @@ def test_a_rate_on_record_needs_one_source(raw):
     pages = mp.Pages()
     assert not [e for e in mp.check(raw, pages) if "rates." in e]
     assert any("March 2018" in e for e in mp.check(bad, pages))
+
+
+def test_every_loan_and_project_has_one_category(raw):
+    assert mp.check_categories(raw["capital"], mp.loan_names()) == []
+    bad = copy.deepcopy(raw)
+    bad["capital"]["proposed"]["projects"][0]["category"] = "boats"
+    found = " ".join(mp.check_categories(bad["capital"], ["Boat Ramp"]))
+    assert "proposed.neary" in found and "Boat Ramp" in found
+
+
+def test_a_returned_sheet_is_compared_and_nothing_is_changed(raw):
+    rows = mp.sheet_rows(raw)
+    assert mp.compare_sheet(raw, rows) == []
+    rows[0] = {**rows[0], "amount": "$52,000,000", "bond_year": "FY2029"}
+    rows[-1] = {"project_id": "", "project": "Salt shed", "category": "dpw", "bond_year": "2031", "amount": "900000"}
+    found = " ".join(mp.compare_sheet(raw, rows))
+    assert "CHANGED neary: bond_year 2028 -> 2029" in found and "amount 45000000 -> 52000000" in found
+    assert "NEW" in found and "Salt shed" in found and "DROPPED engine-22" in found

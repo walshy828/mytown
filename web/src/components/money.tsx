@@ -1,3 +1,5 @@
+import { Icon } from "@/components/visual";
+import type { IconName } from "@/lib/visual";
 import type { DebtProjectRow, Driver } from "@/lib/money";
 import { usd } from "@/lib/fmt";
 
@@ -84,7 +86,8 @@ function Steps({ r, from, span }: { r: DebtProjectRow; from: number; span: numbe
 }
 
 /** Each project as a stepped bar from this year to its (estimated) last payment. */
-export function DebtTimeline({ rows, from, research }: { rows: DebtProjectRow[]; from: number; research: boolean }) {
+export function DebtTimeline({ rows, from, research, groups }: { rows: DebtProjectRow[]; from: number; research: boolean;
+  /** The same rows by what they are for, each under its own heading. */ groups?: { id: string; label: string; icon: IconName; color: string; rows: DebtProjectRow[] }[] }) {
   const end = Math.max(from + 5, ...rows.map((r) => r.payoff ?? from));
   const span = end - from + 1;
   const ticks = Array.from({ length: Math.floor(span / 5) + 1 }, (_, i) => from + i * 5).filter((t) => t <= end);
@@ -99,8 +102,11 @@ export function DebtTimeline({ rows, from, research }: { rows: DebtProjectRow[];
         </span>
         <span className="text-right">This year</span>
       </div>
+      {(groups ?? [{ id: "all", label: "", icon: "Landmark" as const, color: "", rows }]).map((g) => (
+      <div key={g.id}>
+      {g.label && <h4 className="mt-2 flex items-center gap-2 border-b border-stone-300 pb-1 text-sm font-semibold text-stone-900"><span aria-hidden className="h-3 w-3 rounded-sm" style={{ background: g.color }} /><Icon name={g.icon} size={15} className="text-[var(--brand)]" />{g.label}<span className="ml-auto tabular-nums">{usd(g.rows.reduce((t, r) => t + r.payment, 0))}</span></h4>}
       <ul className="divide-y divide-stone-100">
-        {rows.map((r) => {
+        {g.rows.map((r) => {
           const multi = r.bonds.length > 1;
           const until = (y: number | null) => (y ? (y === from ? "last payment this year" : `until ~FY${String(y).slice(-2)}`) : "end date not shown");
           return (
@@ -139,6 +145,8 @@ export function DebtTimeline({ rows, from, research }: { rows: DebtProjectRow[];
           );
         })}
       </ul>
+      </div>
+      ))}
     </div>
   );
 }
