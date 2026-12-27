@@ -66,6 +66,19 @@ def test_a_missing_project_or_a_moved_year_is_caught(raw):
     assert "Woodward & Trottier HVAC" in found and "finn-roof" in found
 
 
+def test_state_aid_names_a_known_kind_and_links_to_its_source(raw):
+    pr = raw["capital"]["proposed"]
+    by = {p["id"]: p for p in pr["projects"]}
+    # Neary's plan counts no state aid: it is offered to the reader, never taken off from the start.
+    assert "aid" not in by["neary"] and by["neary"]["try"] == ["core", "repair"]
+    assert {i for i, p in by.items() if p.get("aid")} == {"finn-roof", "woodward-roof", "finn-hvac", "woodward-hvac", "trottier-hvac"}
+    bad = copy.deepcopy(raw)
+    bad["capital"]["proposed"]["aid"]["core"]["links"] = []
+    next(p for p in bad["capital"]["proposed"]["projects"] if p["id"] == "finn-roof")["aid"] = "federal"
+    found = " ".join(proposed_errors(bad))
+    assert "aid.core" in found and "'federal'" in found
+
+
 def test_a_rate_on_record_needs_one_source(raw):
     bad = copy.deepcopy(raw)
     bad["capital"]["rates"]["seen"][0].pop("cite")

@@ -31,7 +31,11 @@ export type Payer = "general" | "water" | "cpa" | "ambulance";
 export type ProposedLoan = {
   id: string; from: string; fy: number; name: string; amount: number; term: number; pays: Payer; likely: boolean; why: string; cite: Cite; topic?: string;
   options?: { id: string; label: string; amount: number; note: string; cite: Cite }[];
+  /** State aid taken off from the start, and kinds offered with one tap (keys of `proposed.aid`). */ aid?: string; try?: string[]; aid_note?: string; aid_links?: AidLink[];
 };
+export type AidLink = { label: string; cite?: Cite; href?: string };
+/** A kind of state aid, as a percent of a project's cost. */
+export type Aid = { label: string; pct: number; note: string; links: AidLink[] };
 
 export type MoneyPlan = {
   as_of: string;
@@ -54,7 +58,7 @@ export type MoneyPlan = {
       seen: { when: string; what: string; length: string; rate: number; href: string }[]; notes: { amount: string; due: string; url: string };
       sale_video: string; high_video: string; refinanced: { href: string }; rating: { href: string }; existing: { href: string };
     };
-    proposed: { rate: number; rate_cite: Cite; projects: ProposedLoan[] };
+    proposed: { rate: number; rate_cite: Cite; aid: Record<string, Aid>; projects: ProposedLoan[] };
   };
   accounts: {
     policy: { title: string; cite: Cite; total_target: Cited; targets: { id: string; label: string; target: string; cite: Cite }[] };

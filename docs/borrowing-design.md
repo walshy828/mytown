@@ -30,6 +30,8 @@ short; a changed project says "Changed by you" while folded, with an undo:
 
 - **Cost:** 25% less, listed, 25% more, or any amount typed in. The quarter is our round number, not the town's range, and the page says so.
   "Every listed cost" does all of them at once.
+- **State aid or a grant:** none, a percent of the cost, or dollars. It comes off the cost before the loan is worked out, so payments and each home's share follow what the
+  town borrows. The button keeps showing the whole cost (that is what Town Meeting votes on); a tag under the name says the aid and what the town borrows. See the next section.
 - **First payment:** the year payments start, to see a delay. The cost doesn't change with the year; the row says waiting often raises it.
 - **Neary has several estimates,** picked in its row. The newest is the default; the older ones stay as choices, each cited.
 - **Interest rate:** one rate for every new loan, below the chart (a point lower, the town's 4.5%, one or two points higher, or typed). A project can have its own,
@@ -40,6 +42,19 @@ short; a changed project says "Changed by you" while folded, with an undo:
 
 The town's figure stays in the row beside any change. Costs, years, ticks and own projects are kept in `sessionStorage`: gone when the tab closes, never
 sent to the server. Only the plan's name goes in the address, so a shared link never shows someone's made-up costs as the town's.
+
+## State aid and grants
+
+Kinds of aid are in `capital.proposed.aid`, each with a percent, a note and links (the first link must print the rate; the check looks for it).
+
+- **Counted from the start (`aid: repair`):** only the five projects the schools' ten-year plan shades green as "MSBA Eligible" (packet of December 9, 2026, page 39; the color is not in the
+  text, so look at the page): the Finn and Woodward roofs, and heating at Woodward, Trottier and Finn. The rate is 41.32%, set for the Trottier roof in 2026. The state pays only on costs it
+  accepts: Trottier's grant is at most 39% of the whole. The repair program covers heating only for a switch to heat pumps.
+- **Neary counts none.** No state aid was found in the plan so far, and the schools don't mark it eligible. `try` offers two rates with one tap: 18.5%, from the superintendent's draft for the state building
+  program (November 9, 2026, at 1:24:05; he called it conservative, and 2035 is when that school would open), and 41.32%. Dan's decision, December 27, 2026: full cost first, presets with sources.
+- "Count none" shows the case where the state says no. The chart's scale is set with no aid, so dropping it makes the bars grow.
+- The first screen's totals (likely votes, everything listed) are whole costs, before aid.
+- Next to check: whether the boards decided to apply for Neary (due December 9, no outcome on record), the state's window in January 2027, and Trottier's final rate (February 2027).
 
 ## Which projects are "likely"
 
@@ -64,7 +79,7 @@ always give a rate's length beside it: a 3% rate for 13 years says little about 
 - A new loan: equal principal plus interest on what is left, at the finance director's 4.5%. First full payment the year after the bond.
 - Terms: 30 years for a school renovation, 25 for a roof, 20 for building systems, 10 for trucks, 5 for radios and gear.
 - Your share: payment ÷ the town's whole assessed value × your home's value, one tax base for every year.
-- Project costs have no price increases, state aid, grants or donations. The page says each would change the cost.
+- Project costs have no price increases, grants or donations, and state aid only on the five eligible projects. The page says so.
 
 ## Data
 

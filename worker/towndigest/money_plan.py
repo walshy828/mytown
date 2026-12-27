@@ -187,6 +187,18 @@ def _printed_usd(project: str) -> float:
     return float(m.group(1)) * 1e6 * (2 if m.group(2) else 1) if m else 0.0
 
 
+def _links(links: Any, w: str, cite: Any, errs: list[str]) -> list[dict | None]:
+    """Labeled links, each to a cite of ours or to an address."""
+    out = []
+    for x in links or []:
+        if not x.get("label") or ("cite" in x) == ("href" in x):
+            errs.append(f"{w}: each link needs a label and a cite or an href, not both")
+        elif "href" in x and not x["href"].startswith(("https://", "/")):
+            errs.append(f"{w}: '{x['href']}' is not an address")
+        out.append(cite(x["cite"], w) if "cite" in x else None)
+    return out
+
+
 def _check_proposed(cap: dict[str, Any], cite: Any, printed: Any) -> list[str]:
     """/borrowing's projects against the bond plan: every printed project is covered, in its year, for its amount."""
     pr, errs = cap.get("proposed"), []
@@ -195,6 +207,13 @@ def _check_proposed(cap: dict[str, Any], cite: Any, printed: Any) -> list[str]:
     cite(pr.get("rate_cite"), "proposed.rate")
     plan = {p: y["fy"] for y in (cap.get("bond_plan") or {}).get("years") or [] for p in y["projects"]}
     sums: dict[str, float] = dict.fromkeys(plan, 0.0)
+    for k, a in (pr.get("aid") or {}).items():
+        w = f"proposed.aid.{k}"
+        if not 0 < a.get("pct", 0) <= 100 or not a.get("label") or not a.get("note") or not a.get("links"):
+            errs.append(f"{w}: needs a label, a note, a link and a percent over 0 and up to 100")
+            continue
+        first = _links(a["links"], w, cite, errs)
+        printed(first[0], [f"{a['pct']:g}%"], w)      # the first link is the one that prints the rate
     ids = [p["id"] for p in pr["projects"]]
     errs += [f"proposed: {i} is listed twice" for i in sorted({i for i in ids if ids.count(i) > 1})]
     for p in pr["projects"]:
@@ -212,6 +231,10 @@ def _check_proposed(cap: dict[str, Any], cite: Any, printed: Any) -> list[str]:
         if not p.get("why") or not 1 <= p.get("term", 0) <= 30:
             errs.append(f"{w}: needs a why and a term of 1 to 30 years")
         cite(p.get("cite"), w)
+        for k in [*([p["aid"]] if p.get("aid") else []), *(p.get("try") or [])]:
+            if k not in (pr.get("aid") or {}):
+                errs.append(f"{w}: '{k}' is not one of the kinds of state aid")
+        _links(p.get("aid_links"), f"{w}.aid_links", cite, errs)
         for o in p.get("options") or []:
             c = cite(o.get("cite"), f"{w}.{o['id']}")
             if o["amount"] % 100_000:       # an exact figure must be printed; a rounded one is said or shortened ("$45.0M")

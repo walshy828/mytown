@@ -3,7 +3,7 @@
  * What the town's yearly debt payments could become: what is already approved, then the projects on the capital plan, all of
  * them, only the ones likely to come to a vote, none, or the reader's own mix. Pick a year to see what starts, what ends and
  * what is left (`Waterfall`), for the whole town or on one home's bill. A slider moves the years shown, from FY03 to the last loan's end. Not-yet-approved money is hatched. The list below
- * (`BorrowingProjects`) changes each project's cost and first year and takes the reader's own. The plan picked is kept in the
+ * (`BorrowingProjects`) changes each project's cost, grant and first year and takes the reader's own. The plan picked is kept in the
  * address; costs, years, rates and own projects stay in this tab (sessionStorage) and are never sent anywhere.
  */
 import Link from "next/link";
@@ -11,7 +11,7 @@ import { useEffect, useId, useState } from "react";
 import { abs, BorrowingProjects, dollars, fy, link, MAX_OWN, RateBox } from "@/components/borrowing-projects";
 import { hatch, PictureCard, Waterfall, type WaterRow } from "@/components/money-pictures";
 import { Icon } from "@/components/visual";
-import { type Change, firstYear, fromTaxes, interestOf, lastYear, type Loan, newSteps, type OwnLoan, owedIn, type PastYear, payment, settle, type Step } from "@/lib/borrowing-shared";
+import { type AidKinds, type Change, firstYear, fromTaxes, interestOf, isGrant, lastYear, type Loan, newSteps, NO_GRANT, type OwnLoan, owedIn, type PastYear, payment, type Project, settle, settleOwn, type Step } from "@/lib/borrowing-shared";
 import type { ProposedLoan } from "@/lib/money-plan";
 
 const SOLID = "#1f3a5f", ESTIMATE = "#6f86a3", PAID = "#8b8f97", MIXED = "#cfd2d6";
@@ -34,13 +34,14 @@ function readSaved(): Saved | null {
   try {
     const s = JSON.parse(sessionStorage.getItem(KEY) ?? "null") as Saved | null;
     if (!s || !Array.isArray(s.on) || !Array.isArray(s.own) || typeof s.changes !== "object" || !s.changes) return null;
-    return { ...s, own: s.own.filter((p) => p && typeof p.id === "string" && typeof p.name === "string" && num(p.amount) && num(p.fy) && num(p.term) && (p.rate === undefined || num(p.rate))).slice(0, MAX_OWN) };
+    const changes = Object.fromEntries(Object.entries(s.changes).map(([id, c]) => [id, { ...c, grant: isGrant(c?.grant) ? c.grant : undefined }]));
+    return { ...s, changes, own: s.own.filter((p) => p && typeof p.id === "string" && typeof p.name === "string" && num(p.amount) && num(p.fy) && num(p.term) && (p.rate === undefined || num(p.rate)) && (p.grant === undefined || isGrant(p.grant))).slice(0, MAX_OWN) };
   } catch { return null; }
 }
 const setFor = (m: Mode, ps: ProposedLoan[]) => new Set(ps.filter((p) => m === "all" || (m === "likely" && p.likely)).map((p) => p.id));
 
-export function BorrowingPlanner({ past, years, base, printedTo, steps, projects, assumed, inflation, unlocked, home, start }: {
-  past: PastYear[]; /** This year to the last approved payment; after `printedTo` the approved payments are our estimate. */ years: number[]; base: number[]; printedTo: number; /** Percent a year, for years ahead. */ inflation: number; steps: Record<number, Step[]>; projects: ProposedLoan[]; /** The rate the town plans with, in percent. */ assumed: number;
+export function BorrowingPlanner({ past, years, base, printedTo, steps, projects, aid, assumed, inflation, unlocked, home, start }: {
+  past: PastYear[]; /** This year to the last approved payment; after `printedTo` the approved payments are our estimate. */ years: number[]; base: number[]; printedTo: number; /** Percent a year, for years ahead. */ inflation: number; steps: Record<number, Step[]>; projects: ProposedLoan[]; aid: AidKinds; /** The rate the town plans with, in percent. */ assumed: number;
   /** Approved loans with no long-term rate yet. Their payments at `assumed` are already in `base`. */ unlocked: Omit<Loan, "rate">[];
   /** The average home, and `perDollar` = 1 / the whole town's assessed value: a home's share of $1 of payments. */ home: { value: number; perDollar: number; fy: number }; start: Mode;
 }) {
@@ -76,7 +77,7 @@ export function BorrowingPlanner({ past, years, base, printedTo, steps, projects
   }, [ready, on, changes, own, rate, approvedToo]);
 
   const big = projects.find((p) => p.options);
-  const loans = new Map<string, Loan>([...projects.map((p) => settle(p, rate, changes[p.id])), ...own.map((p) => ({ ...p, rate: p.rate ?? rate }))].map((p) => [p.id, p]));
+  const loans = new Map<string, Project>([...projects.map((p) => settle(p, rate, aid, changes[p.id])), ...own.map((p) => settleOwn(p, rate))].map((p) => [p.id, p]));
   const picked = [...loans.values()].filter((p) => on.has(p.id)), mine = own.filter((p) => on.has(p.id)).length;
   const edited = projects.filter((p) => on.has(p.id) && Object.values(changes[p.id] ?? {}).some((v) => v !== undefined)).length;
   const same = (m: Mode) => { const s = setFor(m, projects); return projects.every((p) => s.has(p.id) === on.has(p.id)) && !(m === "none" && mine); };
@@ -107,8 +108,8 @@ export function BorrowingPlanner({ past, years, base, printedTo, steps, projects
   const drawn = (y: number, n: number) => n * (perHome ? shareAt(y) : 1) * (real ? priceAt(y) : 1);
   const homeCost = (y: number, n: number) => n * shareAt(y) * (real ? priceAt(y) : 1);
   const word = (n: number) => (perHome || !n ? dollars(n) : abs(n));
-  // One scale for every choice, so switching plans makes the bars grow and shrink instead of the axis. Costs above the listed ones can stretch it.
-  const top = Math.max(...ahead.map((y) => drawn(y, baseOf(y) + projects.reduce((s, p) => s + payment(settle(p, assumed), y), 0))), ...every.map((c) => drawn(c.y, c.total)));
+  // One scale for every choice, so switching plans or dropping the state aid makes the bars grow and shrink instead of the axis. Costs above the listed ones can stretch it.
+  const top = Math.max(...ahead.map((y) => drawn(y, baseOf(y) + projects.reduce((s, p) => s + payment(settle(p, assumed, aid, { grant: NO_GRANT }), y), 0))), ...every.map((c) => drawn(c.y, c.total)));
   const peak = cols.reduce((a, c) => (drawn(c.y, c.total) > drawn(a.y, a.total) ? c : a)), at = every.findIndex((c) => c.y === year), col = every[at] ?? cols[0], before = every[at - 1];
   const n = span || every.length, start0 = span ? Math.min(Math.max(from, first), last - n + 1) : first, shown = every.filter((c) => c.y >= start0 && c.y < start0 + n), dense = n > 20;
   /** Picks a year, and moves the window when it is out of sight. */
@@ -117,7 +118,7 @@ export function BorrowingPlanner({ past, years, base, printedTo, steps, projects
   const low = known.length ? known.reduce((a, p) => (paidIn(p) < paidIn(a) ? p : a)) : null, high = known.length ? known.reduce((a, p) => (paidIn(p) > paidIn(a) ? p : a)) : null;
   const units = real ? ` in ${fy(now)} dollars` : "";
   const onHome = (n: number) => n * home.perDollar * value;
-  const borrowed = picked.reduce((s, p) => s + p.amount, 0), interest = picked.reduce((s, p) => s + interestOf(p), 0);
+  const borrowed = picked.reduce((s, p) => s + p.amount, 0), interest = picked.reduce((s, p) => s + interestOf(p), 0), aided = picked.reduce((s, p) => s + p.aid, 0);
   const show = (n: number) => (perHome ? dollars(Math.abs(onHome(n))) : abs(n)), signed = (n: number) => `${n < 0 ? "−" : "+"}${show(n)}`;
   const average = Math.round(value) === Math.round(home.value);
   const whose = average ? "the average home" : "your home";
@@ -156,7 +157,7 @@ export function BorrowingPlanner({ past, years, base, printedTo, steps, projects
           </fieldset>
           <p className="mt-2 text-sm text-stone-700" aria-live="polite">
             {!mode && <strong>Your own mix. </strong>}
-            {picked.length ? <>{abs(borrowed)} of new loans for {picked.length} project{picked.length === 1 ? "" : "s"} at {rate}% interest{mine > 0 && `, ${mine} your own`}{edited > 0 && `, ${edited} changed by you`}. <a href="#projects" className={link}>Change costs, years or projects ↓</a></> : <>No new loans. The town only repays what is already approved.</>}{" "}
+            {picked.length ? <>{abs(borrowed)} of new loans for {picked.length} project{picked.length === 1 ? "" : "s"} at {rate}% interest{mine > 0 && `, ${mine} your own`}{edited > 0 && `, ${edited} changed by you`}.{aided > 0 && <> That is after {abs(aided)} in state aid or grants, which nobody has approved.</>} <a href="#projects" className={link}>Change costs, years or projects ↓</a></> : <>No new loans. The town only repays what is already approved.</>}{" "}
             The highest year ahead is {fy(peak.y)}: about <strong className="tabular-nums">{dollars(homeCost(peak.y, peak.total))}</strong> on {whose}{units}, up from {dollars(onHome(cols[0].total))} now.
           </p>
 
@@ -243,12 +244,13 @@ export function BorrowingPlanner({ past, years, base, printedTo, steps, projects
         </PictureCard>
       </div>
 
-      <BorrowingProjects projects={projects} loans={loans} changes={changes} own={own} on={on} shared={{ rate, onHome, whose, starts, until: last }}
+      <BorrowingProjects projects={projects} loans={loans} changes={changes} own={own} on={on} shared={{ rate, aid, onHome, whose, starts, until: last }}
         onToggle={toggle} onChange={change} onAll={(cost) => setChanges((all) => Object.fromEntries(projects.map((p) => [p.id, { ...all[p.id], cost }])))}
+        onAid={(count) => setChanges((all) => Object.fromEntries(projects.map((p) => [p.id, { ...all[p.id], grant: count ? (p.aid ? undefined : all[p.id]?.grant) : p.aid || all[p.id]?.grant ? NO_GRANT : undefined }])))}
         onOwn={(next) => { setOwn(next); setOn((o) => new Set([...o].filter((id) => !id.startsWith("own-") || next.some((p) => p.id === id)))); }} onAdd={addOwn}
         onReset={own.length || rate !== assumed || !approvedToo || Object.values(changes).some((c) => Object.values(c).some((v) => v !== undefined)) ? () => { setChanges({}); setOwn([]); setRate(assumed); setApprovedToo(true); pickMode("likely"); } : undefined}
         result={<p className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5"><span>Highest year, {fy(peak.y)}: <strong className="tabular-nums">{abs(peak.total * (real ? priceAt(peak.y) : 1))}</strong>, or <strong className="tabular-nums">{dollars(homeCost(peak.y, peak.total))}</strong> on {whose}{units}.</span>
-          <span className="text-stone-600 max-sm:hidden">{picked.length ? <>New loans: {abs(borrowed)}, plus about {abs(interest)} in interest.</> : "No new loans."}</span><a href="#planner" className={`${link} sm:ml-auto`}>See the chart ↑</a></p>} />
+          <span className="text-stone-600 max-sm:hidden">{picked.length ? <>New loans: {abs(borrowed)}, plus about {abs(interest)} in interest.{aided > 0 && ` State aid and grants: ${abs(aided)}.`}</> : "No new loans."}</span><a href="#planner" className={`${link} sm:ml-auto`}>See the chart ↑</a></p>} />
     </div>
   );
 }

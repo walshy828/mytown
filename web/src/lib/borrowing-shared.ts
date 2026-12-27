@@ -3,28 +3,41 @@
  * A new loan is repaid in equal parts of principal plus interest on what is left, the way the finance director's own slides
  * work it out, with its first full payment the year after the bond. Rules: docs/borrowing-design.md.
  */
-import type { ProposedLoan } from "./money-plan";
+import type { Aid, ProposedLoan } from "./money-plan";
 
 /** One line of a year's change, for the running-total picture. */
 export type Step = { label: string; value: number; note?: string; href?: string; linkText?: string };
 
-/** A loan as the arithmetic sees it. `fy` = the year it is borrowed; `rate` in percent, fixed for the whole loan. */
+/** A loan as the arithmetic sees it: `amount` is what the town borrows. `fy` = the year it is borrowed; `rate` in percent, fixed for the whole loan. */
 export type Loan = { id: string; name: string; amount: number; fy: number; term: number; rate: number };
-/** A reader's own project. Without a rate of its own it follows the rate picked for all new loans. */
-export type OwnLoan = Omit<Loan, "rate"> & { rate?: number };
-/** What a reader changed about a listed project: which estimate, its cost (a quarter off or on, or dollars), the year it is borrowed and its rate. */
-export type Change = { option?: string; cost?: "low" | "high" | number; fy?: number; rate?: number };
+/** Money from the state or anyone else that the town doesn't repay: a percent of the cost, or dollars. 0 = none. */
+export type Grant = { kind: "pct" | "usd"; value: number };
+/** A project's loan with what it was worked out from: `amount` = `cost` − `aid`. */
+export type Project = Loan & { cost: number; aid: number; grant: Grant };
+/** A reader's own project; `amount` is its whole cost. Without a rate of its own it follows the rate picked for all new loans. */
+export type OwnLoan = Omit<Loan, "rate"> & { rate?: number; grant?: Grant };
+/** What a reader changed about a listed project: which estimate, its cost (a quarter off or on, or dollars), the grant, the year it is borrowed and its rate. */
+export type Change = { option?: string; cost?: "low" | "high" | number; grant?: Grant; fy?: number; rate?: number };
+export const NO_GRANT: Grant = { kind: "pct", value: 0 };
+export type AidKinds = Record<string, Aid>;
+/** The grant a listed project starts with: the state aid expected for it, or none. */
+export const listedGrant = (p: ProposedLoan, aid: AidKinds): Grant => (p.aid && aid[p.aid] ? { kind: "pct", value: aid[p.aid].pct } : NO_GRANT);
+/** A grant in dollars, never more than the cost. */
+export const grantUsd = (g: Grant, cost: number) => Math.min(cost, Math.max(0, g.kind === "pct" ? (cost * g.value) / 100 : g.value));
+export const isGrant = (g: unknown): g is Grant => { const x = g as Grant | null; return !!x && typeof x === "object" && (x.kind === "pct" || x.kind === "usd") && Number.isFinite(x.value) && x.value >= 0; };
+const lessGrant = (cost: number, grant: Grant) => { const aid = grantUsd(grant, cost); return { cost, aid, grant, amount: cost - aid }; };
 /** Low and high are 25% either side of the town's figure: our round number, not the town's. */
 export const SPREAD = 0.25;
 
 /** What a project costs under the option picked for it (Neary has several estimates). */
 export const amountOf = (p: ProposedLoan, option?: string) => p.options?.find((o) => o.id === option)?.amount ?? p.options?.[0].amount ?? p.amount;
 /** A listed project with the reader's changes made. `rate` = the one for every new loan. */
-export function settle(p: ProposedLoan, rate: number, c: Change = {}): Loan {
+export function settle(p: ProposedLoan, rate: number, aid: AidKinds, c: Change = {}): Project {
   const listed = amountOf(p, c.option);
-  const amount = typeof c.cost === "number" ? c.cost : c.cost === "low" ? listed * (1 - SPREAD) : c.cost === "high" ? listed * (1 + SPREAD) : listed;
-  return { id: p.id, name: p.name, amount, fy: c.fy ?? p.fy, term: p.term, rate: c.rate ?? rate };
+  const cost = typeof c.cost === "number" ? c.cost : c.cost === "low" ? listed * (1 - SPREAD) : c.cost === "high" ? listed * (1 + SPREAD) : listed;
+  return { id: p.id, name: p.name, ...lessGrant(cost, c.grant ?? listedGrant(p, aid)), fy: c.fy ?? p.fy, term: p.term, rate: c.rate ?? rate };
 }
+export const settleOwn = (p: OwnLoan, rate: number): Project => ({ id: p.id, name: p.name, ...lessGrant(p.amount, p.grant ?? NO_GRANT), fy: p.fy, term: p.term, rate: p.rate ?? rate });
 export const firstYear = (p: Pick<Loan, "fy">) => p.fy + 1;
 export const lastYear = (p: Pick<Loan, "fy" | "term">) => p.fy + p.term;
 
@@ -53,10 +66,10 @@ export type PastYear = { y: number; paid: number; aid: number | null; /** The to
 /** What taxes paid; the whole payment where the state's part isn't on record. */
 export const fromTaxes = (p: PastYear) => p.paid - (p.aid ?? 0);
 
-/** A percent from what someone types, "5" or "4.75%". */
-export function parseRate(text: string): number | null {
+/** A percent from what someone types, "5" or "4.75%". Interest stops at 15; a grant can reach 100. */
+export function parseRate(text: string, max = 15): number | null {
   const m = text.replace(/[%\s]/g, "").match(/^(\d+\.?\d*|\.\d+)$/), n = m ? Number(m[1]) : NaN;
-  return n >= 0 && n <= 15 ? n : null;
+  return n >= 0 && n <= max ? n : null;
 }
 
 /** Dollars from what someone types in a "$ million" box: "6", "0.35", "6m", "350k"; a number of 1,000 or more is plain dollars. */
@@ -72,6 +85,7 @@ export function newSteps(picked: Loan[], y: number): Step[] {
   const starts: Step[] = [], ends: Step[] = [];
   let falls = 0;
   for (const p of picked) {
+    if (!p.amount) continue;      // a grant pays for all of it
     const was = payment(p, y - 1), now = payment(p, y);
     if (y === firstYear(p)) starts.push({ label: p.name, value: now, note: "A new loan's first full payment, if it is approved." });
     else if (y === lastYear(p) + 1) ends.push({ label: `${p.name}: paid off`, value: -was });

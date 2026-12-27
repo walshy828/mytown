@@ -227,9 +227,22 @@ capital:
   proposed:
     rate: 4.5
     rate_cite: {doc: 2299, page: 28}
+    # State aid a reader can count. A project's `aid` is taken off its cost from the start; `try` lists the ones offered with one tap. Percent of the
+    # whole cost, though the state pays only on the part it accepts. `aid: repair` only for projects the schools' ten-year plan marks green (MSBA eligible).
+    aid:
+      repair:
+        {label: State repair program, pct: 41.32,
+         note: "The state's rate for the Trottier roof in 2026. It pays only on costs it accepts, so that grant is at most 39% of the whole project. The state picks which schools get in, and Southborough applied four times for Trottier.",
+         links: [{label: "Trottier's grant", cite: {doc: 2556, page: 9}}, {label: "Projects the schools mark as eligible", cite: {doc: 59, page: 39}}, {label: "The state's program", href: "https://www.massschoolbuildings.org/programs-initiatives/accelerated-repair/"}]}
+      core:
+        {label: State building program, pct: 18.5,
+         note: "The superintendent's draft used 18.5% and called it conservative. This is the slower route: if the state said yes the first time, the school would open about 2035. Payments would start later and prices would likely be higher. We don't change either for you.",
+         links: [{label: "Meeting summary", cite: {meeting: 37, item: 0}}, {label: "Hear it, 1:24:05", href: "https://www.youtube.com/watch?v=T0wz6L1UDBc&t=5045s"}]}
     projects:
       - {id: neary, from: "Neary Elementary School renovation ($45.0M)", fy: 2028, name: Neary School renovation, amount: 45000000, term: 30, pays: general, likely: true, topic: neary-school-project,
          why: "Designers are preparing drawings for a Town Meeting vote in 2027. It would also need a ballot vote.", cite: {meeting: 1989, item: 2},
+         try: [core, repair], aid_note: "We found no state aid counted in the plan so far. To get it, the town would have to apply and wait several years. The schools don't mark this project as eligible for the repair program, whose rate is 41%.",
+         aid_links: [{label: "State aid or town money alone? Both sides", href: "/topics/neary-school-project#decided"}],
          options: [{id: latest, label: "$52M: December estimate", amount: 52000000, note: "The middle of the designers' $51 million to $53 million range. It leaves out the new roof.", cite: {meeting: 1989, item: 0}},
                    {id: plan, label: "$45M: in the capital plan", amount: 45000000, note: "The placeholder in the capital committee's ten-year plan.", cite: {doc: 1925, page: 25}},
                    {id: goals, label: "$32.9M: upgrades only", amount: 32923888, note: "The November estimate for building systems and the roof, with no bigger gym or entrance and before most site work.", cite: {doc: 59, page: 71}},
@@ -252,11 +265,13 @@ capital:
          why: "A contractor does this work now. It may depend on a proposed stormwater fee.", cite: {meeting: 27, item: 5}}
       - {id: fire-gear, from: "Firefighter PPE ($0.36M)", fy: 2029, name: Firefighter protective gear, amount: 360000, term: 5, pays: general, likely: false,
          why: "The latest gear was paid for from the ambulance fund, not taxes.", cite: {doc: 158, page: 26}}
-      - {id: woodward-hvac, from: "Woodward & Trottier HVAC replacement ($8.0M each)", fy: 2030, name: Woodward School heating and air conditioning, amount: 8000000, term: 20, pays: general, likely: true,
-         why: "In the School Committee's ten-year plan. State aid may be possible for some school projects.", cite: {meeting: 42, item: 21}}
-      - {id: trottier-hvac, from: "Woodward & Trottier HVAC replacement ($8.0M each)", fy: 2030, name: Trottier School heating and air conditioning, amount: 8000000, term: 20, pays: general, likely: true,
-         why: "In the School Committee's ten-year plan. State aid may be possible for some school projects.", cite: {meeting: 42, item: 21}}
-      - {id: finn-roof, from: "Finn roof ($4.2M)", fy: 2030, name: Finn School roof, amount: 4200000, term: 25, pays: general, likely: true,
+      - {id: woodward-hvac, from: "Woodward & Trottier HVAC replacement ($8.0M each)", fy: 2030, name: Woodward School heating and air conditioning, amount: 8000000, term: 20, pays: general, likely: true, aid: repair,
+         aid_note: "The state's repair program covers heating only when a school switches to heat pumps.",
+         why: "In the School Committee's ten-year plan.", cite: {meeting: 42, item: 21}}
+      - {id: trottier-hvac, from: "Woodward & Trottier HVAC replacement ($8.0M each)", fy: 2030, name: Trottier School heating and air conditioning, amount: 8000000, term: 20, pays: general, likely: true, aid: repair,
+         aid_note: "The state's repair program covers heating only when a school switches to heat pumps.",
+         why: "In the School Committee's ten-year plan.", cite: {meeting: 42, item: 21}}
+      - {id: finn-roof, from: "Finn roof ($4.2M)", fy: 2030, name: Finn School roof, amount: 4200000, term: 25, pays: general, likely: true, aid: repair,
          why: "Roofs are among the main needs the schools listed. The state paid part of Trottier's.", cite: {meeting: 1219, item: 3}}
       - {id: booster, from: "Tara Road booster pump station ($1.5M)", fy: 2030, name: Tara Road booster pump station, amount: 1500000, term: 20, pays: water, likely: false, topic: water-system,
          why: "Water projects are paid by water users.", cite: {meeting: 27, item: 1}}
@@ -264,7 +279,7 @@ capital:
          why: "On the list. No board discussion found yet.", cite: {doc: 59, page: 39}}
       - {id: a29, from: "Ambulance A29 ($0.6M)", fy: 2030, name: Ambulance A29, amount: 600000, term: 10, pays: ambulance, likely: false,
          why: "Ambulance loans are paid from ambulance bills.", cite: {doc: 1925, page: 24}}
-      - {id: woodward-roof, from: "Woodward roof ($4.5M)", fy: 2031, name: Woodward School roof, amount: 4500000, term: 25, pays: general, likely: true,
+      - {id: woodward-roof, from: "Woodward roof ($4.5M)", fy: 2031, name: Woodward School roof, amount: 4500000, term: 25, pays: general, likely: true, aid: repair,
          why: "Roofs are among the main needs the schools listed. The state paid part of Trottier's.", cite: {meeting: 1219, item: 3}}
       - {id: engine-23, from: "Engine 23 pumper ($1.3M)", fy: 2031, name: Fire Engine 23, amount: 1300000, term: 10, pays: general, likely: false,
          why: "On the list. No board discussion found yet.", cite: {doc: 1925, page: 25}}
@@ -276,8 +291,9 @@ capital:
          why: "Ambulance loans are paid from ambulance bills.", cite: {doc: 1925, page: 24}}
       - {id: trottier-generator, from: "Trottier emergency generator ($0.5M)", fy: 2032, name: Trottier School emergency generator, amount: 500000, term: 20, pays: general, likely: false,
          why: "On the list. No board discussion found yet.", cite: {doc: 59, page: 39}}
-      - {id: finn-hvac, from: "Finn HVAC replacement ($8.0M)", fy: 2033, name: Finn School heating and air conditioning, amount: 8000000, term: 20, pays: general, likely: true,
-         why: "In the School Committee's ten-year plan. State aid may be possible for some school projects.", cite: {meeting: 42, item: 21}}
+      - {id: finn-hvac, from: "Finn HVAC replacement ($8.0M)", fy: 2033, name: Finn School heating and air conditioning, amount: 8000000, term: 20, pays: general, likely: true, aid: repair,
+         aid_note: "The state's repair program covers heating only when a school switches to heat pumps.",
+         why: "In the School Committee's ten-year plan.", cite: {meeting: 42, item: 21}}
       - {id: choate-turf, from: "Synthetic turf at Choate ($3.26M, potential fundraising)", fy: 2033, name: Artificial turf at Choate Field, amount: 3260000, term: 10, pays: general, likely: false,
          why: "Something new, and donations could pay part.", cite: {doc: 1925, page: 25}}
       - {id: town-house-hvac, from: "Town House HVAC ($0.45M)", fy: 2033, name: Town House heating and air conditioning, amount: 450000, term: 20, pays: general, likely: false,

@@ -87,13 +87,13 @@ async function Story({ searchParams }: { searchParams: Promise<Record<string, st
             <Stat icon="Banknote" label={`Payments, ${fy(years[0])}`} value={usd(values[0])} note="From taxes, this year" href="#approved" />
             <Stat icon="TrendingUp" label="Approved peak" value={usd(values[peak])} note={`In ${fy(years[peak])}, with nothing new`} href="#debt-rise" />
             {owed > 0 && <Stat icon="Landmark" label="Still owed" value={usd(owed)} note="On loans repaid from taxes, our estimate" href="#debt" />}
-            <Stat icon="Vote" label="Likely votes" value={usd(sum(likely))} note={`${likely.length} projects, not approved`} href="#projects" />
-            <Stat icon="ListChecks" label="Everything listed" value={usd(sum(taxed))} note={`${taxed.length} projects paid by taxes`} href="#projects" />
+            <Stat icon="Vote" label="Likely votes" value={usd(sum(likely))} note={`${likely.length} projects, before any state aid`} href="#projects" />
+            <Stat icon="ListChecks" label="Everything listed" value={usd(sum(taxed))} note={`${taxed.length} projects, before any state aid`} href="#projects" />
           </StatStrip>
-          <BorrowingPlanner past={past} years={long.years} base={long.values} printedTo={long.printedTo} steps={long.steps} inflation={INFLATION} projects={taxed} assumed={pr.rate} unlocked={unlockedLoans(plan)} start={start}
+          <BorrowingPlanner past={past} years={long.years} base={long.values} printedTo={long.printedTo} steps={long.steps} inflation={INFLATION} projects={taxed} aid={pr.aid} assumed={pr.rate} unlocked={unlockedLoans(plan)} start={start}
             home={{ value: home.value, perDollar, fy: home.fy }} />
           <p className="max-w-3xl text-xs leading-relaxed text-stone-500">
-            An estimate, not a town forecast. New loans start at {pr.rate}%, the town&apos;s planning rate, with no state aid or grants taken off. Project costs and dates are the town&apos;s early figures and will change. <a href="#method" className={link}>How we worked it out</a>
+            An estimate, not a town forecast. New loans start at {pr.rate}%, the town&apos;s planning rate. We take {Math.round(pr.aid.repair.pct)}% state aid off {taxed.filter((p) => p.aid).length} school repair projects, which the state has not approved. No aid is taken off the Neary School. Project costs and dates are the town&apos;s early figures and will change. <a href="#method" className={link}>How we worked it out</a>
           </p>
         </div>
 
@@ -169,7 +169,10 @@ async function Story({ searchParams }: { searchParams: Promise<Record<string, st
                 <li>Inflation uses the U.S. consumer price index for past years and {INFLATION}% a year from {fy(years[0])} on, which you can change for later years.</li>
                 <li>Change the interest rate and every new loan follows, except one you gave its own rate. Approved loans still open to change are the roads, the Trottier roof and the Finn floors ({usd(unlockedLoans(plan).reduce((s, l) => s + l.amount, 0))}). We found no record that they have been sold as long-term bonds. Smaller ones are left out.</li>
                 <li>25% less and 25% more are our round numbers, for trying out a cost. They are not the town&apos;s range. Delaying a project moves its payments and keeps its cost the same.</li>
-                <li>Later projects are at today&apos;s listed cost, with no price increases added. State aid, grants and donations would lower the cost.</li>
+                <li>Later projects are at today&apos;s listed cost, with no price increases added. </li>
+                <li>State aid: the schools&apos; ten-year plan marks {taxed.filter((p) => p.aid).length} projects as eligible for the <Term k="msba">MSBA</Term>&apos;s repair program: {taxed.filter((p) => p.aid).map((p) => p.name).join("; ")}. We take off {pr.aid.repair.pct}%, the rate the Trottier roof got. The state pays only on costs it accepts, so the real share would likely be a little lower. <Link href={pr.aid.repair.links[0].cite!.href} className={link}>Trottier&apos;s grant</Link> · <Link href={pr.aid.repair.links[1].cite!.href} className={link}>The schools&apos; plan</Link></li>
+                <li>Neary counts no state aid, because we found none in the plan so far. You can try {pr.aid.core.pct}%, the figure in the superintendent&apos;s draft for the slower state route, or the repair program&apos;s rate. <Link href={pr.aid.core.links[0].cite!.href} className={link}>The November 9 meeting</Link> · <Link href="/topics/neary-school-project#decided" className={link}>Both sides of the question</Link></li>
+                <li>Town Meeting votes on a project&apos;s whole cost even when state aid is expected. The aid lowers what the town borrows for the long term. Other grants and donations would lower it too, and you can add them.</li>
                 <li>Your home&apos;s share uses one town-wide value for every year: {usd(o.assessedThousands[o.last] * 1000)}, from the {fy(o.years[o.last])} outlook.</li>
                 <li>Loans inside the levy limit compete with other spending instead of raising the bill on their own.</li>
               </ul>

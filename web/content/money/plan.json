@@ -1017,6 +1017,54 @@
     "page": 28,
     "href": "/documents/2299?page=28"
    },
+   "aid": {
+    "repair": {
+     "label": "State repair program",
+     "pct": 41.32,
+     "note": "The state's rate for the Trottier roof in 2026. It pays only on costs it accepts, so that grant is at most 39% of the whole project. The state picks which schools get in, and Southborough applied four times for Trottier.",
+     "links": [
+      {
+       "label": "Trottier's grant",
+       "cite": {
+        "doc": 2556,
+        "page": 9,
+        "href": "/documents/2556?page=9"
+       }
+      },
+      {
+       "label": "Projects the schools mark as eligible",
+       "cite": {
+        "doc": 59,
+        "page": 39,
+        "href": "/documents/59?page=39"
+       }
+      },
+      {
+       "label": "The state's program",
+       "href": "https://www.massschoolbuildings.org/programs-initiatives/accelerated-repair/"
+      }
+     ]
+    },
+    "core": {
+     "label": "State building program",
+     "pct": 18.5,
+     "note": "The superintendent's draft used 18.5% and called it conservative. This is the slower route: if the state said yes the first time, the school would open about 2035. Payments would start later and prices would likely be higher. We don't change either for you.",
+     "links": [
+      {
+       "label": "Meeting summary",
+       "cite": {
+        "meeting": 37,
+        "item": 0,
+        "href": "/meetings/37?item=0#item-0"
+       }
+      },
+      {
+       "label": "Hear it, 1:24:05",
+       "href": "https://www.youtube.com/watch?v=T0wz6L1UDBc&t=5045s"
+      }
+     ]
+    }
+   },
    "projects": [
     {
      "id": "neary",
@@ -1034,6 +1082,17 @@
       "item": 2,
       "href": "/meetings/1989?item=2#item-2"
      },
+     "try": [
+      "core",
+      "repair"
+     ],
+     "aid_note": "We found no state aid counted in the plan so far. To get it, the town would have to apply and wait several years. The schools don't mark this project as eligible for the repair program, whose rate is 41%.",
+     "aid_links": [
+      {
+       "label": "State aid or town money alone? Both sides",
+       "href": "/topics/neary-school-project#decided"
+      }
+     ],
      "options": [
       {
        "id": "latest",
@@ -1238,7 +1297,9 @@
      "term": 20,
      "pays": "general",
      "likely": true,
-     "why": "In the School Committee's ten-year plan. State aid may be possible for some school projects.",
+     "aid": "repair",
+     "aid_note": "The state's repair program covers heating only when a school switches to heat pumps.",
+     "why": "In the School Committee's ten-year plan.",
      "cite": {
       "meeting": 42,
       "item": 21,
@@ -1254,7 +1315,9 @@
      "term": 20,
      "pays": "general",
      "likely": true,
-     "why": "In the School Committee's ten-year plan. State aid may be possible for some school projects.",
+     "aid": "repair",
+     "aid_note": "The state's repair program covers heating only when a school switches to heat pumps.",
+     "why": "In the School Committee's ten-year plan.",
      "cite": {
       "meeting": 42,
       "item": 21,
@@ -1270,6 +1333,7 @@
      "term": 25,
      "pays": "general",
      "likely": true,
+     "aid": "repair",
      "why": "Roofs are among the main needs the schools listed. The state paid part of Trottier's.",
      "cite": {
       "meeting": 1219,
@@ -1335,6 +1399,7 @@
      "term": 25,
      "pays": "general",
      "likely": true,
+     "aid": "repair",
      "why": "Roofs are among the main needs the schools listed. The state paid part of Trottier's.",
      "cite": {
       "meeting": 1219,
@@ -1431,7 +1496,9 @@
      "term": 20,
      "pays": "general",
      "likely": true,
-     "why": "In the School Committee's ten-year plan. State aid may be possible for some school projects.",
+     "aid": "repair",
+     "aid_note": "The state's repair program covers heating only when a school switches to heat pumps.",
+     "why": "In the School Committee's ten-year plan.",
      "cite": {
       "meeting": 42,
       "item": 21,
