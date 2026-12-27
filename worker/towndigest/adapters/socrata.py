@@ -61,6 +61,16 @@ def ran_recently(ctx: RunContext, source_id: str, days: int = 7) -> bool:
         return False
 
 
+def stored_rows(ctx: RunContext, sql: str, params: tuple = ()) -> set[tuple]:
+    """What a source has stored, to compare before and after a run that rewrites it."""
+    return {tuple(r.values()) for r in ctx.conn.execute(sql, params).fetchall()}
+
+
+def figures_changed(before: set[tuple], after: set[tuple]) -> int:
+    """How many figures were added, revised or removed (a revised one counts once)."""
+    return max(len(after - before), len(before - after))
+
+
 def mark_ok(ctx: RunContext, source_id: str) -> None:
     db.set_state(ctx.conn, ctx.town.slug, source_id, "last_ok", {"at": datetime.now(timezone.utc).isoformat()})
     ctx.conn.commit()

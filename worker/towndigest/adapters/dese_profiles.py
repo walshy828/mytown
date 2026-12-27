@@ -18,6 +18,7 @@ from bs4 import BeautifulSoup
 
 from ..config import Source
 from ..runctx import RunContext
+from .socrata import figures_changed, mark_ok, ran_recently, stored_rows
 
 URL = "https://profiles.doe.mass.edu/statereport/selectedpopulations.aspx"
 _FORM = "ctl00$ContentPlaceHolder1$"
@@ -178,6 +179,9 @@ class _Session:
         return self.client.post(url, data=data).text
 
 
+STORED = "SELECT fiscal_year, kind, school, category, value FROM school_stats WHERE town_slug=%s"
+
+
 class DeseProfilesAdapter:
     type = "dese_profiles"
 
@@ -186,7 +190,6 @@ class DeseProfilesAdapter:
         for the years in `comparison_years: {report: [years]}`. Past years don't change, so a year already stored is
         skipped unless it is the newest one asked for."""
         wanted = source.options.get("comparison_years") or {}
-        n = 0
         for rid, years in wanted.items():
             if rid not in DISTRICT_REPORTS:
                 ctx.error(source.id, f"unknown comparison report {rid!r}", URL)
@@ -212,9 +215,6 @@ class DeseProfilesAdapter:
                            VALUES (%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING""",
                         [(ctx.town.slug, y, k, name, cat, v, url) for k, name, cat, v in vals])
                 ctx.conn.commit()
-                n += len(vals)
-        if n:
-            ctx.item(source_id=source.id, kind="school_stats", status="changed", title=f"District comparisons: {n} figures", url=URL)
 
     def _enrollment(self, ctx: RunContext, source: Source, sess: _Session) -> None:
         """Enrollment by grade for the configured districts (Southborough and its peers), one request set per school year.
@@ -226,7 +226,6 @@ class DeseProfilesAdapter:
             return
         have = {r["fiscal_year"] for r in ctx.conn.execute(
             "SELECT DISTINCT fiscal_year FROM school_stats WHERE town_slug=%s AND kind='enrollment_grade'", (ctx.town.slug,))}
-        n = 0
         for y in (y for y in years if y not in have or y == years[-1]):
             try:
                 found = parse_enrollment(sess.report("District", y, ENROLLMENT_URL), codes)
@@ -241,10 +240,7 @@ class DeseProfilesAdapter:
                            ON CONFLICT (town_slug, fiscal_year, kind, school, category)
                            DO UPDATE SET value=EXCLUDED.value, doc_url=EXCLUDED.doc_url, imported_at=now()""",
                         (ctx.town.slug, y, label, grade, v, ENROLLMENT_URL))
-                n += len(grades)
             ctx.conn.commit()
-        if n:
-            ctx.item(source_id=source.id, kind="school_stats", status="changed", title=f"District enrollment: {n} figures", url=ENROLLMENT_URL)
 
     def collect(self, ctx: RunContext, source: Source) -> None:
         o = source.options
@@ -252,8 +248,12 @@ class DeseProfilesAdapter:
         if not years and not o.get("enrollment_years") and not o.get("comparison_years"):
             ctx.error(source.id, "no years configured", URL)
             return
+        if ran_recently(ctx, source.id):
+            ctx.notice(source.id, "ran in the last 7 days; these reports change once a year, so skipped", URL)
+            return
         sess = _Session()
-        total = 0
+        n_errs = len(ctx.errors)
+        before = stored_rows(ctx, STORED, (ctx.town.slug,))
         self._enrollment(ctx, source, sess)
         self._comparisons(ctx, source, sess)
         for kind, key in (("District", "district_codes"), ("School", "school_codes")):
@@ -273,7 +273,10 @@ class DeseProfilesAdapter:
                            ON CONFLICT (town_slug, fiscal_year, kind, school, category)
                            DO UPDATE SET value=EXCLUDED.value, doc_url=EXCLUDED.doc_url, imported_at=now()""",
                         (ctx.town.slug, y, label, n, URL))
-                total += len(found)
                 ctx.conn.commit()
         sess.close()
-        ctx.item(source_id=source.id, kind="school_stats", status="changed", title=f"Students with disabilities: {total} figures", url=URL)
+        n = figures_changed(before, stored_rows(ctx, STORED, (ctx.town.slug,)))
+        ctx.item(source_id=source.id, kind="school_stats", status="changed" if n else "unchanged",
+                 title=f"State school profiles: {n} figures changed", url=URL)
+        if all(e.get("level") == "notice" for e in ctx.errors[n_errs:]):
+            mark_ok(ctx, source.id)

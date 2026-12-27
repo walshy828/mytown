@@ -12,6 +12,7 @@ import httpx
 
 from ..config import Source
 from ..runctx import RunContext
+from .socrata import figures_changed, mark_ok, ran_recently, stored_rows
 
 BASE = "https://www2.census.gov/econ/bps/Place/{region}/{prefix}{year}a.txt"
 SIZES = ["units-1", "units-2", "units-3-4", "units-5-plus"]
@@ -48,10 +49,19 @@ def _short(name: str) -> str:
     return name.removesuffix(" town").removesuffix(" city")
 
 
+STORED = """SELECT '' AS town, year, metric, value FROM demographics WHERE town_slug=%s AND source='census_bps'
+            UNION ALL SELECT municipality, fiscal_year, metric, value FROM muni_metrics WHERE source='census_bps'"""
+
+
 class CensusPermitsAdapter:
     type = "census_permits"
 
     def collect(self, ctx: RunContext, source: Source) -> None:
+        if ran_recently(ctx, source.id):
+            ctx.notice(source.id, "ran in the last 7 days; new figures are monthly at most, so skipped", BASE.split("{")[0])
+            return
+        n_errs = len(ctx.errors)
+        before = stored_rows(ctx, STORED, (ctx.town.slug,))
         o = source.options
         state = str(o.get("state", "25"))     # Massachusetts
         name, region, prefix = str(o["name"]), str(o.get("region", "Northeast Region")), str(o.get("prefix", "ne"))
@@ -62,7 +72,6 @@ class CensusPermitsAdapter:
         peers = [str(x) for x in o.get("peers", [])]    # place names as the file spells them, e.g. "Northborough town"
         peer_have = {(r["municipality"], r["fiscal_year"]) for r in ctx.conn.execute(
             "SELECT DISTINCT municipality, fiscal_year FROM muni_metrics WHERE source='census_bps'")}
-        n = 0
         with httpx.Client(timeout=90, follow_redirects=True, headers={"User-Agent": USER_AGENT}) as client:
             for y in (y for y in years if y not in have or y in recent or any((_short(pn), y) not in peer_have for pn in peers)):
                 url = BASE.format(region=region.replace(" ", "%20"), prefix=prefix, year=y)
@@ -97,6 +106,8 @@ class CensusPermitsAdapter:
                              SET value=EXCLUDED.value, imported_at=now()""",
                         (_short(pn), y, total))
                 ctx.conn.commit()
-                n += len(row)
+        n = figures_changed(before, stored_rows(ctx, STORED, (ctx.town.slug,)))
         ctx.item(source_id=source.id, kind="demographics", status="changed" if n else "unchanged",
-                 title=f"Building permits: {n} figures", url="https://www.census.gov/construction/bps/")
+                 title=f"Building permits: {n} figures changed", url="https://www.census.gov/construction/bps/")
+        if all(e.get("level") == "notice" for e in ctx.errors[n_errs:]):
+            mark_ok(ctx, source.id)

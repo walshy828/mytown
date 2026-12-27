@@ -66,3 +66,13 @@ def test_state_payments_rows():
 def test_adapters_are_registered():
     from towndigest.adapters import registry
     assert {"dese_open_data", "cthru_payments"} <= set(registry())
+
+
+def test_figures_changed_counts_real_differences_only():
+    from towndigest.adapters.socrata import figures_changed
+
+    before = {(2026, "swd", "District", "", 200), (2025, "swd", "District", "", 190)}
+    assert figures_changed(before, set(before)) == 0
+    revised = {(2026, "swd", "District", "", 201), (2025, "swd", "District", "", 190)}
+    assert figures_changed(before, revised) == 1
+    assert figures_changed(before, before | {(2027, "swd", "District", "", 1)}) == 1
