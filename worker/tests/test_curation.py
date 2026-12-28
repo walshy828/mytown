@@ -275,3 +275,25 @@ def test_dossier_sentence_sources(settings, tmp_path):  # noqa: F811
         assert by[("why_it_matters", "The shortfall is about $2.61 million.")] == [{"meeting": mid, "item": 0}]
         assert by[("what_it_is", "Proposition 2½ limits yearly tax increases.")] == []
         assert by[("risks", "Cuts to services.")] == [{"meeting": mid, "item": 0}]   # duplicates dropped
+
+
+def test_each_timeline_entry_of_a_meeting_is_hidden_on_its_own(settings):  # noqa: F811
+    with db.connect(settings.database_url) as conn:
+        town, mid = _topic_with_summary(conn)
+
+        def hide(entry, action="hide"):
+            return curation.curate(conn, town.slug, {"topic_id": TID, "target_kind": "timeline", "action": action,
+                                                     "date": "2026-12-09", "meeting_id": mid, "entry": entry,
+                                                     "reason": "duplicate"}, author="ed@example.org")
+
+        def live():
+            return sorted((c["action"], c["payload"]["entry"]) for c in curation.live(conn, town.slug, TID))
+
+        first = hide("The committee voted 5-0 on the budget")
+        hide("The enrollment report showed 1,214 students")
+        assert [e for _, e in live()] == ["The committee voted 5-0 on the budget",
+                                          "The enrollment report showed 1,214 students"]
+        hide("The committee voted 5-0 on the budget", "remove")   # the same entry again replaces its own decision
+        assert live() == [("hide", "The enrollment report showed 1,214 students"),
+                          ("remove", "The committee voted 5-0 on the budget")]
+        assert conn.execute("SELECT revoked_at FROM curations WHERE id=%s", (first["id"],)).fetchone()["revoked_at"]

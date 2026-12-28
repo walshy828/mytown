@@ -192,9 +192,11 @@ def curate(conn, town_slug: str, data: dict, *, author: str) -> dict:
         for old in conn.execute("""SELECT id FROM curations WHERE town_slug=%s AND topic_id=%s AND target_kind='key_number'
                                      AND action='pin' AND revoked_at IS NULL""", (town_slug, tid)).fetchall():
             revoke(conn, town_slug, old["id"], by=author, commit=False)
+    # A timeline key is only date and meeting, which several entries share: the wording tells them apart.
     prev = conn.execute(
         """SELECT id FROM curations WHERE town_slug=%s AND topic_id=%s AND target_kind=%s AND target_key=%s
-             AND revoked_at IS NULL""", (town_slug, tid, kind, key)).fetchone()
+             AND (target_kind <> 'timeline' OR coalesce(payload->>'entry', '') = %s) AND revoked_at IS NULL""",
+        (town_slug, tid, kind, key, payload.get("entry", ""))).fetchone()
     if prev:
         revoke(conn, town_slug, prev["id"], by=author, commit=False)
         if kind == "mention":  # the mention is back to what it was; remember that state, not the interim one
