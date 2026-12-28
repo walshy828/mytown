@@ -75,7 +75,11 @@ Two facts from the data shape this (2026-12-24):
 1. Title and family tabs, then one row: search box and filters (All, Met this week, Open seats, areas).
 2. Six key boards: Select Board, Advisory, both school committees, Planning, Capital Planning. Icon, latest headline and its date, next step.
    The list is kept by hand (`key:` in the board file). Boards a reader follows come first.
-3. Everyone else, two to a row, newest meeting first: "Also met in the last two weeks", "Earlier this fall", then "Quiet, or no meetings on
+3. Every board under what it looks after (added 2026-12-28, the default): eight groups drawn like the ones on `/departments`, key boards first in
+   theirs, subcommittees under their board, and a line on what each is for. Based on the governance study's six policy areas, plus Money, Schools
+   and regional bodies. The group is `area:` in the board file; titles and order are `AREAS` in `web/src/lib/boards.ts`. "Met this week" and "Open
+   seats" keep the groups; a search or one area is a plain list.
+   **By latest meeting** (`?by=latest`) is the other view: everyone else, two to a row, newest meeting first: "Also met in the last two weeks", "Earlier this fall", then "Quiet, or no meetings on
    record", folded.
 4. When the newest meeting has no summary yet, the headline is from an older one and says its date.
 

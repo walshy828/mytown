@@ -8,7 +8,7 @@ import { q, TOWN } from "./db";
 
 /** What a tile or a row on /boards says about one board. Plain values: the list is searched in the browser. */
 export type BoardNews = {
-  slug: string; name: string; area: string; key: number | null;
+  slug: string; name: string; area: string; key: number | null; /** The board it is a subcommittee of. */ parent: string | null;
   /** Newest meeting held, and the next one posted. */
   last: string | null; next: string | null;
   /** The newest summarized meeting's headline: older than `last` when that one has no summary yet. */
@@ -16,7 +16,7 @@ export type BoardNews = {
   /** The next dated step of a topic this board has to act on. Not a posted meeting. */
   step: { date: string; what: string; topic: string } | null;
   seats: number; open: number;
-  /** One line on what it is for, shown when there is no headline. */
+  /** One line on what it is for: under its name in the groups, elsewhere when there is no headline. */
   about: string;
   /** Lowercase names, short names and the headline, for the search box. */
   find: string;
@@ -52,7 +52,7 @@ export const getBoardNews = cache(async (today: string): Promise<BoardNews[]> =>
     const step = steps.find((s) => called.has(norm(s.body)));
     const at = dates.get(d.slug), on = seats.filter((s) => d.roster_names.includes(s.board_name));
     return {
-      slug: d.slug, name: shortBoardName(d.name), area: d.area, key: d.key ?? null, last: at?.last ?? null, next: at?.next ?? null,
+      slug: d.slug, name: shortBoardName(d.name), area: d.area, key: d.key ?? null, parent: d.parent, last: at?.last ?? null, next: at?.next ?? null,
       headline: head ? { text: head.text, date: head.date, meeting: head.meeting } : null,
       step: step ? { date: step.date, what: step.what, topic: step.topic } : null,
       seats: on.length, open: on.filter((s) => s.vacant).length,

@@ -82,13 +82,16 @@ export function bodyHref(id: string): string | null {
   return b ? `/boards/${b.slug}` : null;
 }
 
-export const AREAS: { id: string; title: string; sub: string }[] = [
-  { id: "government", title: "Running the town", sub: "The Select Board, elections, town offices and how the town works." },
-  { id: "budget", title: "Money", sub: "Budget review, capital planning, property values and trust funds." },
-  { id: "schools", title: "Schools", sub: "The K-8 and regional school committees, their subcommittees and the building project." },
-  { id: "development", title: "Land use and housing", sub: "Zoning, permits, housing, planning and regional bodies." },
-  { id: "open-space", title: "Open space and land", sub: "Wetlands, conservation land, trails, community preservation, the golf course and cemetery." },
-  { id: "community", title: "Health and community", sub: "Health, seniors, youth, the library, recreation, history and the arts." },
+/** The groups on /boards, in page order (which also keeps its two columns even). `area:` in each board file names one (worker/tests/test_board_areas.py checks). */
+export const AREAS: { id: string; title: string }[] = [
+  { id: "government", title: "Running the town" },
+  { id: "budget", title: "Money" },
+  { id: "schools", title: "Schools" },
+  { id: "community", title: "Health and community services" },
+  { id: "development", title: "Planning, housing and business" },
+  { id: "open-space", title: "Open space, trails and recreation" },
+  { id: "culture", title: "History, arts and library" },
+  { id: "regional", title: "Regional bodies" },
 ];
 
 export const KIND_LABEL: Record<NonNullable<Charter["kind"]>, string> = {

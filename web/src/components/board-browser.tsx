@@ -9,9 +9,9 @@ import { BodyIcon, Icon, StatusPill } from "@/components/visual";
 import type { BoardNews } from "@/lib/board-news";
 
 /**
- * /boards: key boards as tiles, then everyone else by how lately they met. The whole list is in the browser, so the
- * search box and filters answer as you type; what is chosen stays in the address (?q=, ?show=, ?area=) to share or go
- * back to. Any search or filter turns the page into one plain list.
+ * /boards: key boards as tiles, then every board by what it looks after (the default), or with ?by=latest everyone else
+ * by how lately they met. The whole list is in the browser, so the search box and filters answer as you type; what is
+ * chosen stays in the address (?q=, ?show=, ?area=, ?by=) to share or go back to. A search or an area is one plain list.
  */
 const short = (d: string) => fmtDate(d, { month: "short", day: "numeric" });
 const daysBefore = (d: string, n: number) => new Date(Date.parse(d) - n * 86_400_000).toISOString().slice(0, 10);
@@ -27,14 +27,16 @@ export function BoardBrowser({ boards, mine, today, areas, children }: {
   const [q, setQ] = useState(sp.get("q") ?? "");   // ahead of the address, so typing never waits for it
   const area = areas.find((a) => a.id === sp.get("area")) ?? null;
   const show = sp.get("show") === "week" ? "week" : sp.get("show") === "open" ? "open" : null;
-  const url = (o: Partial<Record<"q" | "show" | "area", string | null>>) => {
-    const n = new URLSearchParams(Object.entries({ q, show, area: area?.id, ...o }).filter((x): x is [string, string] => !!x[1]));
+  const latest = sp.get("by") === "latest";
+  const url = (o: Partial<Record<"q" | "show" | "area" | "by", string | null>>) => {
+    const n = new URLSearchParams(Object.entries({ q, show, area: area?.id, by: latest ? "latest" : null, ...o }).filter((x): x is [string, string] => !!x[1]));
     return n.size ? `/boards?${n}` : "/boards";
   };
   const go = (o: Parameters<typeof url>[0]) => window.history.replaceState(null, "", url(o));
   const words = norm(q).split(" ").filter(Boolean), week = daysBefore(today, 7);
   const is = { week: (b: BoardNews) => !!b.last && b.last >= week, open: (b: BoardNews) => b.open > 0 };
   const chosen = words.length > 0 || !!show || !!area;
+  const switchable = !words.length && !area, grouped = switchable && !latest;
   const hits = boards.filter((b) => (!show || is[show](b)) && (!area || b.area === area.id) && found(b, words)).sort(byLast);
 
   const followed = boards.filter((b) => mine.includes(b.slug)).sort(byLast);
@@ -65,15 +67,25 @@ export function BoardBrowser({ boards, mine, today, areas, children }: {
         {chip("open", "Open seats", boards.filter(is.open).length)}
         <FilterMenu label="Area" all="All" allHref={url({ area: null })} current={area?.id ?? null} onPick={(k) => go({ area: k || null })}
           options={areas.map((a) => ({ key: a.id, label: a.title, href: url({ area: a.id }), count: boards.filter((b) => b.area === a.id).length }))} />
+        {switchable && (
+          <div role="group" aria-label="How to list the boards" className="inline-flex rounded-lg border border-stone-200 bg-white p-0.5 lg:ml-auto">
+            {([[null, "By group", "Network"], ["latest", "By latest", "Clock"]] as const).map(([k, label, icon]) => (
+              <button key={label} type="button" aria-pressed={latest === !!k} onClick={() => go({ by: k })}
+                className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2.5 py-1 text-sm max-sm:min-h-10 ${latest === !!k ? "bg-[var(--brand)] text-white" : "text-stone-600 hover:text-stone-900"}`}>
+                <Icon name={icon} size={14} className="sm:max-xl:hidden" />{label}{k && <span className="max-xl:hidden">meeting</span>}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {chosen ? (
         <section aria-label="Boards found">
           <p role="status" className="mb-1 text-sm text-stone-600">
-            {hits.length === 0 ? "No board matches." : `${hits.length} ${hits.length === 1 ? "board" : "boards"}, newest meeting first.`}{" "}
+            {hits.length === 0 ? "No board matches." : `${hits.length} ${hits.length === 1 ? "board" : "boards"}${grouped ? "." : ", newest meeting first."}`}{" "}
             <button type="button" onClick={() => { setQ(""); go({ q: null, show: null, area: null }); }} className="text-[var(--brand)] hover:underline">Show all boards</button>
           </p>
-          <Rows list={hits} />
+          {grouped ? <Areas list={hits} areas={areas} /> : <Rows list={hits} />}
         </section>
       ) : (
         <>
@@ -81,11 +93,13 @@ export function BoardBrowser({ boards, mine, today, areas, children }: {
             {tiles.map((b) => <Tile key={b.slug} b={b} mine={mine.includes(b.slug)} />)}
           </ul>
           {children}
+          {grouped ? <Areas list={boards} areas={areas} /> : <>
           <Group title="Also met in the last two weeks" list={lately} />
           <Group title="Earlier this season" list={earlier} />
           {quiet.length > 0 && (
             <Fold sub id="quiet" title="Quiet, or no meetings on record" gist={`${quiet.length} boards`}><Rows list={quiet} /></Fold>
           )}
+          </>}
         </>
       )}
     </div>
@@ -99,6 +113,43 @@ function Group({ title, list }: { title: string; list: BoardNews[] }) {
       <h2 className="flex items-baseline gap-2 border-b border-stone-200 pb-1 text-base font-semibold text-[var(--brand)]">{title}<span className="text-sm font-normal tabular-nums text-stone-500">{list.length}</span></h2>
       <Rows list={list} />
     </section>
+  );
+}
+
+/** Key boards first, then A to Z, each followed by its own subcommittees. */
+const inOrder = (list: BoardNews[]) => {
+  const under = (b: BoardNews) => list.some((x) => x.slug === b.parent);
+  return list.filter((b) => !under(b)).sort((a, b) => (a.key ?? 99) - (b.key ?? 99) || a.name.localeCompare(b.name))
+    .flatMap((b) => [{ b, sub: false }, ...list.filter((x) => x.parent === b.slug).sort((x, y) => x.name.localeCompare(y.name)).map((x) => ({ b: x, sub: true }))]);
+};
+
+/** Every board under what it looks after, drawn like the groups on /departments. The line says what a board is for, not its news. */
+function Areas({ list, areas }: { list: BoardNews[]; areas: { id: string; title: string }[] }) {
+  return (
+    <div className="gap-4 lg:columns-2">
+      {areas.map((a) => ({ ...a, rows: inOrder(list.filter((b) => b.area === a.id)) })).filter((a) => a.rows.length > 0).map((a) => (
+        <section key={a.id} aria-label={a.title} className="mb-4 break-inside-avoid overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
+          <h2 className="flex items-baseline gap-2 border-b border-stone-200 bg-stone-50 px-4 py-1.5 text-sm font-semibold text-[var(--brand)]">{a.title}<span className="font-normal tabular-nums text-stone-500">{a.rows.length}</span></h2>
+          <ul className="divide-y divide-stone-100">
+            {a.rows.map(({ b, sub }) => (
+              <li key={b.slug}>
+                <Link href={`/boards/${b.slug}`} className={`group grid grid-cols-[1.125rem_minmax(0,1fr)] gap-x-2.5 py-2 pr-4 hover:bg-stone-50 ${sub ? "pl-11" : "pl-4"}`}>
+                  <BodyIcon slug={b.slug} name={b.name} size={17} className="mt-0.5 text-[var(--brand)]" />
+                  <span className="min-w-0">
+                    <span className="flex items-baseline gap-2">
+                      <span className={`min-w-0 flex-1 leading-snug text-stone-900 group-hover:text-[var(--brand)] ${b.key ? "font-semibold" : "font-medium"}`}>{b.name}</span>
+                      {b.open > 0 && <StatusPill kind="open">{b.open} open</StatusPill>}
+                      <span className="shrink-0 text-xs tabular-nums text-stone-500">{b.last ? <><span className="max-sm:hidden">Met </span>{short(b.last)}</> : "No meetings"}</span>
+                    </span>
+                    {b.about && <span className="line-clamp-1 text-sm text-stone-600 max-sm:hidden">{b.about}</span>}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
   );
 }
 

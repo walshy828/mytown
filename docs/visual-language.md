@@ -408,7 +408,8 @@ For pages about one subject (Boards, Departments, Schools, Money, Town votes): `
 - **A list page opens on the list.** Title and tabs, then one row with search and filters, then content. No introduction and no empty promo box.
   The search filters as you type and lives in the address.
 - **Key items keep a fixed place** (tiles: icon, name, latest headline with its date, next step). The rest follow by most recent activity, one or
-  two lines each. Quiet ones fold, with a count.
+  two lines each. Quiet ones fold, with a count. A long list people also come to browse (boards) opens in groups by subject, with "By latest" as a
+  switch beside the filters.
 - **A page about one member of a family** (a school, a board) follows §13: tabs, name and one line, figures, what is being decided beside what just
   happened, then questions as folded chapters. What rarely changes (why it exists, who set it up) goes last. On a phone, activity comes
   before the figures.

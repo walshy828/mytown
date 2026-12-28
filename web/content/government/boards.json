@@ -1,6 +1,6 @@
 {
  "town": "southborough-ma",
- "built": "2026-12-24",
+ "built": "2026-12-28",
  "boards": [
   {
    "slug": "advisory",
@@ -1358,7 +1358,7 @@
   {
    "slug": "cultural-arts-council",
    "name": "Cultural Arts Council",
-   "area": "community",
+   "area": "culture",
    "roster_names": [
     "Cultural Arts Council"
    ],
@@ -1469,7 +1469,7 @@
   {
    "slug": "deed-research-subcommittee",
    "name": "Deed Research Subcommittee",
-   "area": "open-space",
+   "area": "culture",
    "roster_names": [
     "Deed Research Subcommittee"
    ],
@@ -2006,7 +2006,7 @@
   {
    "slug": "historical-commission",
    "name": "Historical Commission",
-   "area": "community",
+   "area": "culture",
    "roster_names": [
     "Historical Commission"
    ],
@@ -2272,7 +2272,7 @@
   {
    "slug": "library-board-of-trustees",
    "name": "Library Board of Trustees",
-   "area": "community",
+   "area": "culture",
    "roster_names": [
     "Library Trustees"
    ],
@@ -2399,7 +2399,7 @@
   {
    "slug": "mapc",
    "name": "Metropolitan Area Planning Council",
-   "area": "development",
+   "area": "regional",
    "roster_names": [
     "Metropolitan Area Planning Council"
    ],
@@ -2600,7 +2600,7 @@
   {
    "slug": "metrowest-regional-collaborative",
    "name": "MetroWest Regional Collaborative",
-   "area": "development",
+   "area": "regional",
    "roster_names": [
     "Metrowest Regional Collaborative"
    ],
@@ -2677,7 +2677,7 @@
   {
    "slug": "metrowest-regional-transit-authority",
    "name": "MetroWest Regional Transit Authority",
-   "area": "development",
+   "area": "regional",
    "roster_names": [
     "Metrowest Regional Transit Authority (MWRTA)"
    ],
@@ -3645,7 +3645,7 @@
   {
    "slug": "recreation-commission",
    "name": "Recreation Commission",
-   "area": "community",
+   "area": "open-space",
    "roster_names": [
     "Recreation Commission"
    ],
@@ -4956,7 +4956,7 @@
   {
    "slug": "tricentennial-committee",
    "name": "Tricentennial Committee",
-   "area": "community",
+   "area": "culture",
    "roster_names": [
     "Tricentennial Committee"
    ],

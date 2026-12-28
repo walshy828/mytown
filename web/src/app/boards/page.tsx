@@ -40,6 +40,9 @@ async function List() {
         {mine.length ? "Your boards are kept in this browser only, no account." : "Serve on a board or follow one? Press “Add to My boards” on its page and it moves to the top here, with what other boards say about it."}{" "}
         Looking for a person, or which seats are elected? <Link href="/who-serves" className="text-[var(--brand)] hover:underline">People and seats</Link>.
       </p>
+      <p className="mt-2 text-sm text-stone-500">
+        The groups are ours, not the town&rsquo;s. A consultant the Select Board hired suggests merging some of these boards: see the <Link href="/topics/governance-study" className="text-[var(--brand)] hover:underline">governance study</Link>.
+      </p>
     </>
   );
 }
