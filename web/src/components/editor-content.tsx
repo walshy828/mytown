@@ -107,7 +107,7 @@ function Fields({ v, topicId }: { v: ContentValues; topicId: string }) {
           </fieldset>
           <label className={lab}>Title (optional)<input name="title" defaultValue={v.title ?? ""} maxLength={200} className={input} /></label>
           <label className={lab}>Text<textarea name="body" defaultValue={v.body ?? ""} rows={7} className={input}
-            placeholder={"Paragraphs separated by a blank line. Lines starting with “- ” become a list.\nGlossary words: {{circuit-breaker}}"} /></label>
+            placeholder={"Paragraphs separated by a blank line. Lines starting with “- ” become a list.\n**bold** and [link text](https://…) work too.\nGlossary words: {{circuit-breaker}}"} /></label>
         </>
       ) : (
         <input type="hidden" name="kind" value={v.kind} />

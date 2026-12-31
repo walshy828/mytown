@@ -865,7 +865,7 @@ def build_server(settings: Settings, town: Town, *, admin: bool = True, http_url
         """Add (or, with id, change) an editor block on a topic page (ask the user and show them the text first). Every
         figure is checked against the page it cites, so cite the pages that print them. citations: site links
         ('/documents/12?page=4', '/meetings/45') or 'doc 12 p 4' / 'meeting 45'.
-        - summary: body (markdown: paragraphs, '- ' bullets, {{glossary-term}}); every $ figure printed on a cited page.
+        - summary: body (markdown: paragraphs, '- ' bullets, **bold**, [links](url), {{glossary-term}}; no headings); every $ figure printed on a cited page.
         - note: the editor's own analysis, shown as such; citations optional.
         - key_number: data {label, value, unit: usd|pct|count|usd_per_1000|other, as_of?: YYYY-MM-DD, is_estimate?}.
         - timeline_event: data {date: YYYY-MM-DD, body?: board}; body = what happened; one citation.

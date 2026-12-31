@@ -6,6 +6,7 @@ import { Source, SourceList } from "@/components/source";
 import Link from "next/link";
 import { Icon } from "@/components/visual";
 import { Rich } from "@/components/rich";
+import { inlineMarkdown } from "@/components/inline-markdown";
 import { fmtDate } from "@/components/ui";
 import type { Cite, EditorItem } from "@/lib/curation";
 import { EditorChart, type ChartData } from "@/components/editor-chart";
@@ -22,15 +23,17 @@ export function EditorMark({ kind }: { kind: EditorItem["kind"] }) {
   );
 }
 
-/** Paragraphs split on blank lines; lines starting "- " become a list; glossary terms via Rich. */
+const rich = (s: string) => <Rich>{s}</Rich>;
+
+/** Paragraphs split on blank lines; lines starting "- " or "* " become a list; **bold**, [links](url) and glossary terms inside. */
 export function EditorText({ text }: { text: string }) {
   return (
     <div className="mt-2 space-y-3 leading-relaxed text-stone-800">
       {text.split(/\n\s*\n/).map((block, i) => {
         const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
-        return lines.length && lines.every((l) => l.startsWith("- "))
-          ? <ul key={i} className="list-disc space-y-1 pl-5">{lines.map((l, j) => <li key={j}><Rich>{l.slice(2)}</Rich></li>)}</ul>
-          : <p key={i}><Rich>{lines.join(" ")}</Rich></p>;
+        return lines.length && lines.every((l) => /^[-*] /.test(l))
+          ? <ul key={i} className="list-disc space-y-1 pl-5">{lines.map((l, j) => <li key={j}>{inlineMarkdown(l.slice(2), rich)}</li>)}</ul>
+          : <p key={i}>{inlineMarkdown(lines.join(" "), rich)}</p>;
       })}
     </div>
   );
