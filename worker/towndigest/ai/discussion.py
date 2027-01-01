@@ -245,11 +245,24 @@ def input_hash(title: str, text: str) -> str:
     return hashlib.sha256(f"{VERSION}\n{title}\n{text}".encode()).hexdigest()[:24]
 
 
-def _transcript(conn, meeting_id: int) -> dict | None:
-    return conn.execute(
+def _transcripts(conn, meeting_id: int) -> list[dict]:
+    """The meeting's transcripts, enhanced ones alone when there are any. A meeting can run over more than one video."""
+    rows = conn.execute(
         """SELECT id, body, meta FROM documents WHERE meeting_id=%s AND kind='transcript' AND body IS NOT NULL
              AND NOT (meta ? 'superseded_by')
-            ORDER BY (meta->>'caption_kind' = 'whisper') DESC, id LIMIT 1""", (meeting_id,)).fetchone()
+            ORDER BY id""", (meeting_id,)).fetchall()
+    return [r for r in rows if (r["meta"] or {}).get("caption_kind") == "whisper"] or rows
+
+
+def _words(text: str) -> set[str]:
+    return set(re.findall(r"[a-z]{4,}|\d{3,}", text.lower().replace(",", "")))
+
+
+def best_part(about: str, slices: list[str]) -> int:
+    """Which video's slice is about the item. Each video's clock starts at zero, so a time mark alone doesn't say;
+    the slice that shares the most words with the item wins, the first on a tie."""
+    want = _words(about)
+    return max(range(len(slices)), key=lambda k: (len(want & _words(slices[k])), bool(slices[k].strip()), -k))
 
 
 def meeting_task(conn, meeting_id: int, *, item_filter: set[int] | None = None) -> dict | None:
@@ -258,25 +271,32 @@ def meeting_task(conn, meeting_id: int, *, item_filter: set[int] | None = None) 
         """SELECT s.summary, to_char(m.meeting_date,'YYYY-MM-DD') AS date, b.name AS board, m.town_slug
              FROM meeting_summaries s JOIN meetings m ON m.id=s.meeting_id JOIN boards b ON b.id=m.board_id
             WHERE s.meeting_id=%s""", (meeting_id,)).fetchone()
-    doc = _transcript(conn, meeting_id)
-    if not row or not doc:
+    docs = _transcripts(conn, meeting_id)
+    if not row or not docs:
         return None
     items = (row["summary"] or {}).get("items") or []
-    meta = doc["meta"] or {}
-    hide, roles = masked_names(meta)
+    names = [masked_names(d["meta"] or {}) for d in docs]
+    hide = set().union(*(h for h, _ in names))
+    roles = {n: r for _, found in names for n, r in found.items()}
+    hide -= set(roles)
     segs = item_segments(items)
     out_items = []
     for i, it in enumerate(items):
         if it.get("editor_removed") or i not in segs or (item_filter is not None and i not in item_filter):
             continue
-        text = slice_text(doc["body"], segs[i], hide)
+        slices = [slice_text(d["body"], segs[i], hide) for d in docs]
+        decision = {k: v for k, v in (it.get("decision") or {}).items() if v}
+        k = best_part(" ".join([it.get("title") or "", it.get("summary") or "", *map(str, decision.values())]), slices)
+        text = slices[k]
         if not text.strip():
             continue
         out_items.append({"item": i, "title": it.get("title") or "", "summary": it.get("summary") or "",
-                          "decision": {k: v for k, v in (it.get("decision") or {}).items() if v},
-                          "segments": segs[i], "slice": text, "input_hash": input_hash(it.get("title") or "", text)})
+                          "decision": decision, "segments": segs[i], "slice": text,
+                          "transcript_doc": docs[k]["id"],
+                          "caption_kind": (docs[k]["meta"] or {}).get("caption_kind") or "auto",
+                          "input_hash": input_hash(it.get("title") or "", text)})
     return {"meeting_id": meeting_id, "town_slug": row["town_slug"], "date": row["date"], "board": row["board"],
-            "transcript_doc": doc["id"], "caption_kind": meta.get("caption_kind") or "auto",
+            "transcript_doc": docs[0]["id"], "caption_kind": (docs[0]["meta"] or {}).get("caption_kind") or "auto",
             "speakers": roles, "hidden": sorted(hide), "items": out_items}
 
 
@@ -469,7 +489,8 @@ def import_files(conn, town_slug: str, paths: list[Path], *, model: str = "claud
                      transcript_doc=EXCLUDED.transcript_doc, caption_kind=EXCLUDED.caption_kind,
                      input_hash=EXCLUDED.input_hash, notes=EXCLUDED.notes, source=EXCLUDED.source,
                      model=EXCLUDED.model, created_at=now()""",
-                (task["meeting_id"], n.item, town_slug, src["title"], task["transcript_doc"], task["caption_kind"],
+                (task["meeting_id"], n.item, town_slug, src["title"], src.get("transcript_doc", task["transcript_doc"]),
+                 src.get("caption_kind", task["caption_kind"]),
                  src["input_hash"], json.dumps(notes, ensure_ascii=False), model))
             record(conn, town_slug, PASS, f"mi:{task['meeting_id']}:{n.item}", source="agent", model=model,
                    in_chars=len(src["slice"]) + len(RULES) // max(1, len(task["items"])), out=notes)

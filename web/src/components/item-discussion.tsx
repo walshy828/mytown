@@ -106,9 +106,9 @@ export function ItemDiscussionView({ d, research, videoId }: { d: ItemDiscussion
       {d.public && d.public.speakers > 0 && (
         <p className="mt-2 text-stone-700">
           <span className="inline-flex items-center gap-1 font-medium text-stone-900"><Icon name="Megaphone" size={12} className="text-stone-500" />Public comment:</span>{" "}
-          {d.public.speakers} {d.public.speakers === 1 ? "resident" : "residents"}
+          {d.public.speakers} {d.public.speakers === 1 ? "speaker" : "speakers"}
           {d.public.themes.length > 0 && <>, on {d.public.themes.map((t) => t.theme).join("; ")}</>}.
-          {research && <span className="text-xs text-stone-500"> Residents are not named.</span>}
+          {research && <span className="text-xs text-stone-500"> Public speakers are not named.</span>}
         </p>
       )}
 

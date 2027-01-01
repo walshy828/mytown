@@ -17,16 +17,19 @@ export type ItemDiscussion = {
   still_open: string[];
   /** whisper: speakers named by the enhanced transcript; auto: YouTube captions, roles worked out from what was said. */
   caption_kind: string | null;
+  /** The video these notes' times belong to (a meeting can run over more than one). */
+  video_id: string | null;
 };
 
 /** Notes by item index, only where the item still has the title the notes were written for (a re-summary can renumber). */
 export async function getItemDiscussions(meetingId: number, titles: string[]): Promise<Record<number, ItemDiscussion>> {
-  const rows = await q<{ item_idx: number; item_title: string; notes: Omit<ItemDiscussion, "caption_kind">; caption_kind: string | null }>(
-    "SELECT item_idx, item_title, notes, caption_kind FROM item_notes WHERE meeting_id = $1", [meetingId],
+  const rows = await q<{ item_idx: number; item_title: string; notes: Omit<ItemDiscussion, "caption_kind" | "video_id">; caption_kind: string | null; video_id: string | null }>(
+    `SELECT n.item_idx, n.item_title, n.notes, n.caption_kind, d.meta->>'video_id' AS video_id
+       FROM item_notes n LEFT JOIN documents d ON d.id = n.transcript_doc WHERE n.meeting_id = $1`, [meetingId],
   ).catch(() => []); // migration 0047 not applied yet
   const out: Record<number, ItemDiscussion> = {};
   for (const r of rows) {
-    if (titles[r.item_idx] === r.item_title) out[r.item_idx] = { ...r.notes, caption_kind: r.caption_kind };
+    if (titles[r.item_idx] === r.item_title) out[r.item_idx] = { ...r.notes, caption_kind: r.caption_kind, video_id: r.video_id };
   }
   return out;
 }

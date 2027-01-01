@@ -141,7 +141,8 @@ doesn't print.
 slice of the transcript only (`item_segments`: runs of the item's `transcript_times`, 30 s before, up to 4 min after):
 positions (who, for / against / concern / question, the point, a verbatim quote and time), the reasons given for the
 outcome, consensus (unanimous / broad / split / unclear / none), changes said out loud, public comment as a count and
-themes, and what was left open. Slices are about 18% of the full transcripts. Privacy: only speakers with an official
+themes, and what was left open. Slices are about 18% of the full transcripts. A meeting recorded in two videos has two transcripts whose clocks both start at zero: each item takes the slice
+that shares the most words with it (`best_part`), and its time links follow that video. Privacy: only speakers with an official
 role at that meeting (`speaker_roles` kinds chair, member, liaison, staff, official_guest, applicant) keep a name in the
 slice; everyone else is "Other speaker" and their names are masked in the text; residents are always "Resident" and the
 check rejects a masked name. `towndigest discussion --town X --export DIR (--meeting ID | --topic ID | --since DATE)` →

@@ -140,7 +140,7 @@ function Item({ it, videoId, id, n, controls, num, extra, topicHref, research, v
           )}
         </dl>
       )}
-      {discussion && <ItemDiscussionView d={discussion} research={research} videoId={videoId} />}
+      {discussion && <ItemDiscussionView d={discussion} research={research} videoId={discussion.video_id ?? videoId} />}
       {voices && (voices.voices.length > 0 || voices.others) && (
         <p className="mt-2 flex items-center gap-1.5 text-sm text-stone-700">
           <Icon name="Users" size={13} className="shrink-0 text-stone-500" /><span className="font-medium text-stone-900">Main voices:</span>

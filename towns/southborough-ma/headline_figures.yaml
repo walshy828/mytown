@@ -6,6 +6,15 @@
 # scope: whole = the topic's own full figure; part = a piece of it; related = another topic's money, or not the town's.
 
 topics:
+  community-preservation-projects:
+    add:
+      - label: FY27 Community Preservation budget (projected revenue)
+        value: 587559
+        role: total
+        stage: approved
+        as_of: "2026-04-11"
+        cite: {doc: 2210, page: 6}
+
   fy28-town-budget:
     add:
       - label: FY28 town operating budget, early estimate (the Select Board has not voted a budget yet)

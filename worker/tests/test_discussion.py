@@ -92,3 +92,11 @@ def test_hidden_name_is_matched_in_the_text_only_by_whole_word():
     assert d.check_item(notes("Asked about the timing."), src, ["Tim"]) == []      # not the "time" key, not "timing"
     for point in ("Asked Tim about it.", "Repeated tim's question."):
         assert any("without a role" in p for p in d.check_item(notes(point), src, ["Tim"]))
+
+
+def test_best_part_picks_the_video_that_talks_about_the_item():
+    golf = "the golf course irrigation system needs more money from the revolving fund"
+    trail = "the footbridge over the brook completes the peninsula trail"
+    assert d.best_part("Golf course irrigation funding", [trail, golf]) == 1
+    assert d.best_part("Golf course irrigation funding", [golf, trail]) == 0
+    assert d.best_part("Minutes", ["", "nothing alike"]) == 1
