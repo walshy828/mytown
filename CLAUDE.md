@@ -427,6 +427,10 @@ information gaps turned into questions for boards, and a capital ledger of defer
   to come to a vote, never likely to pass**; the written test is in the yaml. Only `pays: general` is drawn.
   State aid (`capital.proposed.aid`, a project's `aid` / `try`) is counted from the start only for projects the schools' plan marks MSBA eligible; Neary counts none and offers 18.5% and 41% as presets. The check fails when a bond-plan line has no
   entry. Once a project is approved and in `debt_outlook`, take it out of `proposed` and `bond_plan`.
+- `/borrowing/waiting` (What does waiting cost?; [docs/cost-of-waiting-design.md](docs/cost-of-waiting-design.md)): one building project built now or later, with the wait, yearly price growth,
+  the state's share and other costs of waiting to change. Data: `money_plan.yaml` `capital.waiting` (each rate cited), math `lib/waiting-shared.ts` (tested from `worker/tests/test_waiting.py` in Node),
+  tool `components/waiting-tool.tsx`. Show plain dollars and today's money; when they disagree the answer is "It depends how you count". Neary's wait counts from June 2028, because its estimate
+  already includes price growth to then. When a board gives a state share or repair cost for Neary, change it there and reread the page's sentences. Linked from a project's topic page (`lib/waiting.ts`).
 - `/borrowing` groups payments and projects by `capital.categories` (what the money is for): every proposed project names one, every loan in the town budget
   matches exactly one (the check fails otherwise). A new capital plan: [docs/capital-plan-intake.md](docs/capital-plan-intake.md) (`money_plan --sheet` / `--compare`).
 - `/budget` chapters: your own bill (`components/home-share.tsx`), where it comes from (`income.tsx`), where it goes (Town by the numbers' seven

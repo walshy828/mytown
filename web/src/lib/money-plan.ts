@@ -37,6 +37,19 @@ export type AidLink = { label: string; cite?: Cite; href?: string };
 /** A kind of state aid, as a percent of a project's cost. */
 export type Aid = { label: string; pct: number; note: string; links: AidLink[] };
 
+/** A rate or share a reader can pick on /borrowing/waiting, with where it comes from: one of our records (`cite`) or an outside page (`href`). */
+export type WaitPick = { id: string; pct: number; label: string; note: string; cite?: Cite; href?: string };
+/** What a wait costs beside the price: a second study, repairs to the old building. `project` = only for that one. */
+export type WaitExtra = { id: string; project?: string; amount: number; label: string; note: string; cite: Cite; video?: string };
+/** /borrowing/waiting (docs/cost-of-waiting-design.md). */
+export type Waiting = {
+  start: { years: number; price: string; share: string }; projects: string[]; opens: { project: string; now: number; later: number; second_try: number };
+  price: WaitPick[]; /** The state's headline rate for the town. */ base: { pct: number; cite: Cite }; share: WaitPick[]; extras: WaitExtra[];
+  /** A price index by year. */ index: { href: string; values: Record<string, number> };
+  state_cost: { from: number; to: number; low: number; high: number; pct: number; href: string };
+  counted: { years: number[]; values: number[] }; limit: { from: number; to: number; when: string; href: string }; suburbs: { formula: number; paid: number; href: string };
+};
+
 /** What borrowing is for (money_plan.yaml `categories`), in chart color order. */
 export type Category = { id: string; label: string; icon: import("./visual").IconName; loans: string[] };
 
@@ -62,6 +75,7 @@ export type MoneyPlan = {
       sale_video: string; high_video: string; refinanced: { href: string }; rating: { href: string }; existing: { href: string };
     };
     categories: Category[]; proposed: { rate: number; rate_cite: Cite; aid: Record<string, Aid>; projects: ProposedLoan[] };
+    waiting: Waiting;
   };
   accounts: {
     policy: { title: string; cite: Cite; total_target: Cited; targets: { id: string; label: string; target: string; cite: Cite }[] };

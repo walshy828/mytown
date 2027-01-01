@@ -7,6 +7,7 @@ plan) and the draft financial reserves policy, plus the latest figures said at m
 It also ties the FY28-FY29 jump in debt payments to its loans (`jump.parts[].loan`: article, ballot question, topic) and holds
 the road program (`roads`): payments by phase, contracts, and DPW's list of roads by year. `proposed` is every project on the
 bond plan, one by one, for /borrowing: who would pay, how long, and whether a vote on it is likely (docs/borrowing-design.md).
+`waiting` is what /borrowing/waiting needs: how fast building prices rise, what the state pays, what a wait costs beside the price.
 `categories` groups projects and loans by what the money is for. --sheet / --compare take a new capital plan in as a
 spreadsheet (docs/capital-plan-intake.md).
 
@@ -169,6 +170,7 @@ def check(raw: dict[str, Any], pages: Pages) -> list[str]:
 
     errs += _check_proposed(cap, cite, printed)
     errs += check_categories(cap, loan_names())
+    errs += _check_waiting(cap, cite, printed)
 
     acc = raw.get("accounts") or {}
     pol = acc.get("policy") or {}
@@ -246,6 +248,39 @@ def _check_proposed(cap: dict[str, Any], cite: Any, printed: Any) -> list[str]:
     for line, total in sums.items():
         if abs(total - _printed_usd(line)) > 5_000:
             errs.append(f"proposed: entries for '{line}' add to {total:,.0f}")
+    return errs
+
+
+def _check_waiting(cap: dict[str, Any], cite: Any, printed: Any) -> list[str]:
+    """/borrowing/waiting: every rate has one source, every project is on the list, and the worked-out figures add up."""
+    wt, errs = cap.get("waiting"), []
+    if not wt:
+        return errs
+    listed = {p["id"] for p in cap["proposed"]["projects"]}
+    errs += [f"waiting: '{i}' is not a proposed project" for i in
+             [*wt["projects"], wt["opens"]["project"], *[x["project"] for x in wt["extras"] if x.get("project")]] if i not in listed]
+    for kind, top in (("price", 15), ("share", 80)):
+        ids = [x["id"] for x in wt[kind]]
+        if wt["start"][kind] not in ids:
+            errs.append(f"waiting.start.{kind}: '{wt['start'][kind]}' is not one of {', '.join(ids)}")
+        for x in wt[kind]:
+            w = f"waiting.{kind}.{x['id']}"
+            if not 0 <= x["pct"] <= top or not x.get("label") or not x.get("note"):
+                errs.append(f"{w}: needs a label, a note and a percent up to {top}")
+            if x["pct"] and ("cite" in x) == ("href" in x):
+                errs.append(f"{w}: needs a cite or an href, not both")
+            if "cite" in x:
+                want = x.get("printed") or []
+                printed(cite(x["cite"], w), [want] if isinstance(want, str) else want, w)
+    printed(cite(wt["base"]["cite"], "waiting.base"), [f"{wt['base']['pct']:g}%"], "waiting.base")
+    for x in wt["extras"]:
+        w = f"waiting.extras.{x['id']}"
+        parts = [x[k] for k in ("total", "roof") if x.get(k)]
+        printed(cite(x.get("cite"), w), [_fig(v) for v in parts], w)
+        if parts and x["total"] - x["roof"] != x["amount"]:
+            errs.append(f"{w}: total less the roof is not {x['amount']:,}")
+    if len(wt["counted"]["years"]) != len(wt["counted"]["values"]):
+        errs.append("waiting.counted: years and values don't match")
     return errs
 
 

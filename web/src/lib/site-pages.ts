@@ -100,6 +100,8 @@ export const MORE_GROUPS: { heading: string; items: (FamilyId | SitePage)[] }[] 
 export const OTHER_PAGES: SitePage[] = [
   { href: "/how-it-works", label: "How this site works", note: "Who it is not, where the records come from and what AI writes", icon: "CircleHelp",
     names: ["About this site", "Disclaimer", "Not affiliated with the town", "AI", "Privacy", "Contact"] },
+  { href: "/borrowing/waiting", label: "What does waiting cost?", note: "Build now, or wait for state money or a better year? Try it with the Neary School and other projects", icon: "Hourglass",
+    names: ["Cost of waiting", "Cost of delay", "Deferral", "Put off a project", "MSBA", "State aid for Neary", "Construction inflation", "Construction costs", "Neary state money"] },
   { href: "/assets/parks", label: "Parks, fields and trails", note: "Playgrounds, courts, ball fields, trails and conservation land: where they are and what is changing", icon: "Trees",
     names: ["Parks", "Playgrounds", "Playground", "Ball fields", "Soccer fields", "Tennis courts", "Pickleball", "Basketball court", "Hiking", "Walking trails", "Trails", "Conservation land", "Town forest", "Dog walking", "Open space", "Recreation"] },
   { href: "/assets/golf", label: "Town golf course", note: "The Southborough Golf Club: seasons, money, irrigation and the management contract", icon: "Flag",

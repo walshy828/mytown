@@ -21,6 +21,7 @@ import type { ItemRow } from "@/lib/dashboard";
 import { type Area, getAreas, inArea } from "@/lib/areas";
 import { getTopicAliases, getTopicScore, getTopicScores, isActive, type TopicScore, TRAIL_WEEKS } from "@/lib/priority";
 import { getPossiblyRelated } from "@/lib/related";
+import { waitingPageForTopic } from "@/lib/waiting";
 import { getView } from "@/lib/view";
 import { schoolPagesForTopic } from "@/lib/schools";
 import { figureHref, type NumberSource } from "@/lib/source";
@@ -377,7 +378,7 @@ async function Topic({ params, searchParams }: { params: Promise<{ id: string }>
         )}
       </section>
 
-      {schoolPagesForTopic(topicId).map((l) => (
+      {[...schoolPagesForTopic(topicId), ...waitingPageForTopic(topicId)].map((l) => (
         <Link key={l.href} href={l.href} className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-white p-4 hover:border-stone-300">
           <Icon name="FileText" size={18} className="shrink-0 text-[var(--brand)]" />
           <span><span className="block font-semibold text-stone-900">{l.label}</span><span className="text-sm text-stone-600">{l.note}</span></span>

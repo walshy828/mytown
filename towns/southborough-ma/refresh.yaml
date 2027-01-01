@@ -26,7 +26,7 @@
 entries:
   - id: borrowing
     title: Borrowing, debt and the capital outlook
-    pages: [/borrowing, /capital, "/budget#accounts"]
+    pages: [/borrowing, /borrowing/waiting, /capital, "/budget#accounts"]
     files: [towns/southborough-ma/money_plan.yaml, web/content/money/plan.json]
     checked: 2026-12-26
     every: 4
@@ -44,6 +44,7 @@ entries:
     steps:
       - "Read the new capital committee, Select Board and School Committee items on debt, the capital plan, Neary's cost and free cash."
       - "Update towns/southborough-ma/money_plan.yaml: debt_outlook, bond_plan, proposed (amounts, bond year, who pays, `likely` by the written test, state aid: `aid` rates and which projects are marked MSBA eligible), roads.status, accounts.latest. After a bond or note sale, update `rates`; a loan sold as bonds is locked in, so take it out of unlockedLoans in web/src/lib/borrowing.ts. Move a project out of `proposed` once it is approved and in the debt outlook."
+      - "Update `waiting` (/borrowing/waiting): the state's likely share and opening years for Neary, whether the town applied, the price index for the last December, and any new repair estimate. Reread the hand-written sentences in web/src/app/borrowing/waiting/page.tsx."
       - "Run python -m towndigest.money_plan --check, then without --check. Look at /borrowing with Nothing new, Likely and Everything."
 
   - id: budget-books

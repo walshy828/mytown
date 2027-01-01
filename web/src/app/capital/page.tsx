@@ -148,6 +148,7 @@ async function Ledger({ searchParams }: { searchParams: Promise<Record<string, s
             <div className="space-y-4">
               {comebacks.length > 0 && <Panel icon="TrendingUp" title="Came back at a higher cost" note="First asked for (pale), and when it came back (solid)"><Comebacks list={comebacks} research={research} /></Panel>}
               <PutOff list={putOff} first={research ? 12 : 6} research={research} />
+              <p className="text-sm"><Link href="/borrowing/waiting" className="font-medium text-[var(--brand)] hover:underline">What does waiting do to a building project&apos;s price? Try it →</Link></p>
             </div>
           </Chapter>
         )}

@@ -12,6 +12,9 @@ const CPI: Record<number, number> = {
   2019: 255.7, 2020: 258.8, 2021: 271.0, 2022: 292.7, 2023: 304.7, 2024: 313.7, 2025: 322.2,
 };
 
+/** Consumer prices in a calendar year (1982-84 = 100). */
+export const cpiForYear = (y: number): number | undefined => CPI[y];
+
 /** Price level for a fiscal year, or undefined if we don't have the data. */
 export function cpiForFY(fy: number): number | undefined {
   const a = CPI[fy - 1], b = CPI[fy];

@@ -551,6 +551,11 @@ See the design doc §6.
 - Refresh plan: when each hand-kept page needs another look ([docs/refresh-plan-design.md](docs/refresh-plan-design.md)). Next: draft updates for money_plan.yaml from a
   new capital packet, the way schools.yaml has.
 
+## 25. The cost of waiting (page built 2027-01-01)
+
+- For one project: do it now, or later, with or without state aid (Neary and the MSBA first)? A page at `/borrowing/waiting`, a card on topic pages, and price growth
+  in the `/borrowing` planner. Design and build order: [docs/cost-of-waiting-design.md](docs/cost-of-waiting-design.md).
+
 ## 23. Simpler menus and boards pages
 
 `built` 2026-12-24. Design: [docs/menus-and-boards-design.md](docs/menus-and-boards-design.md). Pages about one subject are one menu entry with

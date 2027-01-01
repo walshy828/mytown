@@ -255,7 +255,7 @@ capital:
       - {id: neary, category: schools, from: "Neary Elementary School renovation ($45.0M)", fy: 2028, name: Neary School renovation, amount: 45000000, term: 30, pays: general, likely: true, topic: neary-school-project,
          why: "Designers are preparing drawings for a Town Meeting vote in 2027. It would also need a ballot vote.", cite: {meeting: 1989, item: 2},
          try: [core, repair], aid_note: "We found no state aid counted in the plan so far. To get it, the town would have to apply and wait several years. The schools don't mark this project as eligible for the repair program, whose rate is 41%.",
-         aid_links: [{label: "State aid or town money alone? Both sides", href: "/topics/neary-school-project#decided"}],
+         aid_links: [{label: "State aid or town money alone? Both sides", href: "/topics/neary-school-project#decided"}, {label: "What would waiting for the state cost?", href: "/borrowing/waiting?project=neary"}],
          options: [{id: latest, label: "$52M: December estimate", amount: 52000000, note: "The middle of the designers' $51 million to $53 million range. It leaves out the new roof.", cite: {meeting: 1989, item: 0}},
                    {id: plan, label: "$45M: in the capital plan", amount: 45000000, note: "The placeholder in the capital committee's ten-year plan.", cite: {doc: 1925, page: 25}},
                    {id: goals, label: "$32.9M: upgrades only", amount: 32923888, note: "The November estimate for building systems and the roof, with no bigger gym or entrance and before most site work.", cite: {doc: 59, page: 71}},
@@ -319,6 +319,37 @@ capital:
          why: "On the list. No board discussion found yet.", cite: {doc: 1925, page: 25}}
       - {id: engine-22, category: fire, from: "Engine 22 pumper ($1.9M)", fy: 2037, name: Fire Engine 22, amount: 1900000, term: 10, pays: general, likely: false,
          why: "On the list. Its first payment would be after the years shown.", cite: {doc: 1925, page: 25}}
+
+  # /borrowing/waiting: what putting a building project off does to its price (docs/cost-of-waiting-design.md). `cite` = our records, checked; `href` =
+  # an outside page a person read. `price` is the yearly rise in building prices a reader can pick; `start` is the one the page opens with.
+  waiting:
+    start: {years: 6, price: national, share: draft}
+    projects: [neary, library-lot, woodward-hvac, trottier-hvac, finn-roof, woodward-roof, trottier-systems, finn-hvac, choate-turf, town-house-hvac]
+    opens: {project: neary, now: 2029, later: 2035, second_try: 2037}
+    price:
+      - {id: town, pct: 4, label: "The town's own figure", note: "Added per year in the town's 2025 comparison of school options.", cite: {doc: 1066, page: 1}, printed: "+4%"}
+      - {id: national, pct: 4.5, label: "U.S. school buildings", note: "The federal price index for new school buildings, 2015 to 2025.", href: "https://fred.stlouisfed.org/series/PCU236222236222"}
+      - {id: state, pct: 6.2, label: "Massachusetts school projects", note: "What the state school building authority projected in 2022 from its own projects, per square foot. Part of it is bigger and more complex schools, not only prices.",
+         href: "https://www.massschoolbuildings.org/sites/default/files/edit-contentfiles/About_Us/Board_Meetings/2022_Board/12.21.22/Recommendation%20to%20Revise%20MSBA%20Project%20Funding%20Limits%20Policy_Board%20Memo_Final%20(1).pdf"}
+    # U.S. producer price index, new school building construction (PCU236222236222), December of each year.
+    index:
+      href: "https://fred.stlouisfed.org/series/PCU236222236222"
+      values: {2010: 131.9, 2011: 138.2, 2012: 139.8, 2013: 144.6, 2014: 147.8, 2015: 151.2, 2016: 150.7, 2017: 156.0, 2018: 164.4, 2019: 172.1, 2020: 174.1, 2021: 189.7, 2022: 223.6, 2023: 223.7, 2024: 228.5, 2025: 233.9}
+    # Massachusetts school projects, cost per square foot of completed Core Program projects (MassINC and the Worcester Regional Research Bureau, page 23).
+    state_cost: {from: 2009, to: 2022, low: 275, high: 645, pct: 7.5, href: "https://www.wrrb.org/reports/2025/10/fixing-the-foundation/"}
+    base: {pct: 44.87, cite: {doc: 1066, page: 1}}      # the state's rate for the town before any cost is left out
+    share:
+      - {id: none, pct: 0, label: No state money, note: "The state says no, or the town does not apply."}
+      - {id: draft, pct: 18.5, label: "The draft's guess", note: "The superintendent's working number in November 2026. He called it very conservative.", cite: {meeting: 37, item: 0}}
+      - {id: last, pct: 32.5, label: Like the 2025 plan, note: "$35.3 million of $108.5 million. That was a new school, not a renovation.", cite: {doc: 1066, page: 1}, printed: ["108,517,025", "35,279,062"]}
+    # The part of a project's whole budget the state counts at all, before its rate is applied (the 2022 memo, Table 1).
+    counted: {years: [2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022], values: [87, 78, 75, 75, 72, 74, 68, 68, 59, 60]}
+    limit: {from: 360, to: 645, when: January 2025, href: "http://dev.massschoolbuildings.org/sites/default/files/edit-contentfiles/About_Us/Board_Meetings/2025_Board/8.27.2025/FY26_Project_Funding_Level_Policy_Memo.pdf"}
+    suburbs: {formula: 55, paid: 43, href: "https://www.wrrb.org/reports/2025/10/fixing-the-foundation/"}
+    # What a wait costs beside the price. `project` = only for that one. The repair list is for the building as it was in 2021, without its roof, which is now replaced.
+    extras:
+      - {id: study, project: neary, amount: 1000000, label: Redo the study the state's way, note: "The superintendent's model used $1 million for a new feasibility study and project manager. Work already done might lower it.", cite: {doc: 2060, page: 1}, video: "https://www.youtube.com/watch?v=T0wz6L1UDBc&t=5294s"}
+      - {id: repairs, project: neary, amount: 2271451, total: 3677472, roof: 1406021, label: Repairs to the old building, note: "A 2021 inspection listed $3.7 million over ten years, $1.4 million of it a roof the town has now replaced. In 2021 prices. We found no newer list.", cite: {doc: 255, page: 7}}
 
 # The town's accounts. Balances that the state publishes (free cash, stabilization, levy room) come live from the
 # Databank on the page; this block holds what the Databank doesn't: the draft policy targets and the latest figures
