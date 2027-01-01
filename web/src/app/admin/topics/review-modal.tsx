@@ -75,6 +75,7 @@ export async function ReviewModal({ id, sort, query, done }: { id: number; sort:
             {model.reason ? <span className="text-sky-900"> — {model.reason}</span> : null}
           </p>
         )}
+        {p.payload.why && <p className="text-sm text-stone-700"><strong>Why it&apos;s here: </strong>{p.payload.why}</p>}
         {p.payload.project && <ProjectFacts project={p.payload.project} titleOf={titleOf} />}
         <Guidance fresh={fresh} last={r.last ?? p.payload.project?.last ?? null} newer={newerElsewhere} filedUnder={r.filedUnder} titleOf={titleOf} />
 

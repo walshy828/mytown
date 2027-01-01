@@ -2,7 +2,7 @@
 
   activity = Σ over accepted mentions of  board weight × category weight × tax weight × source weight × 0.5^(age/30)
   raw      = activity × (1 + 0.5·money)
-  base     = 100 × raw / max raw among topics that aren't closed
+  base     = 100 × raw / max raw among active topics (sleeping and closed ones rank after them; view topic_rest)
   score    = min(100, base + admin boost in effect + reader interest); a featured topic is always in the top five.
   interest = min(10, 10 × log2(1 + readers_14d / median) / 3), only with at least 25 unique readers in 14 days.
 """
@@ -65,6 +65,8 @@ def topic_scores(conn, town_slug: str, *, today: date | None = None, as_of: bool
                   CASE WHEN boost_until IS NULL OR boost_until >= current_date THEN boost ELSE 0 END AS boost,
                   boost_reason, boost_until, usd_ignore
              FROM topics WHERE town_slug=%s AND NOT hidden""", (town_slug,)).fetchall()
+    asleep = set() if as_of else {r["topic_id"] for r in conn.execute(
+        "SELECT topic_id FROM topic_rest WHERE town_slug=%s AND asleep", (town_slug,)).fetchall()}
     by: dict[str, list[dict]] = {}
     for m in conn.execute(
             """SELECT topic_id, source, relevance, event_date, coalesce(board,'') AS board, coalesce(board_priority,3) AS priority,
@@ -126,7 +128,7 @@ def topic_scores(conn, town_slug: str, *, today: date | None = None, as_of: bool
         first = min(firsts) if firsts else None
         first_age = (today - first).days if first else 999
         rows.append({
-            "topic_id": t["topic_id"], "title": t["title"], "status": t["status"], "origin": t["origin"],
+            "topic_id": t["topic_id"], "title": t["title"], "status": t["status"], "asleep": t["topic_id"] in asleep, "origin": t["origin"],
             "brief": t["brief"], "what_it_is": (t["data"] or {}).get("what_it_is") or t["brief"], "featured": t["featured"], "boost": int(t["boost"] or 0), "boost_reason": t["boost_reason"],
             "boost_until": str(t["boost_until"]) if t["boost_until"] else None,
             "readers_14d": readers.get(t["topic_id"], 0), "interest": interest_points(readers.get(t["topic_id"], 0), median),
@@ -139,12 +141,13 @@ def topic_scores(conn, town_slug: str, *, today: date | None = None, as_of: bool
             "first_date": str(first) if first else None, "last_date": str(max(lasts)) if lasts else None,
             "trend": "new" if first_age <= 30 else "rising" if m30 > prev * 1.25 else "falling" if m30 < prev * 0.75 else "flat",
         })
-    top = max([r["raw"] for r in rows if r["status"] != "closed"] or [0]) or 1
+    rest = lambda r: 2 if r["status"] == "closed" else 1 if r["asleep"] else 0  # noqa: E731  after the active ones, whatever the score
+    top = max([r["raw"] for r in rows if not rest(r)] or [0]) or 1
     for r in rows:
         r["base_score"] = min(100, round(100 * r["raw"] / top))
         r["score"] = min(100, r["base_score"] + r["boost"] + r["interest"])
         r["heat"] = heat(r["score"])
-    rows.sort(key=lambda r: (r["status"] == "closed", -r["score"], -r["raw"]))
+    rows.sort(key=lambda r: (rest(r), -r["score"], -r["raw"]))
     f = next((i for i, r in enumerate(rows) if r["featured"] and r["status"] != "closed"), None)
     if f is not None and f >= TOP_N:
         rows.insert(TOP_N - 1, rows.pop(f))

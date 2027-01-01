@@ -7,7 +7,7 @@ import { fmtAgo } from "./sources";
 import { getFlagged, getOutputs } from "./transcripts-admin";
 
 /** The steps the worker runs nightly by default (worker/towndigest/enrich.py NIGHTLY); keep in step. */
-export const NIGHTLY_DEFAULT = ["roles", "summaries", "headlines", "previews", "agenda-links", "links", "projects", "match", "rank", "radar", "school-five", "budget", "freshness"];
+export const NIGHTLY_DEFAULT = ["roles", "summaries", "headlines", "previews", "agenda-links", "links", "projects", "related", "match", "rank", "radar", "school-five", "budget", "freshness"];
 
 type RunRow = { id: number; started_at: string; finished_at: string | null; status: string; err: number; counts: Record<string, number> | null };
 

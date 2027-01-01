@@ -5,16 +5,20 @@ import json
 from datetime import date
 
 import pytest
-from test_ai import _seed, meeting_summary
+from test_ai import _seed, meeting_summary, weekly_digest
 from test_cards import BODY, card
 from test_collect_db import ROOT, settings  # noqa: F401  (pytest fixture)
 
 from towndigest import db, topics
 from towndigest.ai import cards, handoff
-from towndigest.ai.schemas import MeetingSummary
+from towndigest.ai.digest import apply_topic_updates
+from towndigest.ai.schemas import MeetingSummary, WeeklyDigest
 from towndigest.ai.summarize import build_meeting_prompt, input_hash, store_summary
 from towndigest.config import load_town
 from towndigest.enrich import run_enrich
+
+
+TODAY = date(2026, 12, 24)
 
 
 def _town(conn):
@@ -37,15 +41,17 @@ def _card_doc(conn, town, initiative_id="library-renovation-project", topic="Lib
     return doc_id
 
 
-def test_summary_items_become_evidence_and_topics(settings):  # noqa: F811
+def test_summary_items_become_evidence_not_topics(settings):  # noqa: F811
     with db.connect(settings.database_url) as conn:
         town = _town(conn)
-        mid = _seed(conn, town.slug)
+        mid = _seed(conn, town.slug, topic=False)
         store_summary(conn, mid, town.slug, MeetingSummary.model_validate(meeting_summary()),
                       source="test", provider="fake", model=None, input_hash="h")
         conn.commit()
-        t = conn.execute("SELECT title, origin, first_seen FROM topics WHERE topic_id='fy28-budget-override'").fetchone()
-        assert (t["title"], t["origin"], t["first_seen"]) == ("FY28 budget and override", "discovered", date(2026, 12, 2))
+        assert not conn.execute("SELECT 1 FROM topics").fetchone()      # one item is not a topic
+        # The id is still offered to the model for summaries, but not where only real topics will do (previews).
+        assert [t["topic_id"] for t in topics.known_topics(conn, town.slug, held=True)] == ["fy28-budget-override"]
+        assert topics.known_topics(conn, town.slug) == []
         m = conn.execute("SELECT * FROM topic_mentions WHERE meeting_id=%s", (mid,)).fetchall()
         assert len(m) == 1 and m[0]["category"] == "money" and m[0]["tax_level"] == "high" and m[0]["max_usd"] == 2610000
         assert m[0]["board"] == "Select Board" and m[0]["ref"] == f"mi:{mid}:0"
@@ -105,10 +111,80 @@ def test_rejected_card_id_is_not_proposed_again(settings):  # noqa: F811
     with db.connect(settings.database_url) as conn:
         town = _town(conn)
         _card_doc(conn, town, "cemetery-expansion", "Cemetery expansion")
-        assert topics.propose_unknown(conn, town.slug) == {"new_topic": 1}
+        assert topics.propose_unknown(conn, town.slug) == {"held": 1}     # a document alone doesn't make a topic
+        _items(conn, town.slug, "cemetery-expansion", [("Select Board", date(2026, 10, 6)), ("Advisory Committee", date(2026, 11, 10))])
+        assert topics.propose_unknown(conn, town.slug, today=TODAY) == {"new_topic": 1}
         pid = conn.execute("SELECT id FROM topic_proposals").fetchone()["id"]
         topics.decide_proposal(conn, town.slug, pid, "reject")
-        assert topics.propose_unknown(conn, town.slug) == {}
+        assert topics.propose_unknown(conn, town.slug, today=TODAY) == {}
+
+
+def _items(conn, slug, topic_id, meetings, decision="discussed"):
+    """Meeting items about one matter: [(board, date), ...]."""
+    for board, day in meetings:
+        b = conn.execute("""INSERT INTO boards (town_slug, slug, name) VALUES (%s,%s,%s)
+                            ON CONFLICT (town_slug, slug) DO UPDATE SET name=EXCLUDED.name RETURNING id""",
+                         (slug, topics.slugify(board), board)).fetchone()["id"]
+        mid = conn.execute("""INSERT INTO meetings (town_slug, board_id, meeting_date, title) VALUES (%s,%s,%s,%s) RETURNING id""",
+                           (slug, b, day, board)).fetchone()["id"]
+        s = meeting_summary()
+        s["items"][0] |= {"topic_id": topic_id, "topic": topic_id.replace("-", " ").capitalize(), "title": f"{board} takes it up", "amounts": []}
+        s["items"][0]["decision"] |= {"status": decision, "decide_by": None, "next_step": None}
+        store_summary(conn, mid, slug, MeetingSummary.model_validate(s), source="test", provider="fake", model=None, input_hash="h")
+    conn.commit()
+
+
+def test_a_matter_that_keeps_coming_back_is_recommended_not_created(settings):  # noqa: F811
+    with db.connect(settings.database_url) as conn:
+        town = _town(conn)
+        _items(conn, town.slug, "subdivision-rules", [("Planning Board", date(2026, 9, 28))])
+        _items(conn, town.slug, "planning-board-general", [("Planning Board", date(2026, m, 14)) for m in (9, 10, 11, 12)])
+        assert topics.propose_unknown(conn, town.slug, today=TODAY) == {"held": 2}
+        _items(conn, town.slug, "subdivision-rules", [("Planning Board", date(2026, 10, 19)), ("Planning Board", date(2026, 11, 16))])
+        assert topics.propose_unknown(conn, town.slug, today=TODAY) == {"new_topic": 1, "held": 1}
+        assert not conn.execute("SELECT 1 FROM topics").fetchone()
+        p = conn.execute("SELECT * FROM topic_proposals").fetchone()
+        assert (p["title"], p["proposed_by"]) == ("Subdivision rules", "rule:meeting-items")
+        assert p["payload"]["why"] == "3 meetings, 1 board, over 49 days" and p["payload"]["meetings"] == 3
+        topics.decide_proposal(conn, town.slug, p["id"], "create")
+        t = conn.execute("SELECT origin, first_seen FROM topics WHERE topic_id='subdivision-rules'").fetchone()
+        assert (t["origin"], t["first_seen"]) == ("discovered", date(2026, 9, 28))
+
+
+def test_digest_updates_topics_but_never_makes_one(settings):  # noqa: F811
+    with db.connect(settings.database_url) as conn:
+        town = _town(conn)
+        mid = _seed(conn, town.slug, topic=False)
+        digest = WeeklyDigest.model_validate(weekly_digest(mid))
+        apply_topic_updates(conn, town.slug, "2026-W49", digest)
+        assert not conn.execute("SELECT 1 FROM topics").fetchone() and not conn.execute("SELECT 1 FROM topic_events").fetchone()
+
+
+def _it(meeting, day, board="Planning Board", **kw):
+    return {"meeting_id": meeting, "date": day, "board": board, "title": "Rules", "summary": "", "decision": "discussed",
+            "decide_by": None, "next_step": None, "max_usd": None, **kw}
+
+
+def test_recommend_rule():
+    d, r = date, lambda *i: topics.recommend(list(i), TODAY)
+    assert r(_it(1, d(2026, 12, 1))) is None
+    assert r(_it(1, d(2026, 12, 1)), _it(2, d(2026, 12, 9), "Select Board")) is None                 # a week apart
+    assert r(_it(1, d(2026, 11, 1)), _it(2, d(2026, 12, 9), "Select Board")) == "2 meetings, 2 boards, over 38 days"
+    assert r(_it(1, d(2026, 11, 1)), _it(1, d(2026, 11, 1), "Select Board")) is None                 # one joint meeting
+    assert r(_it(1, d(2026, 11, 1)), _it(2, d(2026, 12, 9))) is None                                 # one board, twice
+    assert r(_it(1, d(2025, 10, 1)), _it(2, d(2026, 12, 9), "Select Board")) is None                 # over a year apart
+    same = [_it(i, d(2026, 7 + i, 1)) for i in range(1, 5)]
+    assert r(*same) == "4 meetings, 1 board, over 92 days"
+    assert r(*[{**i, "title": "Hearing continued without testimony"} for i in same]) is None
+    # Cannabis delivery: two boards, five weeks apart, but voted with nothing left to do.
+    board = _it(1, d(2026, 11, 7), "Board of Health")
+    assert r(board, _it(2, d(2026, 12, 11), "Select Board", decision="voted")) is None
+    assert r(board, _it(2, d(2026, 12, 11), "Select Board", decision="voted", next_step="Rules due in March"))
+    quiet = [_it(1, d(2026, 3, 1)), _it(2, d(2026, 5, 1), "Select Board")]
+    assert r(*quiet) is None
+    assert r(quiet[0], {**quiet[1], "decision": "deferred"})                                         # quiet, but still due
+    assert r(_it(1, d(2026, 12, 1), max_usd=2e6)) == "Early: $2,000,000 is involved"
+    assert r(_it(1, d(2026, 12, 1), title="Bylaw for the spring warrant", decision="scheduled")).startswith("Early: a warrant")
 
 
 def test_merge_existing_topics_moves_history(settings):  # noqa: F811
@@ -149,6 +225,32 @@ def test_move_mentions_survives_resync(settings):  # noqa: F811
         conn.commit()
         assert conn.execute("SELECT topic_id, found_by FROM topic_mentions").fetchall() == \
             [{"topic_id": "0-main-street", "found_by": "human"}]
+        item = "SELECT summary->'items'->0->>'topic_id' AS t FROM meeting_summaries WHERE meeting_id=%s"
+        assert conn.execute(item, (mid,)).fetchone()["t"] == "0-main-street"      # the topic page reads it here
+        store_summary(conn, mid, town.slug, MeetingSummary.model_validate(meeting_summary()),
+                      source="test", provider="fake", model=None, input_hash="h2")   # a re-summary keeps the move
+        assert conn.execute(item, (mid,)).fetchone()["t"] == "0-main-street"
+
+
+def test_watched_topic_leaves_the_list_but_still_counts(settings):  # noqa: F811
+    with db.connect(settings.database_url) as conn:
+        town = _town(conn)
+        topics.create_topic(conn, town.slug, {"topic_id": "bus-routes", "title": "Bus routes", "brief": "Kept."})
+        _items(conn, town.slug, "bus-routes", [("Select Board", date(2026, 10, 6))])
+        topics.watch_topic(conn, town.slug, "bus-routes")
+        assert topics.known_topics(conn, town.slug) == []
+        assert [(t["topic_id"], t["title"]) for t in topics.known_topics(conn, town.slug, held=True)] == [("bus-routes", "Bus routes")]
+        topics.create_topic(conn, town.slug, {"topic_id": "bus-routes-general", "title": "Bus routes"})   # looks the same
+        assert topics.propose_unknown(conn, town.slug, today=TODAY) == {"held": 1}      # not a merge with itself
+        _items(conn, town.slug, "bus-routes", [("Planning Board", date(2026, 11, 10))])
+        assert topics.propose_unknown(conn, town.slug, today=TODAY) == {"new_topic": 1}
+        pid = conn.execute("SELECT id FROM topic_proposals").fetchone()["id"]
+        topics.decide_proposal(conn, town.slug, pid, "create")
+        t = conn.execute("SELECT hidden, status, brief, data FROM topics WHERE topic_id='bus-routes'").fetchone()
+        assert (t["hidden"], t["status"], t["brief"], t["data"]) == (False, "open", "Kept.", {})
+        topics.watch_topic(conn, town.slug, "bus-routes")
+        topics.update_topic(conn, town.slug, "bus-routes", {"hidden": False})
+        assert not conn.execute("SELECT 1 FROM topics WHERE data ? 'watch'").fetchone()
 
 
 def test_admin_topic_boost_and_known_topics(settings):  # noqa: F811
@@ -364,7 +466,8 @@ def test_reconcile_roundtrip(settings, tmp_path):  # noqa: F811
         conn.execute("INSERT INTO topics (town_slug, topic_id, title) VALUES (%s,'library-building','Library building')",
                      (town.slug,))
         _card_doc(conn, town, "library-roof", "Library roof")
-        topics.propose_unknown(conn, town.slug)
+        _items(conn, town.slug, "library-roof", [("Select Board", date(2026, 10, 6)), ("Library Trustees", date(2026, 11, 10))])
+        topics.propose_unknown(conn, town.slug, today=TODAY)
         [f] = topic_passes.export_reconcile(conn, town.slug, tmp_path)
         task = json.loads(open(f).read())
         pid = task["proposals"][0]["proposal_id"]

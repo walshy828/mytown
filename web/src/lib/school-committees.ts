@@ -60,7 +60,7 @@ export const getOtherBoardItems = cache(async (): Promise<OtherItem[]> => q<Othe
           it->'decision'->>'status' AS status, it->'decision'->>'vote' AS vote, it->'decision'->>'decide_by' AS decide_by
      FROM meetings m JOIN boards b ON b.id = m.board_id JOIN meeting_summaries s ON s.meeting_id = m.id
      CROSS JOIN LATERAL jsonb_array_elements(s.summary->'items') WITH ORDINALITY x(it, o)
-     JOIN topics t ON t.town_slug = m.town_slug AND t.topic_id = it->>'topic_id'
+     JOIN topics t ON t.town_slug = m.town_slug AND t.topic_id = it->>'topic_id' AND NOT t.hidden
     WHERE m.town_slug = $1 AND m.status <> 'canceled' AND NOT ${SCHOOL_BODY} AND it->'editor_removed' IS NULL
       AND (t.area_id = 'schools' OR 'schools' = ANY(t.also_area_ids)) AND m.meeting_date BETWEEN current_date - ${DAYS} AND current_date
     ORDER BY m.meeting_date DESC, b.priority, o`,

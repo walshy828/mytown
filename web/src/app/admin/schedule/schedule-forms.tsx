@@ -138,6 +138,14 @@ export function ScheduleForm({ s, nextAtLocal = "", opts, onDone }: { s: Schedul
             <button type="button" className={link} onClick={() => pick([])}>None</button>
           </p>
           <div className="mt-2 grid gap-x-6 gap-y-1.5 sm:grid-cols-2 xl:grid-cols-3">
+            {/* Saved steps the worker doesn't know: listed so they are sent back, and so they can be unticked. */}
+            {(s.steps ?? []).filter((id) => !opts.steps.some((x) => x.id === id)).map((id) => (
+              <label key={id} className="flex items-start gap-2">
+                <input type="checkbox" name="step" value={id} checked={picked.has(id)} className="mt-1"
+                  onChange={(e) => { const n = new Set(picked); if (e.target.checked) n.add(id); else n.delete(id); setPicked(n); }} />
+                <span>{id}<span className="ml-1.5 rounded bg-stone-100 px-1.5 py-0.5 text-[11px] text-stone-600">unknown to the worker: skipped</span></span>
+              </label>
+            ))}
             {opts.steps.map((x) => (
               <label key={x.id} className="flex items-start gap-2" title={x.note}>
                 <input type="checkbox" name="step" value={x.id} checked={picked.has(x.id)} className="mt-1"

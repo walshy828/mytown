@@ -12,7 +12,7 @@ import { getBehind } from "./freshness";
 import { NIGHTLY_DEFAULT } from "./pipeline";
 import { getRefreshPlan, refreshPrompt } from "./refresh-plan";
 import { readSchedules, runs, type SavedSchedules, scheduledSteps } from "./schedule-shape";
-import { explain, fmtWhen } from "./sources";
+import { ENRICH_STEPS, explain, fmtWhen } from "./sources";
 import { getFlagged, getOutputs } from "./transcripts-admin";
 import type { StatusKind } from "./visual";
 
@@ -38,7 +38,7 @@ const many = (n: number, one: string, more = `${one}s`) => `${n.toLocaleString()
 export const getYourTasks = cache(async (): Promise<Task[]> => {
   if (!(await getEditor())) return [];
   const sources = await getSources();
-  const [[daily], next, [queue], outputs, corrections, [areas], ocr, databank, [sched], [toCheck], [pictures]] = await Promise.all([
+  const [[daily], next, [queue], outputs, corrections, [areas], ocr, databank, [sched], [toCheck], [pictures], [changes]] = await Promise.all([
     getRunHistory(sources, { kind: "daily", limit: 2 }).then((r) => r.filter((x) => x.status !== "running")),
     getNextRun(),
     q<{ n: number; first: number | null }>(
@@ -54,6 +54,7 @@ export const getYourTasks = cache(async (): Promise<Task[]> => {
     q<{ value: SavedSchedules }>(`SELECT value FROM app_settings WHERE town_slug=$1 AND key='schedules'`, [TOWN]),
     q<{ n: number }>(`SELECT count(*)::int AS n FROM doc_catalog WHERE town_slug=$1 AND sort_review AND status='live'`, [TOWN]),
     q<{ n: number }>("SELECT count(*)::int AS n FROM topic_pictures WHERE town_slug=$1 AND status='proposed'", [TOWN]),
+    q<{ n: number }>(`SELECT count(*)::int AS n FROM topic_suggestions WHERE town_slug=$1 AND status='pending'`, [TOWN]),
   ]);
   const out: Task[] = [];
   const add = (t: Omit<Task, "who">) => out.push({ who: "you", ...t });
@@ -70,6 +71,9 @@ export const getYourTasks = cache(async (): Promise<Task[]> => {
   if (queue?.n) add({ id: "review", page: "review", tone: "attention", n: queue.n, flow: true,
     title: `${many(queue.n, "new topic")} to review`, why: "Merge each into a topic, make it a new one, or say it isn't a topic. Deciding opens the next.",
     href: `/admin/topics/review?item=${queue.first}`, cta: "Start reviewing" });
+  if (changes?.n) add({ id: "topic-changes", page: "review", tone: "open", n: changes.n,
+    title: `${many(changes.n, "suggested change")} to topics`, why: "From the weekly check: items that belong elsewhere, topics to close or reopen, and search terms.",
+    href: "/admin/topics/review#changes", cta: "Look at them" });
   const ready = outputs.ok ? outputs.data.outputs.filter((o) => !o.error && o.meeting_id && o.state !== "imported") : [];
   ready.sort((a, b) => String(b.date).localeCompare(String(a.date)));   // the order the review steps through
   if (ready.length) add({ id: "transcripts", page: "transcripts", tone: "attention", n: ready.length, flow: true,
@@ -94,6 +98,9 @@ export const getYourTasks = cache(async (): Promise<Task[]> => {
   if (sched?.value.paused || !collects) add({ id: "paused", page: "schedule", tone: "open", n: 1,
     title: sched?.value.paused ? "Every schedule is paused" : "No collection is scheduled",
     why: "New agendas, minutes and videos only come in when you start a run.", href: "/admin/schedule", cta: "Open the schedule" });
+  const unknown = [...new Set((list ?? []).flatMap((x) => (x.kind === "enrich" && x.enabled ? x.steps ?? [] : [])))].filter((id) => !ENRICH_STEPS.some((e) => e.id === id));
+  if (unknown.length) add({ id: "unknown-steps", page: "schedule", tone: "attention", n: unknown.length, title: `${many(unknown.length, "scheduled step")} this version can't run`,
+    why: `A schedule lists ${unknown.join(", ")}, which is skipped.`, href: "/admin/schedule", cta: "Open the schedule" });
   const steps = list && scheduledSteps(list), missing = steps ? NIGHTLY_DEFAULT.filter((x) => !steps.includes(x)) : [];
   if (missing.length) add({ id: "steps", page: "schedule", tone: "open", n: missing.length, title: `${many(missing.length, "usual step")} not in any schedule`,
     why: `Your schedules leave out ${missing.join(", ")}, so they don't run on their own.`, href: "/admin/schedule", cta: "Tick them" });

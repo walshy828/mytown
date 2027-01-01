@@ -11,6 +11,7 @@ from ..config import Settings, Town
 from .claude_desktop import export_for_claude, import_from_claude
 from .digest import run_digest
 from .providers import AIError, get_provider
+from ..topics import propose_unknown
 from .summarize import summarize_pending
 
 log = logging.getLogger(__name__)
@@ -37,6 +38,8 @@ def summarize_step(settings: Settings, town: Town, *, since_days: int = 21, prov
             limit = int(os.environ.get("AI_MAX_MEETINGS_PER_RUN", "30"))
             out["api"] = summarize_pending(conn, provider, town.slug, town.name, today=today,
                                            since_days=since_days, limit=limit, progress=progress)
+        propose_unknown(conn, town.slug)   # matters that keep coming back go to the review queue
+        conn.commit()
         if progress:
             progress.detail("exporting what still needs a summary for Claude Desktop")
         out["pending_for_claude"] = export_for_claude(conn, settings, town, today=today, since_days=since_days)

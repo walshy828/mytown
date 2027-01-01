@@ -255,7 +255,12 @@ def _validate_one(town: Town, s: dict) -> dict:
            "cron": cron or "0 6 * * *", "next_at": next_at if mode != "after" else None}
     if kind == "enrich":
         chosen = set(s.get("steps") or [])
-        out["steps"] = [x for x in STEPS if x in chosen]
+        # A step this worker doesn't know (saved by a newer version) is kept, after the known ones, and warned about
+        # (unknown_steps): dropping it here would delete it for good on the next save of any schedule.
+        unknown = [str(x) for x in s.get("steps") or [] if x not in STEPS]
+        if bad := next((x for x in unknown if not _ID.match(x)), None):
+            raise ScheduleError(f"{name}: '{bad}' is not a step name")
+        out["steps"] = [x for x in STEPS if x in chosen] + list(dict.fromkeys(unknown))
         if enabled and not out["steps"]:
             raise ScheduleError(f"{name}: choose at least one step")
     if kind == "collect":
@@ -264,6 +269,12 @@ def _validate_one(town: Town, s: dict) -> dict:
         if asked and not out["sources"]:
             raise ScheduleError(f"{name}: none of its sources exist any more; choose others")
     return out
+
+
+def unknown_steps(sc: dict) -> list[str]:
+    """Steps saved on a schedule that this worker doesn't have, so it skips them."""
+    from .enrich import STEPS
+    return [x for x in sc.get("steps") or [] if x not in STEPS]
 
 
 def source_ids(town: Town) -> list[str]:

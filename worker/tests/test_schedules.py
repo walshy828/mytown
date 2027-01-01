@@ -15,7 +15,7 @@ from test_collect_db import ROOT, settings  # noqa: F401  (pytest fixture)
 from towndigest import db, schedules
 from towndigest.api import make_handler
 from towndigest.config import load_town
-from towndigest.enrich import EnrichRunning
+from towndigest.enrich import EnrichRunning, run_enrich
 from towndigest.scheduler import Scheduler
 
 TZ = ZoneInfo("America/New_York")
@@ -101,6 +101,28 @@ def test_several_enrichment_schedules_with_their_own_steps(town):
     out = schedules.validate(town, cfg)
     assert schedules.find(out, "sort")["steps"] == ["sort-titles", "download"]      # always the worker's order
     assert [s["id"] for s in schedules.followers(out, "collect")] == ["enrich", "sort"]
+
+
+def test_a_step_this_version_does_not_know_is_kept_and_reported(town):
+    """Dropping it on save would delete, for good, a step a newer version saved."""
+    cfg = schedules.defaults(town)
+    schedules.find(cfg, "enrich")["steps"] = ["brand-new", "rank", "match"]
+    sc = schedules.find(schedules.validate(town, cfg), "enrich")
+    assert sc["steps"] == ["match", "rank", "brand-new"]
+    assert schedules.unknown_steps(sc) == ["brand-new"]
+    schedules.find(cfg, "enrich")["steps"] = ["not a step!"]
+    with pytest.raises(schedules.ScheduleError, match="not a step name"):
+        schedules.validate(town, cfg)
+
+
+def test_a_run_says_which_steps_it_skipped(settings, town):  # noqa: F811
+    with db.connect(settings.database_url) as conn:
+        db.sync_town(conn, town)
+        conn.commit()
+    res = run_enrich(settings, town, steps=["brand-new"], trigger="cli")
+    assert res["status"] == "ok" and res["steps"] == []
+    assert res["errors"] == [{"source": "brand-new", "level": "notice",
+                              "error": "this version of the worker has no step 'brand-new', so it was not run"}]
 
 
 def test_system_of_record(monkeypatch):

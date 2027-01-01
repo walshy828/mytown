@@ -116,6 +116,8 @@ def topics_for_roadmap(conn, town_slug: str, topic_ids: list[str] | None, redo: 
     if topic_ids:
         where.append("topic_id = ANY(%s)")
         args.append(topic_ids)
+    else:
+        where.append("NOT EXISTS (SELECT 1 FROM topic_rest z WHERE z.town_slug=topics.town_slug AND z.topic_id=topics.topic_id AND z.asleep)")
     if not redo:  # new roadmaps, and ones older than the topic's latest page
         where.append("(data->'roadmap' IS NULL OR (data->'roadmap'->>'by' <> 'human' "
                      "AND (data->'roadmap'->>'written_at')::timestamptz < coalesce(dossier_at, '-infinity')))")

@@ -73,13 +73,14 @@ def test_enrich_refuses_a_second_run(settings):  # noqa: F811
 def test_snapshot_new_to_five(settings):  # noqa: F811
     with db.connect(settings.database_url) as conn:
         town = _town(conn)
-        mid = _seed(conn, town.slug)
+        mid = _seed(conn, town.slug, topic=False)
         for i in range(5):
             topics.create_topic(conn, town.slug, {"title": f"T{i}", "topic_id": f"t-{i}"})
         today = date.today()
         first = enrich.snapshot(conn, town.slug, day=today - timedelta(days=8))
         assert first["previous"] is None and first["new_to_five"] == []
         from towndigest.ai.summarize import store_summary
+        topics.create_topic(conn, town.slug, {"title": "FY28 budget and override", "topic_id": "fy28-budget-override"})
         store_summary(conn, mid, town.slug, MeetingSummary.model_validate(meeting_summary()),
                       source="test", provider="fake", model=None, input_hash="h")
         conn.commit()

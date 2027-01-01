@@ -33,7 +33,7 @@ export function DecisionRow({ r, research }: { r: RankedDecision; research: bool
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
           <p className="font-semibold leading-snug text-stone-900">
-            <Link href={`/topics/${it.topic_id}`} className="hover:underline">{it.title}</Link>
+            <Link href={r.topic_title ? `/topics/${it.topic_id}` : `/meetings/${r.meeting_id}${r.idx != null ? `?item=${r.idx}#item-${r.idx}` : ""}`} className="hover:underline">{it.title}</Link>
           </p>
           {research && <span className="text-xs tabular-nums text-stone-500" title="Importance, 0–100">importance {r.importance}</span>}
         </div>

@@ -8,6 +8,10 @@ Steps, in order (each is skipped when it has nothing to do):
   previews   upcoming meetings whose agenda or packet changed -> meeting previews (ai/preview.py), checked like agent files
   agenda-links  no AI: posted agendas -> topics by learned wording and search terms (agenda_links.py)
   links      no AI: referrals between boards, addresses, warrant articles, case numbers (links.py)
+  related    items whose wording points at another topic: "Possibly related" on topic pages, hints for filing (related.py; no AI)
+  filing     new items in routine and broad topics -> the topic or matter they are about; search terms for topics with
+             none; closing and reopening suggestions (filing.py). An editor decides
+             each one. Weekly, not nightly
   match      new or changed document text -> passages; topics' search terms -> candidates (no AI)
   judge      pending candidates -> API verdicts through the same checker as agent files (opt-in: off nightly)
   rank       today's scores -> topic_score_history; the Five before and after
@@ -39,9 +43,9 @@ from .runctx import Progress
 
 log = logging.getLogger(__name__)
 
-STEPS = ("sort-titles", "download", "roles", "summaries", "headlines", "previews", "agenda-links", "links", "projects", "match", "judge", "rank", "radar", "school-five", "budget", "freshness")
+STEPS = ("sort-titles", "download", "roles", "summaries", "headlines", "previews", "agenda-links", "links", "projects", "related", "filing", "match", "judge", "rank", "radar", "school-five", "budget", "freshness")
 # roles first: the summaries read each enhanced transcript's speakers and their roles
-NIGHTLY = ("roles", "summaries", "headlines", "previews", "agenda-links", "links", "projects", "match", "rank", "radar", "school-five", "budget", "freshness")
+NIGHTLY = ("roles", "summaries", "headlines", "previews", "agenda-links", "links", "projects", "related", "match", "rank", "radar", "school-five", "budget", "freshness")
 JUDGE_MAX_TASKS = 12          # per run: 12 × 25 passages; the rest wait for the next run
 _locks: dict[str, threading.Lock] = {}
 
@@ -147,18 +151,22 @@ def judge_with_api(conn, town_slug: str, provider, *, topic_ids: list[str] | Non
 def run_enrich(settings: Settings, town: Town, *, steps: tuple[str, ...] | list[str] = NIGHTLY,
                trigger: str = "enrich", label: str | None = None, topic_ids: list[str] | None = None,
                provider=None, schedule: str | None = None) -> dict:
-    """Run the chosen steps as one run (runs.trigger='enrich'). Raises EnrichRunning if one is going."""
+    """Run the chosen steps as one run (runs.trigger='enrich'). Raises EnrichRunning if one is going.
+    A step this version doesn't have is skipped, with a notice on the run."""
+    unknown = [s for s in steps if s not in STEPS]
+    if unknown:
+        log.warning("enrich %s: unknown step(s) skipped: %s", town.slug, ", ".join(unknown))
     steps = [s for s in STEPS if s in steps]
     lock = _locks.setdefault(town.slug, threading.Lock())
     if not lock.acquire(blocking=False):
         raise EnrichRunning(f"{town.slug}: enrichment is already running")
     try:
-        return _run(settings, town, steps, trigger, label, topic_ids, provider, schedule)
+        return _run(settings, town, steps, trigger, label, topic_ids, provider, schedule, unknown)
     finally:
         lock.release()
 
 
-def _run(settings, town, steps, trigger, label, topic_ids, provider, schedule=None) -> dict:
+def _run(settings, town, steps, trigger, label, topic_ids, provider, schedule=None, unknown=()) -> dict:
     from .ai.pipeline import summarize_step
     from .ai.providers import get_provider
 
@@ -178,6 +186,10 @@ def _run(settings, town, steps, trigger, label, topic_ids, provider, schedule=No
         counts: dict = {}
         errors: list[dict] = []
         items: list[dict] = []
+        for step in unknown:
+            msg = f"this version of the worker has no step '{step}', so it was not run"
+            progress.log(msg, "warn")
+            errors.append({"source": step, "error": msg, "level": "notice"})
         for step in steps:
             if progress.stop_requested():
                 progress.finish(step, "stopped", note="not run: the run was stopped")
@@ -263,6 +275,23 @@ def _run(settings, town, steps, trigger, label, topic_ids, provider, schedule=No
                     progress.finish(step, "ok", new=len(res["proposed"]) or None,
                                     note=f"{len(res['proposed'])} development projects queued for review, "
                                          f"{len(res['covered'])} already have a topic")
+                elif step == "related":  # a word match, no AI (related.py)
+                    from . import related
+                    res = related.build(conn, town.slug)
+                    progress.finish(step, "ok", new=res["elsewhere"] or None,
+                                    note=f"{res['items']} recent items compared, {res['elsewhere']} read like another topic")
+                elif step == "filing":   # what belongs elsewhere, terms, closing (filing.py)
+                    from . import filing
+                    res = filing.run(conn, town.slug, provider or get_provider("triage"), today=today, progress=progress)
+                    it = res.get("items") or {}
+                    counts["filing_checked"], counts["suggestions_waiting"] = it.get("checked", 0), res["pending"]
+                    errors += [{"source": step, "error": e} for e in res["errors"]]
+                    progress.finish(step, "error" if res["errors"] else "ok", new=it.get("topic", 0) or None,
+                                    errors=len(res["errors"]) or None,
+                                    note=(f"{it['checked']} items checked, {it['topic']} belong to another topic, {res['matters']['matters']} separate matters inside broad topics"
+                                          + (f", {it['waiting']} wait for the next run" if it["waiting"] else "")
+                                          if it else "no API provider: only the closing rules ran")
+                                    + f"; {res['pending']} suggestions wait for you")
                 elif step == "match":
                     progress.detail("indexing new or changed documents")
                     indexed = sweep.index_new(conn, town.slug)     # always every topic, whatever topic_ids says
@@ -347,7 +376,7 @@ def _run(settings, town, steps, trigger, label, topic_ids, provider, schedule=No
                 progress.finish(step, "error", errors=1)
         progress.detach()
         stopped = progress.stop_requested()
-        status = "stopped" if stopped else "partial" if errors else "ok"
+        status = "stopped" if stopped else "partial" if any(e.get("level") != "notice" for e in errors) else "ok"
         progress.state.update(current=None, detail=None)
         pconn.execute("""UPDATE runs SET finished_at=now(), status=%s, counts=%s, items=%s, errors=%s, progress=%s
                           WHERE id=%s""", (status, Jsonb(counts), Jsonb(items), Jsonb(errors), Jsonb(progress.state), run_id))

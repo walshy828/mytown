@@ -183,6 +183,7 @@ def topics_needing_dossier(conn, town_slug: str, topic_ids: list[str] | None = N
         where.append("t.topic_id = ANY(%s)")
         args.append(topic_ids)
     else:
+        where.append("NOT EXISTS (SELECT 1 FROM topic_rest z WHERE z.town_slug=t.town_slug AND z.topic_id=t.topic_id AND z.asleep)")   # rewritten when it wakes
         where.append("""(EXISTS (SELECT 1 FROM topic_mentions m WHERE m.town_slug=t.town_slug AND m.topic_id=t.topic_id
                           AND m.status='accepted' AND m.material AND m.created_at > coalesce(t.dossier_at, '-infinity'::timestamptz))
                       OR EXISTS (SELECT 1 FROM editor_content x WHERE x.town_slug=t.town_slug AND x.topic_id=t.topic_id
@@ -498,8 +499,9 @@ def import_dossiers(conn, town_slug: str, paths: list[Path]) -> dict:
                 if kept[col]:
                     data[key] = kept[col]
             # The title stays as it is (yours, or the one already shown); the writer only sets the page text and status.
-            conn.execute("""UPDATE topics SET data=%s, status=%s, dossier_at=now(), updated_at=now()
-                             WHERE town_slug=%s AND topic_id=%s""", (Jsonb(data), upd.status, town_slug, tid))
+            # Closing is the editor's (filing.suggest_rest proposes it): a writer can't close a topic or reopen one.
+            conn.execute("""UPDATE topics SET data=%s, status=CASE WHEN status='closed' OR %s='closed' THEN status ELSE %s END, dossier_at=now(), updated_at=now()
+                             WHERE town_slug=%s AND topic_id=%s""", (Jsonb(data), upd.status, upd.status, town_slug, tid))
             for e in upd.timeline:
                 if curation.event_matches(e.date, e.meeting_id, e.entry, rm_and_shown):
                     h["skipped_timeline_events"] += 1

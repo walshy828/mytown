@@ -806,6 +806,8 @@ def main(argv: list[str] | None = None) -> int:
             what = ", ".join(sc.get("steps") or sc.get("sources") or [])
             print(f"  {'on ' if sc['enabled'] else 'off'} {sc['name']:28} {sc['kind']:8} {how:34} next {st['next'][sc['id']]['next'] or '-'}"
                   + (f"\n      {what}" if what else ""))
+            if unknown := schedules.unknown_steps(sc):
+                print(f"      WARNING: this version has no step {', '.join(unknown)}; it is skipped")
         return 0
 
     if a.cmd == "budget":

@@ -34,7 +34,8 @@ async function Schedule() {
   const minLocal = localInput(new Date().toISOString(), st.timezone);
   const sourceLabel = (id: string) => sourceInfo.find((x) => x.id === id)?.label ?? id;
   const opts: FormOptions = {
-    steps: ENRICH_STEPS.filter((x) => st.enrich_steps.includes(x.id)).map(({ id, label, note, ai }) => ({ id, label, note, ai })),
+    // The worker's list, so a step this page has no words for can still be ticked and isn't lost on save.
+    steps: st.enrich_steps.map((id) => { const x = ENRICH_STEPS.find((e) => e.id === id); return { id, label: x?.label ?? id, note: x?.note ?? "", ai: x?.ai ?? false }; }),
     sources: st.sources.map((id) => ({ id, label: sourceLabel(id) })),
     others: s.schedules.map(({ id, name }) => ({ id, name })), minLocal, tz: st.timezone,
   };
@@ -58,6 +59,7 @@ async function Schedule() {
         {rows.map(({ s: sc, depth }) => {
           const nx = st.next[sc.id], lr = last[sc.id], kind = KINDS.find((k) => k.key === sc.kind)!;
           const works = runs(sc, s.schedules);
+          const unknown = (sc.steps ?? []).filter((x) => !st.enrich_steps.includes(x));
           const what = sc.kind === "enrich" ? (sc.steps ?? []).map(stepLabel).join(" → ")
             : sc.kind === "collect" ? (sc.sources?.length ? sc.sources.map(sourceLabel).join(", ") : "Every source") : kind.note;
           return (
@@ -67,6 +69,13 @@ async function Schedule() {
                   <IconHeading icon={kind.icon} className="font-medium">{sc.name}</IconHeading>
                   <p className="mt-0.5 text-sm">{when(sc, s.schedules)}</p>
                   <p className="mt-1 text-xs text-stone-600">{what}</p>
+                  {unknown.length > 0 && (
+                    <p className="mt-2 text-sm">
+                      <StatusPill kind="attention">{unknown.length > 1 ? "Steps" : "Step"} not run</StatusPill>{" "}
+                      The worker has no step called {unknown.join(", ")}, so it skips {unknown.length > 1 ? "them" : "it"}. {unknown.length > 1 ? "They stay" : "It stays"} saved:
+                      update the worker, or untick {unknown.length > 1 ? "them" : "it"} under Change.
+                    </p>
+                  )}
                 </div>
                 <div className="max-w-xs space-y-1.5 text-right text-sm">
                   <p>

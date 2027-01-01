@@ -207,6 +207,8 @@ def topics_for_story(conn, town_slug: str, topic_ids: list[str] | None, redo: bo
     if topic_ids:
         where.append("topic_id = ANY(%s)")
         args.append(topic_ids)
+    else:
+        where.append("NOT EXISTS (SELECT 1 FROM topic_rest z WHERE z.town_slug=topics.town_slug AND z.topic_id=topics.topic_id AND z.asleep)")
     if (not topic_ids or only_behind) and not redo:  # no story yet, or new material evidence since it was written
         where.append("""(data->'story' IS NULL OR (data->'story'->>'written_at')::timestamptz <
                          (SELECT max(created_at) FROM topic_mentions tm WHERE tm.town_slug=topics.town_slug
