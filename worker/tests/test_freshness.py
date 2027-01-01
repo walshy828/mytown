@@ -39,7 +39,7 @@ def test_view_counts_material_evidence_and_alert_repeats_only_on_change(settings
         conn.execute("UPDATE topic_mentions SET created_at = now() - interval '10 days' WHERE topic_id=%s", (tid,))
         conn.execute("""UPDATE topics SET dossier_at = now() - interval '20 days',
                           data = %s WHERE topic_id=%s""",
-                     (Jsonb({"roadmap": {"written_at": (NOW - timedelta(days=1)).isoformat(), "stages": []}}), tid))
+                     (Jsonb({"roadmap": {"written_at": (datetime.now(timezone.utc) - timedelta(days=1)).isoformat(), "stages": []}}), tid))
         conn.execute("""INSERT INTO topic_score_history (town_slug, day, topic_id, rank, score, base_score, raw)
                         VALUES (%s, %s, %s, 1, 90, 90, 1)""", (town.slug, date.today(), tid))
         conn.commit()

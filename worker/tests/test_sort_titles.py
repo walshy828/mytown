@@ -22,7 +22,7 @@ class Sorter:
         self.answers, self.forget, self.asked = answers, set(forget), []
 
     def generate(self, system, prompt, schema, *, max_output_tokens=0, thinking="default"):
-        assert schema is sort_titles.SortedTitles and "Today is 2026" in prompt and "triage-out" not in system
+        assert schema is sort_titles.SortedTitles and "Today is 20" in prompt and "triage-out" not in system
         keys = [r["key"] for r in json.loads(prompt.split("ROWS:\n")[1])]
         self.asked.append(keys)
         rows = [{"key": k, "doc_type": "other", "keep": False, "search_only": False, "high_value": False, "board": None,
